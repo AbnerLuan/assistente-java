@@ -26,7 +26,7 @@ import br.com.confirmia.assistente.base.teste.SementeDeTodasAsTabelas;
 class VoltaDaV34ParaV33Test {
 
 	@Test
-	void o_flyway_da_imagem_anterior_ignora_a_v30_ja_aplicada() {
+	void o_flyway_da_imagem_anterior_ignora_a_v34_ja_aplicada() {
 		var banco = PostgresDeTeste.migrado();
 		var placeholders = java.util.Map.of("usuario_app", PostgresDeTeste.APP, "usuario_resolvedor", SchemaDoPostgres.PAPEL_RESOLVEDOR);
 		var anterior = Flyway.configure().dataSource(banco.comoDonoSemCliente()).locations("classpath:db/migration").target("32").placeholders(placeholders)

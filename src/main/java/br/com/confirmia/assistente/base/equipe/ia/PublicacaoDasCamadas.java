@@ -53,8 +53,8 @@ public class PublicacaoDasCamadas {
 	}
 
 	/** O que um segmento publica de cada vez: o modelo inteiro (a versão nova repete o que não mudou). */
-	public record ModeloParaPublicar(String nome, String regras, String instrucoes, String baseSecoes, String retomadas, String mensagemTransferencia,
-			String ajustes) {
+	public record ModeloParaPublicar(@Nullable String nome, @Nullable String regras, @Nullable String instrucoes, @Nullable String baseSecoes,
+			@Nullable String retomadas, @Nullable String mensagemTransferencia, @Nullable String ajustes) {
 	}
 
 	/** Publica o modelo como a próxima versão do segmento (a primeira, se o segmento é novo) e devolve o número dela. */
@@ -65,13 +65,44 @@ public class PublicacaoDasCamadas {
 		String porque = exigir(motivo, "motivo");
 		String nome = exigir(modelo.nome(), "nome");
 		String regras = exigir(modelo.regras(), "regras");
+		// Os campos de texto livre podem ser vazios, mas não nulos; os de JSON precisam do tipo certo (o banco recusaria com 500)
+		String instrucoes = modelo.instrucoes();
+		String mensagem = modelo.mensagemTransferencia();
+		if (instrucoes == null) {
+			throw new ErroHttp(422, "instrucoes_obrigatorio");
+		}
+		if (mensagem == null) {
+			throw new ErroHttp(422, "mensagem_transferencia_obrigatorio");
+		}
+		String baseSecoes = json(modelo.baseSecoes(), "base_secoes", true);
+		String retomadas = json(modelo.retomadas(), "retomadas", true);
+		String ajustes = json(modelo.ajustes(), "ajustes", false);
 		return naCamada(() -> jdbc.sql("INSERT INTO equipe.ia_modelo_segmento_versao (segmento, versao, nome, regras, instrucoes, base_secoes, retomadas, "
 				+ "mensagem_transferencia, ajustes, publicado_em, publicado_por, motivo) "
 				+ "SELECT ?, coalesce(max(versao), 0) + 1, ?, ?, ?, ?::jsonb, ?::jsonb, ?, ?::jsonb, ?, ?, ? FROM equipe.ia_modelo_segmento_versao WHERE segmento = ? "
 				+ "RETURNING versao")
-				.params(segmento, nome, regras, modelo.instrucoes(), modelo.baseSecoes(), modelo.retomadas(), modelo.mensagemTransferencia(), modelo.ajustes(),
+				.params(segmento, nome, regras, instrucoes, baseSecoes, retomadas, mensagem, ajustes,
 						OffsetDateTime.now(relogio), membroId, porque, segmento)
 				.query(Integer.class).single());
+	}
+
+	private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
+
+	/** O JSON do campo: lista ({@code lista}) ou objeto; nulo ou inválido ou de outro tipo é 422 com o nome do campo. */
+	private static String json(@Nullable String texto, String campo, boolean lista) {
+		if (texto == null) {
+			throw new ErroHttp(422, campo + "_obrigatorio");
+		}
+		try {
+			var no = JSON.readTree(texto);
+			if (lista ? !no.isArray() : !no.isObject()) {
+				throw new ErroHttp(422, campo + "_invalido");
+			}
+		}
+		catch (tools.jackson.core.JacksonException invalido) {
+			throw new ErroHttp(422, campo + "_invalido");
+		}
+		return texto;
 	}
 
 	private <T> T naCamada(java.util.concurrent.Callable<T> operacao) {
