@@ -1156,3 +1156,9 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 - **Orçamento de CSS:** `cliente.css` está em ~6,8 kB e `shell-do-cliente.css` em ~5,6 kB (aviso em 4 kB, erro em 8 kB). A parte da conversa foi para `conversa.page.css`. Se a próxima entrega mexer em `cliente.css`, separar por tela.
 - 2026-11-28 · Spec W1 · a tela Cores da equipe (`equipe/cores-da-equipe`) importa `cliente.css` e herda as regras da W1 (botões, largura, 14 px) e o rótulo "Verde" da paleta `otimiza`; mantido por coerência · decisão da sessão
 - 2026-11-28 · Spec W1 · origem do aceite: a ativação grava `painel`, então o texto é "aceito no painel"; com a senha provisória Minha conta não pede os aceites (403 `trocar_senha`) · achado do revisor
+
+### Spec W: desvios aprovados pelo dono (28/11/2026)
+
+- Saudação do Início com o nome da clínica (a API não entrega o nome da pessoa).
+- "Quem aceitou" o termo mostra a origem do aceite, não o nome.
+- Convite da Equipe sem e-mail: o responsável recebe a senha provisória e a repassa (e-mail de convite seria spec própria).
