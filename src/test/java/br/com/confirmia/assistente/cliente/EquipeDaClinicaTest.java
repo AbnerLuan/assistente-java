@@ -244,7 +244,7 @@ class EquipeDaClinicaTest extends BaseDoPainelDoCliente {
 	}
 
 	@Test
-	void cap21_login_repetido_na_propria_equipe_da_409_e_em_outro_cliente_ou_na_equipe_da_operacao_responde_igual_ao_sucesso_sem_criar_nada() {
+	void cap21_login_repetido_na_propria_equipe_da_409_e_em_outro_cliente_ou_na_equipe_da_operacao_da_409_email_ja_tem_conta_sem_criar_nada() {
 		comoSuperusuarioExecutar("UPDATE painel_usuario SET login = 'ana@clinica-a.example.com' WHERE id = " + USUARIO_DE_A,
 				"UPDATE painel_usuario SET login = 'cris@clinica-c.example.com' WHERE id = " + RESPONSAVEL_DE_C);
 		convidarOk(responsavelDeB, "Rita", "rita@clinica-b.example.com", "recepcao");
@@ -255,12 +255,12 @@ class EquipeDaClinicaTest extends BaseDoPainelDoCliente {
 			assertThat(status(r)).as(email).isEqualTo(409);
 			assertThat(corpo(r).get("detail").asString()).isEqualTo("Já existe um usuário com esse login");
 		}
-		// outro cliente e equipe da operação: nunca se revela que a conta existe (spec E, D6)
+		// outro cliente e equipe da operação: 409 honesto, sem criar nem enviar (spec E, D6)
 		carteiro.zerar();
 		for (String email : new String[]{"ana@clinica-a.example.com", "cris@clinica-c.example.com", "membro.equipe@deuretorno.example.com"}) {
 			var r = convidar(responsavelDeB, "Outra", email, "recepcao");
-			assertThat(status(r)).as(email).isEqualTo(201);
-			assertThat(corpo(r).get("email").asString()).isEqualTo(email);
+			assertThat(status(r)).as(email).isEqualTo(409);
+			assertThat(corpo(r).get("detail").asString()).isEqualTo("email_ja_tem_conta");
 		}
 		assertThat(carteiro.enviados()).isEmpty();
 		assertThat(comoSuperusuario("SELECT count(*) FROM painel_usuario")).isEqualTo(antes);

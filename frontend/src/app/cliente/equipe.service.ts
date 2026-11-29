@@ -71,13 +71,16 @@ export function mensagemDaEquipe(status: number, detalhe: unknown): string | nul
       return 'A clínica precisa de pelo menos um responsável ativo.';
     if (detalhe === 'convite_pendente')
       return 'Esta pessoa ainda não abriu o convite. Reenvie o convite em vez de gerar uma senha.';
+    if (detalhe === 'email_ja_tem_conta')
+      return 'Esse e-mail já tem conta no Deu Retorno. Use outro e-mail.';
     return 'Já existe uma pessoa com esse e-mail.';
   }
   // Spec E: o e-mail não saiu (provedor fora do ar ou cota); nada foi criado, e a pessoa nunca recebe senha por outro caminho
   if (status === 503 && detalhe === 'email_indisponivel')
     return 'Não conseguimos enviar o e-mail agora. Tente de novo em alguns minutos.';
-  if (status === 429)
-    return 'Já enviamos convites demais para este e-mail. Espere um pouco e tente de novo.';
+  if (status === 503 && detalhe === 'convite_pendente_sem_envio')
+    return 'A pessoa foi adicionada, mas o e-mail não saiu. Use "Reenviar convite" na lista.';
+  if (status === 429) return 'Muitas tentativas de convite. Espere um pouco e tente de novo.';
   if (status === 403 && detalhe === 'convite_so_do_responsavel')
     return 'Só o responsável da clínica envia convites.';
   if (status === 403 && detalhe === 'perfil_acima_do_seu')

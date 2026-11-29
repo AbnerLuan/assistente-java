@@ -229,10 +229,14 @@ class ConviteDaEquipeTest extends BaseDoPainelDoCliente {
 
 	/** Um token de outro tipo de código (o hash dele no banco) para provar que só o convite abre a rota. */
 	private String token(String tipo) {
-		String token = "B".repeat(43);
+		return token(tipo, USUARIO_DE_B);
+	}
+
+	private String token(String tipo, long usuario) {
+		String token = tipo.equals("convite") ? "C".repeat(43) : "B".repeat(43);
 		String hash = sha256(token);
 		naCamada("INSERT INTO equipe.codigo (tipo, hash, cliente_id, usuario_id, expira_em, criado_em) VALUES ('" + tipo + "', '" + hash + "', 2, "
-				+ USUARIO_DE_B
+				+ usuario
 				+ ", now() + interval '1 hour', now())");
 		return token;
 	}
@@ -268,16 +272,19 @@ class ConviteDaEquipeTest extends BaseDoPainelDoCliente {
 	}
 
 	@Test
-	void cae4_se_o_email_do_reenvio_falha_o_link_anterior_segue_valendo_e_nenhum_codigo_novo_fica() {
+	void cae4_se_o_email_do_reenvio_falha_a_pessoa_segue_pendente_com_um_so_codigo_e_o_proximo_reenvio_funciona() {
 		String antigo = convidarRita();
 		long id = usuarioPorLogin("rita@clinica-b.example.com");
 		carteiro.falhar();
 		var r = reenviar(responsavelDeB, id);
 		assertThat(status(r)).isEqualTo(503);
 		assertThat(detalhe(r)).isEqualTo("email_indisponivel");
+		// os anteriores saem antes do envio, na mesma transação do código novo: nunca dois links valendo
 		assertThat(naCamadaTexto("SELECT count(*) FROM equipe.codigo WHERE tipo = 'convite' AND usado_em IS NULL")).isEqualTo("1");
+		assertThat(status(aceitar(antigo, SENHA))).isEqualTo(410);
 		carteiro.liberar();
-		assertThat(status(aceitar(antigo, SENHA))).isEqualTo(200);
+		assertThat(status(reenviar(responsavelDeB, id))).isEqualTo(200);
+		assertThat(status(aceitar(carteiro.tokenDoUltimo(), SENHA))).isEqualTo(200);
 	}
 
 	// --- CAE.5: cancelar ---
@@ -337,27 +344,81 @@ class ConviteDaEquipeTest extends BaseDoPainelDoCliente {
 	// --- CAE.7: conta existente ---
 
 	@Test
-	void cae7_email_que_ja_e_conta_de_outro_cliente_ou_da_equipe_responde_igual_sem_criar_nem_enviar() {
+	void cae7_email_que_ja_e_conta_de_outro_cliente_ou_da_equipe_da_409_email_ja_tem_conta_sem_criar_nem_enviar_e_fica_na_auditoria() {
 		usuarioDoCliente(3, 391, "dona@clinica-c.example.com", RECEPCAO);
 		criarMembro("membro@deuretorno.example.com");
 		var ok = convidar(responsavelDeB, "Rita Recepcao", "rita@clinica-b.example.com", "recepcao");
+		carteiro.zerar();
 		for (String existente : List.of("dona@clinica-c.example.com", "membro@deuretorno.example.com")) {
-			carteiro.zerar();
 			var r = convidar(responsavelDeB, "Outra Pessoa", existente, "recepcao");
-			assertThat(status(r)).as(existente).isEqualTo(201);
-			var chaves = new ArrayList<String>();
-			corpo(r).propertyNames().forEach(chaves::add);
-			assertThat(chaves).containsExactly("email", "enviado");
-			assertThat(corpo(r).get("enviado").asBoolean()).isTrue();
+			assertThat(status(r)).as(existente).isEqualTo(409);
+			assertThat(detalhe(r)).isEqualTo("email_ja_tem_conta");
 			assertThat(carteiro.enviados()).isEmpty();
 			assertThat(comoSuperusuario("SELECT count(*) FROM painel_usuario WHERE tenant_id = 2 AND login = '" + existente + "'")).isEqualTo("0");
 		}
+		assertThat(comoSuperusuario("SELECT count(*) FROM painel_auditoria WHERE rota = '/api/cliente/usuarios' AND metodo = 'POST' AND status = 409"))
+				.isEqualTo("2");
 		assertThat(status(ok)).isEqualTo(201);
 		assertThat(codigosDoConvite()).as("só o convite da Rita").isEqualTo("1");
-		// quem já está na própria equipe o responsável vê na lista: 409
+		// quem já está na própria equipe: 409 com o texto de sempre
 		var repetido = convidar(responsavelDeB, "Rita de Novo", "rita@clinica-b.example.com", "recepcao");
 		assertThat(status(repetido)).isEqualTo(409);
 		assertThat(detalhe(repetido)).isEqualTo("Já existe um usuário com esse login");
+	}
+
+	@Test
+	void cae7_toda_tentativa_de_convite_conta_no_limite_por_responsavel_por_hora_e_depois_dele_429() {
+		usuarioDoCliente(3, 391, "dona@clinica-c.example.com", RECEPCAO);
+		for (int i = 0; i < 20; i++) {
+			assertThat(status(convidar(responsavelDeB, "Outra Pessoa", "dona@clinica-c.example.com", "recepcao"))).isEqualTo(409);
+		}
+		var r = convidar(responsavelDeB, "Outra Pessoa", "dona@clinica-c.example.com", "recepcao");
+		assertThat(status(r)).isEqualTo(429);
+		// o limite é de cada responsável: o de outra clínica segue livre
+		assertThat(status(convidar(responsavelDeC, "Rita", "rita@clinica-c.example.com", "recepcao"))).isEqualTo(201);
+		assertThat(usuariosComLogin("dona@clinica-c.example.com")).isEqualTo("1");
+	}
+
+	@Test
+	void cae4_aceitar_com_um_link_apaga_os_outros_convites_da_pessoa_e_ela_sai_de_pendente() {
+		String token = convidarRita();
+		long rita = usuarioPorLogin("rita@clinica-b.example.com");
+		String outro = token("convite", rita);
+		assertThat(status(aceitar(token, SENHA))).isEqualTo(200);
+		assertThat(status(aceitar(outro, "outra-senha-bem-forte-456"))).isEqualTo(410);
+		assertThat(naCamadaTexto("SELECT count(*) FROM equipe.codigo WHERE usuario_id = " + rita + " AND usado_em IS NULL")).isEqualTo("0");
+		var linha = new ArrayList<Boolean>();
+		corpo(obterFora(ROTA, responsavelDeB)).forEach(p -> {
+			if (p.get("login").asString().startsWith("rita@")) {
+				linha.add(p.get("convite_pendente").asBoolean());
+			}
+		});
+		assertThat(linha).containsExactly(false);
+		// Cancelar convite não apaga quem já entrou
+		assertThat(status(cancelar(responsavelDeB, rita))).isEqualTo(404);
+		assertThat(usuariosComLogin("rita@clinica-b.example.com")).isEqualTo("1");
+	}
+
+	@Test
+	void cae6_se_nem_desfazer_o_convite_da_certo_a_pessoa_fica_pendente_para_reenviar_e_o_503_nao_diz_nada_criado() {
+		carteiro.falhar();
+		br.com.confirmia.assistente.base.teste.PostgresDeTeste.gatilho("sem_apagar_usuario", "BEFORE DELETE", "painel_usuario", null,
+				"falha de teste ao apagar");
+		try {
+			var r = convidar(responsavelDeB, "Rita Recepcao", "rita@clinica-b.example.com", "recepcao");
+			assertThat(status(r)).isEqualTo(503);
+			assertThat(detalhe(r)).isEqualTo("convite_pendente_sem_envio");
+		}
+		finally {
+			br.com.confirmia.assistente.base.teste.PostgresDeTeste.removerGatilho("sem_apagar_usuario");
+		}
+		assertThat(usuariosComLogin("rita@clinica-b.example.com")).isEqualTo("1");
+		long rita = usuarioPorLogin("rita@clinica-b.example.com");
+		assertThat(corpo(obterFora(ROTA, responsavelDeB)).toString()).contains("\"convite_pendente\":true");
+		carteiro.liberar();
+		assertThat(status(reenviar(responsavelDeB, rita))).isEqualTo(200);
+		assertThat(naCamadaTexto("SELECT count(*) FROM equipe.codigo WHERE tipo = 'convite' AND usado_em IS NULL")).isEqualTo("1");
+		assertThat(status(aceitar(carteiro.tokenDoUltimo(), SENHA))).isEqualTo(200);
 	}
 
 	// --- CAE.8: lista ---

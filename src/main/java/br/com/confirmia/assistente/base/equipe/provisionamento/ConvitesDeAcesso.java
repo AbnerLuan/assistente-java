@@ -62,6 +62,11 @@ public class ConvitesDeAcesso {
 		return envio.disponivel(Classe.CADASTRO);
 	}
 
+	/** Conta a tentativa de convite do responsável (qualquer desfecho): {@code 429} acima do limite por hora. Camada da equipe: fora de transação. */
+	public void contarTentativa(long usuarioId) {
+		limites.convitePorResponsavel(ContextoDoCliente.exigir().valor(), usuarioId);
+	}
+
 	public Preparado preparar() {
 		String token = CodigoDeUsoUnico.gerar();
 		return new Preparado(token, CodigoDeUsoUnico.hash(token), agora().plus(VALIDADE));
@@ -77,22 +82,16 @@ public class ConvitesDeAcesso {
 	}
 
 	/**
-	 * Manda o e-mail do convite, fora de transação. {@code 429} no limite de e-mails por endereço, {@code 503 email_indisponivel} se o provedor não entrega; nos dois casos o código
-	 * gravado é apagado e o erro segue (o convite não vale sem e-mail). O token nunca vai para o log.
+	 * Manda o e-mail do convite, fora de transação. {@code 429} no limite de e-mails por endereço, {@code 503 email_indisponivel} se o provedor não entrega; o erro segue e quem chama
+	 * decide o que fazer com o código gravado. O token nunca vai para o log.
 	 */
 	public void enviar(Preparado convite, long codigoId, String nome, String email) {
-		try {
-			if (!disponivel()) {
-				throw new ErroHttp(503, EnvioDeEmail.INDISPONIVEL);
-			}
-			String clinica = repositorio.nomeDoClienteAtual().orElse("sua clínica");
-			limites.emailPorEndereco(email);
-			envio.enviar(ModelosDeEmail.conviteDaClinica(email, nome, clinica, links.convite(convite.token()), "convite:" + codigoId), Classe.CADASTRO);
+		if (!disponivel()) {
+			throw new ErroHttp(503, EnvioDeEmail.INDISPONIVEL);
 		}
-		catch (RuntimeException semEnvio) {
-			repositorio.apagarConvite(codigoId);
-			throw semEnvio;
-		}
+		String clinica = repositorio.nomeDoClienteAtual().orElse("sua clínica");
+		limites.emailPorEndereco(email);
+		envio.enviar(ModelosDeEmail.conviteDaClinica(email, nome, clinica, links.convite(convite.token()), "convite:" + codigoId), Classe.CADASTRO);
 	}
 
 	/** Os usuários com convite não usado (vencido também) e o fim do prazo do mais novo. */
@@ -135,6 +134,8 @@ public class ConvitesDeAcesso {
 			throw linkVencido();
 		}
 		var depois = noCliente(alvo.clienteId(), () -> {
+			// Os outros convites da pessoa (um reenvio que chegou antes do aceite) deixam de valer: ela já entrou
+			repositorio.apagarConvitesDoUsuario(alvo.usuarioId());
 			repositorio.verificarIdentidadeDeEmail(alvo.usuarioId(), antes.login(), agora);
 			repositorio.registrarEntrada(alvo.usuarioId(), agora);
 			return repositorio.usuarioDaSessao(alvo.usuarioId());

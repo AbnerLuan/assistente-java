@@ -74,11 +74,13 @@ class EquipeDaClinica {
 
 	/**
 	 * Convida por e-mail (spec E): cria o usuário ativo com a grade do perfil e uma senha que ninguém conhece, grava o convite (só o hash do token) e manda o link. Sem e-mail o convite não
-	 * existe: {@code 503} e nada fica criado. E-mail que já é conta de outro cliente ou da equipe da operação responde igual ao sucesso, sem criar nem enviar (D6).
+	 * existe: {@code 503 email_indisponivel} e nada fica criado (se não der nem para desfazer, {@code 503 convite_pendente_sem_envio}: a pessoa fica pendente, para reenviar). E-mail que já é
+	 * conta de outro cliente ou da equipe da operação dá {@code 409 email_ja_tem_conta}; toda tentativa conta no limite de convites por responsável por hora (D6).
 	 */
 	Convite convidar(Sessao ator, String nome, String email, String perfil) {
 		var grade = PerfisDaEquipe.grade(perfil);
 		exigirConviteDoResponsavel(ator);
+		convites.contarTentativa(ator.usuarioId() == null ? 0 : ator.usuarioId());
 		if (!convites.disponivel()) {
 			throw new ErroHttp(503, EnvioDeEmail.INDISPONIVEL);
 		}
@@ -100,30 +102,36 @@ class EquipeDaClinica {
 					throw new ErroHttp(409, "limite_de_usuarios");
 				}
 				if (repositorio.emailTemConta(email)) {
-					return null;
+					throw emailJaTemConta();
 				}
 				long id = repositorio.criar(email, nome, hash, grade);
-				return id == 0 ? null : new Criado(id, convites.gravar(preparado, id));
+				if (id == 0) {
+					throw emailJaTemConta();
+				}
+				return new Criado(id, convites.gravar(preparado, id));
 			});
 		}
 		catch (org.springframework.dao.DuplicateKeyException loginDeOutro) {
 			// Corrida com o gatilho do login único entre as camadas (V10): o login nasceu em outro lado entre a conferência e o INSERT
-			criado = null;
-		}
-		if (criado == null) {
-			return new Convite(email, true);
+			throw emailJaTemConta();
 		}
 		try {
-			convites.enviar(preparado, criado.codigoId(), nome, email);
+			convites.enviar(preparado, java.util.Objects.requireNonNull(criado).codigoId(), nome, email);
 		}
 		catch (RuntimeException semEmail) {
-			desfazerConvite(criado.usuarioId());
+			if (!desfazerConvite(criado.usuarioId())) {
+				// Nem desfazer deu: a pessoa e o código seguem lá (pendente, com o link que não saiu). Nunca se diz "nada criado" sem ser verdade
+				throw new ErroHttp(503, "convite_pendente_sem_envio");
+			}
 			throw semEmail;
 		}
 		return new Convite(email, true);
 	}
 
-	/** Reenvia o convite pendente: link novo; o anterior só deixa de valer depois de o novo sair (se o e-mail falha, o anterior segue valendo). */
+	/**
+	 * Reenvia o convite pendente: o link novo entra e os anteriores saem na mesma transação, antes do envio (nunca dois links valendo). Se o e-mail falha, a pessoa segue pendente com um
+	 * link que ninguém recebeu: o responsável reenvia de novo.
+	 */
 	Convite reenviar(Sessao ator, long id) {
 		exigirConviteDoResponsavel(ator);
 		var preparado = convites.preparar();
@@ -137,11 +145,12 @@ class EquipeDaClinica {
 			if (!PerfisDaEquipe.cabeEm(permissoes.efetivas(id), doAtor(ator))) {
 				throw acimaDoSeu();
 			}
-			return new Alvo(usuario.nome(), usuario.login(), convites.gravar(preparado, id));
+			long codigo = convites.gravar(preparado, id);
+			convites.descartarAnteriores(id, codigo);
+			return new Alvo(usuario.nome(), usuario.login(), codigo);
 		});
 		var gravado = java.util.Objects.requireNonNull(alvo);
 		convites.enviar(preparado, gravado.codigoId(), gravado.nome(), gravado.login());
-		convites.descartarAnteriores(id, gravado.codigoId());
 		return new Convite(gravado.login(), true);
 	}
 
@@ -167,18 +176,19 @@ class EquipeDaClinica {
 		});
 	}
 
-	/** O e-mail não saiu: o usuário e o convite recém-criados somem, como se nada tivesse acontecido. */
-	private void desfazerConvite(long usuarioId) {
+	/** O e-mail não saiu: o usuário e o convite recém-criados somem numa transação só. Falso se não deu (nada mudou: a pessoa segue pendente). */
+	private boolean desfazerConvite(long usuarioId) {
 		try {
 			transacao.executeWithoutResult(status -> {
 				repositorio.travarEquipe();
 				convites.descartarTodos(usuarioId);
 				repositorio.apagarUsuario(usuarioId);
 			});
+			return true;
 		}
 		catch (RuntimeException semDesfazer) {
-			// A pessoa fica como convite pendente: o responsável reenvia ou cancela pela lista
 			org.slf4j.LoggerFactory.getLogger("assistente").warn("Convite do usuário {} não desfeito depois da falha do e-mail", usuarioId);
+			return false;
 		}
 	}
 
@@ -300,6 +310,10 @@ class EquipeDaClinica {
 
 	private static ErroHttp acimaDoSeu() {
 		return new ErroHttp(403, "perfil_acima_do_seu");
+	}
+
+	private static ErroHttp emailJaTemConta() {
+		return new ErroHttp(409, "email_ja_tem_conta");
 	}
 
 	private static ErroHttp loginJaUsado() {

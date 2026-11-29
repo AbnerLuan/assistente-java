@@ -5451,7 +5451,7 @@
     "summary": "Listar Equipe Da Clinica"
    },
    "post": {
-    "description": "Convida uma pessoa por e-mail (spec E): {nome, email, perfil recepcao|gestao}. Nasce ativa, com a grade do perfil; manda ao e-mail um link de uso único (72 h) para a pessoa escolher a própria senha (POST /api/conta/convite/aceitar). 201 {email, enviado}: nenhuma senha nem token na resposta. E-mail que já é conta de outro cliente ou da equipe da operação responde igual, sem criar nem enviar. 409 login repetido na própria equipe ou limite_de_usuarios (usuários ativos acima do plano); 403 perfil_acima_do_seu ou convite_so_do_responsavel (equipe da operação em ver como); 429 limite de e-mails por endereço; 503 email_indisponivel (nada fica criado); 422 campos.",
+    "description": "Convida uma pessoa por e-mail (spec E): {nome, email, perfil recepcao|gestao}. Nasce ativa, com a grade do perfil; manda ao e-mail um link de uso único (72 h) para a pessoa escolher a própria senha (POST /api/conta/convite/aceitar). 201 {email, enviado}: nenhuma senha nem token na resposta. 409 email_ja_tem_conta (o e-mail já é conta de outro cliente ou da equipe da operação), login repetido na própria equipe ou limite_de_usuarios; 403 perfil_acima_do_seu ou convite_so_do_responsavel (equipe da operação em ver como); 429 limite de convites do responsável por hora (toda tentativa conta, também a que dá 409) ou de e-mails por endereço; 503 email_indisponivel (nada fica criado) ou convite_pendente_sem_envio (o e-mail não saiu e nem desfazer deu: a pessoa fica pendente, para reenviar); 422 campos.",
     "operationId": "convidar_equipe_da_clinica_api_cliente_usuarios_post",
     "parameters": [
      {
@@ -5700,7 +5700,7 @@
     "summary": "Cancelar Convite Da Equipe"
    },
    "post": {
-    "description": "Reenvia o convite de quem ainda não entrou (spec E): link novo por e-mail; o anterior deixa de valer assim que o novo sai (se o e-mail falha, o anterior segue valendo). 200 {email, enviado}. 404 sem convite pendente ou para usuário de outro cliente; 403 perfil_acima_do_seu ou convite_so_do_responsavel; 429 limite de e-mails por endereço; 503 email_indisponivel.",
+    "description": "Reenvia o convite de quem ainda não entrou (spec E): link novo por e-mail; os anteriores deixam de valer antes do envio, na mesma transação (se o e-mail falha, a pessoa segue pendente e o responsável reenvia de novo). 200 {email, enviado}. 404 sem convite pendente ou para usuário de outro cliente; 403 perfil_acima_do_seu ou convite_so_do_responsavel; 429 limite de e-mails por endereço; 503 email_indisponivel.",
     "operationId": "reenviar_convite_da_equipe_api_cliente_usuarios__id__convite_post",
     "parameters": [
      {

@@ -298,6 +298,10 @@ describe('CAP.21 e CAP.22: a tela Equipe', () => {
     fixture.destroy();
     expect(mensagemDaEquipe(503, 'email_indisponivel')).toContain('Tente de novo');
     expect(mensagemDaEquipe(429, 'x')).toContain('Espere um pouco');
+    expect(mensagemDaEquipe(409, 'email_ja_tem_conta')).toBe(
+      'Esse e-mail já tem conta no Deu Retorno. Use outro e-mail.',
+    );
+    expect(mensagemDaEquipe(503, 'convite_pendente_sem_envio')).toContain('Reenviar convite');
     expect(mensagemDaEquipe(409, 'convite_pendente')).toContain('Reenvie o convite');
     expect(mensagemDaEquipe(409, 'Já existe um usuário com esse login')).toContain('e-mail');
     expect(mensagemDaEquipe(403, 'perfil_acima_do_seu')).toContain('acesso maior');

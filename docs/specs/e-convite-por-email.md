@@ -27,16 +27,17 @@ Equipe sem e-mail" da Spec W, registrado na W3).
   `equipe.redefinir_senha` da V17 (camada da equipe). Compatível com a imagem anterior (só acrescenta funções e permissões ao
   resolvedor); elo `31) echo 30`.
 - **D4** E-mail fora do ar (carteiro desligado, sem cota, provedor recusa): o convite **não é criado** (o usuário e o código são
-  desfeitos) e a resposta é `503 email_indisponivel`; a tela diz para tentar de novo. Nunca aparece senha. O `Reenviar` com o e-mail
-  fora do ar mantém o link anterior valendo.
-- **D5** Reenviar: gera um token novo; o anterior deixa de valer **só depois de o novo sair** (o código novo entra, o e-mail sai, os
-  outros saem). Cancelar: apaga o usuário que nunca entrou (e os códigos dele), libera o e-mail para um novo convite e fica na
+  desfeitos) e a resposta é `503 email_indisponivel`; a tela diz para tentar de novo. Nunca aparece senha. Se nem desfazer der certo,
+  `503 convite_pendente_sem_envio`: a pessoa fica pendente, para reenviar. O aceite apaga os outros convites da pessoa.
+- **D5** Reenviar: gera um token novo; os anteriores saem na mesma transação que grava o novo, **antes** do envio (nunca dois links valendo; se o e-mail
+  falha, a pessoa segue pendente e reenvia). Cancelar: apaga o usuário que nunca entrou (e os códigos dele), libera o e-mail para um novo convite e fica na
   auditoria de sempre (o filtro grava a escrita; nunca o corpo).
-- **D6 (conta existente)** Convidar um e-mail que **já é conta de outro cliente ou da equipe da operação** responde exatamente o mesmo
-  `201 {"email", "enviado": true}` e **não cria nada nem envia nada** (a rota não pode ser um oráculo de contas: o responsável poderia
-  testar e-mails de outras clínicas). Convidar um e-mail que já está **na própria equipe** segue `409 Já existe um usuário com esse
-  login` (o responsável já vê essa pessoa na lista, não há segredo). O limite de usuários ativos (`409 limite_de_usuarios`) vale antes
-  das duas respostas, então nada vaza por ele.
+- **D6 (conta existente, revisto em 29/11 pelo coordenador)** Convidar um e-mail que **já é conta de outro cliente ou da equipe da operação**
+  responde `409 email_ja_tem_conta` ("Esse e-mail já tem conta no Deu Retorno. Use outro e-mail."), sem criar nem enviar. A resposta igual ao
+  sucesso não escondia nada (convidar duas vezes, a lista e o limite revelavam). Em troca, **toda tentativa de convite** (com sucesso, `409` ou
+  falha) conta no limite de convites por responsável por hora (`assistente.conta.taxa.convites-por-responsavel-por-hora`, padrão 20; depois dele,
+  `429`) e fica na auditoria de sempre. Só responsável autenticado alcança a rota. E-mail da própria equipe: `409 Já existe um usuário com esse login`.
+  O `409 limite_de_usuarios` vale antes.
 - **D7 (link inválido)** Link vencido, usado, desconhecido ou de convite cancelado/pessoa desativada: `410 link_vencido` na rota de
   aceite, e a tela mostra "Link vencido ou já usado" com "Peça um novo convite ao responsável". A tela não consulta o token antes do
   envio da senha (o token só viaja por `POST`; consultar exigiria outra rota com o token): o 410 aparece ao enviar.
@@ -102,13 +103,13 @@ Painel: `cliente/equipe.page.ts`, `cliente/equipe.service.ts`, `conta/convite.pa
 - **CAE.3** Dado um link de mais de 72 h, ou desconhecido, ou de convite cancelado, ou de pessoa desativada, quando se aceita, então
   `410 link_vencido` e nada muda.
 - **CAE.4** Dado um convite pendente, quando o responsável reenvia, então um e-mail novo sai com token novo, o anterior deixa de valer
-  (`410`) e o novo vale; se o e-mail falha, o anterior segue valendo e a resposta é `503`.
+  (`410`) e o novo vale; se o e-mail falha, a resposta é `503`, só resta um código e a pessoa segue pendente.
 - **CAE.5** Dado um convite pendente, quando o responsável cancela, então o usuário e o código somem, o link não vale e o mesmo e-mail
   pode ser convidado de novo.
 - **CAE.6** Dado o e-mail fora do ar (desligado, sem cota ou provedor recusando), quando convida, então `503 email_indisponivel`, nada
   fica criado (nem usuário nem código) e nenhuma senha aparece.
-- **CAE.7** Dado um e-mail que já é conta de outro cliente ou da equipe, quando convida, então a resposta é igual à do sucesso, nada é
-  criado e nada é enviado; dado um e-mail da própria equipe, `409`.
+- **CAE.7** Dado um e-mail que já é conta de outro cliente ou da equipe, quando convida, então `409 email_ja_tem_conta`, nada é criado nem
+  enviado e a tentativa fica na auditoria e conta no limite por responsável por hora (21ª: `429`); dado um e-mail da própria equipe, `409`.
 - **CAE.8** A lista traz `convite_pendente` e `convite_expira_em`; quem já entrou vem sem convite; o convite vencido segue pendente; o
   expurgo não apaga código `convite` não usado.
 - **CAE.9** Isolamento: um cliente não vê, reenvia, cancela nem aceita convite de outro (404 pelo RLS; token de outro cliente não
