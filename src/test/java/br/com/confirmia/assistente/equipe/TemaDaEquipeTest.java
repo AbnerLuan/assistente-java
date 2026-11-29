@@ -38,7 +38,8 @@ class TemaDaEquipeTest extends BaseDaConta {
 			assertThat(corpo(obter(ROTA, tokenDaEquipe())).get("tema").asString()).isEqualTo(tema);
 			assertThat(temaGravado()).isEqualTo(tema);
 			escritas++;
-			assertThat(escalarNoCliente(1, Long.class, "SELECT count(*) FROM painel_auditoria WHERE rota = ? AND metodo = 'PUT' AND login = 'equipe:dono' AND status = 200",
+			assertThat(escalarNoCliente(1, Long.class,
+					"SELECT count(*) FROM painel_auditoria WHERE rota = ? AND metodo = 'PUT' AND login = 'equipe:dono' AND status = 200",
 					ROTA)).isEqualTo(escritas);
 		}
 	}
@@ -46,7 +47,8 @@ class TemaDaEquipeTest extends BaseDaConta {
 	@Test
 	void cat2_3_valor_invalido_da_422_com_loc_tema_e_nada_muda() {
 		assertThat(status(enviar("PUT", ROTA, tokenDaEquipe(), json("tema", "otimiza")))).isEqualTo(200);
-		for (String corpo : List.of("{\"tema\":\"azul\"}", "{\"tema\":\"Otimiza\"}", "{\"tema\":\"\"}", "{\"tema\":null}", "{\"tema\":3}", "{\"tema\":[\"otimiza\"]}", "{}")) {
+		for (String corpo : List.of("{\"tema\":\"azul\"}", "{\"tema\":\"Otimiza\"}", "{\"tema\":\"\"}", "{\"tema\":null}", "{\"tema\":3}",
+				"{\"tema\":[\"otimiza\"]}", "{}")) {
 			var r = enviar("PUT", ROTA, tokenDaEquipe(), corpo);
 			assertThat(status(r)).as(corpo + " " + texto(r)).isEqualTo(422);
 			assertThat(corpo(r).get("detail").get(0).get("loc").toString()).as(corpo).isEqualTo("[\"body\",\"tema\"]");
