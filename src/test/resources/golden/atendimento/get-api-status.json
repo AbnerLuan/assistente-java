@@ -15,6 +15,9 @@
       "ativos" : 2
     },
     "perfil" : "ATENDIMENTO",
-    "outro_painel" : false
+    "outro_painel" : false,
+    "recursos" : {
+      "suporte" : false
+    }
   }
 }

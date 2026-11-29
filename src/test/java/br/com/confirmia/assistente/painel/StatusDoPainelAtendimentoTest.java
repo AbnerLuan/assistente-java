@@ -34,7 +34,7 @@ class StatusDoPainelAtendimentoTest extends BaseDePainel {
 		conversa(n, "5500000000001@s.whatsapp.net", null, null, 1, null);
 		var s = corpo(obter("/api/status", tokenDoDono()));
 		assertThat(chaves(s)).containsExactlyInAnyOrder("evolution", "conversas", "ultima_mensagem_em", "numeros", "perfil",
-				"outro_painel");
+				"outro_painel", "recursos");
 		assertThat(s.get("perfil").asString()).isEqualTo("ATENDIMENTO");
 		assertThat(s.get("numeros").get("conectados").asLong()).isEqualTo(1);
 		assertThat(s.get("numeros").get("ativos").asLong()).isEqualTo(2);

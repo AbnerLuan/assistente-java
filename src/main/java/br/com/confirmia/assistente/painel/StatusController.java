@@ -6,6 +6,7 @@ import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -18,7 +19,8 @@ import br.com.confirmia.assistente.painel.infra.RepositorioDoStatus;
 
 /**
  * GET /api/status (rotas.py:1033): contadores de conversas e números pelo banco, o estado da conexão do número principal
- * (só no PESSOAL; no ATENDIMENTO é null e a Evolution nem é consultada), o perfil e o booleano outro_painel. Livre.
+ * (só no PESSOAL; no ATENDIMENTO é null e a Evolution nem é consultada), o perfil e o booleano outro_painel; no ATENDIMENTO, também {@code recursos}
+ * (as chaves que o menu da equipe precisa saber, spec U3). Livre.
  */
 @RestController
 class StatusController {
@@ -31,8 +33,11 @@ class StatusController {
 	private final ClienteEvolution evolution;
 	private final Perfil perfil;
 	private final Segredos segredos;
+	private final boolean suporte;
 
-	StatusController(RepositorioDoStatus repositorio, ClienteEvolution evolution, Perfil perfil, Segredos segredos) {
+	StatusController(RepositorioDoStatus repositorio, ClienteEvolution evolution, Perfil perfil, Segredos segredos,
+			@Value("${assistente.suporte.ativo:false}") boolean suporte) {
+		this.suporte = suporte;
 		this.repositorio = repositorio;
 		this.evolution = evolution;
 		this.perfil = perfil;
@@ -61,6 +66,10 @@ class StatusController {
 		corpo.put("perfil", perfil.nome());
 		corpo.put("outro_painel", OutroPainel.ligado(segredos.painelMasterSecret(), segredos.painelOutroUrl(),
 				segredos.jwtSecret()));
+		if (perfil.atendimento()) {
+			// Spec U3, D12: o menu da equipe só mostra Clientes com a chave do suporte ligada (desligada, a lista dá 404). O PESSOAL não ganha o campo.
+			corpo.put("recursos", Map.of("suporte", suporte));
+		}
 		return corpo;
 	}
 
