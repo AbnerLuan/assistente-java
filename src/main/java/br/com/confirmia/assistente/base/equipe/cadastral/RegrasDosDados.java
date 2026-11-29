@@ -112,7 +112,7 @@ public final class RegrasDosDados {
 		if (presentes.contains("tipo_pessoa") || presentes.contains("documento")) {
 			String tipo = ficha.get("tipo_pessoa");
 			String documento = ficha.get("documento");
-			boolean documentoOk = documento == null || DOCUMENTO.matcher(documento).matches() && DocumentosFiscais.erro(documento) == null;
+			boolean documentoOk = documento == null || (DOCUMENTO.matcher(documento).matches() && DocumentosFiscais.erro(documento) == null);
 			if (tipo != null && documento != null && documentoOk
 					&& (("fisica".equals(tipo) && documento.length() != 11) || ("juridica".equals(tipo) && documento.length() != 14))) {
 				erros.adicionar(Pydantic.loc(loc, "documento"), "Value error, documento incoerente com o tipo de pessoa");

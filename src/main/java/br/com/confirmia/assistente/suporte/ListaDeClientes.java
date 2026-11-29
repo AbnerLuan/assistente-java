@@ -101,7 +101,7 @@ public class ListaDeClientes {
 		}
 	}
 
-	private LinkedHashMap<String, Object> corpo(ClienteNaLista cliente, @Nullable ResumoDoCliente resumo, List<String> atencao) {
+	private Map<String, Object> corpo(ClienteNaLista cliente, @Nullable ResumoDoCliente resumo, List<String> atencao) {
 		var corpo = new LinkedHashMap<String, Object>();
 		corpo.put("id", cliente.id());
 		corpo.put("nome", cliente.nome());

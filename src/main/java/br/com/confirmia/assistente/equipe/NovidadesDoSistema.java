@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,17 +27,18 @@ public class NovidadesDoSistema {
 	static final String ARQUIVO = "novidades.md";
 	static final int MAXIMO_DE_LINHAS = 4;
 	private static final Pattern CABECALHO = Pattern.compile("^##\\s+(\\d{4}-\\d{2}-\\d{2})\\s+[—–-]\\s+(.*\\S)\\s*$");
+	private static final Pattern SEPARADOR_DE_DESTINATARIOS = Pattern.compile("[,;|/]|\\se\\s");
 	private static final Pattern PR = Pattern.compile("^<!--\\s*pr:\\s*(\\d+)\\s*-->$");
 
 	/** Uma entrada da lista; {@code pr} é nulo quando o comentário não existe. */
-	public record Entrada(LocalDate data, String titulo, List<String> para, List<String> linhas, String oQueFazer, Integer pr) {
+	public record Entrada(LocalDate data, String titulo, List<String> para, List<String> linhas, @Nullable String oQueFazer, @Nullable Integer pr) {
 	}
 
 	/** O que o arquivo deu: as entradas válidas na ordem do arquivo e uma mensagem por entrada descartada. */
 	public record Leitura(List<Entrada> entradas, List<String> erros) {
 	}
 
-	private volatile Leitura lida;
+	private volatile @Nullable Leitura lida;
 
 	public Leitura entradas() {
 		var atual = lida;
@@ -90,7 +92,7 @@ public class NovidadesDoSistema {
 		return new Leitura(entradas, erros);
 	}
 
-	private static Entrada entrada(List<String> bloco, List<String> erro) {
+	private static @Nullable Entrada entrada(List<String> bloco, List<String> erro) {
 		var cabecalho = CABECALHO.matcher(bloco.get(0));
 		if (!cabecalho.matches()) {
 			erro.add("o título precisa ser \"## AAAA-MM-DD — Título\"");
@@ -105,7 +107,9 @@ public class NovidadesDoSistema {
 			return null;
 		}
 		List<String> para = null;
+		@Nullable
 		String oQueFazer = null;
+		@Nullable
 		Integer pr = null;
 		var linhas = new ArrayList<String>();
 		for (String linha : bloco.subList(1, bloco.size())) {
@@ -143,7 +147,7 @@ public class NovidadesDoSistema {
 	/** "clientes", "equipe" ou os dois ("clientes, equipe" ou "clientes e equipe"); qualquer outra palavra invalida a linha. */
 	private static List<String> destinatarios(String valor) {
 		var saida = new ArrayList<String>();
-		for (String parte : valor.toLowerCase(Locale.ROOT).split("[,;|/]|\\se\\s")) {
+		for (String parte : SEPARADOR_DE_DESTINATARIOS.split(valor.toLowerCase(Locale.ROOT), -1)) {
 			var p = parte.strip();
 			if (p.isEmpty()) {
 				continue;

@@ -4,6 +4,7 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.Optional;
 
@@ -82,7 +83,7 @@ public class RepositorioDosDados {
 	public Gravacao gravar(long clienteId, Map<String, @Nullable String> ficha, int base, Autor autor, OffsetDateTime momento) {
 		String json = JSON.writeValueAsString(ficha);
 		String resposta = jdbc.sql("SELECT equipe.gravar_dados_cadastrais(?, ?::jsonb, ?, ?, ?, ?)::text")
-				.params(clienteId, json, base, autor.tipo(), autor.id(), momento)
+				.params(Arrays.asList(clienteId, json, base, autor.tipo(), autor.id(), momento))
 				.query(String.class).single();
 		JsonNode no = JSON.readTree(resposta);
 		return new Gravacao(no.get("resultado").asString(), no.path("versao").asInt(0));
