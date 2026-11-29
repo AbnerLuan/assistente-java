@@ -88,7 +88,8 @@ class TelefonesTest {
 
 	@Test
 	void cau2_5_celular_recusa_ddd_inexistente_sem_o_9_tamanho_errado_e_repetido() {
-		for (String ruim : List.of("(10) 91234-5678", "(20) 91234-5678", "(23) 91234-5678", "(90) 91234-5678", "(11) 81234-5678", "(11) 1234-5678", "1191234567",
+		for (String ruim : List.of("(10) 91234-5678", "(20) 91234-5678", "(23) 91234-5678", "(90) 91234-5678", "(11) 81234-5678", "(11) 1234-5678",
+				"1191234567",
 				"119123456789", "(44) 99999-9999", "(11) 99999-9999", "551191234567", "", "abc", "11 91234-567a", "٤٤٩٩٨٧٦٥٤٣٢")) {
 			assertThat(Telefones.celular(ruim)).as(ruim).isNull();
 		}

@@ -3,6 +3,7 @@ package br.com.confirmia.assistente.atendimento.envios;
 import java.util.HashSet;
 import java.util.Set;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -16,7 +17,7 @@ import br.com.confirmia.assistente.base.whatsapp.Telefones;
 public class TelefonesDoEnvio {
 
 	/** Um telefone E.164 brasileiro só com dígitos, ou o motivo da recusa; um dos dois é nulo. */
-	public record Um(String telefone, String motivo) {
+	public record Um(@Nullable String telefone, @Nullable String motivo) {
 	}
 
 	private final JdbcClient jdbc;
