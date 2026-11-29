@@ -71,6 +71,7 @@ const ARQUIVOS_CSS = [
   'src/app/atendimento/atendimento-lista-fila.css',
   'src/app/atendimento/atendimento-conversa.page.css',
   'src/app/atendimento/atendimento-conversa-abas.css',
+  'src/app/atendimento/atendimento-conversa-compacta.css',
   'src/app/atendimento/aguardando.page.css',
   'src/app/atendimento/sombra.page.css',
   'src/app/atendimento/envios/envios.page.css',
