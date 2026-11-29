@@ -104,13 +104,17 @@ describe('Spec 14: CA14.10 tela inicial do ATENDIMENTO', () => {
     ['usuário com a permissão', usuario({ atendimento_indicadores: 'ver', atendimento_conversas: 'editar' })],
     ['usuário só com a permissão', usuario({ atendimento_indicadores: 'ver' })],
   ] as const) {
-    for (const u of ['/', '/rota-que-nao-existe']) {
-      it(`${nome}: "${u}" vai para /atendimento/indicadores`, async () => {
-        configurar();
-        if (eu) TestBed.inject(EuService).eu.set(eu);
-        expect(await navegar(u)).toBe('/atendimento/indicadores');
-      });
-    }
+    it(`${nome}: "/" vai para /atendimento/indicadores`, async () => {
+      configurar();
+      if (eu) TestBed.inject(EuService).eu.set(eu);
+      expect(await navegar('/')).toBe('/atendimento/indicadores');
+    });
+    // Spec U3, D11: o endereço que não existe fica onde está (a curinga mostra "Página não encontrada")
+    it(`${nome}: "/rota-que-nao-existe" não vai para a tela inicial`, async () => {
+      configurar();
+      if (eu) TestBed.inject(EuService).eu.set(eu);
+      expect(await navegar('/rota-que-nao-existe')).toBe('/rota-que-nao-existe');
+    });
   }
 
   for (const [nome, permissoes, destino] of [

@@ -158,7 +158,13 @@ export const routes: Routes = [
         title: 'Minha conta',
         loadComponent: () => import('./cliente/conta.page').then((m) => m.ContaPage),
       },
-      { path: '**', redirectTo: '' },
+      // Spec U3, D11: endereço que não existe no painel do cliente mostra "Página não encontrada", com o botão para o Início dele
+      {
+        path: '**',
+        title: 'Página não encontrada',
+        data: { inicio: '/cliente' },
+        loadComponent: () => import('./layout/nao-encontrada.page').then((m) => m.NaoEncontradaPage),
+      },
     ],
   },
   {
@@ -514,7 +520,12 @@ export const routes: Routes = [
         title: 'Documentação',
         loadComponent: () => import('./docs/docs.page').then((m) => m.DocsPage),
       },
-      { path: '**', canActivate: [telaInicialGuard], children: [] },
+      // Spec U3, D11: endereço que não existe mostra "Página não encontrada" (a tela inicial por perfil continua em '', acima)
+      {
+        path: '**',
+        title: 'Página não encontrada',
+        loadComponent: () => import('./layout/nao-encontrada.page').then((m) => m.NaoEncontradaPage),
+      },
     ],
   },
 ];
