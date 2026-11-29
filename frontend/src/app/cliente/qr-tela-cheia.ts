@@ -1,8 +1,17 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { EMPTY, Subscription, catchError, exhaustMap, interval } from 'rxjs';
 import { RespostaQr } from '../core/api';
 import { NumerosService, mensagemNumeros } from '../numeros/numeros.service';
+import {
+  ROTA_CONFIGURAR_A_IA,
+  ROTA_INICIO,
+  TEXTO_IA_CONFIGURADA,
+  TEXTO_IA_POR_CONFIGURAR,
+  iaPorConfigurar,
+} from './depois-de-conectar';
+import { PainelDoClienteService } from './painel-do-cliente.service';
 
 export const INTERVALO_DO_QR_MS = 3000;
 
@@ -13,21 +22,27 @@ type Fase = 'aguardando' | 'esgotado' | 'conectado';
   selector: 'app-qr-tela-cheia',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './cliente.css',
+  styles: `
+    .cliente-qr__sucesso { display: flex; flex-direction: column; align-items: center; gap: var(--otz-space-xs); max-width: 28rem; text-align: center; }
+    .cliente-qr__sucesso .pi { font-size: 3rem; }
+  `,
   template: `
     <div class="cliente-qr" role="dialog" aria-modal="true" aria-labelledby="qr-cliente-titulo" data-qr-tela>
-      <h2 class="otz-secao__titulo" id="qr-cliente-titulo">Conectar o WhatsApp da clínica</h2>
-      <ol class="cliente-qr__passos" data-passos>
-        <li>No celular da clínica, abra o WhatsApp.</li>
-        <li>Toque em Aparelhos conectados.</li>
-        <li>Toque em Conectar um aparelho.</li>
-        <li>Aponte a câmera para este código.</li>
-      </ol>
+      <h2 class="otz-secao__titulo" id="qr-cliente-titulo">Conectar o seu WhatsApp</h2>
+      @if (fase() !== 'conectado') {
+        <ol class="cliente-qr__passos" data-passos>
+          <li>No celular conectado, abra o WhatsApp.</li>
+          <li>Toque em Aparelhos conectados.</li>
+          <li>Toque em Conectar um aparelho.</li>
+          <li>Aponte a câmera para este código.</li>
+        </ol>
+      }
 
       @switch (fase()) {
         @case ('aguardando') {
           @if (codigo(); as imagem) {
             <div class="cliente-qr__moldura">
-              <img class="cliente-qr__imagem" [src]="imagem" alt="Código para conectar o WhatsApp da clínica" data-qr />
+              <img class="cliente-qr__imagem" [src]="imagem" alt="Código para conectar o seu WhatsApp" data-qr />
             </div>
             <p class="otz-kpi__referencia" data-renova>O código se renova sozinho.</p>
           } @else {
@@ -43,10 +58,22 @@ type Fase = 'aguardando' | 'esgotado' | 'conectado';
           </button>
         }
         @case ('conectado') {
-          <span class="otz-tag otz-tag--concluido" data-conectado>
-            <i class="pi pi-check-circle" aria-hidden="true"></i>WhatsApp conectado
-          </span>
-          <button type="button" class="otz-botao cliente-alvo" data-concluir (click)="fechar.emit('conectado')">Continuar</button>
+          <div class="cliente-qr__sucesso" data-sucesso>
+            <i class="pi pi-check-circle" aria-hidden="true"></i>
+            <h3 class="otz-secao__titulo" data-conectado>WhatsApp conectado!</h3>
+            @if (telefone(); as numero) {
+              <p class="otz-num" data-telefone-conectado>{{ numero }}</p>
+            }
+            <p class="otz-kpi__referencia" data-proximo-passo>{{ porConfigurar() ? textoPorConfigurar : textoConfigurada }}</p>
+          </div>
+          @if (destino(); as d) {
+            <button type="button" class="otz-botao cliente-alvo" data-concluir (click)="seguir(d)">
+              {{ porConfigurar() ? 'Configurar a IA' : 'Ir para o Início' }}
+            </button>
+          }
+          <button type="button" class="otz-botao otz-botao--secundario cliente-alvo" data-fechar-conectado (click)="fechar.emit('conectado')">
+            Fechar
+          </button>
         }
       }
 
@@ -67,6 +94,8 @@ type Fase = 'aguardando' | 'esgotado' | 'conectado';
 export class QrTelaCheia {
   private readonly servico = inject(NumerosService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
+  private readonly painel = inject(PainelDoClienteService);
 
   readonly numeroId = input.required<number>();
   readonly qrInicial = input<string | null>(null);
@@ -76,6 +105,16 @@ export class QrTelaCheia {
   protected readonly fase = signal<Fase>('aguardando');
   protected readonly erro = signal<string | null>(null);
   protected readonly reconectando = signal(false);
+  protected readonly textoPorConfigurar = TEXTO_IA_POR_CONFIGURAR;
+  protected readonly textoConfigurada = TEXTO_IA_CONFIGURADA;
+  protected readonly porConfigurar = computed(() => iaPorConfigurar(this.painel.painel()));
+  // Só leva a uma tela que está no menu desta pessoa; sem destino, fica só o "Fechar"
+  protected readonly destino = computed(() => {
+    const rota = this.porConfigurar() ? ROTA_CONFIGURAR_A_IA : ROTA_INICIO;
+    return this.painel.temNoMenu(this.porConfigurar() ? 'configurar' : 'inicio') ? rota : null;
+  });
+  // O número conectado vem da lista de Meu WhatsApp (que se relê sozinha); some se ainda não chegou
+  protected readonly telefone = computed(() => this.servico.lista().find((n) => n.id === this.numeroId())?.telefone ?? null);
 
   private polling: Subscription | null = null;
   private iniciado = false;
@@ -83,6 +122,12 @@ export class QrTelaCheia {
   constructor() {
     queueMicrotask(() => this.comecar());
     this.destroyRef.onDestroy(() => this.parar());
+  }
+
+  // O botão principal fecha o QR e leva ao próximo passo (G1); o "Fechar" só fecha
+  protected seguir(destino: string): void {
+    this.fechar.emit('conectado');
+    void this.router.navigateByUrl(destino);
   }
 
   private comecar(): void {

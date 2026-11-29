@@ -52,7 +52,7 @@ export function fraseDoHorario(como: string): string {
   return 'A IA responde sempre; nestes horários a equipe também está disponível para assumir.';
 }
 
-// O 422 de IA sem provedor fala em "nuvem" e "endpoint": a dona da clínica lê "fale com a gente"
+// O 422 de IA sem provedor fala em "nuvem" e "endpoint": o dono do negócio lê "fale com a gente"
 export function erroAmigavel(erro: unknown): string {
   const texto = mensagemErro(erro, 'Não foi possível salvar. Tente de novo.');
   return /n[ãa]o configurad/i.test(texto) ? 'A IA ainda não pode ser ligada neste número. Fale com a gente.' : texto;
@@ -143,7 +143,7 @@ export function erroAmigavel(erro: unknown): string {
                 </p>
               </div>
               <div class="otz-campo">
-                <label class="otz-campo__rotulo" for="cfg-informacoes">Informações da clínica</label>
+                <label class="otz-campo__rotulo" for="cfg-informacoes">Informações do negócio</label>
                 <textarea
                   class="otz-campo__controle"
                   id="cfg-informacoes"

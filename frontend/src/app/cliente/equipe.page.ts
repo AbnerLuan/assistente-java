@@ -59,7 +59,7 @@ function erroDaEquipe(e: unknown, padrao: string): string {
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">Equipe</h1>
     <p class="otz-cabecalho-pagina__subtitulo" data-explicacao>
-      Quem pode usar o painel da clínica. Cada pessoa recebe um convite por e-mail e escolhe a
+      Quem pode usar o painel. Cada pessoa recebe um convite por e-mail e escolhe a
       própria senha.
     </p>
 

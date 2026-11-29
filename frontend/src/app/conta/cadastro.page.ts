@@ -140,7 +140,7 @@ const ICONE_ERRO = 'M12 7.5v5.5M12 16.5v.5';
                 autocomplete="email"
                 autocapitalize="none"
                 spellcheck="false"
-                placeholder="voce@suaclinica.com.br"
+                placeholder="voce@seunegocio.com.br"
                 [attr.aria-invalid]="erroDoEmail() ? 'true' : null"
                 [attr.aria-describedby]="erroDoEmail() ? 'erro-email dica-email' : 'dica-email'"
                 [value]="email()"
@@ -226,7 +226,7 @@ export class CadastroPage {
   private readonly textoDoEmail = computed(() => {
     const email = this.email().trim();
     if (!email) return 'Digite seu e-mail.';
-    return EMAIL.test(email) ? null : 'Falta o final do e-mail, como em nome@clinica.com.br.';
+    return EMAIL.test(email) ? null : 'Falta o final do e-mail, como em nome@empresa.com.br.';
   });
   protected readonly erroDoNome = computed(() => (this.nomeTocado() ? this.textoDoNome() : null));
   protected readonly erroDoEmail = computed(() => (this.emailTocado() ? this.textoDoEmail() : null));

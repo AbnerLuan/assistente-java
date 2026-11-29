@@ -279,7 +279,7 @@ const FUNCOES: Record<PerfilInstalacao, FuncaoDoCatalogo[]> = {
     // Spec P, P2: o que o cliente configura sozinho
     { funcao: 'cliente_config', rotulo: 'Configurar a IA', niveis: ['ver', 'editar'] },
     // Spec P, P4: a equipe da clínica
-    { funcao: 'cliente_equipe', rotulo: 'Equipe da clínica', niveis: ['ver', 'editar'] },
+    { funcao: 'cliente_equipe', rotulo: 'Equipe do cliente', niveis: ['ver', 'editar'] },
     { funcao: 'atendimento_bloqueios', rotulo: 'Bloqueios', niveis: ['ver', 'editar'] },
     { funcao: 'atendimento_exclusao', rotulo: 'Exclusão de dados (LGPD)', niveis: ['editar'] },
     // Spec 17

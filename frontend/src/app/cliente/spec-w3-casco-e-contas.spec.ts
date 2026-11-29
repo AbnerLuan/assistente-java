@@ -285,11 +285,11 @@ describe('Minha conta em seções (CAW3.3)', () => {
     return { http, fixture, el: fixture.nativeElement as HTMLElement };
   }
 
-  it('o responsável vê Seus dados, A clínica no painel e Documentos, nessa ordem', async () => {
+  it('o responsável vê Seus dados, Seu negócio no painel e Documentos, nessa ordem', async () => {
     const { el, fixture } = await abrir(RESPONSAVEL);
     expect(
       Array.from(el.querySelectorAll('[data-secao] > h2')).map((t) => texto(t)),
-    ).toEqual(['Seus dados', 'A clínica no painel', 'Documentos']);
+    ).toEqual(['Seus dados', 'Seu negócio no painel', 'Documentos']);
     // a seção da clínica traz logo, nome e cores
     const clinica = el.querySelector('[data-secao="clinica"]')!;
     expect(clinica.querySelector('[data-identidade]')).not.toBeNull();
@@ -302,7 +302,7 @@ describe('Minha conta em seções (CAW3.3)', () => {
     fixture.destroy();
   });
 
-  it('a recepção não vê "A clínica no painel": só Seus dados e Documentos', async () => {
+  it('a recepção não vê "Seu negócio no painel": só Seus dados e Documentos', async () => {
     const { el, fixture } = await abrir(RECEPCAO);
     expect(
       Array.from(el.querySelectorAll('[data-secao] > h2')).map((t) => texto(t)),
@@ -335,7 +335,7 @@ describe('Minha conta em seções (CAW3.3)', () => {
     provisoria.fixture.destroy();
   });
 
-  it('responsável com senha provisória não vê "A clínica no painel" e nenhum pedido de identidade é feito', async () => {
+  it('responsável com senha provisória não vê "Seu negócio no painel" e nenhum pedido de identidade é feito', async () => {
     const { http, el, fixture } = await abrir(RESPONSAVEL, true);
     expect(el.querySelector('[data-secao="clinica"]')).toBeNull();
     expect(el.querySelector('[data-secao="dados"]')).not.toBeNull();

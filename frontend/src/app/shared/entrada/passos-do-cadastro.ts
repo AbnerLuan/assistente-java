@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 export const PASSOS_DO_CADASTRO = [
   'Confirme seu e-mail.',
-  'Conte sobre a sua clínica.',
+  'Conte sobre o seu negócio.',
   'A gente libera o acesso e você conecta o WhatsApp.',
 ] as const;
 

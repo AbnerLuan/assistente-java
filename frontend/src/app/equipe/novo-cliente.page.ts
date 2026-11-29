@@ -44,7 +44,7 @@ const EMAIL_DE_LOGIN = /^[a-z0-9._@-]{3,60}$/;
         @if (c.senha_temporaria) {
           <div class="otz-mensagem otz-mensagem--info" role="status">
             <i class="pi pi-info-circle" aria-hidden="true"></i>
-            <span>Passe a senha à clínica agora: ela não será mostrada de novo e não fica guardada em lugar nenhum. No primeiro acesso a senha será trocada.</span>
+            <span>Passe a senha ao cliente agora: ela não será mostrada de novo e não fica guardada em lugar nenhum. No primeiro acesso a senha será trocada.</span>
           </div>
         } @else {
           <div class="otz-mensagem otz-mensagem--info" role="status" data-convite>
@@ -105,11 +105,11 @@ const EMAIL_DE_LOGIN = /^[a-z0-9._@-]{3,60}$/;
             </div>
           }
           <div class="otz-campo" [class.otz-campo--invalido]="invalido('nome')">
-            <label class="otz-campo__rotulo" for="cliente-nome">Nome da clínica</label>
+            <label class="otz-campo__rotulo" for="cliente-nome">Nome do negócio</label>
             <input class="otz-campo__controle" id="cliente-nome" maxlength="120" autocomplete="off" required
               [value]="nome()" (input)="nome.set(valorDe($event))" [attr.aria-invalid]="invalido('nome') ? true : null" />
             @if (invalido('nome')) {
-              <p class="otz-campo__erro"><i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>Informe o nome da clínica.</span></p>
+              <p class="otz-campo__erro"><i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>Informe o nome do negócio.</span></p>
             }
           </div>
           <div class="otz-campo">

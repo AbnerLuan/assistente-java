@@ -60,7 +60,7 @@ function valida(corpo: unknown): corpo is PessoaDaEquipe[] {
   );
 }
 
-// O que o servidor respondeu, na língua da dona da clínica. O detalhe do 409 e do 403 é um código fixo.
+// O que o servidor respondeu, na língua do dono do negócio. O detalhe do 409 e do 403 é um código fixo.
 export function mensagemDaEquipe(status: number, detalhe: unknown): string | null {
   if (status === 409) {
     if (detalhe === 'limite_de_usuarios')
@@ -68,7 +68,7 @@ export function mensagemDaEquipe(status: number, detalhe: unknown): string | nul
     if (detalhe === 'proprio_responsavel')
       return 'Você não pode desativar nem rebaixar a si mesmo, nem gerar a sua própria senha por aqui.';
     if (detalhe === 'ultimo_responsavel')
-      return 'A clínica precisa de pelo menos um responsável ativo.';
+      return 'A conta precisa de pelo menos um responsável ativo.';
     if (detalhe === 'convite_pendente')
       return 'Esta pessoa ainda não abriu o convite. Reenvie o convite em vez de gerar uma senha.';
     if (detalhe === 'email_ja_tem_conta')
@@ -82,7 +82,7 @@ export function mensagemDaEquipe(status: number, detalhe: unknown): string | nul
     return 'A pessoa foi adicionada, mas o e-mail não saiu. Use "Reenviar convite" na lista.';
   if (status === 429) return 'Muitas tentativas de convite. Espere um pouco e tente de novo.';
   if (status === 403 && detalhe === 'convite_so_do_responsavel')
-    return 'Só o responsável da clínica envia convites.';
+    return 'Só o responsável da conta envia convites.';
   if (status === 403 && detalhe === 'perfil_acima_do_seu')
     return 'Você não pode dar um acesso maior do que o seu.';
   if (status === 403 && detalhe === 'cliente_pendente')

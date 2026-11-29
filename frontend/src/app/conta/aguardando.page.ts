@@ -54,12 +54,12 @@ const INTERVALO_DA_CONSULTA_MS = 30_000;
               Recebemos o seu cadastro
             </h1>
             <p class="dr-subtitulo">
-              A equipe do Deu Retorno está analisando os dados da clínica e configurando a IA.
+              A equipe do Deu Retorno está analisando os dados do negócio e configurando a IA.
               Avisaremos por e-mail quando a conta estiver ativa; depois é só entrar.
             </p>
           } @else {
             <h1 class="dr-titulo" id="aguardando-titulo" data-falta-formulario>
-              Falta contar sobre a clínica
+              Falta contar sobre o seu negócio
             </h1>
             <p class="dr-subtitulo">
               Para ativar a conta, preencha o formulário de ativação. Leva poucos minutos e você
@@ -75,7 +75,7 @@ const INTERVALO_DA_CONSULTA_MS = 30_000;
           <section class="espera__etapas" data-proximos-passos>
             <p class="espera__texto" data-prazo>A equipe responde em até 24 horas.</p>
             <p class="espera__texto" data-deixe-pronto>
-              Enquanto isso, deixe pronto: o celular da clínica em mãos, para ler o QR Code do
+              Enquanto isso, deixe pronto: o celular com o WhatsApp que vai ser conectado em mãos, para ler o QR Code do
               WhatsApp, e a pessoa que vai revisar as instruções da IA.
             </p>
           </section>

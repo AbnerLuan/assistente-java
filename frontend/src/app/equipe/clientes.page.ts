@@ -166,7 +166,7 @@ function simples(t: string): string {
       <div>
         <h1 class="otz-cabecalho-pagina__titulo">Clientes</h1>
         <p class="otz-cabecalho-pagina__subtitulo">
-          A saúde de cada clínica num só lugar. Os números são uma atualização recente, refeita a cada poucos minutos.
+          A saúde de cada cliente num só lugar. Os números são uma atualização recente, refeita a cada poucos minutos.
         </p>
       </div>
       <!-- Spec U3, D12: "Novo cliente" e "Registrar aceite" saíram do menu e vivem aqui -->

@@ -208,7 +208,7 @@ describe('Meu WhatsApp: conectar e o QR em tela cheia', () => {
     await estabilizar(fixture);
     const pedido = http.expectOne('/api/numeros/conectar-novo');
     expect(pedido.request.method).toBe('POST');
-    expect(pedido.request.body).toEqual({ instancia: 'atend-c2-1', apelido: 'WhatsApp da clínica' });
+    expect(pedido.request.body).toEqual({ instancia: 'atend-c2-1', apelido: 'Seu WhatsApp' });
     pedido.flush({ numero: { ...NUMERO, status: 'conectando' }, qr: { base64: 'data:image/png;base64,QRINICIAL' } });
     await estabilizar(fixture);
     http.match('/api/numeros').forEach((r) => r.flush([NUMERO]));
@@ -220,7 +220,7 @@ describe('Meu WhatsApp: conectar e o QR em tela cheia', () => {
     expect(tela.classList.contains('cliente-qr')).toBe(true);
     expect((el.querySelector('[data-qr]') as HTMLImageElement).getAttribute('src')).toBe('data:image/png;base64,QRINICIAL');
     expect(Array.from(el.querySelectorAll('[data-passos] li')).map((l) => texto(l))).toEqual([
-      'No celular da clínica, abra o WhatsApp.',
+      'No celular conectado, abra o WhatsApp.',
       'Toque em Aparelhos conectados.',
       'Toque em Conectar um aparelho.',
       'Aponte a câmera para este código.',
@@ -458,7 +458,7 @@ describe('Meu WhatsApp: estado do número', () => {
     const { el, fixture } = await abrir({ aceites: [ACEITE] });
     expect(el.querySelector('[data-sem-numero]')).not.toBeNull();
     expect(Array.from(el.querySelectorAll('[data-passos-de-conexao] li')).map((l) => texto(l))).toEqual([
-      '1. Pegue o celular da clínica',
+      '1. Pegue o celular com o WhatsApp que vai ser conectado',
       '2. No WhatsApp, abra Aparelhos conectados › Conectar um aparelho',
       '3. Aponte a câmera para o código que vai aparecer aqui',
     ]);
