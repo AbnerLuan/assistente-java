@@ -158,7 +158,7 @@ describe('Minha conta (CAW1.5, CAW1.8, CAW1.12)', () => {
       http.expectNone('/api/conta/aceites');
     } else {
       http.expectOne('/api/conta/termos').flush([
-        { documento: 'termo-de-risco-da-conexao', titulo: 'Termo de risco da conexão', versao: '1', sha256: 'x', exige_novo_aceite: false },
+        { documento: 'termo-de-risco-da-conexao', titulo: 'Termo de conexão do WhatsApp', versao: '1', sha256: 'x', exige_novo_aceite: false },
       ]);
       http.expectOne('/api/conta/aceites').flush(aceites);
     }
@@ -182,7 +182,7 @@ describe('Minha conta (CAW1.5, CAW1.8, CAW1.12)', () => {
       { documento: 'termo-de-risco-da-conexao', versao: '1', aceito_em: '2026-11-25T12:00:00Z', origem: 'painel' },
     ]);
     const linha = texto(el.querySelector('[data-documento]'));
-    expect(linha).toContain('Termo de risco da conexão');
+    expect(linha).toContain('Termo de conexão do WhatsApp');
     expect(linha).toContain('Versão 1');
     expect(linha).toMatch(/25\/11\/2026/);
     expect(linha).toContain('aceito no painel');
