@@ -59,6 +59,11 @@ public class DadosCadastrais {
 		return saida;
 	}
 
+	/** O que falta na ficha vigente de cada cliente, numa leitura só (a lista da equipe); cliente sem versão falta tudo e fica de fora do mapa. */
+	public Map<Long, List<String>> faltandoDosClientes() {
+		return ContextoDoCliente.naCamadaDaEquipe(repositorio::faltandoDosClientes);
+	}
+
 	/** A ficha vigente, o histórico e a situação no Asaas, para a ficha da equipe. {@code 404} se o cliente não existe. */
 	public Map<String, Object> daEquipe(long clienteId) {
 		return ContextoDoCliente.naCamadaDaEquipe(() -> {
