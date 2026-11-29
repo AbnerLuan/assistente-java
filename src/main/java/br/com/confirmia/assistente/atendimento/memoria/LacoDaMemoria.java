@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
@@ -41,7 +42,7 @@ public class LacoDaMemoria implements SmartLifecycle {
 			return;
 		}
 		rodando = true;
-		laco = Thread.ofVirtual().name("laco-da-memoria").start(this::rodar);
+		laco = Thread.ofVirtual().name("laco-da-memoria").start(ContextoDoCliente.propagar(this::rodar));
 	}
 
 	private void rodar() {

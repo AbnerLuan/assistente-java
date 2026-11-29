@@ -49,7 +49,7 @@ class RepositorioDaMemoria {
 
 	void definirLembrar(long numeroId, boolean lembrar, String agora) {
 		jdbc.sql("INSERT INTO memoria_numero (numero_id, lembrar, atualizado_em) VALUES (?, ?, ?) "
-				+ "ON CONFLICT (tenant_id, numero_id) DO UPDATE SET lembrar = EXCLUDED.lembrar, atualizado_em = EXCLUDED.atualizado_em")
+				+ "ON CONFLICT(tenant_id, numero_id) DO UPDATE SET lembrar = EXCLUDED.lembrar, atualizado_em = EXCLUDED.atualizado_em")
 				.params(numeroId, lembrar, agora).update();
 	}
 
@@ -103,7 +103,7 @@ class RepositorioDaMemoria {
 	/** Grava o "sobre", o resumo e o marcador da última mensagem lida (só avança). */
 	void salvarContato(long conversaId, @Nullable String nome, String sobre, String resumo, long extraidoAte, String agora) {
 		jdbc.sql("INSERT INTO memoria_contato (conversa_id, nome_preferido, sobre, resumo, extraido_ate_mensagem_id, atualizado_em) VALUES (?, ?, ?, ?, ?, ?) "
-				+ "ON CONFLICT (tenant_id, conversa_id) DO UPDATE SET nome_preferido = EXCLUDED.nome_preferido, sobre = EXCLUDED.sobre, resumo = EXCLUDED.resumo, "
+				+ "ON CONFLICT(tenant_id, conversa_id) DO UPDATE SET nome_preferido = EXCLUDED.nome_preferido, sobre = EXCLUDED.sobre, resumo = EXCLUDED.resumo, "
 				+ "extraido_ate_mensagem_id = greatest(memoria_contato.extraido_ate_mensagem_id, EXCLUDED.extraido_ate_mensagem_id), "
 				+ "atualizado_em = EXCLUDED.atualizado_em").params(java.util.Arrays.<Object>asList(conversaId, nome, sobre, resumo, extraidoAte, agora))
 				.update();
@@ -112,7 +112,7 @@ class RepositorioDaMemoria {
 	/** Só o marcador (a extração leu e não havia nada a guardar). */
 	void avancarMarcador(long conversaId, long extraidoAte, String agora) {
 		jdbc.sql("INSERT INTO memoria_contato (conversa_id, extraido_ate_mensagem_id, atualizado_em) VALUES (?, ?, ?) "
-				+ "ON CONFLICT (tenant_id, conversa_id) DO UPDATE SET extraido_ate_mensagem_id = greatest(memoria_contato.extraido_ate_mensagem_id, EXCLUDED.extraido_ate_mensagem_id)")
+				+ "ON CONFLICT(tenant_id, conversa_id) DO UPDATE SET extraido_ate_mensagem_id = greatest(memoria_contato.extraido_ate_mensagem_id, EXCLUDED.extraido_ate_mensagem_id)")
 				.params(conversaId, extraidoAte, agora).update();
 	}
 
@@ -123,7 +123,7 @@ class RepositorioDaMemoria {
 	void apagarTudo(long conversaId, long ultimaMensagemId, String agora) {
 		jdbc.sql("DELETE FROM memoria_fato WHERE conversa_id = ?").param(conversaId).update();
 		jdbc.sql("INSERT INTO memoria_contato (conversa_id, sobre, resumo, extraido_ate_mensagem_id, atualizado_em) VALUES (?, '', '', ?, ?) "
-				+ "ON CONFLICT (tenant_id, conversa_id) DO UPDATE SET nome_preferido = NULL, sobre = '', resumo = '', "
+				+ "ON CONFLICT(tenant_id, conversa_id) DO UPDATE SET nome_preferido = NULL, sobre = '', resumo = '', "
 				+ "extraido_ate_mensagem_id = greatest(memoria_contato.extraido_ate_mensagem_id, EXCLUDED.extraido_ate_mensagem_id), atualizado_em = EXCLUDED.atualizado_em")
 				.params(conversaId, ultimaMensagemId, agora).update();
 	}
