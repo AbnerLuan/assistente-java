@@ -1253,3 +1253,11 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 - ~~Saudação do Início com o nome da clínica~~: superado na W3 — o `/api/eu` traz o nome, e a saudação usa o primeiro nome da pessoa e o nome da clínica.
 - "Quem aceitou" o termo mostra a origem do aceite, não o nome.
 - Convite da Equipe sem e-mail: o responsável recebe a senha provisória e a repassa (e-mail de convite seria spec própria).
+
+## Spec W5 (acabamento do casco, 29/11)
+
+- **Topo fixo por casco de altura da janela, não por `position: sticky`.** `:host` do `shell-do-cliente` passa a ter `height: 100dvh`; o `.cliente-conteudo` é o único que rola (`overflow-y: auto`). Topo, faixas e menu lateral ficam parados e o menu ocupa o resto da altura, sem o `calc(100vh - 4rem)` da W3. Vale também no celular: a barra de baixo (fixa) só cobre a reserva de `--otz-iza-reserve`, e o `scroll-padding-block-end` do conteúdo impede que o campo em foco fique sob ela. Efeito colateral aceito: a rolagem é do conteúdo, não do documento (nada no painel dependia da rolagem do documento; a conversa aberta, de outra frente, usa `sticky` e continua valendo dentro do conteúdo).
+- **Respiro de 16 px** como regra em `cliente.css` (`.otz-card` e `.cliente-linha` > botão, link ou `.otz-secao__acoes` que não seja o primeiro filho). O `.cliente-link` virou `inline-flex` (margem vertical não vale em elemento em linha). Distância medida: Ajuda 16, Plano 16, Minha conta (Trocar senha 16, Ler o documento 20). O botão "Mostrar o código" de Meu WhatsApp ficou em 28 (a regra 16 mais a margem do parágrafo anterior), acima do mínimo.
+- **Estados vazios** pelo `.otz-estado` do `cliente.css` (à esquerda, sem recuo lateral): vale para as três telas pedidas e para qualquer outra do painel que o use.
+- **Rodapé**: à esquerda, `max-width: 75rem` (a coluna larga). Nas telas de 960 px o texto fica no mesmo eixo, porque só a borda esquerda importa.
+- Orçamento de CSS: `cliente.css` 7,01 kB e `shell-do-cliente.css` 5,61 kB (aviso em 4 kB, erro em 8 kB).
