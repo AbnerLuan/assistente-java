@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { CONTEXTO_DA_SOMBRA } from './contexto-da-sombra';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AcaoEmpresa, AvaliacaoSugestao, ResumoSugestoes, Sugestao } from '../core/api';
 import { mensagemErro } from '../shared/erro';
@@ -38,6 +39,8 @@ export const INTERVALO_SOMBRA_MS = 60_000;
 @Injectable({ providedIn: 'root' })
 export class SombraService {
   private readonly http = inject(HttpClient);
+  // Spec O, O2: na ficha do cliente, os pedidos levam o token do acesso da equipe
+  private readonly contexto = inject(CONTEXTO_DA_SOMBRA, { optional: true });
 
   readonly lista = signal<Sugestao[]>([]);
   readonly resumo = signal<ResumoSugestoes | null>(null);
@@ -56,6 +59,10 @@ export class SombraService {
   private carga = 0;
   // Sobe a cada avaliação (pedida ou gravada): descarta a lista silenciosa pedida antes dela
   private versao = 0;
+
+  private opcoes(): { context?: HttpContext } {
+    return this.contexto ? { context: this.contexto.httpContext() } : {};
+  }
 
   private params(filtro: FiltroSombra): HttpParams {
     let params = new HttpParams().set('limite', String(PAGINA_SUGESTOES));
@@ -84,7 +91,7 @@ export class SombraService {
       this.carregandoMais.set(false);
       this.erro.set(null);
     }
-    this.http.get<Sugestao[]>(BASE, { params: this.params(filtro) }).subscribe({
+    this.http.get<Sugestao[]>(BASE, { params: this.params(filtro), ...this.opcoes() }).subscribe({
       next: (lista) => {
         if (carga !== this.carga) return;
         // Resposta silenciosa velha: uma avaliação gravada depois do pedido, ou uma carga normal em curso
@@ -122,7 +129,7 @@ export class SombraService {
     const carga = this.carga;
     this.carregandoMais.set(true);
     const params = this.params(this.filtro()).set('antes_de', String(ultima.id));
-    this.http.get<Sugestao[]>(BASE, { params }).subscribe({
+    this.http.get<Sugestao[]>(BASE, { params, ...this.opcoes() }).subscribe({
       next: (lista) => {
         if (carga !== this.carga) return;
         const vistos = new Set(this.lista().map((s) => s.id));
@@ -148,7 +155,7 @@ export class SombraService {
       const p = periodoDoFiltro({ preset, desde: null, ate: null, numeroId: null });
       if ('desde' in p) params = params.set('desde', p.desde);
     }
-    this.http.get<ResumoSugestoes>(`${BASE}/resumo`, { params }).subscribe({
+    this.http.get<ResumoSugestoes>(`${BASE}/resumo`, { params, ...this.opcoes() }).subscribe({
       next: (resumo) => {
         if (carga === this.carga) this.resumo.set(resumo);
       },
@@ -172,7 +179,7 @@ export class SombraService {
 
   avaliar(id: number, avaliacao: AvaliacaoSugestao, nota: string | null): Observable<Sugestao> {
     this.versao++;
-    return this.http.post<Sugestao>(`${BASE}/${id}/avaliacao`, { avaliacao, nota });
+    return this.http.post<Sugestao>(`${BASE}/${id}/avaliacao`, { avaliacao, nota }, this.opcoes());
   }
 
   // A sugestão avaliada volta do servidor: troca na lista e atualiza o resumo.

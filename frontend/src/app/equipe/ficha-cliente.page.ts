@@ -18,6 +18,7 @@ import {
 import { formatarBrl } from '../shared/moeda';
 import { DadosCadastraisDaEquipeComponent } from './dados-cadastrais-da-equipe';
 import { EquipeService } from './equipe.service';
+import { AbasDaFicha } from './abas-da-ficha';
 import { ProximoPassoDaEquipe } from './proximo-passo-da-equipe';
 import { VerComoService } from './ver-como.service';
 import { nomeDoCliente } from '../core/nome-do-cliente';
@@ -42,7 +43,7 @@ const RESUMO_MAXIMO = 500;
 // O registro de atendimento (D6) não se edita; o resumo é texto livre e o aviso da D7 fica sempre à vista, junto do campo. As ações de cobrança são as da assinatura (D5).
 @Component({
   selector: 'app-ficha-cliente-page',
-  imports: [RouterLink, ProximoPassoDaEquipe, DadosCadastraisDaEquipeComponent],
+  imports: [RouterLink, AbasDaFicha, ProximoPassoDaEquipe, DadosCadastraisDaEquipeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -127,6 +128,8 @@ const RESUMO_MAXIMO = 500;
         <a class="otz-botao otz-botao--secundario" routerLink="/equipe/clientes">Voltar à lista</a>
       </div>
     </header>
+
+    <app-abas-da-ficha [clienteId]="clienteId" />
 
     @if (verComo.erro(); as e) {
       <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro-ver-como>

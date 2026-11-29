@@ -1,0 +1,27 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+
+// Spec O, O2: as abas da ficha do cliente (as próximas entregas da O acrescentam as suas aqui). Cada aba é uma rota filha do cliente.
+@Component({
+  selector: 'app-abas-da-ficha',
+  imports: [RouterLink, RouterLinkActive],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--otz-space-sm);
+    }
+  `,
+  template: `
+    <nav aria-label="Abas da ficha do cliente" data-abas-da-ficha>
+      <a class="otz-botao otz-botao--secundario" data-aba="resumo" [routerLink]="['/equipe/clientes', clienteId()]"
+        routerLinkActive="otz-botao--ativo" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Resumo</a>
+      <a class="otz-botao otz-botao--secundario" data-aba="qualidade-da-ia" [routerLink]="['/equipe/clientes', clienteId(), 'qualidade-da-ia']"
+        routerLinkActive="otz-botao--ativo" ariaCurrentWhenActive="page">Qualidade da IA</a>
+    </nav>
+  `,
+})
+export class AbasDaFicha {
+  readonly clienteId = input.required<number>();
+}

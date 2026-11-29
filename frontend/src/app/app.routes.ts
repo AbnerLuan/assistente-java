@@ -558,6 +558,14 @@ export const routes: Routes = [
         loadComponent: () => import('./equipe/aceite-manual.page').then((m) => m.AceiteManualPage),
       },
       {
+        // Spec O, O2: a aba Qualidade da IA da ficha (as Sugestões da IA daquele cliente, pelo acesso da equipe da F4)
+        path: 'equipe/clientes/:id/qualidade-da-ia',
+        title: 'Qualidade da IA',
+        canDeactivate: [alteracoesPendentesGuard],
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/qualidade-da-ia/qualidade-da-ia.page').then((m) => m.QualidadeDaIaPage),
+      },
+      {
         // Spec Suporte, S2: a ficha do cliente (depois de 'novo' e 'aceite', que são rotas fixas)
         path: 'equipe/clientes/:id',
         title: 'Ficha do cliente',
