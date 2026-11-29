@@ -3,7 +3,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
   OnInit,
+  afterNextRender,
   computed,
   inject,
   input,
@@ -30,6 +33,7 @@ import {
 } from '../shared/dados-cadastrais';
 import { documentoSemPontuacao, mascararDocumento } from '../shared/documento/documento';
 import { mensagemErro } from '../shared/erro';
+import { focarPrimeiroErro } from '../shared/foco-erro';
 import { EquipeService } from './equipe.service';
 import { SeloDadosIncompletosComponent } from './selo-dados-incompletos';
 
@@ -48,12 +52,7 @@ const GRUPOS: Grupo[] = [
   {
     id: 'negocio',
     titulo: 'Dados do negócio',
-    campos: [
-      { campo: 'tipo_pessoa', tipo: 'tipo' },
-      { campo: 'nome_do_negocio', tipo: 'texto' },
-      { campo: 'nome_legal', tipo: 'texto' },
-      { campo: 'documento', tipo: 'documento' },
-    ],
+    campos: [{ campo: 'nome_do_negocio', tipo: 'texto' }],
   },
   {
     id: 'responsavel',
@@ -70,6 +69,9 @@ const GRUPOS: Grupo[] = [
     id: 'cobranca',
     titulo: 'Dados de cobrança',
     campos: [
+      { campo: 'tipo_pessoa', tipo: 'tipo' },
+      { campo: 'nome_legal', tipo: 'texto' },
+      { campo: 'documento', tipo: 'documento' },
       { campo: 'cep', tipo: 'cep' },
       { campo: 'logradouro', tipo: 'texto' },
       { campo: 'numero', tipo: 'texto' },
@@ -205,16 +207,18 @@ const MENSAGENS_DO_CEP: Record<string, string> = {
                     <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ e }}</span>
                   </div>
                 }
-                @for (c of g.campos; track c.campo) {
+                @for (c of camposDe(g); track c.campo) {
                   <div class="otz-campo" [class.otz-campo--invalido]="!!errosDeCampo()[c.campo]">
                     <label class="otz-campo__rotulo" [for]="'dc-' + c.campo">{{
-                      rotulo(c.campo)
+                      rotuloDoGrupo(c.campo)
                     }}</label>
                     @switch (c.tipo) {
                       @case ('tipo') {
                         <select
                           class="otz-campo__controle"
                           [id]="'dc-' + c.campo"
+                          [attr.aria-invalid]="errosDeCampo()[c.campo] ? true : null"
+                          [attr.aria-describedby]="descrito(c.campo)"
                           (change)="digitar(c, $event)"
                         >
                           <option value="" [selected]="!valor(c.campo)">Escolha</option>
@@ -229,6 +233,8 @@ const MENSAGENS_DO_CEP: Record<string, string> = {
                         <select
                           class="otz-campo__controle"
                           [id]="'dc-' + c.campo"
+                          [attr.aria-invalid]="errosDeCampo()[c.campo] ? true : null"
+                          [attr.aria-describedby]="descrito(c.campo)"
                           (change)="digitar(c, $event)"
                         >
                           <option value="" [selected]="!valor(c.campo)">Escolha</option>
@@ -243,6 +249,8 @@ const MENSAGENS_DO_CEP: Record<string, string> = {
                         <select
                           class="otz-campo__controle"
                           [id]="'dc-' + c.campo"
+                          [attr.aria-invalid]="errosDeCampo()[c.campo] ? true : null"
+                          [attr.aria-describedby]="descrito(c.campo)"
                           (change)="digitar(c, $event)"
                         >
                           <option value="" [selected]="!valor(c.campo)">Escolha</option>
@@ -259,6 +267,7 @@ const MENSAGENS_DO_CEP: Record<string, string> = {
                           [attr.inputmode]="modoDeEntrada(c.tipo)"
                           [value]="valor(c.campo)"
                           [attr.aria-invalid]="errosDeCampo()[c.campo] ? true : null"
+                          [attr.aria-describedby]="descrito(c.campo)"
                           (input)="digitar(c, $event)"
                         />
                       }
@@ -267,7 +276,7 @@ const MENSAGENS_DO_CEP: Record<string, string> = {
                       <p class="otz-campo__ajuda" role="status" data-cep-estado>{{ m }}</p>
                     }
                     @if (errosDeCampo()[c.campo]; as e) {
-                      <p class="otz-campo__erro">
+                      <p class="otz-campo__erro" [id]="'dc-erro-' + c.campo">
                         <i class="pi pi-exclamation-circle" aria-hidden="true"></i
                         ><span>{{ e }}</span>
                       </p>
@@ -290,8 +299,8 @@ const MENSAGENS_DO_CEP: Record<string, string> = {
                 </div>
               } @else {
                 <dl class="dc__dl">
-                  @for (c of g.campos; track c.campo) {
-                    <dt>{{ rotulo(c.campo) }}</dt>
+                  @for (c of camposDe(g); track c.campo) {
+                    <dt>{{ rotuloDoGrupo(c.campo) }}</dt>
                     <dd [attr.data-campo]="c.campo">{{ legivel(c.campo, dado(d, c.campo)) }}</dd>
                   }
                 </dl>
@@ -357,6 +366,8 @@ const MENSAGENS_DO_CEP: Record<string, string> = {
 export class DadosCadastraisDaEquipeComponent implements OnInit {
   private readonly equipe = inject(EquipeService);
   private readonly destruida = inject(DestroyRef);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly injetor = inject(Injector);
 
   readonly clienteId = input.required<number>();
 
@@ -409,6 +420,46 @@ export class DadosCadastraisDaEquipeComponent implements OnInit {
 
   protected rotulo = rotuloDoCampo;
 
+  // O tipo que vale para os rótulos: o que está sendo editado ou, fora disso, o gravado
+  private tipoAtual(): string | null {
+    return (
+      (this.editando() === 'cobranca' ? this.form()['tipo_pessoa'] : null) ||
+      (this.dados()?.dados?.tipo_pessoa ?? null)
+    );
+  }
+
+  // O CPF do responsável só existe para Empresa; para pessoa física não aparece nem é enviado
+  protected camposDe(g: Grupo): CampoDoGrupo[] {
+    return g.campos.filter(
+      (c) => c.campo !== 'responsavel_cpf' || this.dados()?.dados?.tipo_pessoa === 'juridica',
+    );
+  }
+
+  protected rotuloDoGrupo(campo: string): string {
+    const tipo = this.tipoAtual();
+    if (campo === 'nome_legal')
+      return tipo === 'fisica'
+        ? 'Nome completo'
+        : tipo === 'juridica'
+          ? 'Razão social'
+          : 'Nome legal';
+    if (campo === 'documento')
+      return tipo === 'fisica' ? 'CPF' : tipo === 'juridica' ? 'CNPJ' : 'CPF ou CNPJ';
+    if (campo === 'responsavel_cpf') return 'CPF do responsável (opcional)';
+    return rotuloDoCampo(campo);
+  }
+
+  protected descrito(campo: string): string | null {
+    return this.errosDeCampo()[campo] ? 'dc-erro-' + campo : null;
+  }
+
+  // Depois que a tela pintou o aria-invalid, leva o foco ao primeiro campo com erro
+  private focarOErro(): void {
+    afterNextRender(() => focarPrimeiroErro(null, this.host.nativeElement as HTMLElement), {
+      injector: this.injetor,
+    });
+  }
+
   protected modoDeEntrada(tipo: Tipo): string | null {
     return tipo === 'telefone' || tipo === 'cep' || tipo === 'cpf'
       ? 'numeric'
@@ -448,7 +499,7 @@ export class DadosCadastraisDaEquipeComponent implements OnInit {
 
   protected editar(g: Grupo, d: DadosCadastraisDaEquipe): void {
     const f: Record<string, string> = {};
-    for (const c of g.campos) {
+    for (const c of this.camposDe(g)) {
       const v = this.dado(d, c.campo);
       f[c.campo] = !v
         ? ''
@@ -493,12 +544,16 @@ export class DadosCadastraisDaEquipeComponent implements OnInit {
     if (alvo instanceof HTMLInputElement && alvo.value !== v) alvo.value = v;
     this.form.update((f) => ({ ...f, [c.campo]: v }));
     if (this.errosDeCampo()[c.campo]) this.errosDeCampo.update((er) => ({ ...er, [c.campo]: '' }));
-    if (c.tipo === 'cep') this.buscarCep(soDigitos(v, 8));
+    if (c.tipo === 'cep') {
+      this.codigoIbge = null; // o código era do CEP anterior
+      this.buscarCep(soDigitos(v, 8));
+    }
   }
 
   // CEP completo: busca o endereço; não encontrado ou fora do ar deixa os campos abertos e dá para salvar à mão
   private buscarCep(cep: string): void {
     if (cep.length !== 8) {
+      this.cepBuscado = '';
       this.estadoDoCep.set(null);
       return;
     }
@@ -536,11 +591,10 @@ export class DadosCadastraisDaEquipeComponent implements OnInit {
   private validar(g: Grupo): Record<string, string> {
     const f = this.form();
     const erros: Record<string, string> = {};
-    for (const c of g.campos) {
+    for (const c of this.camposDe(g)) {
       const v = (f[c.campo] ?? '').trim();
       let e: string | null = null;
-      if (c.tipo === 'documento')
-        e = erroDoDocumentoDoTipo(f['tipo_pessoa'] || this.dados()?.dados?.tipo_pessoa || null, v);
+      if (c.tipo === 'documento') e = erroDoDocumentoDoTipo(f['tipo_pessoa'] || null, v);
       else if (c.tipo === 'telefone') e = erroDoTelefone(v);
       else if (c.tipo === 'email') e = erroDoEmail(v);
       else if (c.tipo === 'cep') e = erroDoCep(v);
@@ -553,7 +607,7 @@ export class DadosCadastraisDaEquipeComponent implements OnInit {
   private corpo(g: Grupo): Record<string, string> {
     const f = this.form();
     const corpo: Record<string, string> = {};
-    for (const c of g.campos) {
+    for (const c of this.camposDe(g)) {
       const v = (f[c.campo] ?? '').trim();
       corpo[c.campo] =
         c.tipo === 'documento'
@@ -576,6 +630,7 @@ export class DadosCadastraisDaEquipeComponent implements OnInit {
     this.errosDeCampo.set(erros);
     if (Object.keys(erros).length) {
       this.erroDoGrupo.set('Corrija os campos marcados.');
+      this.focarOErro();
       return;
     }
     this.erroDoGrupo.set(null);
@@ -610,14 +665,15 @@ export class DadosCadastraisDaEquipeComponent implements OnInit {
       if (Object.keys(porCampo).length) {
         this.errosDeCampo.set(porCampo);
         this.erroDoGrupo.set('Corrija os campos marcados.');
+        this.focarOErro();
         return;
       }
     }
     if (e instanceof HttpErrorResponse && e.status === 409) {
+      // O grupo continua aberto e o que foi digitado fica; a leitura de fundo traz a versão nova
       this.erroDoGrupo.set(
-        'Os dados mudaram enquanto você editava. Atualizamos a tela: confira e salve de novo.',
+        'Os dados mudaram enquanto você editava. Atualizamos os dados da tela; confira o que digitou e salve de novo.',
       );
-      this.editando.set(null);
       this.recarregar();
       return;
     }
@@ -641,9 +697,18 @@ export class DadosCadastraisDaEquipeComponent implements OnInit {
       },
       error: (e: unknown) => {
         this.tentando.set(false);
-        this.erro.set(mensagemErro(e, 'Não foi possível atualizar o Asaas agora.'));
+        this.erro.set(this.erroDoAsaas(e));
       },
     });
+  }
+
+  private erroDoAsaas(e: unknown): string {
+    const status = e instanceof HttpErrorResponse ? e.status : 0;
+    if (status === 409) return 'Este cliente não está ligado ao Asaas.';
+    if (status === 404) return 'O Asaas está desligado nesta instalação.';
+    if (status === 502 || status === 0)
+      return 'O Asaas não respondeu agora. Tente de novo em alguns minutos.';
+    return mensagemErro(e, 'Não foi possível atualizar o Asaas agora.');
   }
 
   protected alternar(versao: number): void {

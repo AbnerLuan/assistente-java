@@ -176,8 +176,12 @@ describe('D3 — dados cadastrais na ficha da equipe', () => {
     bloco();
     expect(el().querySelectorAll('[data-grupo]').length).toBe(3);
     expect(texto(q('[data-grupo=negocio]'))).toContain('Dados do negócio');
-    expect(texto(q('[data-grupo=negocio] [data-campo=documento]'))).toBe('529.982.247-25');
-    expect(texto(q('[data-grupo=negocio] [data-campo=tipo_pessoa]'))).toBe('Pessoa física');
+    expect(texto(q('[data-grupo=cobranca] [data-campo=documento]'))).toBe('529.982.247-25');
+    expect(texto(q('[data-grupo=cobranca] [data-campo=tipo_pessoa]'))).toBe('Pessoa física');
+    expect(texto(q('[data-grupo=cobranca] [data-campo=nome_legal]'))).toBe(
+      'Fulana Sintética Silva',
+    );
+    expect(q('[data-grupo=negocio] [data-campo=documento]')).toBeNull();
     expect(texto(q('[data-grupo=responsavel] [data-campo=responsavel_telefone]'))).toBe(
       '(11) 98765-4321',
     );
@@ -191,27 +195,31 @@ describe('D3 — dados cadastrais na ficha da equipe', () => {
 
   it('CAD3.1: a equipe troca o tipo e o CPF/CNPJ mesmo com pagamento confirmado, e a gravação é do grupo', () => {
     bloco(visao({ pode_trocar_documento: false }));
-    abrirGrupo('negocio');
+    abrirGrupo('cobranca');
     expect(q<HTMLSelectElement>('#dc-tipo_pessoa')!.disabled).toBe(false);
     escolher('dc-tipo_pessoa', 'juridica');
     digitar('dc-documento', '11222333000181');
     expect(q<HTMLInputElement>('#dc-documento')!.value).toBe('11.222.333/0001-81');
-    const put = salvar('negocio')!;
+    expect(texto(q('label[for=dc-documento]'))).toBe('CNPJ');
+    expect(texto(q('label[for=dc-nome_legal]'))).toBe('Razão social');
+    const put = salvar('cobranca')!;
     expect(put.request.url).toBe(URL_DADOS);
-    expect(put.request.body).toEqual({
-      tipo_pessoa: 'juridica',
-      nome_do_negocio: 'Negócio Sintético',
-      nome_legal: 'Fulana Sintética Silva',
-      documento: '11222333000181',
-    });
+    expect(put.request.body).toEqual(
+      expect.objectContaining({
+        tipo_pessoa: 'juridica',
+        nome_legal: 'Fulana Sintética Silva',
+        documento: '11222333000181',
+      }),
+    );
+    expect(put.request.body).not.toHaveProperty('responsavel_cpf');
     put.flush({});
     http
       .expectOne(URL_DADOS)
       .flush(visao({ dados: { ...V3, tipo_pessoa: 'juridica', documento: '11222333000181' } }));
     f.detectChanges();
     expect(texto(q('[data-dados-salvos]'))).toBe('Dados salvos.');
-    expect(q('[data-grupo=negocio] [data-editar]')).not.toBeNull();
-    expect(texto(q('[data-grupo=negocio] [data-campo=documento]'))).toBe('11.222.333/0001-81');
+    expect(q('[data-grupo=cobranca] [data-editar]')).not.toBeNull();
+    expect(texto(q('[data-grupo=cobranca] [data-campo=documento]'))).toBe('11.222.333/0001-81');
   });
 
   it('só um grupo abre por vez; Cancelar descarta o que foi digitado', () => {
@@ -226,12 +234,18 @@ describe('D3 — dados cadastrais na ficha da equipe', () => {
 
   it('documento inválido para o tipo e telefone curto não chamam a API e marcam os campos', () => {
     bloco();
-    abrirGrupo('negocio');
+    abrirGrupo('cobranca');
     digitar('dc-documento', '11144477700');
-    expect(salvar('negocio')).toBeNull();
+    expect(salvar('cobranca')).toBeNull();
     expect(texto(q('[data-erro-grupo]'))).toBe('Corrija os campos marcados.');
-    expect(texto(q('[data-grupo=negocio] .otz-campo__erro'))).toContain('CPF inválido');
-    clicar('[data-grupo=negocio] [data-cancelar]');
+    expect(texto(q('[data-grupo=cobranca] .otz-campo__erro'))).toContain('CPF inválido');
+    // acessibilidade: o campo fica aria-invalid, ligado ao erro por id, e recebe o foco
+    const doc = q<HTMLInputElement>('#dc-documento')!;
+    expect(doc.getAttribute('aria-invalid')).toBe('true');
+    expect(doc.getAttribute('aria-describedby')).toBe('dc-erro-documento');
+    expect(q('#dc-erro-documento')).not.toBeNull();
+    expect(document.activeElement).toBe(doc);
+    clicar('[data-grupo=cobranca] [data-cancelar]');
     abrirGrupo('responsavel');
     digitar('dc-responsavel_telefone', '1191');
     digitar('dc-responsavel_email', 'sem-arroba');
@@ -259,16 +273,14 @@ describe('D3 — dados cadastrais na ficha da equipe', () => {
     abrirGrupo('cobranca');
     digitar('dc-cep', '01001000');
     expect(q<HTMLInputElement>('#dc-cep')!.value).toBe('01001-000');
-    http
-      .expectOne('/api/equipe/cep/01001000')
-      .flush({
-        estado: 'achado',
-        logradouro: 'Praça Sintética',
-        bairro: 'Centro',
-        cidade: 'São Paulo',
-        uf: 'SP',
-        codigo_ibge: '3550308',
-      });
+    http.expectOne('/api/equipe/cep/01001000').flush({
+      estado: 'achado',
+      logradouro: 'Praça Sintética',
+      bairro: 'Centro',
+      cidade: 'São Paulo',
+      uf: 'SP',
+      codigo_ibge: '3550308',
+    });
     f.detectChanges();
     expect(q<HTMLInputElement>('#dc-logradouro')!.value).toBe('Praça Sintética');
     expect(q<HTMLSelectElement>('#dc-uf')!.value).toBe('SP');
@@ -296,6 +308,82 @@ describe('D3 — dados cadastrais na ficha da equipe', () => {
     expect(put.request.body).toEqual(expect.objectContaining({ cep: '88888888', codigo_ibge: '' }));
     put.flush({});
     http.expectOne(URL_DADOS).flush(visao());
+  });
+
+  it('o select de tipo também marca aria-invalid quando o servidor recusa o campo', () => {
+    bloco();
+    abrirGrupo('cobranca');
+    const put = salvar('cobranca')!;
+    put.flush(
+      { detail: [{ loc: ['body', 'tipo_pessoa'], msg: 'Input should be fisica' }] },
+      { status: 422, statusText: 'Unprocessable' },
+    );
+    f.detectChanges();
+    const tipo = q<HTMLSelectElement>('#dc-tipo_pessoa')!;
+    expect(tipo.getAttribute('aria-invalid')).toBe('true');
+    expect(tipo.getAttribute('aria-describedby')).toBe('dc-erro-tipo_pessoa');
+  });
+
+  it('o CPF do responsável só aparece para Empresa e não é enviado para pessoa física', () => {
+    bloco();
+    expect(q('[data-grupo=responsavel] [data-campo=responsavel_cpf]')).toBeNull();
+    abrirGrupo('responsavel');
+    expect(q('#dc-responsavel_cpf')).toBeNull();
+    const put = salvar('responsavel')!;
+    expect(put.request.body).not.toHaveProperty('responsavel_cpf');
+    put.flush({});
+    http.expectOne(URL_DADOS).flush(visao());
+  });
+
+  it('para Empresa mostra o CPF do responsável (opcional) e o envia', () => {
+    bloco(visao({ dados: { ...V3, tipo_pessoa: 'juridica', documento: '11222333000181' } }));
+    abrirGrupo('responsavel');
+    expect(texto(q('label[for=dc-responsavel_cpf]'))).toBe('CPF do responsável (opcional)');
+    digitar('dc-responsavel_cpf', '52998224725');
+    const put = salvar('responsavel')!;
+    expect(put.request.body).toEqual(expect.objectContaining({ responsavel_cpf: '52998224725' }));
+    put.flush({});
+    http.expectOne(URL_DADOS).flush(visao());
+  });
+
+  it('os rótulos seguem o tipo: Nome completo/CPF para pessoa física', () => {
+    bloco();
+    expect(texto(q('[data-grupo=cobranca] dl'))).toContain('Nome completo');
+    expect(texto(q('[data-grupo=cobranca] dl'))).toContain('CPF');
+  });
+
+  it('o código do IBGE é limpo quando o CEP muda ou é apagado', () => {
+    bloco();
+    abrirGrupo('cobranca');
+    digitar('dc-cep', '01001000');
+    http.expectOne('/api/equipe/cep/01001000').flush({
+      estado: 'achado',
+      logradouro: 'Praça Sintética',
+      bairro: 'Centro',
+      cidade: 'São Paulo',
+      uf: 'SP',
+      codigo_ibge: '3550308',
+    });
+    f.detectChanges();
+    digitar('dc-cep', '');
+    const put = salvar('cobranca')!;
+    expect(put.request.body).toEqual(expect.objectContaining({ cep: '', codigo_ibge: '' }));
+    put.flush({});
+    http.expectOne(URL_DADOS).flush(visao());
+  });
+
+  it('409 de versão: a mensagem fica visível, o grupo continua aberto e o digitado é preservado', () => {
+    bloco();
+    abrirGrupo('responsavel');
+    digitar('dc-responsavel_nome', 'Nome Digitado');
+    const put = salvar('responsavel')!;
+    put.flush({ detail: 'conflito_de_versao' }, { status: 409, statusText: 'Conflict' });
+    f.detectChanges();
+    expect(texto(q('[data-erro-grupo]'))).toContain('Os dados mudaram enquanto você editava');
+    http.expectOne(URL_DADOS).flush(visao());
+    f.detectChanges();
+    expect(q<HTMLInputElement>('#dc-responsavel_nome')!.value).toBe('Nome Digitado');
+    expect(texto(q('[data-erro-grupo]'))).toContain('Os dados mudaram');
   });
 
   it('CAD3.2: lista as versões da mais nova para a mais antiga, com quem, quando (São Paulo) e origem', () => {
@@ -347,7 +435,19 @@ describe('D3 — dados cadastrais na ficha da equipe', () => {
       .flush({ detail: 'asaas_indisponivel' }, { status: 502, statusText: 'Bad Gateway' });
     f.detectChanges();
     expect(q('[data-asaas-pendente]')).not.toBeNull();
-    expect(texto(q('[data-erro-dados]'))).toContain('asaas_indisponivel');
+    expect(texto(q('[data-erro-dados]'))).toBe(
+      'O Asaas não respondeu agora. Tente de novo em alguns minutos.',
+    );
+  });
+
+  it('CAD3.4: cliente não ligado ao Asaas (409) mostra a mensagem em português', () => {
+    bloco(visao({ asaas: { ligado: false, pendente: true } }));
+    clicar('[data-tentar-de-novo]');
+    http
+      .expectOne(`${URL_DADOS}/asaas`)
+      .flush({ detail: 'nao_ligado' }, { status: 409, statusText: 'Conflict' });
+    f.detectChanges();
+    expect(texto(q('[data-erro-dados]'))).toBe('Este cliente não está ligado ao Asaas.');
   });
 
   it('sem versão nenhuma mostra o vazio; cliente completo não tem selo', () => {
