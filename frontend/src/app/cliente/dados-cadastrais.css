@@ -1,0 +1,116 @@
+/* Spec D, D2: os blocos de dados cadastrais da Minha conta. Estilo otz-; só o que não tem equivalente. */
+:host {
+  display: block;
+}
+
+.dados-lista {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--otz-space-3xs, 0.25rem);
+  margin: var(--otz-space-none);
+}
+
+.dados-lista dt {
+  font: var(--otz-typography-dense);
+  color: var(--otz-color-text-secondary);
+}
+
+.dados-lista dd {
+  margin: var(--otz-space-none) var(--otz-space-none) var(--otz-space-xs);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 45rem) {
+  .dados-lista {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    column-gap: var(--otz-space-md);
+  }
+
+  .dados-lista dd {
+    margin-bottom: var(--otz-space-none);
+  }
+}
+
+.dados-intro {
+  margin: var(--otz-space-none) var(--otz-space-none) var(--otz-space-sm);
+}
+
+.dados-faltam {
+  margin: var(--otz-space-xs) var(--otz-space-none) var(--otz-space-none);
+  font: var(--otz-typography-label);
+}
+
+.dados-rodape {
+  margin: var(--otz-space-md) var(--otz-space-none) var(--otz-space-none);
+}
+
+/* Pessoa física / Empresa e "Sou eu o responsável": a linha inteira clica, alvo de 44 px */
+.dados-tipo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  min-width: 0;
+  margin: var(--otz-space-none);
+  padding: var(--otz-space-none);
+  border: 0;
+}
+
+.dados-opcao,
+.dados-marcar {
+  display: flex;
+  align-items: center;
+  gap: var(--otz-space-xs);
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.dados-opcao {
+  padding: var(--otz-space-none) var(--otz-space-sm);
+  border: var(--otz-border-width-thin) solid var(--otz-color-border-control);
+  border-radius: var(--otz-radius-card);
+}
+
+.dados-opcao--escolhida {
+  border-color: var(--otz-color-border-active);
+  background-color: var(--otz-color-bg-selected);
+}
+
+/* Celular: nenhum campo abaixo de 16 px (o navegador não dá zoom ao focar), alvos de 44 px, uma coluna e nada que passe da largura */
+input.otz-campo__controle,
+select.otz-campo__controle {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 26.25rem;
+  min-height: 2.75rem;
+  font-size: 1rem;
+}
+
+.otz-grade {
+  min-width: 0;
+}
+
+/* O mesmo campo de caixa do resto do painel (borda inteira, canto de 12 px, 44 px ou mais) */
+input.otz-campo__controle,
+select.otz-campo__controle {
+  padding: var(--otz-space-none) var(--otz-space-sm);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-border-control);
+  border-radius: var(--otz-radius-card);
+}
+
+input.otz-campo__controle:focus-visible,
+select.otz-campo__controle:focus-visible {
+  border-color: var(--otz-color-border-active);
+  outline: var(--otz-focus-width) solid var(--otz-color-focus-ring);
+  outline-offset: var(--otz-focus-offset);
+}
+
+.otz-campo--invalido input.otz-campo__controle,
+.otz-campo--invalido select.otz-campo__controle {
+  border-color: var(--otz-input-border-color-invalid);
+}
+
+input.otz-campo__controle[readonly] {
+  background-color: var(--otz-color-bg-hover);
+}
