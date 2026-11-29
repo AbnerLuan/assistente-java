@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AjudaService } from './ajuda.service';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 
-// Ajuda (spec P, P3, D13): vídeos curtos e textos, de um arquivo empacotado com o front (sem backend). O vídeo abre em nova aba; nenhum iframe de terceiro no painel.
+// Ajuda (spec P, P3, D13): vídeos curtos e textos, de um arquivo empacotado com o front (sem backend). O vídeo abre em nova aba; nenhum iframe de terceiro no painel. Se a carga falhar, sobra só o cartão de contato (W1, D4: sem frase de erro).
 @Component({
   selector: 'app-ajuda-do-cliente',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,12 +24,6 @@ import { PainelDoClienteService } from './painel-do-cliente.service';
           >
         }
       </section>
-    } @empty {
-      @if (ajuda.carregado()) {
-        <p class="otz-kpi__referencia" data-sem-ajuda>
-          A ajuda não está disponível agora. Fale com a gente.
-        </p>
-      }
     }
     @if (painel.painel()?.suporte; as s) {
       <section class="otz-card" aria-labelledby="ajuda-suporte" data-suporte>

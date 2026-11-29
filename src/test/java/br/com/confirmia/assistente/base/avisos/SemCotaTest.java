@@ -34,7 +34,7 @@ class SemCotaTest extends BaseDosAvisos {
 	void caj14_sem_cota_o_aceite_continua_gravado_com_a_resposta_de_sempre() throws Exception {
 		clienteComResponsavel(2, "ativo", "ana@exemplo.test");
 		var r = enviar("POST", "/api/conta/aceites", tokenDoUsuarioNoCliente(200),
-				json("documentos", List.of(Map.of("documento", "termo-do-teste", "versao", "1"))));
+				json("documentos", List.of(Map.of("documento", "termo-do-teste", "versao", "2"))));
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
 		assertThat(corpo(r).get("ok").asBoolean()).isTrue();
 		assertThat(escalarNoCliente(2, Long.class, "SELECT count(*) FROM aceite")).isEqualTo(1);

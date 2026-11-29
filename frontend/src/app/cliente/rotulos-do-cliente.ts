@@ -12,7 +12,7 @@ export type SituacaoDaConversa = 'ia' | 'equipe' | 'silenciada' | 'esperando';
 export const ROTULO_DA_SITUACAO: Record<SituacaoDaConversa, string> = {
   ia: 'IA respondendo',
   equipe: 'Com a equipe',
-  silenciada: 'Sem resposta automática',
+  silenciada: 'IA pausada',
   esperando: 'Esperando você',
 };
 

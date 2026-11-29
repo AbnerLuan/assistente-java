@@ -150,7 +150,7 @@ abstract class BaseDoEnsaio extends BaseDaNuvem {
 		c.senhaTemporaria = corpo.get("senha_temporaria").asString();
 		for (String documento : List.of("contrato-de-servico", "tratamento-de-dados", "termo-do-teste")) {
 			var a = http("POST", "/api/equipe/clientes/" + c.clienteId + "/aceites", tokenDaEquipe(),
-					mapa("documento", documento, "versao", "1", "evidencia", "WhatsApp da Ju, 27/11 09:00 (sintetico)"));
+					mapa("documento", documento, "versao", "2", "evidencia", "WhatsApp da Ju, 27/11 09:00 (sintetico)"));
 			assertThat(status(a)).as(documento + " " + texto(a)).isEqualTo(201);
 		}
 		return c;
@@ -171,8 +171,8 @@ abstract class BaseDoEnsaio extends BaseDaNuvem {
 	/** Passo 2: entrar e aceitar os termos de uso, a privacidade e o termo de risco da conexao (vigentes, v1). */
 	protected void passo2(Clinica c) {
 		entrar(c);
-		var r = http("POST", "/api/conta/aceites", c.token, mapa("documentos", List.of(mapa("documento", "termos-de-uso", "versao", "1"),
-				mapa("documento", "privacidade", "versao", "1"), mapa("documento", "termo-de-risco-da-conexao", "versao", "1"))));
+		var r = http("POST", "/api/conta/aceites", c.token, mapa("documentos", List.of(mapa("documento", "termos-de-uso", "versao", "2"),
+				mapa("documento", "privacidade", "versao", "2"), mapa("documento", "termo-de-risco-da-conexao", "versao", "2"))));
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
 	}
 

@@ -53,16 +53,12 @@ describe('Termos (C1)', () => {
     expect(q('[data-aceitar]')).not.toBeNull();
   });
 
-  it('lê o texto da versão vigente sob demanda e fecha', () => {
+  it('CAU1.5: "Ler" abre a tela pública do documento, na versão vigente, em outra aba', () => {
     abrir();
-    linha('termo-de-risco-da-conexao')!.querySelector<HTMLButtonElement>('[data-ler]')!.click();
-    f.detectChanges();
-    http.expectOne('/api/conta/termos/termo-de-risco-da-conexao/2').flush('# Termo\n\nTexto de exemplo.');
-    f.detectChanges();
-    expect(q('[data-texto]')!.textContent).toContain('Texto de exemplo.');
-    linha('termo-de-risco-da-conexao')!.querySelector<HTMLButtonElement>('[data-ler]')!.click();
-    f.detectChanges();
-    expect(q('[data-texto]')).toBeNull();
+    const ler = linha('termo-de-risco-da-conexao')!.querySelector<HTMLAnchorElement>('[data-ler]')!;
+    expect(ler.getAttribute('href')).toBe('/termos/termo-de-risco-da-conexao/2');
+    expect(ler.getAttribute('target')).toBe('_blank');
+    http.expectNone('/api/conta/termos/termo-de-risco-da-conexao/2');
   });
 
   it('aceita só os pendentes, recarrega e mostra tudo em dia', () => {

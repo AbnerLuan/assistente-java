@@ -52,14 +52,14 @@ describe('CAU2.1 marca por perfil', () => {
     expect(nomeDaMarca(null)).toBe('Assistente');
   });
 
-  it('config respondeu (ATENDIMENTO): nome e título da aba "Tela · Deu Retorno"', () => {
+  it('config respondeu (ATENDIMENTO): nome Deu Retorno; o título da aba não é dele (é do TituloDaPagina)', () => {
     const { doc, http, marca } = preparar([]);
     expect(marca.nome()).toBe('Assistente');
     marca.iniciar();
     http.expectOne('/api/conta/config').flush({ cadastro_aberto: true, google: false, email: true });
     expect(marca.perfil()).toBe('ATENDIMENTO');
     expect(marca.nome()).toBe('Deu Retorno');
-    expect(doc.title).toBe('Tela · Deu Retorno');
+    expect(doc.title).not.toContain('Tela');
   });
 
   it('config 404 (PESSOAL): nada muda, nem o título nem os ícones', async () => {

@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -22,6 +23,7 @@ import { PainelDoClienteService } from './painel-do-cliente.service';
 
 const PERFIS: PerfilConcedivel[] = ['recepcao', 'gestao'];
 const MAXIMO_DO_NOME = 80;
+const EMAIL_VALIDO = /^\S+@\S+\.\S+$/;
 
 // A senha que aparece uma vez: de quem é, e o texto. Só vive neste signal; sai da tela ao dispensar, ao sair da página ou ao gerar outra.
 interface SenhaMostrada {
@@ -49,7 +51,7 @@ function erroDaEquipe(e: unknown, padrao: string): string {
   styleUrl: './cliente.css',
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">Equipe</h1>
-    <p class="otz-kpi__referencia" data-explicacao>
+    <p class="otz-cabecalho-pagina__subtitulo" data-explicacao>
       Quem pode usar o painel da clínica. Cada pessoa entra com o próprio e-mail e uma senha
       temporária, que ela troca no primeiro acesso.
     </p>
@@ -216,7 +218,7 @@ function erroDaEquipe(e: unknown, padrao: string): string {
               ><span>{{ erroDoConvite() }}</span>
             </div>
           }
-          <div class="otz-campo">
+          <div class="otz-campo" [class.otz-campo--invalido]="nomeComErro()">
             <label class="otz-campo__rotulo" for="equipe-nome">Nome</label>
             <input
               class="otz-campo__controle"
@@ -224,11 +226,19 @@ function erroDaEquipe(e: unknown, padrao: string): string {
               type="text"
               autocomplete="off"
               [maxLength]="maximoDoNome"
+              [attr.aria-invalid]="nomeComErro() ? 'true' : null"
               [value]="nome()"
               (input)="nome.set(valorDe($event))"
+              (blur)="nomeTocado.set(true)"
             />
+            @if (nomeComErro()) {
+              <p class="otz-campo__erro" data-erro-nome>
+                <i class="pi pi-exclamation-circle" aria-hidden="true"></i
+                ><span>Escreva o nome da pessoa.</span>
+              </p>
+            }
           </div>
-          <div class="otz-campo">
+          <div class="otz-campo" [class.otz-campo--invalido]="emailComErro()">
             <label class="otz-campo__rotulo" for="equipe-email">E-mail</label>
             <input
               class="otz-campo__controle"
@@ -236,10 +246,19 @@ function erroDaEquipe(e: unknown, padrao: string): string {
               type="email"
               autocomplete="off"
               inputmode="email"
+              [attr.aria-invalid]="emailComErro() ? 'true' : null"
               [value]="email()"
               (input)="email.set(valorDe($event))"
+              (blur)="emailTocado.set(true)"
             />
-            <p class="otz-kpi__referencia">A pessoa entra no painel com este e-mail.</p>
+            @if (emailComErro()) {
+              <p class="otz-campo__erro" data-erro-email>
+                <i class="pi pi-exclamation-circle" aria-hidden="true"></i
+                ><span>Confira o e-mail.</span>
+              </p>
+            } @else {
+              <p class="otz-kpi__referencia">A pessoa entra no painel com este e-mail.</p>
+            }
           </div>
           <fieldset class="otz-campo" data-perfis>
             <legend class="otz-campo__rotulo">O que a pessoa faz</legend>
@@ -259,14 +278,16 @@ function erroDaEquipe(e: unknown, padrao: string): string {
               </label>
             }
           </fieldset>
-          <button
-            type="submit"
-            class="otz-botao cliente-alvo"
-            data-convidar-enviar
-            [disabled]="!podeConvidar() || ocupado()"
-          >
-            {{ ocupado() ? 'Convidando…' : 'Convidar' }}
-          </button>
+          <div class="otz-secao__acoes">
+            <button
+              type="submit"
+              class="otz-botao cliente-alvo"
+              data-convidar-enviar
+              [disabled]="ocupado()"
+            >
+              {{ ocupado() ? 'Convidando…' : 'Convidar pessoa' }}
+            </button>
+          </div>
         </form>
       </section>
     }
@@ -276,6 +297,7 @@ export class EquipePage {
   protected readonly equipe = inject(EquipeService);
   private readonly painel = inject(PainelDoClienteService);
   private readonly eu = inject(EuService);
+  private readonly documento = inject(DOCUMENT);
 
   protected readonly perfis = PERFIS;
   protected readonly rotulos = ROTULO_DO_PERFIL;
@@ -295,8 +317,15 @@ export class EquipePage {
 
   // A equipe da operação em acesso "ver" só lê: o servidor recusaria, e o botão nem aparece
   protected readonly podeMexer = computed(() => this.painel.painel()?.ver_como?.modo !== 'ver');
+  // D9: o erro vem escrito, sob o campo, ao sair dele; o botão fica sempre ativo e, com erro, leva o foco ao campo
+  protected readonly nomeTocado = signal(false);
+  protected readonly emailTocado = signal(false);
+  protected readonly nomeComErro = computed(() => this.nomeTocado() && !this.nome().trim());
+  protected readonly emailComErro = computed(
+    () => this.emailTocado() && !EMAIL_VALIDO.test(this.email().trim()),
+  );
   protected readonly podeConvidar = computed(
-    () => !!this.nome().trim() && /^\S+@\S+\.\S+$/.test(this.email().trim()),
+    () => !!this.nome().trim() && EMAIL_VALIDO.test(this.email().trim()),
   );
 
   constructor() {
@@ -330,7 +359,15 @@ export class EquipePage {
   }
 
   protected convidar(): void {
-    if (!this.podeConvidar() || this.ocupado()) return;
+    if (this.ocupado()) return;
+    if (!this.podeConvidar()) {
+      // Mostra o erro de quem falta e leva o foco ao primeiro campo com problema; nada é enviado
+      this.nomeTocado.set(true);
+      this.emailTocado.set(true);
+      const campo = !this.nome().trim() ? 'equipe-nome' : 'equipe-email';
+      this.documento.getElementById(campo)?.focus();
+      return;
+    }
     this.ocupado.set(true);
     this.erroDoConvite.set(null);
     const nome = this.nome().trim();
@@ -340,6 +377,8 @@ export class EquipePage {
         this.mostrar({ nome, login: convite.login, senha: convite.senha_temporaria, nova: false });
         this.nome.set('');
         this.email.set('');
+        this.nomeTocado.set(false);
+        this.emailTocado.set(false);
         this.perfilEscolhido.set('recepcao');
       },
       error: (e: unknown) => {

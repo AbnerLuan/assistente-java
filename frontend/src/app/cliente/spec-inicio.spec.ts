@@ -8,7 +8,13 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { estabilizar, texto } from '../test/spec40';
 import { ConversasPage } from './conversas.page';
 import { EsperandoPage } from './esperando.page';
-import { InicioPage, duracaoLegivel, fraseDoDestaque } from './inicio.page';
+import {
+  InicioPage,
+  comparacaoComAnterior,
+  comparacaoDoTempo,
+  duracaoLegivel,
+  fraseDoDestaque,
+} from './inicio.page';
 import { InicioDoCliente } from './inicio.service';
 import {
   PAINEL_DE_OPERACAO,
@@ -37,6 +43,7 @@ const PAINEL: PainelDoCliente = {
   modo: 'cliente',
   cliente: { nome: 'Clínica Exemplo', nome_exibicao: null, tem_logo: false },
   responsavel: true,
+  menu: ['inicio', 'conversas', 'configurar', 'whatsapp'],
   primeiros_passos: [
     { passo: 'termo', feito: null },
     { passo: 'conectar', feito: true },
@@ -86,7 +93,7 @@ describe('Início: os números da promessa', () => {
       '5 clientes foram atendidos enquanto a clínica estava fechada',
     );
     expect(texto(el.querySelector('[data-cartao="atendidas"]'))).toContain('12');
-    expect(texto(el.querySelector('[data-cartao="atendidas"]'))).toContain('Período anterior: 8');
+    expect(texto(el.querySelector('[data-cartao="atendidas"]'))).toContain('4 a mais que no período anterior');
     expect(texto(el.querySelector('[data-cartao="primeira-resposta"]'))).toContain('1 min 35 s');
     expect(texto(el.querySelector('[data-cartao="esperando"]'))).toContain('2');
     expect(texto(el.querySelector('[data-cartao="passadas"]'))).toContain('3');
@@ -95,11 +102,12 @@ describe('Início: os números da promessa', () => {
     fixture.destroy();
   });
 
-  it('retomadas e próximos passos dizem "Em breve", sem número inventado', async () => {
+  it('CAW1.9: retomadas e próximos passos desligados somem, sem "Em breve"', async () => {
     preparar();
     const { el, fixture } = await abrirInicio();
-    expect(texto(el.querySelector('[data-cartao="retomadas"]'))).toContain('Em breve');
-    expect(texto(el.querySelector('[data-cartao="proximos-passos"]'))).toContain('Em breve');
+    expect(el.querySelector('[data-cartao="retomadas"]')).toBeNull();
+    expect(el.querySelector('[data-cartao="proximos-passos"]')).toBeNull();
+    expect(texto(el)).not.toMatch(/em breve/i);
     fixture.destroy();
   });
 
@@ -180,7 +188,8 @@ describe('Início: primeiros passos', () => {
     ]);
     // P2: cada passo leva à tela onde se faz (o termo e a conexão em Meu WhatsApp, as instruções em Configurar a IA); o teste é só conversar com o número
     expect(el.querySelector('[data-passo="termo"] a')?.getAttribute('href')).toBe('/cliente/whatsapp');
-    expect(el.querySelector('[data-passo="conectar"] a')?.getAttribute('href')).toBe('/cliente/whatsapp');
+    // o passo já feito não tem botão; o teste abre a instrução na própria tela
+    expect(el.querySelector('[data-passo="conectar"] [data-acao-do-passo]')).toBeNull();
     expect(el.querySelector('[data-passo="instrucoes"] a')?.getAttribute('href')).toBe('/cliente/configurar');
     expect(el.querySelector('[data-passo="teste"] a')).toBeNull();
     expect(texto(el.querySelector('[data-primeiros-passos]'))).toContain('Fale com a gente');
@@ -352,10 +361,231 @@ describe('Esperando você e Conversas', () => {
     expect(Array.from(el.querySelectorAll('[data-situacao]')).map((t) => texto(t))).toEqual([
       'IA respondendo',
       'Com a equipe',
-      'Sem resposta automática',
+      'IA pausada',
       'Esperando você',
     ]);
     expect(el.innerHTML).not.toContain('@s.whatsapp.net');
+    fixture.destroy();
+  });
+});
+
+describe('U2: primeira experiência', () => {
+  const SEM_CONVERSA: InicioDoCliente = {
+    ...INICIO,
+    atendidas: 0,
+    fora_do_horario: null,
+    primeira_resposta_mediana_s: null,
+    esperando_agora: 0,
+    sem_resposta_agora: 0,
+    passadas_para_a_equipe: 0,
+    anterior: { atendidas: 0, fora_do_horario: null, primeira_resposta_mediana_s: null },
+  };
+  const PASSOS_NOVOS: PainelDoCliente = {
+    ...PAINEL,
+    menu: ['inicio', 'conversas', 'configurar', 'whatsapp'],
+    primeiros_passos: [
+      { passo: 'termo', feito: true },
+      { passo: 'conectar', feito: false },
+      { passo: 'instrucoes', feito: false },
+      { passo: 'teste', feito: false },
+    ],
+  };
+
+  it('CAW2.1: o cartão de passos vem logo depois da saudação, com "X de 4" e só o próximo passo em botão principal', async () => {
+    preparar(PASSOS_NOVOS);
+    const { el, fixture } = await abrirInicio(SEM_CONVERSA);
+    expect(texto(el.querySelector('[data-saudacao]'))).toBe(
+      'Olá, Clínica Exemplo. Faltam 3 passos para a IA começar a atender.',
+    );
+    const saudacao = el.querySelector('[data-saudacao]') as HTMLElement;
+    expect(saudacao.nextElementSibling?.hasAttribute('data-primeiros-passos')).toBe(true);
+    expect(texto(el.querySelector('[data-progresso]'))).toBe('1 de 4');
+    const botoes = Array.from(el.querySelectorAll('[data-acao-do-passo]')) as HTMLElement[];
+    expect(botoes.map((b) => texto(b))).toEqual(['Conectar agora', 'Revisar', 'Como testar']);
+    expect(botoes.map((b) => b.classList.contains('otz-botao--secundario'))).toEqual([false, true, true]);
+    expect(texto(el.querySelector('[data-passo="conectar"]'))).toContain(
+      'Leva 2 minutos. Tenha o celular da clínica em mãos',
+    );
+    fixture.destroy();
+  });
+
+  it('CAW2.1: a recepção (sem Meu WhatsApp nem Configurar a IA no menu) não vê botão que leva a tela que ela não tem', async () => {
+    preparar({ ...PASSOS_NOVOS, responsavel: false, menu: ['inicio', 'conversas'] });
+    const { el, fixture } = await abrirInicio(SEM_CONVERSA);
+    const botoes = Array.from(el.querySelectorAll('[data-acao-do-passo]')) as HTMLElement[];
+    expect(botoes.map((b) => texto(b))).toEqual(['Como testar']);
+    expect(el.querySelector('[data-passo] a[href]')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('o passo "Como testar" abre a instrução na própria tela', async () => {
+    preparar(PASSOS_NOVOS);
+    const { el, fixture } = await abrirInicio(SEM_CONVERSA);
+    expect(el.querySelector('[data-como-testar]')).toBeNull();
+    (el.querySelector('[data-passo="teste"] button') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+    expect(texto(el.querySelector('[data-como-testar]'))).toContain('Pegue outro celular');
+    fixture.destroy();
+  });
+
+  it('CAW2.2: sem WhatsApp conectado não há "Esconder estes passos"; conectado, o link aparece no pé do cartão', async () => {
+    preparar(PASSOS_NOVOS);
+    const sem = await abrirInicio(SEM_CONVERSA);
+    expect(sem.el.querySelector('[data-dispensar]')).toBeNull();
+    expect(texto(sem.el)).not.toContain('Dispensar');
+    expect(texto(sem.el)).not.toContain('Esconder estes passos');
+    sem.fixture.destroy();
+    TestBed.resetTestingModule();
+
+    preparar();
+    const com = await abrirInicio(SEM_CONVERSA);
+    const link = com.el.querySelector('[data-dispensar]') as HTMLElement;
+    expect(texto(link)).toBe('Esconder estes passos');
+    expect(link.parentElement?.lastElementChild).toBe(link);
+    com.fixture.destroy();
+  });
+
+  it('CAW2.3: sem nenhuma conversa não há cartões de números nem seletor de período', async () => {
+    preparar(PASSOS_NOVOS);
+    const { el, fixture } = await abrirInicio(SEM_CONVERSA);
+    expect(el.querySelector('[data-cartao]')).toBeNull();
+    expect(el.querySelector('[data-destaque]')).toBeNull();
+    expect(el.querySelector('[aria-label="Período"]')).toBeNull();
+    expect(texto(el.querySelector('[data-sem-conversa]'))).toBe(
+      'Seus números aparecem aqui depois da primeira conversa.',
+    );
+    fixture.destroy();
+  });
+
+  it('CAW2.4: com conversas e sem horário, o destaque tem o botão "Definir horário" que leva ao horário', async () => {
+    preparar({ ...PAINEL, menu: ['inicio', 'configurar'], primeiros_passos: null });
+    const { el, fixture } = await abrirInicio({ ...INICIO, fora_do_horario: null });
+    const botao = el.querySelector('[data-destaque] [data-definir-horario]') as HTMLAnchorElement;
+    expect(texto(botao)).toBe('Definir horário');
+    expect(botao.getAttribute('href')).toBe('/cliente/configurar?passo=3');
+    fixture.destroy();
+  });
+
+  it('CAW2.4: sem "configurar" no menu o destaque não tem o botão "Definir horário"', async () => {
+    preparar({ ...PAINEL, menu: ['inicio'], primeiros_passos: null });
+    const { el, fixture } = await abrirInicio({ ...INICIO, fora_do_horario: null });
+    expect(el.querySelector('[data-sem-horario]')).not.toBeNull();
+    expect(el.querySelector('[data-definir-horario]')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('a comparação com o período anterior é lida de relance', () => {
+    expect(comparacaoComAnterior(12, 8)).toBe('4 a mais que no período anterior');
+    expect(comparacaoComAnterior(3, 5)).toBe('2 a menos que no período anterior');
+    expect(comparacaoComAnterior(3, 3)).toBe('Igual ao período anterior');
+    expect(comparacaoDoTempo(40, 95)).toBe('55 s mais rápido que no período anterior');
+    expect(comparacaoDoTempo(null, 95)).toBe('Sem período anterior para comparar');
+  });
+
+  it('Esperando você: subtítulo fixo e ícone de "tudo em dia" no vazio', async () => {
+    preparar();
+    const fixture = TestBed.createComponent(EsperandoPage);
+    fixture.detectChanges();
+    await estabilizar(fixture, 2);
+    http.expectOne('/api/atendimento/aguardando').flush([]);
+    await estabilizar(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(texto(el.querySelector('[data-subtitulo]'))).toBe(
+      'Clientes que a IA passou para a equipe e ainda não tiveram resposta.',
+    );
+    expect(el.querySelector('[data-vazio] [data-icone-em-dia]')).not.toBeNull();
+    fixture.destroy();
+  });
+});
+
+describe('U2: Conversas vazia', () => {
+  async function abrirConversas(lista: unknown[], numeros: unknown[]) {
+    const fixture = TestBed.createComponent(ConversasPage);
+    fixture.detectChanges();
+    await estabilizar(fixture, 2);
+    http.match((r) => r.url === '/api/numeros').forEach((r) => r.flush(numeros));
+    http.expectOne((r) => r.url === '/api/atendimento/conversas').flush(lista);
+    await estabilizar(fixture);
+    return { el: fixture.nativeElement as HTMLElement, fixture };
+  }
+
+  it('CAW2.5: vazia e sem WhatsApp conectado: sem filtros e com o botão "Conectar WhatsApp"', async () => {
+    preparar({ ...PAINEL, menu: ['inicio', 'conversas', 'whatsapp'] });
+    const { el, fixture } = await abrirConversas([], []);
+    expect(el.querySelector('[role="group"]')).toBeNull();
+    const botao = el.querySelector('[data-conectar-whatsapp]') as HTMLAnchorElement;
+    expect(texto(botao)).toBe('Conectar WhatsApp');
+    expect(botao.getAttribute('href')).toBe('/cliente/whatsapp');
+    expect(texto(el.querySelector('[data-vazio]'))).toContain(
+      'Conecte o WhatsApp da clínica para as conversas aparecerem aqui.',
+    );
+    fixture.destroy();
+  });
+
+  it('vazia com WhatsApp conectado: "Tudo certo", sem botão e sem filtros', async () => {
+    preparar({ ...PAINEL, menu: ['inicio', 'conversas', 'whatsapp'] });
+    const { el, fixture } = await abrirConversas([], [
+      { id: 1, instancia: 'x', apelido: 'a', telefone: null, status: 'conectado', status_em: null, principal: false, ativo: true, destino_padrao: null, conversas: 0 },
+    ]);
+    expect(texto(el.querySelector('[data-tudo-certo]'))).toBe(
+      'Assim que um cliente escrever, a conversa aparece aqui.',
+    );
+    expect(el.querySelector('[data-conectar-whatsapp]')).toBeNull();
+    expect(el.querySelector('[role="group"]')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('recepção (sem Meu WhatsApp no menu): não pede os números e o vazio é o neutro', async () => {
+    preparar({ ...PAINEL, menu: ['inicio', 'conversas'] });
+    const fixture = TestBed.createComponent(ConversasPage);
+    fixture.detectChanges();
+    await estabilizar(fixture, 2);
+    http.expectNone((r) => r.url === '/api/numeros');
+    http.expectOne((r) => r.url === '/api/atendimento/conversas').flush([]);
+    await estabilizar(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(texto(el.querySelector('[data-tudo-certo]'))).toBe('Assim que um cliente escrever, a conversa aparece aqui.');
+    expect(el.querySelector('[data-conectar-whatsapp]')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('erro ao ler os números (500) não conclui "sem WhatsApp": vazio neutro', async () => {
+    preparar({ ...PAINEL, menu: ['inicio', 'conversas', 'whatsapp'] });
+    const fixture = TestBed.createComponent(ConversasPage);
+    fixture.detectChanges();
+    await estabilizar(fixture, 2);
+    http.match((r) => r.url === '/api/numeros').forEach((r) => r.flush({ detail: 'erro' }, { status: 500, statusText: 'x' }));
+    http.expectOne((r) => r.url === '/api/atendimento/conversas').flush([]);
+    await estabilizar(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-tudo-certo]')).not.toBeNull();
+    expect(el.querySelector('[data-conectar-whatsapp]')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('CAW2.5: com conversas os filtros aparecem, "IA pausada" no lugar de "Sem resposta automática", com contador', async () => {
+    preparar();
+    const conv = (id: number, estado: string, aguardando: string | null) => ({
+      conversa_id: id,
+      numero_id: 1,
+      numero_apelido: 'Recepção',
+      jid: `55000000001${id}@s.whatsapp.net`,
+      nome: `Contato ${id}`,
+      estado,
+      ultimo_cliente_em: null,
+      ultimo_humano_em: null,
+      ultima_mensagem_em: '2026-10-15T13:00:00',
+      aguardando_humano_desde: aguardando,
+      bloqueado: false,
+      ultima_mensagem: 'oi',
+    });
+    const { el, fixture } = await abrirConversas(
+      [conv(1, 'ia', null), conv(2, 'silenciada', null), conv(3, 'humano', '2026-10-15T13:02:00')],
+      [],
+    );
+    const chips = Array.from(el.querySelectorAll('.otz-chip-filtro')).map((c) => texto(c));
+    expect(chips).toEqual(['Todas 3', 'IA respondendo 1', 'Com a equipe 1', 'Esperando você 1', 'IA pausada 1']);
+    expect(texto(el)).not.toContain('Sem resposta automática');
     fixture.destroy();
   });
 });

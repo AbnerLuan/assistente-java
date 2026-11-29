@@ -256,10 +256,10 @@ class GoogleContaTest extends BaseDoGoogle {
 	void aceites_errados_da_422_sem_consumir_o_codigo_e_email_que_nao_serve_de_login_da_422() {
 		String codigo = codigoDeTroca(entrarComGoogle("sub-nova", "nova@clinica.com.br"));
 		for (List<java.util.Map<String, String>> ruim : List.of(
-				List.of(java.util.Map.of("documento", "termos-de-uso", "versao", "1")),
-				List.of(java.util.Map.of("documento", "termos-de-uso", "versao", "9"), java.util.Map.of("documento", "privacidade", "versao", "1")),
-				List.of(java.util.Map.of("documento", "termos-de-uso", "versao", "1"), java.util.Map.of("documento", "termos-de-uso", "versao", "1"),
-						java.util.Map.of("documento", "privacidade", "versao", "1")))) {
+				List.of(java.util.Map.of("documento", "termos-de-uso", "versao", "2")),
+				List.of(java.util.Map.of("documento", "termos-de-uso", "versao", "9"), java.util.Map.of("documento", "privacidade", "versao", "2")),
+				List.of(java.util.Map.of("documento", "termos-de-uso", "versao", "2"), java.util.Map.of("documento", "termos-de-uso", "versao", "2"),
+						java.util.Map.of("documento", "privacidade", "versao", "2")))) {
 			assertThat(status(trocar(codigo, ruim))).isEqualTo(422);
 		}
 		assertThat(clientesPendentes()).isZero();

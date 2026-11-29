@@ -14,7 +14,7 @@ Pedido: `docs/pedidos/2026-11-28-ajustes/prompt-claude-code.md` (spec 1 do pedid
   histórico (`termos/<doc>/1.md` não muda, o sha256 do manifesto continua valendo para quem aceitou).
 - D3. Dados do dono (28/11): razão social **Deu Retorno Ltda**, endereço **Travessa Debret, 55**, data de vigência
   **01/12/2026**, e-mail **contato@deuretorno.com.br**, encarregado **Juliana**, `juliana@deuretorno.com.br`.
-  Pendentes (o dono não tem): **CNPJ**, **telefone** (o "da Deu Retorno" não existe no repo nem na VPS) e todos os
+  Pendentes (o dono não tem): **CNPJ**, **telefone** (chegou depois: (42) 99933-2773) e todos os
   `[A CONFIRMAR ...]`. Nada é inventado: o pendente fica no texto até o dono passar.
 - D4. Consequência de D3: o teste de publicação (CAU1.3) reprova a v2 enquanto houver pendente, então **o U1 só
   entra com tudo preenchido**. A tela de leitura e a limpeza ficam prontas na branch.

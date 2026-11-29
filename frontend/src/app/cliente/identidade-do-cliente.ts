@@ -105,24 +105,26 @@ export function erroDoTema(e: unknown): string {
             />
             <p class="otz-kpi__referencia">PNG, JPEG ou WebP, até 256 KB e 1024 x 1024 pixels.</p>
           </div>
-          @if (temLogoNaTela()) {
+          <div class="otz-secao__acoes">
             <button
-              type="button"
-              class="otz-botao otz-botao--secundario cliente-alvo"
-              (click)="removerLogo()"
-              data-remover-logo
+              type="submit"
+              class="otz-botao cliente-alvo"
+              [disabled]="salvando()"
+              data-salvar-identidade
             >
-              Remover o logo
+              {{ salvando() ? 'Salvando…' : 'Salvar logo e nome' }}
             </button>
-          }
-          <button
-            type="submit"
-            class="otz-botao cliente-alvo"
-            [disabled]="salvando()"
-            data-salvar-identidade
-          >
-            {{ salvando() ? 'Salvando…' : 'Salvar' }}
-          </button>
+            @if (temLogoNaTela()) {
+              <button
+                type="button"
+                class="otz-botao otz-botao--secundario cliente-alvo"
+                (click)="removerLogo()"
+                data-remover-logo
+              >
+                Remover o logo
+              </button>
+            }
+          </div>
         </form>
       } @else {
         <p class="otz-kpi__referencia" data-so-leitura>
@@ -132,12 +134,7 @@ export function erroDoTema(e: unknown): string {
     </section>
     <section class="otz-card" aria-labelledby="cores-titulo" data-cores>
       <h2 class="otz-secao__titulo" id="cores-titulo">Cores do painel</h2>
-      <form
-        class="otz-grade"
-        novalidate
-        (submit)="$event.preventDefault(); salvarTema()"
-        data-form-cores
-      >
+      <div class="otz-grade" data-form-cores>
         @if (erroDoTema()) {
           <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="cores">
             <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ erroDoTema() }}</span>
@@ -176,22 +173,14 @@ export function erroDoTema(e: unknown): string {
         </fieldset>
         @if (podeEditar()) {
           <p class="otz-kpi__referencia" id="cores-ajuda">
-            A escolha vale para todas as pessoas da sua clínica.
+            A escolha vale para todas as pessoas da sua clínica e é salva na hora.
           </p>
-          <button
-            type="submit"
-            class="otz-botao cliente-alvo"
-            [disabled]="salvandoTema() || !mudouOTema()"
-            data-salvar-cores
-          >
-            {{ salvandoTema() ? 'Salvando…' : 'Salvar cores' }}
-          </button>
         } @else {
           <p class="otz-kpi__referencia" id="cores-ajuda" data-so-leitura-cores>
             Só o responsável pela conta troca as cores do painel.
           </p>
         }
-      </form>
+      </div>
     </section>
   `,
 })
@@ -216,12 +205,10 @@ export class IdentidadeDoClienteCard {
   protected readonly temaEscolhido = computed(
     () => this.temaMarcado() ?? this.temaDoPainel.tema() ?? TEMA_PADRAO,
   );
-  protected readonly mudouOTema = computed(
-    () => this.temaEscolhido() !== (this.temaDoPainel.tema() ?? TEMA_PADRAO),
-  );
   protected readonly erroDoTema = signal<string | null>(null);
   protected readonly temaSalvo = signal(false);
   protected readonly salvandoTema = signal(false);
+  private relogioDoAviso: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly podeEditar = computed(() => !!this.painel.painel()?.responsavel);
   protected readonly logoVisto = computed(() =>
@@ -230,7 +217,10 @@ export class IdentidadeDoClienteCard {
   protected readonly temLogoNaTela = computed(() => !!this.logoVisto());
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.trocarPrevia(null));
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(this.relogioDoAviso);
+      this.trocarPrevia(null);
+    });
   }
 
   protected valorDe(evento: Event): string {
@@ -258,10 +248,12 @@ export class IdentidadeDoClienteCard {
     this.trocarPrevia(URL.createObjectURL(arquivo));
   }
 
+  // W1, D1: escolher a paleta aplica e grava na hora (não há botão de salvar). Clicar na que já vale não faz nada.
   protected escolherTema(tema: TemaDoPainel): void {
+    if (this.salvandoTema() || !this.podeEditar()) return;
+    if (tema === (this.temaDoPainel.tema() ?? TEMA_PADRAO)) return;
     this.temaMarcado.set(tema);
-    this.temaSalvo.set(false);
-    this.erroDoTema.set(null);
+    this.salvarTema();
   }
 
   // Só o tema vai no corpo (nome e logo ficam como estão). Aplica na hora com o que o servidor devolveu.
@@ -274,6 +266,8 @@ export class IdentidadeDoClienteCard {
       next: (resposta) => {
         this.salvandoTema.set(false);
         this.temaSalvo.set(true);
+        clearTimeout(this.relogioDoAviso);
+        this.relogioDoAviso = setTimeout(() => this.temaSalvo.set(false), 3000);
         this.temaDoPainel.aplicarSeAtivo(
           temaValido(resposta?.tema) ? resposta.tema : this.temaEscolhido(),
         );
@@ -281,6 +275,7 @@ export class IdentidadeDoClienteCard {
       },
       error: (e: unknown) => {
         this.salvandoTema.set(false);
+        this.temaMarcado.set(null);
         this.erroDoTema.set(erroDoTema(e));
       },
     });

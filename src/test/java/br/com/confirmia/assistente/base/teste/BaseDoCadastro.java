@@ -45,7 +45,7 @@ public abstract class BaseDoCadastro extends BaseDaConta {
 
 	/** Os dois aceites do cadastro na versão vigente. */
 	protected static java.util.List<java.util.Map<String, String>> aceitesDoCadastro() {
-		return java.util.List.of(java.util.Map.of("documento", "termos-de-uso", "versao", "1"), java.util.Map.of("documento", "privacidade", "versao", "1"));
+		return java.util.List.of(java.util.Map.of("documento", "termos-de-uso", "versao", "2"), java.util.Map.of("documento", "privacidade", "versao", "2"));
 	}
 
 	protected MvcResult cadastrar(String email) {

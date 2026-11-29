@@ -190,7 +190,8 @@ describe('Meu WhatsApp: conectar e o QR em tela cheia', () => {
   it('conectar cria a conexão com o prefixo do cliente, sem pedir o identificador, e abre o QR em tela cheia', async () => {
     preparar();
     const { el, fixture } = await abrir({ aceites: [ACEITE] });
-    expect(el.querySelector('input#wa-apelido')).not.toBeNull();
+    // U2.7: o campo "Nome deste número" saiu da tela; o valor padrão segue no corpo
+    expect(el.querySelector('input#wa-apelido')).toBeNull();
     // o identificador da conexão nunca é pedido nem mostrado
     expect(texto(el)).not.toMatch(/instância|identificador/i);
     (el.querySelector('[data-conectar]') as HTMLButtonElement).click();
@@ -228,17 +229,7 @@ describe('Meu WhatsApp: conectar e o QR em tela cheia', () => {
     fixture.destroy();
   });
 
-  it('apelido em branco desliga o botão e sem o prefixo da conta a tela avisa em vez de conectar', async () => {
-    preparar();
-    const { el, fixture } = await abrir({ aceites: [ACEITE] });
-    const campo = el.querySelector('#wa-apelido') as HTMLInputElement;
-    campo.value = '   ';
-    campo.dispatchEvent(new Event('input', { bubbles: true }));
-    await estabilizar(fixture);
-    expect((el.querySelector('[data-conectar]') as HTMLButtonElement).disabled).toBe(true);
-    fixture.destroy();
-    TestBed.resetTestingModule();
-
+  it('sem o prefixo da conta a tela avisa em vez de conectar', async () => {
     preparar();
     const semPrefixo = await abrir({ aceites: [ACEITE], prefixo: null });
     (semPrefixo.el.querySelector('[data-conectar]') as HTMLButtonElement).click();
@@ -452,12 +443,21 @@ describe('Meu WhatsApp: estado do número', () => {
     fixture.destroy();
   });
 
-  it('sem número nenhum mostra o convite para conectar, com o apelido sugerido', async () => {
+  it('CAW2.6: sem número mostra os três passos, a frase tranquilizadora e "Mostrar o código", sem o campo de nome', async () => {
     preparar();
     const { el, fixture } = await abrir({ aceites: [ACEITE] });
     expect(el.querySelector('[data-sem-numero]')).not.toBeNull();
-    expect((el.querySelector('#wa-apelido') as HTMLInputElement).value).toBe('WhatsApp da clínica');
-    expect((el.querySelector('#wa-apelido') as HTMLInputElement).maxLength).toBe(80);
+    expect(Array.from(el.querySelectorAll('[data-passos-de-conexao] li')).map((l) => texto(l))).toEqual([
+      '1. Pegue o celular da clínica',
+      '2. No WhatsApp, abra Aparelhos conectados › Conectar um aparelho',
+      '3. Aponte a câmera para o código que vai aparecer aqui',
+    ]);
+    expect(texto(el.querySelector('[data-tranquilizador]'))).toBe(
+      'Você continua usando o WhatsApp no celular normalmente. Dá para desconectar quando quiser.',
+    );
+    expect(texto(el.querySelector('[data-conectar]'))).toBe('Mostrar o código');
+    expect(el.querySelector('#wa-apelido')).toBeNull();
+    expect(texto(el)).not.toContain('Nome deste número');
     fixture.destroy();
   });
 });

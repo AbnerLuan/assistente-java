@@ -4,7 +4,6 @@ import { ContaService } from '../conta/conta.service';
 
 export const NOME_DO_ATENDIMENTO = 'Deu Retorno';
 export const NOME_DO_PESSOAL = 'Assistente';
-export const TITULO_DO_ATENDIMENTO = 'Tela · Deu Retorno';
 export const TITULO_DO_PESSOAL = 'Assistente - Painel';
 
 // O nome que as telas mostram: a marca só existe no ATENDIMENTO (o PESSOAL continua "Assistente")
@@ -56,7 +55,7 @@ export class MarcaService {
     if (this.perfil() === perfil) return;
     this.perfil.set(perfil);
     if (perfil !== 'ATENDIMENTO') return;
-    this.documento.title = TITULO_DO_ATENDIMENTO;
+    // O título da aba ("<Tela> · Deu Retorno") é do TituloDaPagina (W1, D12), que reage a esta troca de perfil
     for (const icone of ICONES_DA_MARCA) {
       const link = this.documento.querySelector<HTMLLinkElement>(icone.seletor);
       if (!link) continue;
