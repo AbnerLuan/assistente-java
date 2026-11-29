@@ -113,7 +113,7 @@ export function fraseDoDestaque(n: number): string {
     .inicio-passo__texto { display: flex; flex-direction: column; flex: 1 1 14rem; gap: var(--otz-space-3xs, 0.25rem); }
     .inicio-passo__titulo { font-weight: 600; }
     .inicio-passo .otz-botao { flex: 0 0 auto; }
-    @media (min-width: 45rem) { .inicio-passo .otz-botao.cliente-alvo { flex: 0 0 9.375rem; width: 9.375rem; } }
+    @media (min-width: 45rem) { .inicio-passo .otz-botao.cliente-alvo { flex: 0 0 9.375rem; width: 9.375rem; padding-inline: var(--otz-space-xs); white-space: nowrap; } }
     .inicio-passo .otz-botao .pi { margin-inline-start: var(--otz-space-2xs); }
     .inicio-esconder { align-self: flex-start; background: none; border: 0; padding: var(--otz-space-2xs) 0; font: inherit; font-weight: 600; color: var(--otz-color-text-link-strong); text-decoration: underline; cursor: pointer; min-height: var(--otz-control-height-lg); }
   `,

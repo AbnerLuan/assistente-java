@@ -230,7 +230,7 @@ describe('CAQ4.3: os passos do Início (N15, N16, N17)', () => {
 
   it('os botões dos passos têm a mesma largura (150 px) na tela larga', async () => {
     const ts = await lerArquivo('src/app/cliente/inicio.page.ts');
-    expect(ts).toMatch(/@media \(min-width: 45rem\) \{ \.inicio-passo \.otz-botao\.cliente-alvo \{ flex: 0 0 9\.375rem; width: 9\.375rem; \} \}/);
+    expect(ts).toMatch(/@media \(min-width: 45rem\) \{ \.inicio-passo \.otz-botao\.cliente-alvo \{ flex: 0 0 9\.375rem; width: 9\.375rem; padding-inline: var\(--otz-space-xs\); white-space: nowrap; \} \}/);
     const el = await abrirInicio();
     const botoes = el.querySelectorAll('[data-acao-do-passo]');
     expect(botoes).toHaveLength(4);
