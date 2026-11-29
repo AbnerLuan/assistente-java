@@ -187,6 +187,51 @@ describe('K2: Planos e preços', () => {
     http.expectOne('/api/equipe/planos').flush(PLANOS);
   });
 
+  it('desligar com 0 assinaturas diz "Ele não tem assinaturas." (CAK2.3)', () => {
+    const f = abrir();
+    clicar(f, '[data-plano="estetica-essencial"] [data-ligar]');
+    http.expectOne('/api/equipe/planos/estetica-essencial/assinaturas').flush([]);
+    f.detectChanges();
+    expect(texto(q(f, '[data-confirmacao]'))).toContain('Ele não tem assinaturas.');
+  });
+
+  it('trocar de ação sem "Voltar" não leva o motivo da anterior: Desligar -> Criar versão (CAK2.2)', () => {
+    const f = abrir();
+    clicar(f, '[data-plano="estetica-essencial"] [data-ligar]');
+    http.expectOne('/api/equipe/planos/estetica-essencial/assinaturas').flush([]);
+    f.detectChanges();
+    digitar(f, '[data-motivo]', 'motivo do desligar');
+    digitar(f, '[data-plano="estetica-essencial"] [data-valor]', '300');
+    clicar(f, '[data-plano="estetica-essencial"] [data-novo-preco]');
+    expect(texto(q(f, '[data-confirmacao-titulo]'))).toBe('Novo preço de Essencial');
+    expect(q<HTMLInputElement>(f, '[data-motivo]')!.value).toBe('');
+    clicar(f, '[data-confirmar]');
+    expect(texto(q(f, '[data-erro-motivo]'))).toContain('motivo');
+    http.expectNone('/api/equipe/planos/estetica-essencial/precos');
+    http.expectNone('/api/equipe/planos/estetica-essencial');
+  });
+
+  it('o formulário é de cada plano: periodicidade trocada no A não vale para o B (CAK2.1)', () => {
+    const f = abrir();
+    const sel = q<HTMLSelectElement>(f, '#preco-periodicidade-estetica-essencial')!;
+    sel.value = 'anual';
+    sel.dispatchEvent(new Event('change'));
+    f.detectChanges();
+    expect(q<HTMLSelectElement>(f, '#preco-periodicidade-estetica-pro')!.value).toBe('mensal');
+    digitar(f, '#preco-valor-estetica-pro', '500');
+    clicar(f, '[data-plano="estetica-pro"] [data-novo-preco]');
+    expect(texto(q(f, '[data-confirmacao]'))).toContain('Novo preço mensal: R$ 500,00');
+    digitar(f, '[data-motivo]', 'ajuste do pro');
+    clicar(f, '[data-confirmar]');
+    const r = http.expectOne('/api/equipe/planos/estetica-pro/precos');
+    expect(r.request.body).toEqual({ periodicidade: 'mensal', valor_centavos: 50000, aplicacao: 'novas', motivo: 'ajuste do pro' });
+    r.flush({}, { status: 201, statusText: 'Created' });
+    http.expectOne('/api/equipe/planos').flush(PLANOS);
+    f.detectChanges();
+    expect(q<HTMLSelectElement>(f, '#preco-periodicidade-estetica-essencial')!.value).toBe('anual');
+    expect(q<HTMLInputElement>(f, '#preco-valor-estetica-essencial')!.value).toBe('');
+  });
+
   it('os formulários são de uma coluna e o campo tem no máximo 420 px (CAK2.7)', () => {
     const f = abrir();
     expect(q(f, '.planos__form')).not.toBeNull();
@@ -285,6 +330,18 @@ describe('K2: Cobrança do cliente', () => {
     clicar(f, '[data-cancelar-confirmacao]');
     clicar(f, '[data-cortesia]');
     expect(q<HTMLInputElement>(f, '[data-motivo]')!.value).toBe('');
+  });
+
+  it('trocar de ação sem "Voltar": Dar cortesia -> Cancelar agora começa sem o motivo anterior (CAK2.2)', () => {
+    const f = abrir(FICHA);
+    clicar(f, '[data-cortesia]');
+    digitar(f, '[data-motivo]', 'motivo da cortesia');
+    clicar(f, '[data-cancelar-agora]');
+    expect(texto(q(f, '[data-confirmacao-titulo]'))).toBe('Cancelar a assinatura agora');
+    expect(q<HTMLInputElement>(f, '[data-motivo]')!.value).toBe('');
+    clicar(f, '[data-confirmar]');
+    http.expectNone('/api/equipe/clientes/7/assinatura/cancelar');
+    http.expectNone('/api/equipe/clientes/7/assinatura/condicoes');
   });
 
   it('encerrar uma condição e a baixa manual pedem o motivo na confirmação; a baixa envia centavos (CAK2.1, CAK2.2)', () => {
@@ -386,6 +443,35 @@ describe('K2: Registrar aceite pelo nome do cliente (CAK2.5)', () => {
     q<HTMLFormElement>(g, 'form')!.dispatchEvent(new Event('submit'));
     g.detectChanges();
     expect(texto(q(g, '.otz-campo--invalido'))).toContain('Escolha o cliente');
+  });
+
+  it('cliente do link fora da lista: avisa e não envia (CAK2.5)', () => {
+    const f = abrir('99');
+    expect(texto(q(f, '[data-link-sem-cliente]'))).toBe('Cliente do link não encontrado.');
+    const doc = q<HTMLSelectElement>(f, '#aceite-documento')!;
+    doc.value = 'termos-de-uso';
+    doc.dispatchEvent(new Event('change'));
+    digitar(f, '#aceite-evidencia', 'WhatsApp');
+    q<HTMLFormElement>(f, 'form')!.dispatchEvent(new Event('submit'));
+    f.detectChanges();
+    http.expectNone((r) => r.url.includes('/aceites'));
+    expect(texto(q(f, '[data-erro]'))).toContain('Corrija');
+  });
+
+  it('lista de clientes que falhou: não envia o id do link (CAK2.5)', () => {
+    preparar({ snapshot: { queryParamMap: convertToParamMap({ cliente: '7' }) } });
+    const f = TestBed.createComponent(AceiteManualPage);
+    f.detectChanges();
+    http.expectOne('/api/equipe/suporte/clientes').flush({ detail: 'x' }, { status: 500, statusText: 'Erro' });
+    http.expectOne('/api/conta/termos').flush(TERMOS);
+    f.detectChanges();
+    expect(q(f, '[data-erro-clientes]')).not.toBeNull();
+    const doc = q<HTMLSelectElement>(f, '#aceite-documento')!;
+    doc.value = 'termos-de-uso';
+    doc.dispatchEvent(new Event('change'));
+    digitar(f, '#aceite-evidencia', 'WhatsApp');
+    q<HTMLFormElement>(f, 'form')!.dispatchEvent(new Event('submit'));
+    http.expectNone((r) => r.url.includes('/aceites'));
   });
 
   it('o formulário é de uma coluna (CAK2.7)', () => {

@@ -69,7 +69,9 @@ import { EquipeService } from './equipe.service';
           @if (erroClientes()) {
             <p class="otz-campo__erro" data-erro-clientes><i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>{{ erroClientes() }}</span></p>
           }
-          @if (invalido('cliente')) {
+          @if (linkSemCliente() && cliente() === doLink) {
+            <p class="otz-campo__erro" data-link-sem-cliente><i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>Cliente do link não encontrado.</span></p>
+          } @else if (invalido('cliente')) {
             <p class="otz-campo__erro"><i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>Escolha o cliente.</span></p>
           }
         </div>
@@ -114,6 +116,7 @@ export class AceiteManualPage {
   protected readonly clientes = signal<ClienteDoSuporte[]>([]);
   protected readonly erroClientes = signal<string | null>(null);
   protected readonly busca = signal('');
+  protected doLink = '';
   // A busca por nome não tira da lista o cliente já escolhido (senão o campo "perderia" a escolha).
   protected readonly clientesFiltrados = computed(() => {
     const termo = this.busca().trim().toLocaleLowerCase('pt-BR');
@@ -128,7 +131,10 @@ export class AceiteManualPage {
 
   constructor() {
     const doLink = inject(ActivatedRoute).snapshot.queryParamMap.get('cliente');
-    if (doLink && /^\d+$/.test(doLink)) this.cliente.set(doLink);
+    if (doLink && /^\d+$/.test(doLink)) {
+      this.cliente.set(doLink);
+      this.doLink = doLink;
+    }
     this.equipe.clientesDoSuporte().subscribe({
       next: (c) => this.clientes.set(c),
       error: (e: unknown) => this.erroClientes.set(mensagemErro(e, 'Não foi possível carregar os clientes.')),
@@ -148,9 +154,19 @@ export class AceiteManualPage {
     return /^[1-9]\d{0,15}$/.test(t) ? Number(t) : null;
   }
 
+  // Só se registra aceite de cliente que está na lista lida da API (o id do link, sozinho, não basta).
+  protected clienteConhecido(): boolean {
+    const id = this.idDoCliente();
+    return id !== null && this.clientes().some((c) => c.id === id);
+  }
+
+  protected linkSemCliente(): boolean {
+    return this.doLink !== '' && this.clientes().length > 0 && !this.clientes().some((c) => '' + c.id === this.doLink);
+  }
+
   protected invalido(campo: 'cliente' | 'documento' | 'evidencia'): boolean {
     if (!this.tentou()) return false;
-    if (campo === 'cliente') return this.idDoCliente() === null;
+    if (campo === 'cliente') return this.idDoCliente() === null || !this.clienteConhecido();
     if (campo === 'documento') return !this.termos().some((t) => t.documento === this.documento());
     return !this.evidencia().trim();
   }
@@ -161,7 +177,7 @@ export class AceiteManualPage {
     this.feito.set(null);
     const id = this.idDoCliente();
     const termo = this.termos().find((t) => t.documento === this.documento());
-    if (id === null || !termo || !this.evidencia().trim()) {
+    if (id === null || !this.clienteConhecido() || !termo || !this.evidencia().trim()) {
       this.erro.set('Corrija os campos marcados.');
       return;
     }

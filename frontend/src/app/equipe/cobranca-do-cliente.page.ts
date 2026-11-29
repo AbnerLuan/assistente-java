@@ -101,7 +101,9 @@ import { EquipeService } from './equipe.service';
           </div>
           @if (pendente(); as c) {
             @if (c.onde === 'assinatura') {
-            <app-confirmacao-com-motivo [titulo]="c.titulo" [mensagem]="c.mensagem" [rotulo]="c.rotulo" [perigo]="c.perigo" (confirmada)="confirmar($event)" (cancelada)="pendente.set(null)" />
+            @for (x of [c]; track x.id) {
+              <app-confirmacao-com-motivo [titulo]="x.titulo" [mensagem]="x.mensagem" [rotulo]="x.rotulo" [perigo]="x.perigo" (confirmada)="confirmar($event)" (cancelada)="pendente.set(null)" />
+            }
             }
           }
           @if (f.cortesias_no_mes >= 3) {
@@ -126,7 +128,9 @@ import { EquipeService } from './equipe.service';
           }
           @if (pendente(); as c) {
             @if (c.onde === 'condicoes') {
-            <app-confirmacao-com-motivo [titulo]="c.titulo" [mensagem]="c.mensagem" [rotulo]="c.rotulo" [perigo]="c.perigo" (confirmada)="confirmar($event)" (cancelada)="pendente.set(null)" />
+            @for (x of [c]; track x.id) {
+              <app-confirmacao-com-motivo [titulo]="x.titulo" [mensagem]="x.mensagem" [rotulo]="x.rotulo" [perigo]="x.perigo" (confirmada)="confirmar($event)" (cancelada)="pendente.set(null)" />
+            }
             }
           }
         </section>
@@ -160,7 +164,9 @@ import { EquipeService } from './equipe.service';
           </div>
           @if (pendente(); as c) {
             @if (c.onde === 'pagamentos') {
-            <app-confirmacao-com-motivo [titulo]="c.titulo" [mensagem]="c.mensagem" [rotulo]="c.rotulo" [perigo]="c.perigo" (confirmada)="confirmar($event)" (cancelada)="pendente.set(null)" />
+            @for (x of [c]; track x.id) {
+              <app-confirmacao-com-motivo [titulo]="x.titulo" [mensagem]="x.mensagem" [rotulo]="x.rotulo" [perigo]="x.perigo" (confirmada)="confirmar($event)" (cancelada)="pendente.set(null)" />
+            }
             }
           }
         </section>
@@ -282,7 +288,7 @@ export class CobrancaDoClientePage {
   private pedir(onde: Onde, titulo: string, mensagem: string, rotulo: string, perigo: boolean, agir: (motivo: string) => void): void {
     this.erro.set('');
     this.ok.set('');
-    this.pendente.set({ onde, titulo, mensagem, rotulo, perigo, agir });
+    this.pendente.set({ id: ++proximaPendencia, onde, titulo, mensagem, rotulo, perigo, agir });
   }
 
   protected confirmar(motivo: string): void {
@@ -344,7 +350,10 @@ export class CobrancaDoClientePage {
 
 type Onde = 'assinatura' | 'condicoes' | 'pagamentos';
 
+let proximaPendencia = 0;
+
 interface Pendencia {
+  id: number;
   onde: Onde;
   titulo: string;
   mensagem: string;

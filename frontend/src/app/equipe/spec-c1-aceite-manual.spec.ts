@@ -102,12 +102,12 @@ describe('Registrar aceite manual (C1)', () => {
     expect(q<HTMLInputElement>('#aceite-evidencia')!.value).toBe('');
   });
 
-  it('404 (cliente inexistente) mostra o erro do servidor', () => {
-    criar('99');
+  it('404 (cliente que sumiu depois de listado) mostra o erro do servidor', () => {
+    criar('9');
     escolher('termos-de-uso');
     digitar('aceite-evidencia', 'WhatsApp');
     q<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
-    http.expectOne('/api/equipe/clientes/99/aceites').flush({ detail: 'Cliente não encontrado' }, { status: 404, statusText: 'Not Found' });
+    http.expectOne('/api/equipe/clientes/9/aceites').flush({ detail: 'Cliente não encontrado' }, { status: 404, statusText: 'Not Found' });
     f.detectChanges();
     expect(texto(q('[data-erro]'))).toBe('Cliente não encontrado');
     expect(q('[data-feito]')).toBeNull();
