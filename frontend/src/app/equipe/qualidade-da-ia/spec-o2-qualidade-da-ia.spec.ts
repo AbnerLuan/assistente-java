@@ -4,7 +4,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import { Confirmacao } from '../../shared/confirmacao';
 import { bombear, el, limparBed, prepararBed, texto } from '../../test/spec39';
 import { QualidadeDaIaPage } from './qualidade-da-ia.page';
@@ -15,13 +15,15 @@ const TOKEN_EDITAR = 'ACESSO.EDITAR.sintetico';
 
 let http: HttpTestingController;
 let pergunta: ReturnType<typeof vi.fn>;
+let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
 beforeEach(() => {
+  params = new BehaviorSubject(convertToParamMap({ id: '2' }));
   pergunta = vi.fn(() => of(true));
   http = prepararBed({
     relogio: false,
     extra: [
-      { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '2' }), queryParamMap: convertToParamMap({}) } } },
+      { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '2' }), queryParamMap: convertToParamMap({}) }, paramMap: params } },
       { provide: Confirmacao, useValue: { perguntar: pergunta } },
     ],
   });
@@ -192,5 +194,97 @@ describe('Qualidade da IA na ficha', () => {
     await bombear(f);
     expect(el(f).querySelector('[data-erro-acesso]')).not.toBeNull();
     http.expectNone((x) => x.url.startsWith('/api/atendimento/') || x.url === '/api/numeros');
+  });
+
+  it('sair com o acesso ainda abrindo: a resposta que chega depois é encerrada, sem acesso órfão', async () => {
+    const f = TestBed.createComponent(QualidadeDaIaPage);
+    f.detectChanges();
+    http.expectOne('/api/equipe/suporte/clientes/2').flush({ cliente: { id: 2, nome: 'B' } });
+    const abertura = http.expectOne('/api/equipe/clientes/2/acesso');
+    f.destroy();
+    abertura.flush({ token: TOKEN_VER, expira_em: 'x', cliente_id: 2, modo: 'ver' });
+    const fim = http.expectOne((x) => x.method === 'DELETE' && x.url === '/api/equipe/acesso-atual');
+    expect(auth(fim)).toBe(`Bearer ${TOKEN_VER}`);
+    fim.flush(null, { status: 204, statusText: 'No Content' });
+    http.expectNone((x) => x.url === '/api/atendimento/sugestoes');
+  });
+
+  it('sair com "passar a editar" em voo: encerra o ver atual e o editar que chega depois', async () => {
+    const f = await abrirAba();
+    responderCargaInicial();
+    for (const r of http.match((x) => x.url === '/api/atendimento/numeros/201/config')) r.flush({ numero_id: 201, modo: 'desligado' });
+    await bombear(f);
+    el(f).querySelector<HTMLButtonElement>('[data-acao="passar-a-editar"]')!.click();
+    f.detectChanges();
+    const campo = el(f).querySelector<HTMLTextAreaElement>('[data-motivo]')!;
+    campo.value = 'Motivo suficiente';
+    campo.dispatchEvent(new Event('input'));
+    f.detectChanges();
+    el(f).querySelector<HTMLButtonElement>('[data-acao="confirmar-editar"]')!.click();
+    const edicao = http.expectOne('/api/equipe/acesso-atual/editar');
+    f.destroy();
+    const doVer = http.expectOne((x) => x.method === 'DELETE' && x.headers.get('Authorization') === `Bearer ${TOKEN_VER}`);
+    doVer.flush(null, { status: 204, statusText: 'No Content' });
+    edicao.flush({ token: TOKEN_EDITAR, expira_em: 'x', cliente_id: 2, modo: 'editar' });
+    const doEditar = http.expectOne((x) => x.method === 'DELETE' && x.headers.get('Authorization') === `Bearer ${TOKEN_EDITAR}`);
+    doEditar.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  it('trocar de cliente (A para B) encerra o acesso de A, abre o de B e ignora a resposta atrasada de A', async () => {
+    const f = await abrirAba();
+    // um pedido de A ainda em voo
+    const atrasado = http.match((x) => x.url === '/api/numeros');
+    expect(atrasado.length).toBe(1);
+    params.next(convertToParamMap({ id: '3' }));
+    f.detectChanges();
+    await bombear(f);
+    const fimDeA = http.expectOne((x) => x.method === 'DELETE' && x.url === '/api/equipe/acesso-atual');
+    expect(auth(fimDeA)).toBe(`Bearer ${TOKEN_VER}`);
+    fimDeA.flush(null, { status: 204, statusText: 'No Content' });
+    http.expectOne('/api/equipe/suporte/clientes/3').flush({ cliente: { id: 3, nome: 'Cliente C' } });
+    const aberturaDeB = http.expectOne('/api/equipe/clientes/3/acesso');
+    aberturaDeB.flush({ token: 'ACESSO.DE.C', expira_em: 'x', cliente_id: 3, modo: 'ver' });
+    await bombear(f);
+    // o pedido atrasado de A foi cancelado: a resposta dele nunca chega ao cliente novo
+    expect(atrasado[0].cancelled).toBe(true);
+    expect(texto(el(f))).not.toContain('NUMERO-DE-A');
+    const doNovo = http.match((x) => x.url === '/api/numeros');
+    expect(doNovo.length).toBe(1);
+    expect(auth(doNovo[0])).toBe('Bearer ACESSO.DE.C');
+  });
+
+  it('o diálogo de ligar nomeia o modo atual e avisa quando o número está respondendo', async () => {
+    const f = await abrirAba();
+    responderCargaInicial();
+    for (const r of http.match((x) => x.url === '/api/atendimento/numeros/201/config')) r.flush({ numero_id: 201, modo: 'ia_primeiro' });
+    await bombear(f);
+    el(f).querySelector<HTMLButtonElement>('[data-acao="passar-a-editar"]')!.click();
+    f.detectChanges();
+    const campo = el(f).querySelector<HTMLTextAreaElement>('[data-motivo]')!;
+    campo.value = 'Motivo suficiente';
+    campo.dispatchEvent(new Event('input'));
+    f.detectChanges();
+    el(f).querySelector<HTMLButtonElement>('[data-acao="confirmar-editar"]')!.click();
+    http.expectOne('/api/equipe/acesso-atual/editar').flush({ token: TOKEN_EDITAR, expira_em: 'x', cliente_id: 2, modo: 'editar' });
+    await bombear(f);
+    el(f).querySelector<HTMLButtonElement>('[data-acao="ligar-modo"]')!.click();
+    const arg = pergunta.mock.calls[0][0] as { mensagem: string; perigo: boolean };
+    expect(arg.mensagem).toContain('está respondendo aos contatos (IA primeiro)');
+    expect(arg.mensagem).toContain('passará a só sugerir');
+    expect(arg.perigo).toBe(true);
+  });
+
+  it('acesso vencido: mostra "Acesso encerrado" e tira a tela de sugestões', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const f = TestBed.createComponent(QualidadeDaIaPage);
+    f.detectChanges();
+    http.expectOne('/api/equipe/suporte/clientes/2').flush({ cliente: { id: 2, nome: 'B' } });
+    http.expectOne('/api/equipe/clientes/2/acesso').flush({ token: TOKEN_VER, expira_em: new Date(Date.now() + 1000).toISOString(), cliente_id: 2, modo: 'ver' });
+    f.detectChanges();
+    vi.advanceTimersByTime(1500);
+    f.detectChanges();
+    expect(texto(el(f).querySelector('[data-acesso-encerrado]'))).toContain('Acesso encerrado');
+    expect(el(f).querySelector('app-sombra-page')).toBeNull();
+    vi.useRealTimers();
   });
 });

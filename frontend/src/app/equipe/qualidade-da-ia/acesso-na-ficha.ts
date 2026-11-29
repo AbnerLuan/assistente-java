@@ -19,11 +19,18 @@ export class AcessoNaFicha implements OnDestroy {
   readonly erro = signal<string | null>(null);
   readonly passando = signal(false);
   readonly erroAoEditar = signal<string | null>(null);
+  readonly clienteId = signal<number | null>(null);
+  // O acesso passou do prazo (60 minutos, sem renovação): a aba pede para ser reaberta
+  readonly encerrado = signal(false);
+
+  private destruido = false;
+  private vence: ReturnType<typeof setTimeout> | null = null;
 
   abrir(clienteId: number): void {
     this.erro.set(null);
+    this.clienteId.set(clienteId);
     this.equipe.abrirAcessoParaVer(clienteId).subscribe({
-      next: (a) => this.guardar(a),
+      next: (a) => (this.destruido ? this.encerrarAcesso(a.token) : this.guardar(a)),
       error: (e: unknown) => this.erro.set(mensagemErro(e, 'Não foi possível abrir o acesso a este cliente.')),
     });
   }
@@ -40,6 +47,8 @@ export class AcessoNaFicha implements OnDestroy {
     this.erroAoEditar.set(null);
     this.http.post<AcessoAberto>('/api/equipe/acesso-atual/editar', { motivo }, { context: this.httpContext() }).subscribe({
       next: (a) => {
+        // Saiu da aba com o pedido em voo: o acesso de editar recém-aberto não pode ficar órfão
+        if (this.destruido) return this.encerrarAcesso(a.token);
         this.passando.set(false);
         this.guardar(a);
         depois?.();
@@ -54,14 +63,37 @@ export class AcessoNaFicha implements OnDestroy {
   private guardar(a: AcessoAberto): void {
     this.token = a.token;
     this.modo.set(a.modo);
+    this.agendarVencimento(a.expira_em);
+  }
+
+  private agendarVencimento(expiraEm: string): void {
+    if (this.vence) clearTimeout(this.vence);
+    const ms = Date.parse(expiraEm) - Date.now();
+    if (!Number.isFinite(ms)) return;
+    this.vence = setTimeout(
+      () => {
+        this.token = null;
+        this.modo.set(null);
+        this.encerrado.set(true);
+      },
+      Math.max(ms, 0),
+    );
+  }
+
+  // Encerra um acesso pelo token dele (a resposta chegou depois de a aba sair); se falhar, ele vence sozinho
+  private encerrarAcesso(token: string): void {
+    const contexto = new HttpContext().set(TOKEN_DO_CONTEXTO, token);
+    this.http.delete<void>('/api/equipe/acesso-atual', { context: contexto }).subscribe({ error: () => undefined });
   }
 
   ngOnDestroy(): void {
+    this.destruido = true;
+    if (this.vence) clearTimeout(this.vence);
     if (!this.token) return;
-    const contexto = this.httpContext();
+    const token = this.token;
     this.token = null;
     this.modo.set(null);
     // Encerra o acesso ao sair da aba (fica registrado na auditoria do cliente); se falhar, ele vence sozinho
-    this.http.delete<void>('/api/equipe/acesso-atual', { context: contexto }).subscribe({ error: () => undefined });
+    this.encerrarAcesso(token);
   }
 }

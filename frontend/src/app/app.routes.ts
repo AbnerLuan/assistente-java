@@ -561,6 +561,7 @@ export const routes: Routes = [
         // Spec O, O2: a aba Qualidade da IA da ficha (as Sugestões da IA daquele cliente, pelo acesso da equipe da F4)
         path: 'equipe/clientes/:id/qualidade-da-ia',
         title: 'Qualidade da IA',
+        canDeactivate: [alteracoesPendentesGuard],
         data: exige({ master: true }),
         loadComponent: () => import('./equipe/qualidade-da-ia/qualidade-da-ia.page').then((m) => m.QualidadeDaIaPage),
       },
