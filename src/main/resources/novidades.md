@@ -1,5 +1,11 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-29 — Explicação de cada camada da IA
+- Para: equipe
+- Em Configurações da IA e na ficha do cliente (IA avançado) há um ícone "i" em cada camada, explicando o que ela faz: as regras fixas e as regras do segmento valem na hora; os textos do modelo são copiados quando o número nasce e só chegam a um cliente atual pelo "Aplicar" na ficha, nos campos que ele não mudou.
+- Os ajustes padrão ainda não são aplicados aos números; a tela agora avisa isso.
+- O aviso ao publicar o modelo do segmento passou a dizer exatamente o que vale na hora e o que depende do "Aplicar".
+
 ## 2026-11-29 — E-mails com a marca do Deu Retorno
 - Para: clientes e equipe
 - Todos os e-mails do sistema (confirmação de cadastro, senha, convites, avisos de teste e de cobrança, aceite dos documentos) saem no mesmo modelo, com o logo, as cores e o rodapé do Deu Retorno.

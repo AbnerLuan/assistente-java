@@ -9,6 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Ajuda } from '../shared/ajuda/ajuda';
 import { mensagemErro } from '../shared/erro';
 import { dataHoraSp } from '../shared/formatos-da-equipe';
 import { NumerosService } from '../numeros/numeros.service';
@@ -40,6 +41,7 @@ const ROTULOS_DOS_AJUSTES: Record<string, string> = {
 // validação da configuração do número), "Modelo vN disponível" com a diferença e o "Aplicar" (só atualiza o que o cliente não mudou), ajustes próprios ao lado do padrão e o histórico.
 @Component({
   selector: 'app-ia-avancada',
+  imports: [Ajuda],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">IA (avançado)</h1>
@@ -67,6 +69,10 @@ const ROTULOS_DOS_AJUSTES: Record<string, string> = {
 
       <section class="otz-card" aria-labelledby="ia-modelo" data-bloco="modelo">
         <h2 class="otz-secao__titulo" id="ia-modelo">Modelo do segmento</h2>
+        <p class="otz-campo__ajuda">
+          <app-ajuda chave="ia.camada.segmento.regras" [comRotulo]="true" />
+          <app-ajuda chave="ia.camada.segmento.textos" [comRotulo]="true" />
+        </p>
         @if (a.segmento === null) {
           <p data-sem-modelo>Este número ainda não tem um modelo aplicado.</p>
         } @else {
@@ -112,6 +118,7 @@ const ROTULOS_DOS_AJUSTES: Record<string, string> = {
 
       <section class="otz-card" aria-labelledby="ia-textos" data-bloco="textos">
         <h2 class="otz-secao__titulo" id="ia-textos">Instruções e base</h2>
+        <p class="otz-campo__ajuda"><app-ajuda chave="ia.camada.cliente" [comRotulo]="true" /></p>
         <form class="otz-grade" novalidate (submit)="$event.preventDefault(); salvar()">
           <div class="otz-campo">
             <label class="otz-campo__rotulo" for="ia-instrucoes">Instruções</label>
@@ -147,6 +154,7 @@ const ROTULOS_DOS_AJUSTES: Record<string, string> = {
 
       <section class="otz-card" aria-labelledby="ia-ajustes" data-bloco="ajustes">
         <h2 class="otz-secao__titulo" id="ia-ajustes">Ajustes do cliente</h2>
+        <p class="otz-campo__ajuda"><app-ajuda chave="ia.camada.ajustes" [comRotulo]="true" /></p>
         <dl class="ia__ajustes">
           @for (chave of chavesDosAjustes(a); track chave) {
             <dt>{{ rotuloDoAjuste(chave) }}</dt>
