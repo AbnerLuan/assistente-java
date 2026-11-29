@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, effect, inject } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
 import { EuService } from './eu.service';
@@ -14,8 +14,25 @@ export class TituloDaPagina extends TitleStrategy {
   private readonly eu = inject(EuService);
   private readonly marca = inject(MarcaService);
 
+  // O nome da tela atual: quando o perfil chega depois da navegação (config da conta ou /api/eu), o título é refeito
+  private nome: string | undefined;
+
+  constructor() {
+    super();
+    effect(() => {
+      this.eu.eu();
+      this.marca.perfil();
+      this.aplicar();
+    });
+  }
+
   override updateTitle(estado: RouterStateSnapshot): void {
-    const nome = this.buildTitle(estado);
+    this.nome = this.buildTitle(estado);
+    this.aplicar();
+  }
+
+  private aplicar(): void {
+    const nome = this.nome;
     if (nome === undefined) return;
     this.titulo.setTitle((this.eu.eu()?.perfil ?? this.marca.perfil()) === 'ATENDIMENTO' ? `${nome} · ${MARCA_NO_TITULO}` : nome);
   }

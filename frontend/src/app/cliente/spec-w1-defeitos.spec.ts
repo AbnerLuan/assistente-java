@@ -10,6 +10,7 @@ import { AguardandoService } from '../atendimento/aguardando.service';
 import { EuService } from '../core/eu.service';
 import { Eu } from '../core/api';
 import { MARCA_NO_TITULO, TituloDaPagina } from '../core/titulo-da-pagina';
+import { MarcaService } from '../core/marca.service';
 import { TitleStrategy } from '@angular/router';
 import { estabilizar, lerArquivo, texto } from '../test/spec40';
 import { AjudaService, URL_DA_AJUDA } from './ajuda.service';
@@ -277,6 +278,13 @@ describe('D12: título da aba', () => {
     expect(await titulo('PESSOAL')).toBe('Início');
     TestBed.resetTestingModule();
     expect(await titulo(null)).toBe('Início');
+  });
+
+  it('o perfil que chega depois da navegação (config da conta, antes do login) refaz o título com a marca', async () => {
+    expect(await titulo(null)).toBe('Início');
+    TestBed.inject(MarcaService).perfil.set('ATENDIMENTO');
+    TestBed.tick();
+    expect(document.title).toBe(`Início · ${MARCA_NO_TITULO}`);
   });
 });
 

@@ -62,13 +62,13 @@ describe('CAU2.1 nome da marca nas telas de entrada', () => {
     });
   }
 
-  it('o título da aba muda só no ATENDIMENTO', () => {
+  it('o MarcaService não mexe no título da aba (W1, D12: o TituloDaPagina põe "<Tela> · Deu Retorno")', () => {
     preparar();
     document.title = 'Assistente - Painel';
     TestBed.inject(MarcaService).definir('PESSOAL');
     expect(document.title).toBe('Assistente - Painel');
     TestBed.inject(MarcaService).definir('ATENDIMENTO');
-    expect(document.title).toBe('Tela · Deu Retorno');
+    expect(document.title).toBe('Assistente - Painel');
   });
 });
 
