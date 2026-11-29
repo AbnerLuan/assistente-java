@@ -228,7 +228,7 @@ class RollbackComSchemaAFrente(Troca):
 
 
 # Migracoes reservadas a uma frente que ainda nao entrou na main.
-MIGRACOES_RESERVADAS: set[int] = set()
+MIGRACOES_RESERVADAS: set[int] = {31}  # V31: convite da equipe (spec E), ainda fora da main
 
 
 class TabelaDeCompatibilidade(unittest.TestCase):

@@ -84,6 +84,11 @@ class RepositorioDeAtivacao {
 				.params(clienteId, membroId, loginDoMembro, momento, grade, razaoSocial, documento, emailDeCobranca).query(Boolean.class).single());
 	}
 
+	/** O nome da clínica do formulário vira o nome do cliente aprovado por autocadastro (V32, spec Q1). Falso se o cliente é da equipe, não está ativo ou o nome vem vazio. */
+	boolean nomearPelaClinica(long clienteId, String nomeDaClinica) {
+		return Boolean.TRUE.equals(jdbc.sql("SELECT equipe.nomear_cliente_da_clinica(?, ?)").params(clienteId, nomeDaClinica).query(Boolean.class).single());
+	}
+
 	/** A recusa atômica (V22): situação {@code encerrado}, motivo só na ativação, auditoria no cliente. Falso, sem gravar nada, se o cliente não está pendente. */
 	boolean recusar(long clienteId, String loginDoMembro, String momento, String motivo) {
 		return Boolean.TRUE.equals(

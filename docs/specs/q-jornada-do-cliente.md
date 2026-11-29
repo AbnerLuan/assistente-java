@@ -85,7 +85,7 @@ Comece cada entrega depois do merge do que ela toca: a Q2 depende da Z (`dr.css`
 - **Q1:** provisionamento do cliente (`base/equipe/provisionamento/`, onde `nome_da_clinica` é lido), o envio do e-mail de ativação, `frontend/src/app/conta/aguardando.page.ts`, `cliente/inicio.page.ts`, `cliente/plano.page.ts`, `cliente/equipe.page.ts`.
 - **Q2:** `frontend/src/app/conta/{aguardando,ativacao,google}.page.ts`, `shared/entrada/passos-do-cadastro.{ts,css}`, `styles/dr/dr.css`.
 - **Q3 e Q4:** `frontend/src/app/cliente/` (`shell-do-cliente.{ts,css}`, `cliente.css`, `inicio.page.ts`, `whatsapp.page.ts`, `conta.page.ts`, `equipe.page.ts`, `configurar.page.ts`).
-- Sem migração prevista. Se a Q1 precisar de uma, reserve o número e avise.
+- Migração: a Q1 usa a **V32** (`V32__nome_da_clinica_na_aprovacao.sql`, só acrescenta a função `equipe.nomear_cliente_da_clinica`), reservada porque a V31 é da spec E; ela só entra na main depois da V31. As demais entregas não têm migração. Decisões e desvios da Q1: `docs/pendencias.md`, seção "Spec Q1".
 
 ## Critérios de aceite
 - **CAQ1.1** Dado um cadastro enviado com `nome_da_clinica` "Clínica X" por uma pessoa chamada "ana souza", quando a equipe aprova e a pessoa entra, então o topo mostra "Clínica X", a saudação começa com "Olá, Ana." e o texto "ana souza" não aparece como nome da clínica em nenhuma tela.
