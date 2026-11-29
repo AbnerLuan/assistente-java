@@ -20,7 +20,13 @@ import {
 } from '../atendimento/atendimento.service';
 import { BolhaMensagem, ImagemDaBolha } from '../atendimento/bolha/bolha-mensagem';
 import { montarLinhaDoTempo } from '../conversas/memoria/linha-do-tempo';
-import { DetalheAtendimento, EstadoAtendimento, Mensagem, MensagemAtendimento } from '../core/api';
+import {
+  ConversaAtendimento,
+  DetalheAtendimento,
+  EstadoAtendimento,
+  Mensagem,
+  MensagemAtendimento,
+} from '../core/api';
 import { EuService } from '../core/eu.service';
 import { Avisos } from '../shared/avisos';
 import { mensagemErro } from '../shared/erro';
@@ -28,7 +34,9 @@ import { nomeDoChat } from '../shared/telefone';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 import {
   ROTULO_DA_SITUACAO,
+  ROTULO_IA_DESLIGADA,
   TAG_DA_SITUACAO,
+  TEXTO_IA_NAO_RESPONDE,
   eventoDoCliente,
   motivoDaTransferencia,
   situacaoDoDetalhe,
@@ -50,8 +58,20 @@ function comoMensagem(m: MensagemAtendimento): Mensagem {
   };
 }
 
+// Spec G (G3): o apelido da conversa (até 60 caracteres, o mesmo limite da lista de números ignorados) e a "Situação agora" na língua de quem lê.
+export const LIMITE_DO_APELIDO = 60;
+const SITUACAO_AGORA: Record<EstadoAtendimento, string> = {
+  ia: 'IA',
+  humano: 'Pessoa da equipe',
+  silenciada: 'Pausada',
+};
+
 // Os dígitos que a dona digita para confirmar que quer apagar os dados do contato (D17.5).
 export const DIGITOS_DA_CONFIRMACAO = 4;
+
+function valorDoCampo(evento: Event): string {
+  return (evento.target as HTMLInputElement).value;
+}
 
 function finalDoTelefone(jid: string): string {
   const digitos = (/^(\d+)(?::\d+)?@/.exec(jid)?.[1] ?? '').slice(-DIGITOS_DA_CONFIRMACAO);
@@ -86,6 +106,9 @@ function finalDoTelefone(jid: string): string {
       <header class="cliente-cabecalho">
         <h1 class="otz-cabecalho-pagina__titulo" data-contato>{{ nome() }}</h1>
         <span class="otz-tag" [class]="tag()" data-situacao>{{ rotulo() }}</span>
+        @if (d.ia_desligada) {
+          <span class="otz-tag otz-tag--neutra" data-ia-desligada>{{ rotuloIaDesligada }}</span>
+        }
       </header>
       @if (d.estado === 'humano' && d.aguardando_humano_desde) {
         <div class="otz-mensagem otz-mensagem--alerta" role="status" data-espera>
@@ -99,6 +122,91 @@ function finalDoTelefone(jid: string): string {
           </span>
         </div>
       }
+
+      <section class="otz-card cliente-caixa" aria-labelledby="config-da-conversa" data-config>
+        <h2 class="otz-secao__titulo" id="config-da-conversa">Configurar esta conversa</h2>
+        <form class="cliente-caixa" (submit)="$event.preventDefault(); salvarApelido()" data-config-apelido>
+          <label class="otz-campo__rotulo" for="conversa-apelido">Apelido</label>
+          <input
+            id="conversa-apelido"
+            class="otz-campo__controle"
+            autocomplete="off"
+            [maxLength]="limiteApelido"
+            [value]="apelido()"
+            [attr.disabled]="podeMudarEstado() ? null : ''"
+            (input)="digitarApelido($event)"
+          />
+          <p class="otz-kpi__referencia">O apelido aparece na lista de conversas.</p>
+          @if (erroDoApelido(); as e) {
+            <p class="otz-campo__erro" role="alert" data-erro="apelido">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>{{ e }}</span>
+            </p>
+          }
+          @if (podeMudarEstado()) {
+            <button
+              type="submit"
+              class="otz-botao otz-botao--secundario cliente-alvo"
+              data-salvar-apelido
+              [disabled]="ocupado() || !apelidoMudou()"
+            >
+              Salvar apelido
+            </button>
+          }
+        </form>
+
+        <div class="cliente-caixa" role="radiogroup" aria-labelledby="ia-responde-rotulo" data-ia-responde>
+          <span class="otz-campo__rotulo" id="ia-responde-rotulo">IA responde esta conversa</span>
+          <div class="cliente-acoes">
+            <button
+              type="button"
+              role="radio"
+              class="otz-botao otz-botao--secundario cliente-alvo cliente-opcao"
+              [attr.aria-checked]="iaResponde()"
+              data-ia-sim
+              [disabled]="ocupado() || !podeMudarEstado()"
+              (click)="definirIa(true)"
+            >
+              @if (iaResponde()) {
+                <i class="pi pi-check" aria-hidden="true"></i>
+              }
+              Sim
+            </button>
+            <button
+              type="button"
+              role="radio"
+              class="otz-botao otz-botao--secundario cliente-alvo cliente-opcao"
+              [attr.aria-checked]="!iaResponde()"
+              data-ia-nao
+              [disabled]="ocupado() || !podeMudarEstado()"
+              (click)="definirIa(false)"
+            >
+              @if (!iaResponde()) {
+                <i class="pi pi-check" aria-hidden="true"></i>
+              }
+              Não
+            </button>
+          </div>
+          @if (!iaResponde()) {
+            <p class="otz-kpi__referencia" data-ia-nao-texto>{{ textoNao }}</p>
+          }
+        </div>
+
+        <div class="cliente-caixa" data-situacao-agora>
+          <span class="otz-campo__rotulo">Situação agora</span>
+          <span class="otz-tag" [class]="tag()" data-situacao-agora-valor>{{ situacaoAgora() }}</span>
+          @if (d.estado !== 'ia' && podeMudarEstado()) {
+            <button
+              type="button"
+              class="otz-botao otz-botao--secundario cliente-alvo"
+              data-config-devolver
+              [disabled]="ocupado()"
+              (click)="mudar('ia')"
+            >
+              <i class="pi pi-sparkles" aria-hidden="true"></i>Devolver para a IA
+            </button>
+          }
+        </div>
+      </section>
 
       @if (podeMudarEstado() || temMaisOpcoes()) {
         <div class="cliente-acoes" data-acoes>
@@ -341,6 +449,13 @@ export class ConversaPage {
   protected readonly maisOpcoes = signal(false);
   protected readonly historicoAberto = signal(false);
   protected readonly confirmacao = signal('');
+  // Spec G (G3): o apelido em edição (só substitui o do servidor enquanto a pessoa não mexeu) e o erro dele
+  protected readonly limiteApelido = LIMITE_DO_APELIDO;
+  protected readonly textoNao = TEXTO_IA_NAO_RESPONDE;
+  protected readonly rotuloIaDesligada = ROTULO_IA_DESLIGADA;
+  protected readonly apelido = signal('');
+  protected readonly erroDoApelido = signal<string | null>(null);
+  private apelidoSujo = false;
   private readonly imagens = signal(new Map<number, ImagemDaBolha>());
   private chave = crypto.randomUUID();
 
@@ -356,6 +471,14 @@ export class ConversaPage {
   );
   protected readonly motivo = computed(() =>
     this.detalhe() ? motivoDaTransferencia(this.detalhe()!) : '',
+  );
+  protected readonly iaResponde = computed(() => !this.detalhe()?.ia_desligada);
+  protected readonly situacaoAgora = computed(() => {
+    const d = this.detalhe();
+    return d ? SITUACAO_AGORA[d.estado] : '';
+  });
+  protected readonly apelidoMudou = computed(
+    () => this.apelido().trim() !== (this.detalhe()?.nome ?? '').trim(),
   );
   protected readonly itens = computed(() => {
     const d = this.detalhe();
@@ -399,6 +522,9 @@ export class ConversaPage {
         this.liberarImagens();
         this.detalhe.set(null);
         this.anteriores.set([]);
+        this.apelidoSujo = false;
+        this.apelido.set('');
+        this.erroDoApelido.set(null);
         this.carregar();
       });
     });
@@ -433,6 +559,7 @@ export class ConversaPage {
       next: (d) => {
         if (id !== this.idNumerico()) return;
         this.detalhe.set(d);
+        if (!this.apelidoSujo) this.apelido.set(d.nome ?? '');
         this.erro.set(null);
       },
       error: (e: unknown) => {
@@ -455,6 +582,55 @@ export class ConversaPage {
       error: (e: unknown) => {
         this.ocupado.set(false);
         this.avisos.erro(e, 'Não foi possível mudar a conversa. Tente de novo.');
+      },
+    });
+  }
+
+  protected digitarApelido(evento: Event): void {
+    this.apelidoSujo = true;
+    this.erroDoApelido.set(null);
+    this.apelido.set(valorDoCampo(evento));
+  }
+
+  // O que a configuração devolve (a conversa sem as mensagens) entra no detalhe aberto
+  private aplicar(r: ConversaAtendimento): void {
+    this.detalhe.update((d) => (d ? { ...d, ...r } : d));
+  }
+
+  protected salvarApelido(): void {
+    const d = this.detalhe();
+    if (!d || this.ocupado() || !this.apelidoMudou()) return;
+    this.ocupado.set(true);
+    this.servico.configurarConversa(d.conversa_id, { apelido: this.apelido().trim() || null }).subscribe({
+      next: (r) => {
+        this.ocupado.set(false);
+        this.apelidoSujo = false;
+        this.aplicar(r);
+        this.apelido.set(r.nome ?? '');
+        this.avisos.sucesso('Apelido salvo.');
+        this.carregar(true);
+      },
+      error: (e: unknown) => {
+        this.ocupado.set(false);
+        this.erroDoApelido.set(mensagemErro(e, 'Não foi possível salvar o apelido. Tente de novo.'));
+      },
+    });
+  }
+
+  // "IA responde esta conversa": grava na hora (Sim tira o contato da lista de números ignorados, Não o põe)
+  protected definirIa(responde: boolean): void {
+    const d = this.detalhe();
+    if (!d || this.ocupado() || responde === this.iaResponde()) return;
+    this.ocupado.set(true);
+    this.servico.configurarConversa(d.conversa_id, { ia_responde: responde }).subscribe({
+      next: (r) => {
+        this.ocupado.set(false);
+        this.aplicar(r);
+        this.carregar(true);
+      },
+      error: (e: unknown) => {
+        this.ocupado.set(false);
+        this.avisos.erro(e, 'Não foi possível mudar isto. Tente de novo.');
       },
     });
   }

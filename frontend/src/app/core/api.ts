@@ -299,8 +299,18 @@ export interface ConversaAtendimento {
   // Spec 39: preenchido quando o cliente espera um colaborador (estado humano); ausente num backend anterior.
   aguardando_humano_desde?: string | null;
   bloqueado: boolean;
+  // Spec G (G3): o contato está na lista "a IA não responde" deste número; ausente num backend anterior.
+  ia_desligada?: boolean;
   // Trecho de até 120 caracteres; null sem mensagens.
   ultima_mensagem: string | null;
+}
+
+// Spec G (G3): um contato que a IA não responde. contato = só dígitos com DDI (ou "<id>@lid"); apelido pode vir da conversa.
+export interface ContatoIgnorado {
+  numero_id: number;
+  contato: string;
+  apelido: string | null;
+  criado_em: string;
 }
 
 export interface MensagemAtendimento {

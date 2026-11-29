@@ -74,7 +74,7 @@ class VoltaDaV13ParaV12Test {
 			rs.next();
 			assertThat(rs.getLong(1)).as("toda tabela de negócio, as 3 novas da V13, o aceite da V14 e a da V16 inclusive, com RLS forçado")
 					.isEqualTo(rs.getLong(2))
-					.isEqualTo(42);
+					.isEqualTo(43);
 		}
 	}
 }

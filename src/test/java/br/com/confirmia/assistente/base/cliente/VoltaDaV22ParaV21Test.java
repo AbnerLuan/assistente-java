@@ -71,7 +71,7 @@ class VoltaDaV22ParaV21Test {
 						+ "WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relname NOT IN ('flyway_schema_history', 'parceiro', 'meta', 'log_servidor', 'painel_passe_usado')")) {
 			rs.next();
 			assertThat(rs.getLong(1)).as("toda tabela de negócio, o formulário de ativação da V22 inclusive, com RLS forçado").isEqualTo(rs.getLong(2))
-					.isEqualTo(42);
+					.isEqualTo(43);
 		}
 	}
 }

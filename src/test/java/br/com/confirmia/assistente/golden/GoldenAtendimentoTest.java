@@ -49,6 +49,7 @@ class GoldenAtendimentoTest extends GoldenBase {
 		m.put(A + "/modos", A + "/modos");
 		m.put(A + "/numeros/resumo", A + "/numeros/resumo");
 		m.put(A + "/numeros/{numero_id}/bloqueios", A + "/numeros/1/bloqueios");
+		m.put(A + "/numeros/{numero_id}/ignorados", A + "/numeros/1/ignorados");
 		m.put(A + "/numeros/{numero_id}/config", A + "/numeros/1/config");
 		m.put(A + "/numeros/{numero_id}/custos", A + "/numeros/1/custos");
 		m.put(A + "/numeros/{numero_id}/grupos", A + "/numeros/1/grupos");
@@ -90,6 +91,14 @@ class GoldenAtendimentoTest extends GoldenBase {
 		l.add(new Erro("POST " + A + "/integracao/testar", "sem-endpoint", "POST", A + "/integracao/testar", null));
 		l.add(new Erro("GET " + A + "/numeros/{numero_id}/bloqueios", "404", "GET", A + "/numeros/" + INEX + "/bloqueios", null));
 		l.add(new Erro("POST " + A + "/numeros/{numero_id}/bloqueios", "422", "POST", A + "/numeros/1/bloqueios", "{}"));
+		l.add(new Erro("GET " + A + "/numeros/{numero_id}/ignorados", "404", "GET", A + "/numeros/" + INEX + "/ignorados", null));
+		l.add(new Erro("POST " + A + "/numeros/{numero_id}/ignorados", "422", "POST", A + "/numeros/1/ignorados", "{\"contato\":\"123\"}"));
+		l.add(new Erro("POST " + A + "/numeros/{numero_id}/ignorados", "404", "POST", A + "/numeros/" + INEX + "/ignorados",
+				"{\"contato\":\"(42) 99999-0001\"}"));
+		l.add(new Erro("DELETE " + A + "/numeros/{numero_id}/ignorados/{contato}", "404", "DELETE", A + "/numeros/1/ignorados/5599999999999", null));
+		l.add(new Erro("PUT " + A + "/conversas/{conversa_id}/configuracao", "422", "PUT", A + "/conversas/1/configuracao", "{}"));
+		l.add(new Erro("PUT " + A + "/conversas/{conversa_id}/configuracao", "404", "PUT", A + "/conversas/" + INEX + "/configuracao",
+				"{\"ia_responde\":false}"));
 		l.add(new Erro("DELETE " + A + "/numeros/{numero_id}/bloqueios/{jid}", "404", "DELETE",
 				A + "/numeros/1/bloqueios/5599999999999@s.whatsapp.net", null));
 		l.add(new Erro("GET " + A + "/numeros/{numero_id}/config", "404", "GET", A + "/numeros/" + INEX + "/config", null));

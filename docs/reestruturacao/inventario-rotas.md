@@ -47,6 +47,7 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | `/cliente/configurar` | cliente: Configurar a IA | painel-cliente | `cliente_config` | — |
 | `/cliente/ia-avancada` | nenhum | painel-cliente | `cliente_config`, só no "Ver como" da equipe (spec I3) | Aberta pelo bloco "IA (avançado)" da ficha do cliente; fora do "Ver como" não abre. |
 | `/cliente/whatsapp` | cliente: Meu WhatsApp | painel-cliente | `numeros` | — |
+| `/cliente/numeros-ignorados` | cliente: Números ignorados (a IA não responde; spec G3) | painel-cliente | `atendimento_bloqueios` | — |
 | `/cliente/equipe` | cliente: Equipe | painel-cliente | `cliente_equipe` | — |
 | `/cliente/plano` | cliente: Plano e pagamento | painel-cliente | qualquer usuário do cliente | — |
 | `/cliente/ajuda` | cliente: Ajuda | painel-cliente | qualquer usuário do cliente | — |

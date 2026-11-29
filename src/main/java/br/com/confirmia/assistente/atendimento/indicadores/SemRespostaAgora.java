@@ -15,6 +15,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.atendimento.ContatosIgnorados;
 import br.com.confirmia.assistente.atendimento.MontagemDoPedido;
 import br.com.confirmia.assistente.historico.ExibicaoDeMensagem;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
@@ -99,6 +100,8 @@ public class SemRespostaAgora {
 				+ "OR (a.estado = 'humano' AND a.aguardando_humano_desde IS NOT NULL AND a.aguardando_humano_desde <= ?)) "
 				+ "AND (a.responder_em IS NULL OR a.responder_em <= ?) "
 				+ "AND NOT EXISTS (SELECT 1 FROM bloqueio_contato b WHERE b.numero_id = c.numero_id AND b.jid = c.jid) "
+				// Spec G (G3): contato da lista "a IA não responde" não é cliente esperando
+				+ "AND " + ContatosIgnorados.semIgnorados("c") + " "
 				+ "AND NOT EXISTS (SELECT 1 FROM atendimento_pedido p WHERE p.conversa_id = a.conversa_id "
 				+ "AND p.concluido_em IS NULL)" + filtro)
 				.params(params)

@@ -92,6 +92,7 @@ export const ROTULO_MOTIVO_ITEM: Record<string, string> = {
   sem_whatsapp: 'o telefone não tem WhatsApp',
   bloqueado: 'contato bloqueado neste número',
   silenciada: 'conversa silenciada',
+  ia_desligada: 'a IA não responde este contato',
   tentativas: 'sem conexão após 3 tentativas',
   recusado: 'o WhatsApp recusou o envio',
   interrompido: 'o bot reiniciou no meio do envio; confira no celular (não é refeito)',

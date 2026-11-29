@@ -158,6 +158,13 @@ export const routes: Routes = [
         loadComponent: () => import('./cliente/ia-avancada.page').then((m) => m.IaAvancadaPage),
       },
       {
+        path: 'numeros-ignorados',
+        title: 'Números ignorados',
+        data: { funcao: 'atendimento_bloqueios' },
+        loadComponent: () =>
+          import('./cliente/numeros-ignorados.page').then((m) => m.NumerosIgnoradosPage),
+      },
+      {
         path: 'whatsapp',
         title: 'Meu WhatsApp',
         data: { funcao: 'numeros' },

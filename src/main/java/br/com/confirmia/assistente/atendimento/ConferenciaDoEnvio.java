@@ -20,15 +20,17 @@ public class ConferenciaDoEnvio {
 	private final Modos modos;
 	private final NumerosDoAgendador numeros;
 	private final ReservasDaHora reservas;
+	private final ContatosIgnorados ignorados;
 
 	ConferenciaDoEnvio(RepositorioDePedidos pedidos, EstadoDaConversa estado, ConfigDoAtendimento configs, Modos modos,
-			NumerosDoAgendador numeros, ReservasDaHora reservas) {
+			NumerosDoAgendador numeros, ReservasDaHora reservas, ContatosIgnorados ignorados) {
 		this.pedidos = pedidos;
 		this.estado = estado;
 		this.configs = configs;
 		this.modos = modos;
 		this.numeros = numeros;
 		this.reservas = reservas;
+		this.ignorados = ignorados;
 	}
 
 	/** As mensagens da IA da última hora já gravadas e as reservadas por envios em curso. */
@@ -45,6 +47,10 @@ public class ConferenciaDoEnvio {
 		EstadoDaConversa.LinhaDeEstado atual = estado.linha(conversaId);
 		if (atual == null || !"ia".equals(atual.estado())) {
 			return "estado_mudou";
+		}
+		// Spec G (G3): o contato entrou na lista "a IA não responde" enquanto a resposta era preparada
+		if (ignorados.ignoradaDaConversa(conversaId)) {
+			return "ia_desligada";
 		}
 		if (!modos.real(configs.config(numeroId).modo())) {
 			return "modo_mudou";

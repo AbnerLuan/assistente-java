@@ -20,7 +20,7 @@ import tools.jackson.databind.JsonNode;
 class ConversasDoPainelTest extends BaseDoPainelDoAtendimento {
 
 	private static final List<String> CHAVES_DA_LISTA = List.of("conversa_id", "numero_id", "numero_apelido", "jid", "nome", "estado",
-			"ultimo_cliente_em", "ultimo_humano_em", "aguardando_humano_desde", "ultima_mensagem_em", "bloqueado", "ultima_mensagem");
+			"ultimo_cliente_em", "ultimo_humano_em", "aguardando_humano_desde", "ultima_mensagem_em", "bloqueado", "ia_desligada", "ultima_mensagem");
 
 	private List<Long> ids(String consulta) {
 		var r = get("/conversas" + consulta);
