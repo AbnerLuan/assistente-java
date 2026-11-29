@@ -379,7 +379,12 @@ public class LacoDaRetomada {
 		}
 		String inicio = pronta.conversa().inicioDaSequencia();
 		// Spec M, M3: {nome} vira o nome preferido (ou o do WhatsApp); sem a chave da memória o texto é o da tentativa, byte a byte
-		String texto = nomes == null ? pronta.texto().texto() : nomes.aplicar(pronta.texto().texto(), conversa);
+		String aplicado = nomes == null ? pronta.texto().texto() : nomes.aplicar(pronta.texto().texto(), conversa);
+		if (aplicado == null) {
+			// O texto era só {nome} e o contato não tem nome: nada é reservado nem enviado
+			return false;
+		}
+		String texto = aplicado;
 		var reservaId = new AtomicLong();
 		Runnable reservar = () -> {
 			// Sob o lock da conversa: o contato pode ter respondido no meio, e só quem insere a reserva envia

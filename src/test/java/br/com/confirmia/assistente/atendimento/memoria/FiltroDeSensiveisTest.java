@@ -25,14 +25,29 @@ class FiltroDeSensiveisTest {
 			"É católica praticante", "Vai à igreja evangélica", "É espírita", "Candomblé", "É muçulmana",
 			"É homossexual", "É lésbica", "Namorada dela é trans", "Orientação sexual: bissexual",
 			"A filha tem 10 anos", "Tem 15 anos", "Menor de idade, vem com a mãe", "Traz o bebê junto", "O filho de 8 meses chora muito",
-			"Vota em candidato de partido de esquerda", "Filiada a sindicato", "Tem etnia indígena", "Cadastro biométrico da digital");
+			"Vota em candidato de partido de esquerda", "Filiada a sindicato", "Tem etnia indígena", "Cadastro biométrico da digital",
+			// achados do revisor: documento
+			"O cpf é 52998224725 só números", "Mandou 52998224725", "RG 123456789 dela", "Carteira de identidade 1234567", "RG parcial 12.345.678",
+			"Agência 1234 conta 56789-0",
+			"conta 12345-6 no banco", "Passou a senha do app", "A senha é 1234", "A chave pix é 11999998888", "Pix: ana@exemplo.com",
+			// saúde
+			"Sente dor nas costas", "Vai ao médico na terça", "Foi na médica ontem", "Toma Roacutan", "Usa isotretinoína", "Toma anticoncepcional",
+			"Tomou antibiótico",
+			"Faz uso de corticoide", "Tem hipotireoidismo", "Está no pós-operatório", "Fez pós operatório de lipo", "Está com o neném em casa", "Está grávida",
+			"Teve infecção",
+			"Está com inflamação", "Teve covid", "Tem fibromialgia", "Tem obesidade", "Tem gastrite", "Tem sinusite", "Tem artrite");
 
 	private static final List<String> PERMITIDOS = List.of("Interesse em limpeza de pele", "Prefere ser chamada de Aninha", "Prefere terça à tarde",
 			"Achou o preço alto",
 			"Mora longe, fica em outra cidade", "Conheceu pelo Instagram", "Já fez peeling com a empresa em outubro",
 			"Próximo passo: confirmar a avaliação de quinta, 15h",
 			"Quer saber de botox e preenchimento", "Tem 35 anos", "Política de cancelamento incomodou", "Quer horário depois das 18h",
-			"Telefone 5542999990001");
+			"Telefone 5542999990001",
+			// falso positivo do revisor: tempo de casa e periodicidade não são idade de pessoa
+			"Cliente há 2 anos", "Faz há 5 anos que é cliente", "Cliente com 2 anos de casa", "A cada 3 meses faz retoque", "Não vem há 6 meses",
+			"Voltou depois de 8 meses",
+			"Tem 18 anos", "Tem 20 anos e quer peeling", "Telefone 11999998888", "Protocolo 20261016", "Conta com desconto de fidelidade",
+			"Quer o convite do evento");
 
 	@Test
 	void cam1_2_o_conjunto_fixo_de_textos_sensiveis_e_barrado() {
@@ -48,6 +63,23 @@ class FiltroDeSensiveisTest {
 			assertThat(FiltroDeSensiveis.sensivel(texto)).as(texto).isFalse();
 			assertThat(FiltroDeSensiveis.fatoPermitido(texto)).as("fato: " + texto).isEqualTo(texto);
 		}
+	}
+
+	@Test
+	void cam1_2_idade_de_pessoa_com_contexto_e_barrada() {
+		for (String texto : List.of("Tem 15 anos", "Tenho 16 anos", "A filha de 10 anos vem junto", "Filho com 7 anos", "Sobrinha tem 12 anos",
+				"17 anos de idade",
+				"O filho de 8 meses", "Bebê de 6 meses", "Neto com 3 meses", "4 meses de vida")) {
+			assertThat(FiltroDeSensiveis.sensivel(texto)).as(texto).isTrue();
+		}
+	}
+
+	@Test
+	void cam1_2_cpf_so_com_digitos_valida_o_digito_verificador() {
+		assertThat(FiltroDeSensiveis.cpfValido("52998224725")).isTrue();
+		assertThat(FiltroDeSensiveis.cpfValido("52998224724")).isFalse();
+		assertThat(FiltroDeSensiveis.cpfValido("11111111111")).isFalse();
+		assertThat(FiltroDeSensiveis.sensivel("11999998888")).as("telefone não é CPF").isFalse();
 	}
 
 	@Test

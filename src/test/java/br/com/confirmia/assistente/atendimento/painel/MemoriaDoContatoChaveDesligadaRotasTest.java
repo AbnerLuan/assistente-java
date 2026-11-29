@@ -22,6 +22,8 @@ class MemoriaDoContatoChaveDesligadaRotasTest extends BaseDoPainelDoAtendimento 
 		assertThat(put("/numeros/" + numA + "/memoria", "{\"lembrar\":true}").status()).isEqualTo(404);
 		assertThat(put("/numeros/" + numA + "/memoria", "{\"lembrar\":false}").status()).as("desligar vale sempre").isEqualTo(200);
 		assertThat(delete(base).status()).isEqualTo(200);
+		assertThat(contar("memoria_contato", "")).as("com a chave desligada nada é gravado: nem o marcador").isZero();
+		assertThat(contar("memoria_numero", "")).isZero();
 		// o que ficou de antes da chave desligar pode ser lido e apagado
 		jdbc.sql("INSERT INTO memoria_fato (conversa_id, texto, origem, criado_em, atualizado_em) VALUES (?, 'Prefere terça', 'auto', now(), now())")
 				.param(conversa).update();

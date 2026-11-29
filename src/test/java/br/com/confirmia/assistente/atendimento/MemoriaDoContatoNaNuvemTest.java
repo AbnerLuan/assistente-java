@@ -35,6 +35,8 @@ class MemoriaDoContatoNaNuvemTest extends BaseDaNuvem {
 	private NomeNoTexto nomes;
 	@Autowired
 	private Retencao titular;
+	@org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+	private br.com.confirmia.assistente.custos.RegistroDeUso usoEspionado;
 
 	private long conversa;
 
@@ -45,6 +47,15 @@ class MemoriaDoContatoNaNuvemTest extends BaseDaNuvem {
 
 	@BeforeEach
 	void cenario() {
+		org.mockito.Mockito.doAnswer(i -> {
+			Object r = i.callRealMethod();
+			Runnable gancho = AntesDeGravar.fazer;
+			if (gancho != null) {
+				gancho.run();
+			}
+			return r;
+		}).when(usoEspionado).registrar(org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(),
+				org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.eq("extracao"), org.mockito.ArgumentMatchers.any());
 		memoria.definirLembrar(numA, true);
 		conversa = semearConversa(numA, CLI, "Ana Souza", "ia");
 		semearMensagem(conversa, "user", "Oi! Pode me chamar de Aninha. Quero limpeza de pele, prefiro terça à tarde.", "2026-10-16T13:50:00");
@@ -141,6 +152,12 @@ class MemoriaDoContatoNaNuvemTest extends BaseDaNuvem {
 		// o marcador não andou, mas a falha põe a conversa em espera: não insiste a cada volta
 		assertThat(extrator.voltarEmCadaCliente()).isZero();
 		assertThat(PonteDasFalsas.nuvemPedidos()).hasSize(1);
+		// a espera é de 30 min pelo relógio injetado: passados, a conversa é tentada de novo
+		relogio.avancar(java.time.Duration.ofMinutes(31));
+		PonteDasFalsas.nuvemRoteiro(Nuvem.texto(json("", "", "", "Prefere terça")));
+		assertThat(extrator.voltarEmCadaCliente()).isEqualTo(1);
+		assertThat(PonteDasFalsas.nuvemPedidos()).hasSize(2);
+		assertThat(fatos()).containsExactly("Prefere terça");
 	}
 
 	// CAM1.4
@@ -156,6 +173,60 @@ class MemoriaDoContatoNaNuvemTest extends BaseDaNuvem {
 		PonteDasFalsas.nuvemRoteiro(Nuvem.texto(json("", "", "", "Prefere terça")));
 		assertThat(extrator.voltarEmCadaCliente()).as("com folga, a mesma conversa é lida").isEqualTo(1);
 		assertThat(fatos()).containsExactly("Prefere terça");
+	}
+
+	@Test
+	void cam1_4_no_teto_mensal_do_cliente_a_extracao_nao_roda() {
+		br.com.confirmia.assistente.base.teste.PostgresDeTeste.comoDono("UPDATE limite_do_cliente SET custo_ia_mes_usd = 0.01");
+		jdbc.sql(
+				"INSERT INTO uso (conversa_id, jid, modelo, tipo, custo_usd, criado_em) VALUES (?, ?, 'm', 'atendimento_resposta', 0.5, '2026-10-16T14:00:00')")
+				.params(conversa, CLI).update();
+		assertThat(extrator.voltarEmCadaCliente()).isZero();
+		assertThat(PonteDasFalsas.nuvemPedidos()).isEmpty();
+		br.com.confirmia.assistente.base.teste.PostgresDeTeste.comoDono("UPDATE limite_do_cliente SET custo_ia_mes_usd = NULL");
+		PonteDasFalsas.nuvemRoteiro(Nuvem.texto(json("", "", "", "Prefere terça")));
+		assertThat(extrator.voltarEmCadaCliente()).isEqualTo(1);
+	}
+
+	@Test
+	void cam1_2_a_edicao_manual_no_meio_da_chamada_descarta_o_resultado_da_ia() {
+		memoria.adicionarFato(conversa, "Prefere terça");
+		PonteDasFalsas.nuvemRoteiro(Nuvem.texto(json("Aninha", "Texto da IA.", "Resumo da IA.", "Fato da IA")));
+		AntesDeGravar.fazer = () -> memoria.editarContato(conversa, null, "Texto da equipe.", null);
+		try {
+			assertThat(extrator.voltarEmCadaCliente()).as("a memória mudou durante a extração: nada é gravado").isZero();
+		}
+		finally {
+			AntesDeGravar.fazer = null;
+		}
+		var m = memoria.ver(conversa, numA);
+		assertThat(m.sobre()).isEqualTo("Texto da equipe.");
+		assertThat(m.nomePreferido()).isNull();
+		assertThat(fatos()).containsExactly("Prefere terça");
+	}
+
+	@Test
+	void cam2_2_apagar_a_memoria_no_meio_da_chamada_nao_deixa_a_ia_regravar() {
+		memoria.adicionarFato(conversa, "Prefere terça");
+		PonteDasFalsas.nuvemRoteiro(Nuvem.texto(json("Aninha", "Texto da IA.", "Resumo da IA.", "Fato da IA")));
+		AntesDeGravar.fazer = () -> memoria.apagarTudo(conversa);
+		try {
+			assertThat(extrator.voltarEmCadaCliente()).isZero();
+		}
+		finally {
+			AntesDeGravar.fazer = null;
+		}
+		var m = memoria.ver(conversa, numA);
+		assertThat(m.fatos()).isEmpty();
+		assertThat(m.sobre()).isEmpty();
+		assertThat(m.nomePreferido()).isNull();
+		assertThat(jdbc.sql("SELECT count(*) FROM memoria_fato").query(Long.class).single()).isZero();
+	}
+
+	/** O gancho que roda depois da resposta da IA e antes da gravação (a chamada ao registro de custo): simula uma ação da equipe no meio. */
+	static final class AntesDeGravar {
+
+		static volatile Runnable fazer;
 	}
 
 	// CAM1.3

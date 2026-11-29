@@ -49,7 +49,7 @@ public class ExtratorDaMemoria {
 	static final int MAX_TOKENS = 700;
 	static final int NOVOS_POR_EXTRACAO = 5;
 	/** Depois de uma falha, a mesma conversa só é tentada de novo depois disto (o custo de insistir num erro não passa do limite). */
-	private static final long ESPERA_DA_FALHA_MS = 30L * 60_000L;
+	private static final java.time.Duration ESPERA_DA_FALHA = java.time.Duration.ofMinutes(30);
 
 	static final String PROMPT = """
 			Você mantém a memória de um contato de uma empresa no WhatsApp, para a empresa atendê-lo melhor numa próxima conversa.
@@ -87,19 +87,22 @@ public class ExtratorDaMemoria {
 	private final RepositorioDaMemoria repositorio;
 	private final MemoriaDoContato memoria;
 	private final ProvedorDoAtendimento provedor;
+	private final br.com.confirmia.assistente.atendimento.EscolhaDoProvedor escolha;
 	private final PercursoDosClientes percurso;
 	private final TransactionTemplate transacao;
 	private final Clock relogio;
 	/** A espera depois de falha, por cliente e conversa (em memória: só limita a insistência; nada do trabalho depende dela). */
-	private final Map<String, Long> falhou = new ConcurrentHashMap<>();
+	private final Map<String, java.time.Instant> falhou = new ConcurrentHashMap<>();
 
 	ExtratorDaMemoria(@Qualifier("clienteDaNuvem") ClienteAnthropic cliente, RegistroDeUso uso, RepositorioDaMemoria repositorio, MemoriaDoContato memoria,
-			ProvedorDoAtendimento provedor, PercursoDosClientes percurso, TransactionTemplate transacao, Clock relogio) {
+			ProvedorDoAtendimento provedor, br.com.confirmia.assistente.atendimento.EscolhaDoProvedor escolha, PercursoDosClientes percurso,
+			TransactionTemplate transacao, Clock relogio) {
 		this.cliente = cliente;
 		this.uso = uso;
 		this.repositorio = repositorio;
 		this.memoria = memoria;
 		this.provedor = provedor;
+		this.escolha = escolha;
 		this.percurso = percurso;
 		this.transacao = transacao;
 		this.relogio = relogio;
@@ -119,6 +122,10 @@ public class ExtratorDaMemoria {
 	int voltar() {
 		String limite = memoria.agoraMenos(memoria.propriedades().silencioMin());
 		int lidas = 0;
+		// Só com o provedor nuvem: no provedor empresa não há chamada à Anthropic nem custo registrado
+		if (!escolha.nuvemAtiva()) {
+			return 0;
+		}
 		for (var candidata : repositorio.candidatas(limite, CONVERSAS_POR_VOLTA)) {
 			if (Thread.currentThread().isInterrupted()) {
 				throw new CancellationException("memória do contato interrompida");
@@ -137,7 +144,7 @@ public class ExtratorDaMemoria {
 			catch (Exception falha) {
 				// Só o tipo: a mensagem de uma exceção pode trazer parte do trecho
 				log.error("Memória do contato: falha ao extrair a conversa {} ({})", candidata.conversaId(), falha.getClass().getSimpleName());
-				falhou.put(chave(candidata.conversaId()), System.currentTimeMillis());
+				falhou.put(chave(candidata.conversaId()), relogio.instant());
 			}
 		}
 		return lidas;
@@ -148,15 +155,15 @@ public class ExtratorDaMemoria {
 	}
 
 	private boolean emEspera(long conversaId) {
-		Long quando = falhou.get(chave(conversaId));
-		return quando != null && System.currentTimeMillis() - quando < ESPERA_DA_FALHA_MS;
+		java.time.Instant quando = falhou.get(chave(conversaId));
+		return quando != null && relogio.instant().isBefore(quando.plus(ESPERA_DA_FALHA));
 	}
 
 	/** Lê o trecho novo da conversa e grava a memória. False se não leu (limite de custo, nada novo ou a memória foi desligada no meio). */
 	boolean extrair(RepositorioDaMemoria.Candidata candidata) throws Exception {
 		long conversaId = candidata.conversaId();
 		// D7: no limite (do cliente no mês ou da conversa no dia) a extração não roda; o marcador não anda, então volta quando houver folga
-		if (provedor.limiteAtingido(conversaId)) {
+		if (!escolha.nuvemAtiva() || provedor.limiteAtingido(conversaId)) {
 			return false;
 		}
 		var contato = repositorio.contato(conversaId);
@@ -167,6 +174,7 @@ public class ExtratorDaMemoria {
 		}
 		long ultima = trecho.getLast().id();
 		var fatos = repositorio.fatos(conversaId);
+		String assinatura = assinatura(contato, fatos);
 		String sobreAtual = contato == null ? "" : contato.sobre();
 		String resumoAtual = contato == null ? "" : contato.resumo();
 		var atual = new ArrayList<String>();
@@ -198,15 +206,34 @@ public class ExtratorDaMemoria {
 			log.info("Memória do contato: conversa {} descartada (apagada ou desligada durante a extração)", conversaId);
 			return false;
 		}
-		gravar(conversaId, dados, ultima);
+		if (!gravar(conversaId, dados, ultima, assinatura)) {
+			log.info("Memória do contato: conversa {} descartada (a memória mudou durante a extração)", conversaId);
+			return false;
+		}
 		falhou.remove(chave(conversaId));
 		return true;
 	}
 
-	private void gravar(long conversaId, JsonNode dados, long ultima) {
-		transacao.executeWithoutResult(status -> {
+	/** O que a extração leu da memória (nome, sobre, resumo, marcador e fatos): se mudou até a gravação, o resultado é descartado. */
+	private static String assinatura(RepositorioDaMemoria.@org.jspecify.annotations.Nullable Contato contato, java.util.List<RepositorioDaMemoria.Fato> fatos) {
+		var sb = new StringBuilder();
+		if (contato != null) {
+			sb.append(contato.nomePreferido()).append('|').append(contato.sobre()).append('|').append(contato.resumo()).append('|')
+					.append(contato.extraidoAteMensagemId());
+		}
+		sb.append('#');
+		fatos.forEach(f -> sb.append(f.id()).append(':').append(f.texto()).append(';'));
+		return sb.toString();
+	}
+
+	/** False se a memória mudou desde a leitura (apagar tudo ou edição manual no meio da chamada à IA): nada é gravado. */
+	private boolean gravar(long conversaId, JsonNode dados, long ultima, String assinaturaLida) {
+		Boolean gravou = transacao.execute(status -> {
 			String agora = memoria.agora();
 			var contato = repositorio.contato(conversaId);
+			if (!assinatura(contato, repositorio.fatos(conversaId)).equals(assinaturaLida)) {
+				return false;
+			}
 			String sobre = contato == null ? "" : contato.sobre();
 			String nomeAtual = contato == null ? null : contato.nomePreferido();
 			String nomeNovo = FiltroDeSensiveis.nomePermitido(dados.path("nome_preferido").asString(""));
@@ -241,7 +268,9 @@ public class ExtratorDaMemoria {
 					total++;
 				}
 			}
+			return true;
 		});
+		return Boolean.TRUE.equals(gravou);
 	}
 
 	/** O JSON da resposta (o primeiro bloco de texto, do primeiro "{" ao último "}"), ou nulo se não houver um objeto. */

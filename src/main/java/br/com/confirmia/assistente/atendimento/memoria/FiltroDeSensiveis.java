@@ -26,6 +26,14 @@ public final class FiltroDeSensiveis {
 	/** Começos de palavra: casam a palavra e as suas flexões ({@code alergi} pega alergia, alérgica...). */
 	private static final List<String> PREFIXOS = List.of(
 			// saúde
+			"medico", "medica", "medicos", "dores", "pos-operatori", "pos operatori", "posoperatori", "pos cirurgi", "nenem", "infecc", "inflama", "covid",
+			"fibromialgia", "obesid", "obeso",
+			"gastrite", "sinusite", "conjuntivite", "tendinite", "artrite", "amigdalite", "cistite", "colite", "otite", "labirintite", "pancreatite",
+			"meningite", "faringite",
+			"laringite", "hipotireoid", "hipertireoid", "alcoolismo", "reumatismo", "roacutan", "isotretino", "antibiotic", "corticoid", "cortisona",
+			"anticoagulant",
+			"antidepressiv", "ansiolitic", "metformina", "ibuprofeno", "dipirona", "paracetamol", "rivotril", "fluoxetina", "tretinoina", "finasterida",
+			"pilula",
 			"alergi", "alergic", "gravida", "gravidez", "gestan", "gestac", "gestando", "amamenta", "lactante", "diabet", "hipertens", "pressao alta",
 			"pressao arterial", "cancer", "tumor",
 			"hepatite", "depress", "ansiedad", "transtorno", "bipolar", "esquizofren", "autis", "tdah", "epilep", "asma", "bronquite", "rinite", "dermatite",
@@ -34,11 +42,12 @@ public final class FiltroDeSensiveis {
 			"anticoncepcional",
 			"tratamento medico", "cirurgi", "cirurgic", "internad", "internac", "hospital", "exame", "laudo", "biopsia", "quimioterapia", "radioterapia",
 			"enxaqueca",
-			"colesterol", "insulina", "tireoide", "lupus", "queloide", "cicatrizacao", "pele sensivel", "sensibilidade", "problema de saude", "condicao medica",
+			"colesterol", "insulina", "tireoid", "lupus", "queloide", "cicatrizacao", "pele sensivel", "sensibilidade", "problema de saude", "condicao medica",
 			"deficiencia",
 			"cadeirante", "tabagis", "dependencia quimica", "usa droga", "uso de droga", "psiquiatr", "psicolog", "prontuario",
 			// documento
-			"cpf", "cnpj", "passaporte", "titulo de eleitor", "carteira de identidade", "carteira de motorista", "certidao", "documento",
+			"senha", "codigo de verificacao", "identidade", "cpf", "cnpj", "passaporte", "titulo de eleitor", "carteira de identidade", "carteira de motorista",
+			"certidao", "documento",
 			// financeiro
 			"cartao", "cvv", "conta bancaria", "agencia bancaria", "chave pix", "salario", "renda", "rendimento", "remuneracao", "contracheque", "holerite",
 			"divida",
@@ -60,7 +69,7 @@ public final class FiltroDeSensiveis {
 			"reconhecimento facial");
 
 	/** Palavras inteiras (curtas demais para valer como começo de palavra). */
-	private static final List<String> PALAVRAS = List.of("rg", "cnh", "hiv", "aids", "gay", "dna", "raca", "pix", "missa", "culto", "pastor", "pastora",
+	private static final List<String> PALAVRAS = List.of("rg", "cnh", "dor", "hiv", "aids", "gay", "dna", "raca", "pix", "missa", "culto", "pastor", "pastora",
 			"padre", "spc", "bebe", "bebes", "trans");
 
 	private static final Pattern DOS_PREFIXOS = Pattern.compile("(?<![a-z0-9])(?:" + String.join("|", PREFIXOS.stream().map(Pattern::quote).toList()) + ")");
@@ -69,8 +78,16 @@ public final class FiltroDeSensiveis {
 	private static final Pattern CNPJ = Pattern.compile("(?<!\\d)\\d{2}\\.\\d{3}\\.\\d{3}/\\d{4}-\\d{2}(?!\\d)");
 	private static final Pattern RG = Pattern.compile("(?<!\\d)\\d{1,2}\\.\\d{3}\\.\\d{3}-[0-9x](?![0-9a-z])");
 	private static final Pattern POSSIVEL_CARTAO = Pattern.compile("(?<!\\d)\\d(?:[ -]?\\d){12,18}(?!\\d)");
-	private static final Pattern IDADE = Pattern.compile("(?<![a-z0-9])(\\d{1,2}) (?:anos|aninhos)(?![a-z0-9])");
-	private static final Pattern MESES_DE_VIDA = Pattern.compile("(?<![a-z0-9])\\d{1,2} (?:meses|mesinhos)(?![a-z0-9])");
+	/** A idade só vale com contexto de pessoa ("tenho/tem 15 anos", "filha de 10 anos", "15 anos de idade"): "cliente há 2 anos" e "a cada 3 meses" passam. */
+	private static final Pattern IDADE = Pattern.compile(
+			"(?<![a-z0-9])(?:(?:tenho|tem|tinha|completou|completa|idade(?: de|:)?|filh[oa]s?(?: de| com| tem)?|neto|neta|sobrinh[oa]|menin[oa]|garot[oa]|crianca|bebe|nenem|irmao|irma) )"
+					+ "(\\d{1,2}) (?:anos|aninhos)(?![a-z0-9])|(?<![a-z0-9])(\\d{1,2}) (?:anos|aninhos) de idade");
+	private static final Pattern MESES_DE_VIDA = Pattern
+			.compile(
+					"(?<![a-z0-9])(?:(?:filh[oa]s?|bebe|nenem|neto|neta)(?: de| com| tem)? \\d{1,2} mes(?:es)?|\\d{1,2} mes(?:es)? de (?:vida|idade))(?![a-z0-9])");
+	private static final Pattern CONTA_COM_NUMERO = Pattern.compile("(?<![a-z])(?:agencia|conta|ag|cc|c/c)[^a-z0-9]{0,8}(?:n[o]?[^a-z0-9]{0,3})?\\d{3,}");
+	private static final Pattern RG_PARCIAL = Pattern.compile("(?<!\\d)\\d{1,2}\\.\\d{3}\\.\\d{3}(?!\\d)");
+	private static final Pattern SO_DIGITOS_11 = Pattern.compile("(?<!\\d)\\d{11}(?!\\d)");
 	private static final Pattern FRASES = Pattern.compile("(?<=[.!?;])\\s+|\\R+");
 
 	private FiltroDeSensiveis() {
@@ -88,12 +105,19 @@ public final class FiltroDeSensiveis {
 		}
 		String n = normalizar(texto);
 		if (DOS_PREFIXOS.matcher(n).find() || DAS_PALAVRAS.matcher(n).find() || CPF.matcher(n).find() || CNPJ.matcher(n).find() || RG.matcher(n).find()
-				|| MESES_DE_VIDA.matcher(n).find()) {
+				|| MESES_DE_VIDA.matcher(n).find() || CONTA_COM_NUMERO.matcher(n).find() || RG_PARCIAL.matcher(n).find()) {
 			return true;
 		}
 		Matcher idade = IDADE.matcher(n);
 		while (idade.find()) {
-			if (Integer.parseInt(idade.group(1)) < 18) {
+			String anos = idade.group(1) != null ? idade.group(1) : idade.group(2);
+			if (Integer.parseInt(anos) < 18) {
+				return true;
+			}
+		}
+		Matcher cpf = SO_DIGITOS_11.matcher(n);
+		while (cpf.find()) {
+			if (cpfValido(cpf.group())) {
 				return true;
 			}
 		}
@@ -107,6 +131,24 @@ public final class FiltroDeSensiveis {
 			}
 		}
 		return false;
+	}
+
+	/** CPF com os dois dígitos verificadores certos (e não todos iguais): 11 dígitos sem pontuação que fecham são CPF, não telefone. */
+	static boolean cpfValido(String d) {
+		if (d.length() != 11 || d.chars().distinct().count() == 1) {
+			return false;
+		}
+		for (int t = 9; t < 11; t++) {
+			int soma = 0;
+			for (int i = 0; i < t; i++) {
+				soma += (d.charAt(i) - '0') * (t + 1 - i);
+			}
+			int dv = soma * 10 % 11 % 10;
+			if (dv != d.charAt(t) - '0') {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/** A soma de verificação dos números de cartão: só o que a passa é tratado como cartão (telefone e protocolo, em geral, não). */

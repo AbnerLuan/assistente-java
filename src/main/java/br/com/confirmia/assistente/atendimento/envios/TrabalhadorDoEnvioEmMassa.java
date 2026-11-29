@@ -336,7 +336,13 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 			return;
 		}
 		// Spec M, M3: {nome} vira o nome preferido (ou o do WhatsApp); sem a chave da memória o texto é o do lote, byte a byte
-		String texto = nomes == null ? lote.texto() : nomes.aplicar(lote.texto(), conversa);
+		String aplicado = nomes == null ? lote.texto() : nomes.aplicar(lote.texto(), conversa);
+		if (aplicado == null) {
+			// O texto era só {nome} e o contato não tem nome (nem preferido, nem no WhatsApp): não há o que enviar a ele
+			pular(item, lote, "sem_nome");
+			return;
+		}
+		String texto = aplicado;
 		Runnable reservar = () -> emTransacao(() -> {
 			if (repositorio.reservar(item.id(), loteId) == 0) {
 				throw new NaoReservado();

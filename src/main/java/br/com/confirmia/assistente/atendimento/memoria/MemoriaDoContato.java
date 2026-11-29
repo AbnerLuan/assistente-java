@@ -129,6 +129,10 @@ public class MemoriaDoContato {
 		if (lembrar) {
 			exigirAtiva();
 		}
+		// Com a chave desligada nada novo é gravado: desligar o que já está desligado (ou nunca foi ligado) não cria linha
+		if (!lembrar && !propriedades.ativo() && !repositorio.lembrar(numeroId)) {
+			return;
+		}
 		repositorio.definirLembrar(numeroId, lembrar, agora());
 	}
 
@@ -246,7 +250,13 @@ public class MemoriaDoContato {
 
 	/** "Apagar memória deste contato": os fatos, o "sobre" e o resumo saem do banco (CAM2.2); só o marcador da última mensagem lida fica, para não recriar o que foi apagado. */
 	public void apagarTudo(long conversaId) {
-		transacao.executeWithoutResult(status -> repositorio.apagarTudo(conversaId, repositorio.ultimaMensagemId(conversaId), agora()));
+		transacao.executeWithoutResult(status -> {
+			// Com a chave desligada nada novo é gravado: sem memória guardada, apagar não cria nem o marcador
+			if (!propriedades.ativo() && repositorio.contato(conversaId) == null && repositorio.contarFatos(conversaId) == 0) {
+				return;
+			}
+			repositorio.apagarTudo(conversaId, repositorio.ultimaMensagemId(conversaId), agora());
+		});
 	}
 
 	// --- o que a IA recebe ---
