@@ -111,6 +111,10 @@ const ITENS_ADMINISTRACAO: ItemDoMenu[] = [
   { rota: '/logs', rotulo: 'Logs', curto: 'Logs', icone: 'pi-list', funcao: 'logs' },
   { rota: '/usuarios', rotulo: 'Usuários', curto: 'Usuários', icone: 'pi-users', master: true },
   { rota: '/auditoria', rotulo: 'Auditoria', curto: 'Auditoria', icone: 'pi-history', master: true },
+  // Correção (2026-11-28): Clientes, Cadastros e Novo cliente (spec C1 e C3) também na barra larga; antes só existiam no menu "Conta" da tela estreita.
+  { rota: '/equipe/clientes', rotulo: 'Clientes', curto: 'Clientes', icone: 'pi-building', master: true },
+  { rota: '/equipe/cadastros', rotulo: 'Cadastros', curto: 'Cadastros', icone: 'pi-inbox', master: true },
+  { rota: '/equipe/clientes/novo', rotulo: 'Novo cliente', curto: 'Novo', icone: 'pi-user-plus', master: true },
 ];
 
 const ROTULO_PERFIL: Record<PerfilInstalacao, string> = {
