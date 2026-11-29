@@ -42,11 +42,11 @@ public class RegistroDeUso {
 		public static final VersoesDaIa NENHUMA = new VersoesDaIa(null, null, null);
 	}
 
-	public void registrar(long conversaId, String jid, Long agenteId, String modelo, String tipo, JsonNode usage) {
+	public void registrar(long conversaId, String jid, @Nullable Long agenteId, String modelo, String tipo, JsonNode usage) {
 		registrar(conversaId, jid, agenteId, modelo, tipo, usage, VersoesDaIa.NENHUMA);
 	}
 
-	public void registrar(long conversaId, String jid, Long agenteId, String modelo, String tipo, JsonNode usage, VersoesDaIa versoes) {
+	public void registrar(long conversaId, String jid, @Nullable Long agenteId, String modelo, String tipo, JsonNode usage, VersoesDaIa versoes) {
 		try {
 			ContagensDeUso n = ContagensDeUso.de(usage);
 			double custo = precos.custoUsd(modelo, usage);

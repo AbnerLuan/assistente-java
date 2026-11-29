@@ -27,6 +27,7 @@ import br.com.confirmia.assistente.atendimento.EnvioNaConversa;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.limites.PortaoDosLimites;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
+import br.com.confirmia.assistente.atendimento.memoria.NomeNoTexto;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
 
@@ -74,6 +75,7 @@ public class EnvioEmMassa {
 	private final TelefonesDoEnvio telefones;
 	private final Sorteio sorteio;
 	private @Nullable PortaoDosLimites limites;
+	private @Nullable NomeNoTexto nomes;
 
 	EnvioEmMassa(JdbcClient jdbc, Clock relogio, TransactionTemplate transacao, RepositorioDeNumeros numeros,
 			TelefonesDoEnvio telefones, Sorteio sorteio) {
@@ -92,6 +94,17 @@ public class EnvioEmMassa {
 	@Autowired
 	void limites(PortaoDosLimites limites) {
 		this.limites = limites;
+	}
+
+	/** Spec M, M3: o texto do lote só aceita {nome} como variável de memória. Por método, como os limites (o construtor está no store do ArchUnit). */
+	@Autowired
+	void nomes(NomeNoTexto nomes) {
+		this.nomes = nomes;
+	}
+
+	/** O texto do lote tem outra variável de memória além de {nome}? (Só com a chave da memória ligada.) */
+	boolean temVariavelDeMemoria(String texto) {
+		return nomes != null && nomes.temOutraVariavelDeMemoria(texto);
 	}
 
 	/** O cliente já reservou hoje o envio em massa do seu teto do dia (D14): o lote espera a próxima abertura da janela. Registra o aviso do dia. */
@@ -235,6 +248,9 @@ public class EnvioEmMassa {
 		}
 		catch (IllegalArgumentException invalido) {
 			throw new ErroEnvio(invalido.getMessage().contains("chave") ? "chave_invalida" : "texto_invalido", 422);
+		}
+		if (temVariavelDeMemoria(texto)) {
+			throw new ErroEnvio("texto_invalido", 422);
 		}
 		if (!Boolean.TRUE.equals(aceite)) {
 			throw new ErroEnvio("aceite_obrigatorio", 422);

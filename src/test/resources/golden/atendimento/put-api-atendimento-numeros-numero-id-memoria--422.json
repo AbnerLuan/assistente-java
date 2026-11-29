@@ -1,0 +1,9 @@
+{
+  "status" : 422,
+  "corpo" : {
+    "detail" : [ {
+      "loc" : [ "body", "lembrar" ],
+      "msg" : "Field required"
+    } ]
+  }
+}

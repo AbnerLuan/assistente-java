@@ -129,10 +129,15 @@ public final class CatalogoDePermissoes {
 				rotas(
 						"GET /api/atendimento/conversas", "GET /api/atendimento/conversas/{conversa_id}",
 						"GET /api/atendimento/conversas/{conversa_id}/mensagens",
-						"GET /api/atendimento/conversas/{conversa_id}/mensagens/{mensagem_id}/imagem"),
+						"GET /api/atendimento/conversas/{conversa_id}/mensagens/{mensagem_id}/imagem",
+						"GET /api/atendimento/conversas/{conversa_id}/memoria"),
 				rotas(
 						"POST /api/atendimento/conversas/{conversa_id}/estado",
-						"PUT /api/atendimento/conversas/{conversa_id}/configuracao"));
+						"PUT /api/atendimento/conversas/{conversa_id}/configuracao",
+						"PUT /api/atendimento/conversas/{conversa_id}/memoria", "DELETE /api/atendimento/conversas/{conversa_id}/memoria",
+						"POST /api/atendimento/conversas/{conversa_id}/memoria/fatos",
+						"PUT /api/atendimento/conversas/{conversa_id}/memoria/fatos/{fato_id}",
+						"DELETE /api/atendimento/conversas/{conversa_id}/memoria/fatos/{fato_id}"));
 		adicionar(funcoes, "atendimento_envio", "Enviar mensagem ao cliente", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(),
 				rotas(
@@ -166,9 +171,9 @@ public final class CatalogoDePermissoes {
 		// Spec P, P2 (D6): o que o cliente configura sozinho (instruções, horário, como a IA responde). Não é o config técnico: o PUT estreito grava só os campos da D6
 		adicionar(funcoes, "cliente_config", "Configurar a IA", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
-						"GET /api/cliente/atendimento/{numero_id}"),
+						"GET /api/cliente/atendimento/{numero_id}", "GET /api/atendimento/numeros/{numero_id}/memoria"),
 				rotas(
-						"PUT /api/cliente/atendimento/{numero_id}", "POST /api/cliente/primeiros-passos"));
+						"PUT /api/cliente/atendimento/{numero_id}", "POST /api/cliente/primeiros-passos", "PUT /api/atendimento/numeros/{numero_id}/memoria"));
 		// Spec P, P4 (D16): a equipe da clínica. Só o responsável da conta recebe (os perfis prontos Recepção e Gestão não têm); o painel mostra "Equipe" só a quem tem
 		adicionar(funcoes, "cliente_equipe", "Equipe do cliente", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
