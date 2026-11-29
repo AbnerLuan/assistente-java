@@ -1123,3 +1123,61 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 - 2026-11-28 · spec U (U1, implementação) · a v2 dos termos é vigente e o `aceitarVigente` (`ContaDoCliente`, `RegistroDeAceites.aceitouAVigente`) só reconhece aceite da versão vigente: quem tivesse aceito a v1 teria de aceitar a v2 de novo. Não muda nada hoje (ninguém aceitou a v1 em produção, `exige_novo_aceite: false`), mas vale lembrar nos próximos textos · decisão do implementador
 - 2026-11-28 · spec U (U1, implementação) · testes que aceitavam a versão "1" passaram a aceitar a "2" (a vigente); o `PublicacaoDosTermosTest.cau1_3` reprova de propósito até o dono fechar os pendentes: CNPJ, `[NÚMERO]` do termo de risco (WhatsApp do cliente, que o aceite preenche: decidir se vira texto fixo ou se o campo é tirado) e 24 `[A CONFIRMAR]` (contrato 5, privacidade 7, tratamento 6, teste 4, uso 1, risco 1) · decisão do implementador
 - 2026-11-28 · spec U (U1, implementação) · os links dos termos do `verificar` e do `google` também apontam para `/termos/...` (mesmo defeito do cadastro e da ativação) · decisão do implementador
+- 2026-11-28 · spec U (U1, decisão do dono: sobe agora, completa na versão 3) · o `[CNPJ]` virou "(a informar)" nos seis documentos e cada `[A CONFIRMAR]` foi tratado sem afirmar o que não foi confirmado; o texto original, o que foi feito e o que o dono decide para a versão 3 estão nas tabelas abaixo (a v2 segue vigente, ninguém aceitou ainda) · decisão do dono, implementador
+
+  **Todos os documentos:** `CNPJ [CNPJ]` → "CNPJ (a informar)". Decidir: o CNPJ da Deu Retorno Ltda.
+
+  **Contrato de serviço**
+
+  | Original | Feito | O dono decide para a v3 |
+  |---|---|---|
+  | 2.2: valor do anual em 12× no cartão (playbook R$ 2.844 × contrato antigo R$ 2.851) | removida a nota; a frase "segue a proposta enviada ao Cliente" se sustenta | o valor do anual parcelado, se quiser escrevê-lo no contrato |
+  | 4.4: o que é devido no cancelamento por atraso (recomendação: só os dias de serviço ativo até a suspensão) | removida a nota; o texto não diz o que é devido | a regra de cobrança no cancelamento por atraso |
+  | 5.4: implementar o e-mail automático de renovação | reescrita: "avisada ao Cliente, pelos canais de contato da conta, pelo menos 30 dias antes" (sem citar e-mail nem painel) | quando o e-mail de renovação existir, voltar a citá-lo |
+  | 9.2: se a Deu Retorno pede a API oficial desde a ativação e se a migração é sem custo | removida a nota; fica só "oferece a migração" (sem custo, sem prazo) | quando se pede a API oficial e se a migração é sem custo |
+  | 13.2: e-mail de confirmação com o link da versão aceita | reescrita: "O texto de cada versão aceita continua disponível para consulta no endereço do documento" (tirada a promessa de cópia ou link recebido) | se o e-mail de confirmação do aceite está ligado em produção; se sim, voltar a prometê-lo |
+
+  **Política de privacidade**
+
+  | Original | Feito | O dono decide para a v3 |
+  |---|---|---|
+  | 2.1: quais ferramentas de análise e de cookies o site usa | removida a nota | as ferramentas de análise e de cookies do site |
+  | Tabela: Hospedagem (nome do provedor) | "um provedor de hospedagem contratado pela Deu Retorno"; país "(a informar)"; tirado "O servidor fica em São Paulo" | o provedor e o país do servidor (a nota interna do produto indicava Hostinger e São Paulo) |
+  | Tabela: Google, país (Estados Unidos/global) | "(a informar)" | o país/região do tratamento pelo Google |
+  | Anthropic não usa dados da API para treinar (confirmar na conta e no contrato) | frase removida | confirmar nos termos comerciais vigentes e, se for o caso, reescrever |
+  | Mecanismo e garantias (cláusulas-padrão da ANPD com cada fornecedor) | texto seguro: "transferência internacional com base no art. 33, IX, da LGPD", sem citar cláusulas-padrão | se e quando houver cláusulas-padrão assinadas (a pergunta à Anthropic foi enviada em 28/11) |
+  | Conta cancelada: prazo e rotina para encerrar | tirado "por 30 dias"; fica "(prazo: a informar)" | o prazo do modo suspenso e a rotina de encerramento |
+  | Cookies: se há aviso de cookies no site | reescrita condicional: cookies de medição ou não essenciais "só são usados com o seu consentimento"; tirada a menção ao aviso de cookies | se o site tem aviso de cookies e quais cookies usa |
+
+  **Termo de risco da conexão**
+
+  | Original | Feito | O dono decide para a v3 |
+  |---|---|---|
+  | Se o pedido da API oficial é feito desde a ativação e se a migração é sem custo de implantação | removida a nota; fica "oferecemos a migração" | idem 9.2 do contrato |
+
+  **Termo do teste**
+
+  | Original | Feito | O dono decide para a v3 |
+  |---|---|---|
+  | O início é a aprovação da conta ou a primeira resposta da IA | removida a nota; a frase já diz "data de início que aparece no painel" | qual evento começa os 30 dias |
+  | Recurso do Asaas que guarda o cartão sem cobrar; senão, o cartão é cadastrado ao pagar a primeira fatura (31º dia) | "Cartão de crédito, informado na página segura do Asaas" (tirado "cadastrado"); mantido "nunca vemos nem guardamos o número" e "nada é cobrado durante o teste" | se o cartão é guardado na ativação ou só na primeira fatura |
+  | Pix de ativação de R$ 97: se a opção será oferecida | item removido (ficam o cartão e a cortesia) | se o Pix de ativação existe |
+  | Aviso 3 dias antes por e-mail (implementar o e-mail automático) | "no painel" (tirado "e por e-mail") | quando o e-mail automático existir, voltar a citá-lo |
+
+  **Termos de uso**
+
+  | Original | Feito | O dono decide para a v3 |
+  |---|---|---|
+  | Se o cliente já vê o registro de acesso da equipe no painel; senão, a pedido | removida a nota; fica "Todo acesso fica registrado" | se o painel mostra o registro de acesso |
+
+  **Acordo de tratamento de dados**
+
+  | Original | Feito | O dono decide para a v3 |
+  |---|---|---|
+  | Anthropic não usa dados da API para treinar (confirmar na conta) | frase removida | idem política |
+  | Suboperador de hospedagem (a nota interna indica Hostinger) | "Provedor de hospedagem contratado pela Deu Retorno" | o nome do provedor |
+  | Local do servidor (São Paulo, Brasil) | "(a informar)" | o país/região |
+  | 4.3: onde fica a lista atualizada (página ou painel) | reescrita: o aviso por e-mail já leva "a lista atualizada" | se a lista fica em página ou painel |
+  | 4.4: mecanismo da transferência (cláusulas-padrão da ANPD, Anexo II, Opção B; os acordos públicos da Anthropic e da Resend só citam as cláusulas europeias e britânicas) | texto seguro: "A transferência é necessária à execução do serviço contratado (art. 33, IX)", sem afirmar cláusulas-padrão | assinar as cláusulas com a Anthropic (e a Resend) e então citá-las |
+  | 7: o Cliente vê o registro de acesso no painel ou a pedido | "o Cliente pode pedir esse registro" | idem termos de uso |
+  | 9.1: padrão de 180 dias desde a mensagem, confirmar em produção | "180 dias desde a mensagem" (a nota interna da v1 dizia implementado e confirmado em produção) | reconferir o valor em produção |
