@@ -1,6 +1,6 @@
 # U — UX do painel do cliente
 
-> Rascunho do dono (28/11/2026) para o `/abner:spec`. Copie para `docs/specs/u-ux-painel-do-cliente.md` na branch da entrega e ajuste ao que encontrar na `main`. Achados, medidas e textos completos: `docs/pedidos/2026-11-28-ajustes/dossie-uiux-painel-cliente.md` (leia antes; as seções citadas aqui são dele).
+> Rascunho do dono (28/11/2026), copiado para `docs/specs/` na entrega U1 e conferido com o código (ajustes da U1 abaixo, em Decisões). Achados, medidas e textos completos: `docs/pedidos/2026-11-28-ajustes/dossie-uiux-painel-cliente.md` (leia antes; as seções citadas aqui são dele).
 > Conferido na `origin/main` em `c265b91f` (PR #79). Vistoria feita em produção com um cliente recém-aprovado, sem WhatsApp conectado, em 1920×945.
 
 ## Objetivo
@@ -16,6 +16,7 @@ Três entregas, nesta ordem, **um PR cada**: **U1** defeitos e regras de tela; *
 - Vocabulário: "clientes" em todo o painel (nunca "pacientes"). Lista de trocas na seção 7 do dossiê.
 - Escolher a paleta aplica e salva na hora; não há botão "Salvar cores".
 - Nenhum texto do painel do cliente abaixo de 14 px.
+- **Ajustes da U1 ao conferir o código** (sem mudar as decisões do dono; detalhes em `docs/pendencias.md`): "quem aceitou" (D6) é a origem do aceite, porque a API não guarda o nome; "link para ler" abre o texto em Minha conta; D12 por `TitleStrategy`, com a marca quando o perfil é ATENDIMENTO; "Minha assinatura" só com a cobrança devolvida pela API; a T2 não tocou em título nem em `cliente.css`, então não houve conflito. Sem mudança de contrato.
 
 ## Escopo
 
