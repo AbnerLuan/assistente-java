@@ -551,6 +551,6 @@ export const routes: Routes = [
     // Spec Z, E14: endereço que não existe, para quem está sem sessão (o casco da operação só casa com o que é dele): "Página não encontrada" em vez do login em silêncio
     path: '**',
     title: 'Página não encontrada',
-    loadComponent: () => import('./layout/nao-encontrada.page').then((m) => m.NaoEncontradaPage),
+    loadComponent: () => import('./layout/nao-encontrada-publica.page').then((m) => m.NaoEncontradaPublicaPage),
   },
 ];

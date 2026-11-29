@@ -714,7 +714,7 @@
   },
   "GET /api/conta/termos/{documento}/{versao}": {
    "classe": "sem_sessao",
-   "coberta_por": "AceitesTest (rota pública, sem sessão)"
+   "coberta_por": "AceitesTest (rota pública, sem sessão; a versão anterior só para o cliente que a aceitou)"
   },
   "GET /api/conta": {
    "classe": "global"
