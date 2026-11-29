@@ -212,6 +212,26 @@ describe('CAU2.4 e CAU2.5 campos do formulário de ativação', () => {
     expect(c.value).toBe('(44) 99876-5432');
   });
 
+  it('o rascunho salvo (55 + 11 dígitos, documento sem pontuação) volta com máscara e a edição parte do número da pessoa', () => {
+    preparar();
+    const f = TestBed.createComponent(AtivacaoPage);
+    f.detectChanges();
+    const salvo = { nome_da_clinica: 'Clínica Aurora', razao_social: 'Aurora Ltda', documento: '52998224725', cidade: 'Cidade de Teste', whatsapp: '5544998765432' };
+    http.expectOne('/api/conta/ativacao').flush({ estado: 'rascunho', versao_do_formulario: 1, enviado_em: null, atualizado_em: null, respostas: salvo, aceites_do_envio: ACEITES });
+    f.detectChanges();
+    expect(campo(f, 'documento').value).toBe('529.982.247-25');
+    submeter(f);
+    const r = http.expectOne('/api/conta/ativacao');
+    expect(r.request.body.respostas.whatsapp).toBe('(44) 99876-5432');
+    r.flush({ estado: 'rascunho', versao_do_formulario: 1, enviado_em: null, atualizado_em: null, respostas: salvo, aceites_do_envio: ACEITES });
+    f.detectChanges();
+    const c = campo(f, 'whatsapp');
+    expect(c.value).toBe('(44) 99876-5432');
+    expect(c.getAttribute('maxlength')).toBe('20');
+    digitar(f, 'whatsapp', '(44) 99876-543');
+    expect(c.value).toBe('(44) 99876-543');
+  });
+
   it('DDD inexistente, sem o 9, curto e repetido dão erro e não salvam', () => {
     const f = noPasso2();
     digitar(f, 'horario_de_atendimento', 'Seg a sex, 9h às 18h');

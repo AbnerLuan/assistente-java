@@ -147,7 +147,7 @@ const FAIXAS: { valor: string; rotulo: string }[] = [
                     </select>
                   }
                   @case ('celular') {
-                    <input class="dr-campo__controle" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="15" placeholder="(11) 91234-5678" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" [attr.aria-invalid]="invalido(c) ? 'true' : null" [value]="valor(c.nome)" (input)="digitarMascarado(c, $event)" (blur)="tocar(c.nome)" />
+                    <input class="dr-campo__controle" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="(11) 91234-5678" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" [attr.aria-invalid]="invalido(c) ? 'true' : null" [value]="valor(c.nome)" (input)="digitarMascarado(c, $event)" (blur)="tocar(c.nome)" />
                   }
                   @case ('documento') {
                     <input class="dr-campo__controle" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="18" placeholder="CPF ou CNPJ" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" [attr.aria-invalid]="invalido(c) ? 'true' : null" [value]="valor(c.nome)" (input)="digitarMascarado(c, $event)" (blur)="tocar(c.nome)" />
@@ -215,7 +215,11 @@ export class AtivacaoPage {
           void this.router.navigateByUrl('/conta/aguardando');
           return;
         }
-        this.respostas.set({ nicho: 'estetica', ...f.respostas });
+        // O servidor guarda o celular como 55 + 11 dígitos e o documento sem pontuação: o rascunho volta com a máscara, para a edição partir do número da pessoa
+        const r: RespostasDoFormulario = { nicho: 'estetica', ...f.respostas };
+        if (r.whatsapp) r.whatsapp = mascararCelular(r.whatsapp);
+        if (r.documento) r.documento = mascararDocumento(r.documento);
+        this.respostas.set(r);
         this.aceitesDoEnvio.set(f.aceites_do_envio);
         this.carregando.set(false);
       },
