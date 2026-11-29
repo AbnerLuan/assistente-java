@@ -7,6 +7,11 @@ import {
 
 // Spec P, D4: a língua do dono do negócio. Nada de "técnico", "integração", "sombra", "sistema da empresa", "jid", "instância" ou "webhook".
 
+// Spec G (G3): a marca na lista de conversas, o texto do evento e o da situação de quem a IA não responde.
+export const ROTULO_IA_DESLIGADA = 'IA desligada';
+export const TEXTO_DO_EVENTO_IGNORADO = 'IA desligada para este contato';
+export const TEXTO_IA_NAO_RESPONDE = 'Não: as mensagens continuam chegando aqui, mas a IA não responde este contato.';
+
 export type SituacaoDaConversa = 'ia' | 'equipe' | 'silenciada' | 'esperando';
 
 export const ROTULO_DA_SITUACAO: Record<SituacaoDaConversa, string> = {
@@ -103,6 +108,7 @@ export function eventoDoCliente(ev: EventoAtendimento): string | null {
     if (ev.para === 'silenciada') return 'A IA foi pausada nesta conversa';
   }
   if (ev.tipo === 'bloqueado') return 'Contato bloqueado';
+  if (ev.tipo === 'ignorado_pela_lista') return TEXTO_DO_EVENTO_IGNORADO;
   return null;
 }
 

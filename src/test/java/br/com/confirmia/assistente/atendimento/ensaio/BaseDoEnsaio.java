@@ -200,7 +200,22 @@ abstract class BaseDoEnsaio extends BaseDaNuvem {
 		var r = http("POST", "/api/atendimento/numeros/" + c.numeroId + "/modelo", c.tokenDeAcesso, mapa("nicho", "estetica", "sobrescrever", false));
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 		evo.corpoDosGrupos("[{\"id\":\"" + GRUPO_DA_CLINICA + "\",\"subject\":\"Equipe da clinica\"}]");
-		configurar(c, mapa("modo", "ia_primeiro", "grupo_interno_jid", GRUPO_DA_CLINICA));
+		// Spec I, I3/I4 (D7): o numero ja nasce com o modelo publicado (com marcadores) e a IA so responde com "Servicos e precos" preenchido; a clinica completa os textos
+		// (aqui, com o modelo completo do teste)
+		var campos = mapa("modo", "ia_primeiro", "grupo_interno_jid", GRUPO_DA_CLINICA);
+		campos.put("ia_instrucoes", textoDoModeloCompleto("instrucoes.md"));
+		campos.put("ia_base", textoDoModeloCompleto("base.md"));
+		campos.put("mensagem_transferencia", textoDoModeloCompleto("mensagem_transferencia.txt"));
+		configurar(c, campos);
+	}
+
+	private static String textoDoModeloCompleto(String arquivo) {
+		try {
+			return java.nio.file.Files.readString(java.nio.file.Path.of("src/test/resources/nichos-completos/estetica", arquivo));
+		}
+		catch (java.io.IOException e) {
+			throw new java.io.UncheckedIOException(e);
+		}
 	}
 
 	protected void configurar(Clinica c, Map<String, Object> campos) {

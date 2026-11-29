@@ -44,13 +44,13 @@ class AplicacaoDoModeloTest extends BaseDoNicho {
 		assertThat(status(r)).isEqualTo(200);
 		assertThat(preenchidos(json(r))).containsExactly("ia_instrucoes", "ia_base", "mensagem_transferencia", "retomada");
 		assertThat(json(r).path("nicho").asString()).isEqualTo("estetica");
-		assertThat(json(r).path("versao").asInt()).isEqualTo(1);
+		assertThat(json(r).path("versao").asInt()).isEqualTo(versaoPublicada);
 		var linha = linhaDaConfig(numA);
 		assertThat(linha.get("ia_instrucoes")).isEqualTo(estetica.instrucoes());
 		assertThat(linha.get("ia_base")).isEqualTo(estetica.base());
 		assertThat(linha.get("mensagem_transferencia")).isEqualTo(estetica.mensagemTransferencia());
 		assertThat(linha.get("nicho")).isEqualTo("estetica");
-		assertThat(((Number) linha.get("nicho_versao")).intValue()).isEqualTo(1);
+		assertThat(((Number) linha.get("nicho_versao")).intValue()).isEqualTo(versaoPublicada);
 		assertThat(configs.config(numA).nichoAplicadoEm()).isNotNull().startsWith("2026-10-16T14:30:00");
 		var retomada = retomadaGravada(numA);
 		assertThat(retomada.path("ligada").asBoolean()).as("a retomada vai desligada").isFalse();
@@ -159,6 +159,6 @@ class AplicacaoDoModeloTest extends BaseDoNicho {
 	void cav11_9_a_lista_de_nichos_traz_nicho_versao_e_nome() {
 		var r = get(ROTA_DA_LISTA, tokenDoDono());
 		assertThat(status(r)).isEqualTo(200);
-		assertThat(json(r).toString()).isEqualTo("[{\"nicho\":\"estetica\",\"versao\":1,\"nome\":\"Estética\"}]");
+		assertThat(json(r).toString()).isEqualTo("[{\"nicho\":\"estetica\",\"versao\":" + versaoPublicada + ",\"nome\":\"Estética\"}]");
 	}
 }

@@ -1,0 +1,9 @@
+{
+  "status" : 422,
+  "corpo" : {
+    "detail" : [ {
+      "loc" : [ "body", "contato" ],
+      "msg" : "Informe o DDD junto com o número."
+    } ]
+  }
+}

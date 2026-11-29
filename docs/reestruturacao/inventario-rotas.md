@@ -45,7 +45,10 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | `/cliente/relatorios` | cliente: Relatórios | `assistente.relatorios.ativo` | `cliente_relatorio` | — |
 | `/cliente/relatorios/:id` | nenhum | `relatorios.ativo` | `cliente_relatorio` | Detalhe aberto pela lista. |
 | `/cliente/configurar` | cliente: Configurar a IA | painel-cliente | `cliente_config` | — |
+| `/cliente/ia-avancada` | nenhum | painel-cliente | `cliente_config`, só no "Ver como" da equipe (spec I3) | Aberta pelo bloco "IA (avançado)" da ficha do cliente; fora do "Ver como" não abre. |
+| `/cliente/numeros-ignorados` | nenhum | painel-cliente | `atendimento_bloqueios` | Link direto (spec G3); a mesma lista é a etapa "Números ignorados" de Configurar a IA, fora do modo guiado. |
 | `/cliente/whatsapp` | cliente: Meu WhatsApp | painel-cliente | `numeros` | — |
+| `/cliente/numeros-ignorados` | cliente: Números ignorados (a IA não responde; spec G3) | painel-cliente | `atendimento_bloqueios` | — |
 | `/cliente/equipe` | cliente: Equipe | painel-cliente | `cliente_equipe` | — |
 | `/cliente/plano` | cliente: Plano e pagamento | painel-cliente | qualquer usuário do cliente | — |
 | `/cliente/ajuda` | cliente: Ajuda | painel-cliente | qualquer usuário do cliente | — |
@@ -106,6 +109,7 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | `/equipe/cobranca/previa` | equipe: Deu Retorno > Prévia da régua | — (leitura; a régua em `desligada` só não envia) | `master` | — |
 | `/equipe/atualizacoes` | equipe: grupo Deu Retorno (ATENDIMENTO), com o selo "Novo": Atualizações | — (rota da spec H; 404 no PESSOAL) | `master` | — |
 | `/equipe/cores` | equipe: grupo Administração (ATENDIMENTO) e menu Conta da tela estreita: Cores do painel | — (rota da T2; 404 no PESSOAL) | `master` | — |
+| `/equipe/ia` | equipe: grupo Deu Retorno (ATENDIMENTO): Configurações da IA (regras fixas, modelos de segmento, ajustes padrão) | — (rota da I2; 404 no PESSOAL) | `master` | — |
 | `/equipe/clientes/novo` | nenhum | — | `master` | Botão "Novo cliente" da tela de Clientes (D12) e item do menu Conta da tela estreita. |
 | `/equipe/clientes/aceite` | nenhum | — | `master` | Botão "Registrar aceite" da tela de Clientes (D12). |
 | `/equipe/clientes/:id` | nenhum | `suporte.ativo` | `master` | Linha da lista de Clientes (ficha do cliente). |

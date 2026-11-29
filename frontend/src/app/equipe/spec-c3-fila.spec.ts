@@ -21,6 +21,7 @@ function resumo(id: number, extra: Partial<ResumoDoCadastro> = {}): ResumoDoCada
     formulario: { estado: 'enviado', enviado_em: '2026-11-27 11:00:00+00', resumo: { nome_da_clinica: 'Clínica Aurora', cidade: 'Cidade de Teste', conversas_por_dia: '10_a_30' } },
     aceites_em_dia: true,
     abaixo_do_criterio: false,
+    base_da_ia_preenchida: false,
     ...extra,
   };
 }
@@ -133,6 +134,15 @@ describe('Ficha do cadastro (C3)', () => {
     expect(aviso.querySelector('a')?.textContent).toContain('Clínica Outra');
     expect(aviso.querySelector('a')?.getAttribute('href')).toBe('/equipe/cadastros/12');
     expect(el.querySelector<HTMLButtonElement>('[data-aprovar]')!.disabled).toBe(false);
+  });
+
+  it('I4: a ficha mostra "Base da IA: preenchida / não preenchida"', () => {
+    const vazia = abrir(ficha({ base_da_ia_preenchida: false })).nativeElement as HTMLElement;
+    expect(vazia.querySelector('[data-base-da-ia]')?.textContent).toContain('Não preenchida');
+    TestBed.resetTestingModule();
+    const cheia = abrir(ficha({ base_da_ia_preenchida: true })).nativeElement as HTMLElement;
+    expect(cheia.querySelector('[data-base-da-ia]')?.textContent).toContain('Preenchida');
+    expect(cheia.querySelector('[data-base-da-ia]')?.textContent).not.toContain('Não');
   });
 
   it('sem outro cadastro com o WhatsApp, nenhum aviso', () => {

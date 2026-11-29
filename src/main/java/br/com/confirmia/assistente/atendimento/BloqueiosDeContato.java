@@ -23,11 +23,18 @@ public class BloqueiosDeContato {
 	private final JdbcClient jdbc;
 	private final Clock relogio;
 	private final EstadoDaConversa estado;
+	private final ContatosIgnorados ignorados;
 
-	BloqueiosDeContato(JdbcClient jdbc, Clock relogio, EstadoDaConversa estado) {
+	BloqueiosDeContato(JdbcClient jdbc, Clock relogio, EstadoDaConversa estado, ContatosIgnorados ignorados) {
 		this.jdbc = jdbc;
 		this.relogio = relogio;
 		this.estado = estado;
+		this.ignorados = ignorados;
+	}
+
+	/** O contato está na lista "a IA não responde" deste número (spec G, G3)? Quem escreve ao contato por conta própria (envio em massa) o pula. */
+	public boolean ignorado(long numeroId, String jid) {
+		return ignorados.ignorado(numeroId, jid);
 	}
 
 	public boolean bloqueado(long numeroId, String jid) {

@@ -56,11 +56,41 @@ describe('Formulário de ativação (C3)', () => {
     f.detectChanges();
   };
 
+  it('CAI4.1 (spec I): dois passos mais os documentos; "Como conheceu" fecha o passo 2, é opcional e vai no rascunho; nada de serviços nem de perguntas', () => {
+    const f = abrir('rascunho', { nome_da_clinica: 'Negócio Aurora', razao_social: 'Aurora Ltda', documento: '11.222.333/0001-81', cidade: 'Cidade de Teste' });
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-progresso]')?.textContent).toContain('Passo 1 de 3');
+    submeter(f);
+    http.expectOne('/api/conta/ativacao').flush(vazio('rascunho'));
+    f.detectChanges();
+    const campos = Array.from(el.querySelectorAll('[data-campo]')).map((c) => c.getAttribute('data-campo'));
+    expect(campos).toEqual(['whatsapp', 'conversas_por_dia', 'como_conheceu']);
+    expect(el.querySelector('label[for="campo-como_conheceu"]')?.textContent).toContain('(opcional)');
+    expect(el.querySelector('[data-campo="servicos_e_precos"]')).toBeNull();
+    expect(el.querySelector('[data-campo="perguntas_frequentes"]')).toBeNull();
+    digitar(el, 'whatsapp', '(11) 91234-5678');
+    for (const d of [0, 1, 2, 3, 4]) {
+      const dia = el.querySelector<HTMLInputElement>(`[data-dia="${d}"]`)!;
+      dia.checked = true;
+      dia.dispatchEvent(new Event('change'));
+    }
+    digitar(el, 'conversas_por_dia', '10_a_30');
+    submeter(f);
+    const r = http.expectOne('/api/conta/ativacao');
+    // sem "Como conheceu" o passo segue; e o corpo não leva campo de serviços
+    expect(Object.keys(r.request.body.respostas)).not.toContain('servicos_e_precos');
+    expect(Object.keys(r.request.body.respostas)).not.toContain('como_conheceu');
+    r.flush(vazio('rascunho'));
+    f.detectChanges();
+    expect(el.querySelector('[data-titulo-do-passo]')?.textContent).toContain('Documentos');
+    expect(el.querySelector('[data-progresso]')?.textContent).toContain('Passo 3 de 3');
+  });
+
   it('campo obrigatório vazio não salva nem avança e marca os campos', () => {
     const f = abrir();
     const el = f.nativeElement as HTMLElement;
     expect(el.querySelector('[data-titulo-do-passo]')?.textContent).toContain('Seu negócio');
-    expect(el.querySelector('[data-progresso]')?.textContent).toContain('Passo 1 de 4');
+    expect(el.querySelector('[data-progresso]')?.textContent).toContain('Passo 1 de 3');
     submeter(f);
     http.expectNone('/api/conta/ativacao');
     expect(el.querySelector('[data-erro]')?.textContent).toContain('Corrija os campos marcados');
@@ -97,14 +127,6 @@ describe('Formulário de ativação (C3)', () => {
     submeter(f);
     r = http.expectOne('/api/conta/ativacao');
     expect(r.request.body.respostas).toMatchObject({ whatsapp: '(11) 91234-5678', conversas_por_dia: '10_a_30', horario_de_atendimento: 'Segunda a sexta, das 9h às 18h' });
-    r.flush(vazio('rascunho'));
-    f.detectChanges();
-
-    // o passo dos serviços: o opcional pode ficar vazio
-    expect(el.querySelector('[data-titulo-do-passo]')?.textContent).toContain('Serviços');
-    digitar(el, 'servicos_e_precos', 'Limpeza de pele: R$ 150');
-    submeter(f);
-    r = http.expectOne('/api/conta/ativacao');
     r.flush(vazio('rascunho'));
     f.detectChanges();
 

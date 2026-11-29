@@ -11,7 +11,7 @@ import { proximoComPrefixo } from '../numeros/novo-numero.dialog';
 import { TEXTO_MINIMO } from './texto-minimo';
 import { mensagemErro } from '../shared/erro';
 import { PainelDoClienteService } from './painel-do-cliente.service';
-import { ROTA_CONFIGURAR_A_IA, TEXTO_IA_POR_CONFIGURAR, iaPorConfigurar } from './depois-de-conectar';
+import { CONSULTA_DA_BASE, ROTA_CONFIGURAR_A_IA, TEXTO_IA_POR_CONFIGURAR, iaPorConfigurar } from './depois-de-conectar';
 import { QrTelaCheia } from './qr-tela-cheia';
 import { Bloco, separarCabecalho } from '../termos/markdown-de-termos';
 import { TextoDoTermo } from '../termos/texto-do-termo';
@@ -104,7 +104,7 @@ const INTERVALO_DA_LISTA_MS = 15_000;
         <i class="pi pi-check-circle" aria-hidden="true"></i>
         <span>WhatsApp conectado! {{ textoPorConfigurar }}</span>
         @if (painel.temNoMenu('configurar')) {
-          <a class="otz-botao cliente-alvo" [routerLink]="rotaConfigurar" data-configurar-ia>Configurar a IA</a>
+          <a class="otz-botao cliente-alvo" [routerLink]="rotaConfigurar" [queryParams]="consultaDaBase" data-configurar-ia>Configurar a IA</a>
         }
       </div>
     }
@@ -205,6 +205,7 @@ export class WhatsappPage {
   // G1: com o número conectado e a IA ainda sem instruções, o próximo passo fica aqui (também depois de fechar o QR)
   protected readonly textoPorConfigurar = TEXTO_IA_POR_CONFIGURAR;
   protected readonly rotaConfigurar = ROTA_CONFIGURAR_A_IA;
+  protected readonly consultaDaBase = CONSULTA_DA_BASE;
   protected readonly proximoPasso = computed(
     () => this.numeros.lista().some((n) => n.status === 'conectado') && iaPorConfigurar(this.painel.painel()),
   );

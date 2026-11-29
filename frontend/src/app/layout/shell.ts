@@ -134,6 +134,8 @@ const ITENS_DEU_RETORNO: ItemDoMenu[] = [
   { rota: '/equipe/atualizacoes', rotulo: 'Atualizações', curto: 'Novidades', icone: 'pi-megaphone', master: true, seloAtualizacoes: true },
   // Spec T2 (K3: junto do bloco da equipe): a paleta do painel da equipe
   { rota: '/equipe/cores', rotulo: 'Cores do painel', curto: 'Cores', icone: 'pi-palette', master: true },
+  // Spec I2: Configurações › IA (regras fixas, modelos de segmento e ajustes padrão)
+  { rota: '/equipe/ia', rotulo: 'Configurações da IA', curto: 'IA', icone: 'pi-sliders-h', master: true },
 ];
 
 const ROTULO_PERFIL: Record<PerfilInstalacao, string> = {

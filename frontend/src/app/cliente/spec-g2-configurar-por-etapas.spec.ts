@@ -196,7 +196,7 @@ describe('Configurar a IA por etapas (spec G2)', () => {
       TestBed.resetTestingModule();
     }
     preparar(false);
-    await TestBed.inject(Router).navigateByUrl('/cliente/configurar?etapa=ignorados');
+    await TestBed.inject(Router).navigateByUrl('/cliente/configurar?etapa=inexistente');
     const { el, fixture } = await abrir();
     expect(el.querySelector('[data-passo="como"]')).not.toBeNull();
     fixture.destroy();

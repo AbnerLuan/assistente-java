@@ -60,6 +60,8 @@ class BancoDeTesteTest extends TesteBase {
 		esperadas.add("formulario_de_ativacao");
 		// V27 (J): a reserva do aviso jurídico e o registro de acesso
 		esperadas.addAll(java.util.List.of("aviso_juridico", "registro_de_acesso"));
+		// V35 (G3): os contatos que a IA não responde
+		esperadas.add("contato_ignorado");
 		var existentes = jdbc.sql("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' "
 				+ "AND table_name <> 'flyway_schema_history'").query(String.class).list();
 		assertThat(existentes).containsExactlyInAnyOrderElementsOf(esperadas);

@@ -220,8 +220,16 @@ public abstract class BaseDoAtendimento extends BaseComEvolution {
 		for (int i = 0; i < paresColunaValor.length; i += 2) {
 			campos.put((String) paresColunaValor[i], paresColunaValor[i + 1]);
 		}
+		// Spec I, I4 (D7): nos modos reais a IA só responde com "Serviços e preços" na base; um teste que passou ou gravou a sua base antes não é tocado; quem quer a base vazia passa "ia_base" null
+		Object modo = campos.get("modo");
+		if (modo != null && !"sombra".equals(modo) && !"desligado".equals(modo) && !campos.containsKey("ia_base")
+				&& configs.config(numeroId).iaBase() == null) {
+			campos.put("ia_base", BASE_COM_SERVICOS);
+		}
 		configs.atualizarConfig(numeroId, campos);
 	}
+
+	protected static final String BASE_COM_SERVICOS = "## Serviços e preços\nLimpeza de pele: R$ 150";
 
 	protected Long conversaId(long numeroId, String jid) {
 		return jdbc.sql("SELECT id FROM conversa WHERE numero_id = ? AND jid = ?").params(numeroId, jid).query(Long.class)

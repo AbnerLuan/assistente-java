@@ -208,6 +208,7 @@ class CadastrosDaEquipeController {
 		saida.put("formulario", formulario);
 		saida.put("aceites_em_dia", c.aceitesEmDia());
 		saida.put("abaixo_do_criterio", c.abaixoDoCriterio());
+		saida.put("base_da_ia_preenchida", c.baseDaIaPreenchida());
 		return saida;
 	}
 }

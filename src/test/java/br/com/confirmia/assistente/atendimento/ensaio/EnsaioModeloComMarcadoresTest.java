@@ -23,16 +23,19 @@ class EnsaioModeloComMarcadoresTest extends BaseDoEnsaio {
 		var lista = httpGet("/api/atendimento/nichos", c.tokenDeAcesso);
 		assertThat(status(lista)).isEqualTo(200);
 		assertThat(texto(lista)).contains("estetica");
-		for (String corpo : new String[]{"{\"nicho\":\"estetica\",\"sobrescrever\":false}", "{\"nicho\":\"estetica\",\"sobrescrever\":true}",
-				"{\"nicho\":\"estetica\"}"}) {
+		// o numero ja nasceu com o modelo publicado (I3): sem sobrescrever nao ha o que preencher (200 sem mudar nada); sobrescrevendo, os marcadores sao recusados
+		for (String corpo : new String[]{"{\"nicho\":\"estetica\",\"sobrescrever\":false}", "{\"nicho\":\"estetica\"}"}) {
 			var r = http("POST", "/api/atendimento/numeros/" + c.numeroId + "/modelo", c.tokenDeAcesso, corpo);
-			assertThat(status(r)).as(corpo + " " + texto(r)).isEqualTo(422);
-			assertThat(corpo(r).get("detail").asString()).startsWith("modelo_incompleto");
+			assertThat(status(r)).as(corpo + " " + texto(r)).isEqualTo(200);
+			assertThat(corpo(r).get("preenchidos")).isEmpty();
 		}
+		var r = http("POST", "/api/atendimento/numeros/" + c.numeroId + "/modelo", c.tokenDeAcesso, "{\"nicho\":\"estetica\",\"sobrescrever\":true}");
+		assertThat(status(r)).as(texto(r)).isEqualTo(422);
+		assertThat(corpo(r).get("detail").asString()).startsWith("modelo_incompleto");
 		var depois = linhas(c.clienteId, "SELECT ia_instrucoes, ia_base, mensagem_transferencia, nicho, modo FROM atendimento_config WHERE numero_id = ?",
 				c.numeroId).getFirst();
 		assertThat(depois).isEqualTo(antes);
-		assertThat(depois.get("nicho")).isNull();
+		assertThat(depois.get("nicho")).isEqualTo("estetica");
 		assertThat(escalar(c.clienteId, Long.class, "SELECT count(*) FROM retomada_config WHERE ligada")).isZero();
 		assertThat(escalar(c.clienteId, Long.class, "SELECT count(*) FROM painel_auditoria WHERE rota LIKE '%modelo#antes'")).isZero();
 		// a clinica tambem nao consegue aplicar (e da equipe) e o nicho inexistente e 404
