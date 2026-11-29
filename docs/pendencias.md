@@ -1253,3 +1253,4 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 - ~~Saudação do Início com o nome da clínica~~: superado na W3 — o `/api/eu` traz o nome, e a saudação usa o primeiro nome da pessoa e o nome da clínica.
 - "Quem aceitou" o termo mostra a origem do aceite, não o nome.
 - Convite da Equipe sem e-mail: o responsável recebe a senha provisória e a repassa (e-mail de convite seria spec própria).
+- 2026-11-29 · spec U (U5) · decisão do dono: compactar a conversa do atendimento (`/atendimento/:id`) para o histórico ganhar altura (meta 400 px a 1920×889 e 300 px a 1366×768); a reserva da Iza não vale nessa tela

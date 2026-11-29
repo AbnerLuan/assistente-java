@@ -148,3 +148,21 @@ Entrega própria, branch `spec-u4-espera`; só toca `conta/aguardando.page.ts`, 
   a tela não mostra link de WhatsApp. Valor inválido vira `null`.
 - **CAU4.4** PESSOAL sem mudança (a rota segue 404) e contrato verde.
 - Testes: Java em `conta/` (CAU4.2, CAU4.3, CAU4.4); spec Angular da espera (CAU4.1 a CAU4.3).
+
+## U5, histórico da conversa mais alto
+
+Depois do U3 (CAU3.5) o histórico não se sobrepõe mais ao formulário, mas ficou baixo (cerca de 213 px a 1920×889 e
+192 px a 1366×768, 2 ou 3 mensagens). O dono decidiu compactar a tela `/atendimento/:id` para o histórico ganhar altura.
+Só CSS e posição de elementos; comportamento e API intactos.
+
+- **D17.** Compactação: título da página e nome do cliente menores; telefone, número e "Atualizado às" na mesma linha;
+  "Detalhes" na linha do nome; título "Histórico" só para leitor de tela (`otz-sr-only`, mantém o `aria-labelledby`);
+  rótulo "Mensagem" e aviso da IA na mesma linha, textarea de 2 linhas que cresce (até 8 rem); menos espaço entre os
+  cartões; a reserva `--otz-iza-reserve` não vale nesta tela (o painel não monta o botão da Iza).
+- **CAU5.1** O histórico mede pelo menos 400 px a 1920×889 e 300 px a 1366×768; a 360×740 a página rola e o histórico
+  mantém o mínimo de 12 rem. Em nenhuma das três o histórico passa por baixo do formulário (sobreposição 0).
+- **CAU5.2** Nenhuma informação ou ação some: nome, telefone, número, "Atualizado às", aviso de falha de conexão, título
+  "Histórico" (para leitor de tela), rótulo, aviso da IA, ajuda, contador, botões "Detalhes", "Voltar à lista" e
+  "Sugestões da IA".
+- Testes: `atendimento/specu5-conversa-css.spec.ts` (contrato do CSS) e a medição em navegador (screenshots em
+  `scratchpad/u5`).

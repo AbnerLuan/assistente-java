@@ -1,0 +1,17 @@
+/* Spec U5 (CAU5.1): histórico mais alto. Cabeçalho da conversa compacto (nome menor; telefone, número e "Atualizado às" na mesma linha), menos espaço entre os cartões e formulário enxuto. */
+:host { gap: var(--otz-space-sm); }
+.atendimento-conversa__titulos { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--otz-space-md); }
+.atendimento-conversa__nome { flex: 1 0 100%; font: var(--otz-typography-section-title); }
+.atendimento-conversa__subtitulo { margin: 0; }
+.atendimento-conversa__atualizacao { display: inline-block; }
+.atendimento-conversa__corpo { gap: var(--otz-space-sm); }
+.atendimento-conversa__historico { padding: var(--otz-space-sm) var(--otz-space-md); }
+.atendimento-conversa__envio { margin-top: var(--otz-space-xs); gap: var(--otz-space-2xs); }
+.atendimento-conversa__envio-texto { min-height: 2.75rem; field-sizing: content; max-height: 8rem; }
+/* O nome e o botão "Detalhes" dividem a linha do cabeçalho; rótulo e aviso da IA dividem a linha do campo. */
+@container (min-width: 30rem) { :host > .otz-cabecalho-pagina { flex-wrap: nowrap; align-items: flex-start; gap: var(--otz-space-sm); } }
+:host > .otz-cabecalho-pagina > .atendimento-conversa__titulos { flex: 1 1 auto; }
+.atendimento-conversa__envio > .otz-campo { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--otz-space-md); align-items: baseline; }
+.atendimento-conversa__envio > .otz-campo > * { grid-column: 1 / -1; }
+.atendimento-conversa__envio > .otz-campo > .otz-campo__rotulo { grid-column: 1; }
+.atendimento-conversa__envio > .otz-campo > .atendimento-conversa__nota-envio { grid-column: 2; }
