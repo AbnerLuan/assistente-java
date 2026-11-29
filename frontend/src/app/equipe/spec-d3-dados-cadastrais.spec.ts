@@ -549,6 +549,8 @@ describe('D3 — selo "Dados incompletos"', () => {
     http
       .expectOne('/api/equipe/clientes/1/cobranca')
       .flush({ assinatura: null, condicoes: [], pagamentos: [], eventos: [], cortesias_no_mes: 0 });
+    http.expectOne('/api/equipe/suporte/clientes/1').flush({ cliente: { id: 1, nome: 'Studio', situacao: 'ativo', criado_em: null } });
+    http.expectOne('/api/equipe/planos').flush([]);
     http.expectOne(URL_DADOS).flush(visao());
     f.detectChanges();
     expect(q('[data-selo-dados]')!.getAttribute('title')).toContain('CEP');
@@ -562,6 +564,8 @@ describe('D3 — selo "Dados incompletos"', () => {
     http
       .expectOne('/api/equipe/clientes/1/cobranca')
       .flush({ assinatura: null, condicoes: [], pagamentos: [], eventos: [], cortesias_no_mes: 0 });
+    http.expectOne('/api/equipe/suporte/clientes/1').flush({ cliente: { id: 1, nome: 'Studio', situacao: 'ativo', criado_em: null } });
+    http.expectOne('/api/equipe/planos').flush([]);
     http.expectOne(URL_DADOS).flush({ detail: 'x' }, { status: 500, statusText: 'Erro' });
     f.detectChanges();
     expect(q('[data-selo-dados]')).toBeNull();

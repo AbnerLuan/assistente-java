@@ -189,7 +189,7 @@ describe('CAD2.1: os blocos e a ordem', () => {
       'Dados do negócio',
       'Responsável',
       'Dados de cobrança',
-      'A clínica no painel',
+      'Seu negócio no painel',
       'Documentos',
     ]);
     // nenhum texto novo diz "clínica"
