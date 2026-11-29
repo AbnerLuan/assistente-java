@@ -124,3 +124,21 @@ Comece cada entrega depois do merge do que ela toca: a Q2 depende da Z (`dr.css`
 - Capturas em 1920×889 e 400×858: espera (antes e depois do formulário), os quatro passos da ativação, Início, Meu WhatsApp com termo pendente, Minha conta, menu "Mais".
 - Depois do deploy de cada entrega, refazer o caminho com um cadastro novo pelo Google: criar, preencher, aprovar com a tela de espera aberta, entrar. Conferir o nome da clínica no topo e o e-mail de ativação.
 - O cadastro de teste da vistoria ("Clínica Teste Vistoria (apagar)", `abnerldsantos@gmail.com`) pode ser usado para conferir a Q1 e depois apagado.
+
+## Q3 — Painel do cliente no celular: formato completo (branch `spec-q3-painel-no-celular`)
+
+**Objetivo.** O painel do cliente em 400 px: termo lido na página, topo com a situação do WhatsApp, barra e "Mais" que dizem onde a pessoa está, Início e Minha conta curtos, um só estilo de campo. Só front; sem servidor, sem contrato.
+
+**Decisões da Q3** (as de implementação estão em `docs/pendencias.md`, "Spec Q3").
+- O termo é desenhado por um componente só (`termos/texto-do-termo.ts`) sobre o conversor `markdown-de-termos.ts`; a leitura pública e o painel o usam.
+- "Li e aceito" é fixo no pé só no celular; no computador o texto tem altura livre e o botão vem depois dele.
+- Início: a saudação vira o título e só o próximo passo tem botão, em todas as larguras (um só desenho).
+- Campos: o estilo de caixa vem de `cliente.css` sobre as classes `otz-campo__controle` (as telas do painel não trocam de marcação).
+
+**Fora do escopo da Q3.** Texto da saudação, Plano e Equipe (Q1); N6, N13 a N23 (Q4); conteúdo dos termos (marcadores `[RAZÃO SOCIAL]`, "Nota interna" no texto do termo de risco são da Ju e do dono).
+
+**Arquivos.** `termos/{texto-do-termo.ts, markdown-de-termos.ts, termo-publico.page.ts}`, `cliente/{shell-do-cliente.ts,css}`, `whatsapp.page.ts`, `inicio.page.ts`, `conta.page.{ts,css}`, `identidade-do-cliente.ts`, `cores-do-painel.css`, `cliente.css`.
+
+**Testes.** `cliente/spec-q3-celular.spec.ts` (casco a 400 px, Meu WhatsApp com termo, estrutura e CSS de Minha conta e campos), `termos/texto-do-termo.spec.ts`, e os specs existentes ajustados (barra com "Esperando", ordem do "Mais", Início com um botão, logo e nome sem botão de envio, documentos em uma linha). A medida (rolagem própria, altura de Minha conta, "Li e aceito" visível) está nas capturas.
+
+**Verificação.** `npx ng test --watch=false` e `npx ng build` (orçamento de CSS abaixo de 8 kB por componente); capturas 400×858 e 1920×889 de Início com passos, Meu WhatsApp com termo pendente, Minha conta e menu "Mais".
