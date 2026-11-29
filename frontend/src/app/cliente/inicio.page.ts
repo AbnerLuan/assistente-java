@@ -13,6 +13,9 @@ import {
 import { PainelDoClienteService, PassoDoInicio } from './painel-do-cliente.service';
 import { EuService } from '../core/eu.service';
 
+// O apoio do passo do termo para quem não é o responsável (W4): só ele aceita
+const APOIO_DO_TERMO_SEM_RESPONSAVEL = 'Peça ao responsável da conta para aceitar.';
+
 // Os textos dos passos (dossiê 4.1): título, apoio, botão. O termo some do vocabulário de risco: o responsável só "lê e aceita".
 interface TextoDoPasso {
   titulo: string;
@@ -23,9 +26,9 @@ interface TextoDoPasso {
 
 const TEXTO_DOS_PASSOS: Record<PassoDoInicio['passo'], TextoDoPasso> = {
   termo: {
-    titulo: 'Aceitar o termo de uso do WhatsApp',
-    tituloFeito: 'Termo de uso do WhatsApp aceito',
-    apoio: 'O responsável lê e aceita em um minuto',
+    titulo: 'Aceitar o termo de conexão do WhatsApp',
+    tituloFeito: 'Termo de conexão do WhatsApp aceito',
+    apoio: 'Leia e aceite, leva um minuto.',
     botao: 'Ler e aceitar',
   },
   conectar: {
@@ -310,7 +313,10 @@ export class InicioPage {
   protected readonly passos = computed(() =>
     this.dispensado() ? null : (this.painel.painel()?.primeiros_passos ?? null),
   );
-  protected readonly texto = (passo: PassoDoInicio['passo']) => TEXTO_DOS_PASSOS[passo];
+  protected readonly texto = (passo: PassoDoInicio['passo']): TextoDoPasso => {
+    const texto = TEXTO_DOS_PASSOS[passo];
+    return passo === 'termo' && !this.responsavel() ? { ...texto, apoio: APOIO_DO_TERMO_SEM_RESPONSAVEL } : texto;
+  };
   // O botão só aparece se a pessoa tem a tela de destino no menu (a recepção não tem Meu WhatsApp nem Configurar a IA)
   protected temNoMenuDe(passo: PassoDoInicio['passo']): boolean {
     const destino = DESTINO_DOS_PASSOS[passo];

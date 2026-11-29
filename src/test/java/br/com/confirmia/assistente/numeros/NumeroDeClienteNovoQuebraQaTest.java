@@ -167,9 +167,8 @@ class NumeroDeClienteNovoQuebraQaTest extends NumerosComEvolution {
 	@Test
 	void cac6_so_o_termo_de_risco_vigente_do_proprio_cliente_destrava() {
 		semear(10, false);
-		// outro documento, versao antiga ou o aceite de outro cliente nao valem
+		// outro documento ou o aceite de outro cliente nao valem (versao anterior: W4, ver PortaoDoTermoTest e PortaoDoTermoComNovoAceiteTest)
 		banco("INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termos-de-uso', '1', 'x', now(), 'manual')", B);
-		banco("INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '0', 'x', now(), 'manual')", B);
 		banco("INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '2', 'x', now(), 'manual')", 3);
 		for (String rota : List.of("/api/numeros/conectar-novo", "/api/numeros")) {
 			var r = comoB(rota, "atend-c2-1");

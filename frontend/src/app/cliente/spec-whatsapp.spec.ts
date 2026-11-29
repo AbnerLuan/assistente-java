@@ -1,4 +1,4 @@
-// Spec P, P2 (D8) e CAP.13/CAP.14 no front: Meu WhatsApp. O termo de risco vem ANTES de conectar (só o responsável aceita), o QR abre em tela cheia e se renova, o estado e o "reconectar"
+// Spec P, P2 (D8) e CAP.13/CAP.14 no front: Meu WhatsApp. O termo de conexão vem ANTES de conectar (só o responsável aceita), o QR abre em tela cheia e se renova, o estado e o "reconectar"
 // aparecem, e nada de apagar, desligar nem desconectar (são da equipe). Componente real, API simulada, dados sintéticos.
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -33,7 +33,7 @@ const NUMERO: Numero = {
 
 const TERMO = {
   documento: TERMO_DE_RISCO,
-  titulo: 'Termo de risco da conexão do WhatsApp',
+  titulo: 'Termo de conexão do WhatsApp',
   versao: '1',
   sha256: 'abc',
   exige_novo_aceite: false,
@@ -94,16 +94,20 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('Meu WhatsApp: o termo de risco vem antes de conectar', () => {
-  it('sem o aceite, mostra o texto do termo e o botão de conectar fica desligado', async () => {
+describe('Meu WhatsApp: o termo de conexão vem antes de conectar', () => {
+  it('sem o aceite, mostra o texto do termo e nenhum botão de conectar (nem desligado): só a linha do que vem depois', async () => {
     preparar();
     const { el, fixture } = await abrir();
     expect(el.querySelector('[data-termo]')).not.toBeNull();
     expect(texto(el.querySelector('[data-termo-texto]'))).toContain('Texto do termo de risco sintético.');
-    expect((el.querySelector('[data-conectar]') as HTMLButtonElement).disabled).toBe(true);
-    // forçar o clique não conecta: nenhum pedido sai
-    (el.querySelector('[data-conectar]') as HTMLButtonElement).click();
-    http.expectNone('/api/numeros/conectar-novo');
+    expect(el.querySelector('[data-conectar]')).toBeNull();
+    expect(el.querySelector('[data-passos-de-conexao]')).toBeNull();
+    expect(Array.from(el.querySelectorAll('button')).some((b) => b.disabled)).toBe(false);
+    expect(texto(el.querySelector('[data-depois-do-termo]'))).toBe(
+      'Depois de aceitar o termo, você conecta o WhatsApp aqui, em 2 minutos.',
+    );
+    // quem nunca aceitou não vê o aviso de atualização
+    expect(el.querySelector('[data-termo-atualizado]')).toBeNull();
     fixture.destroy();
   });
 
@@ -121,6 +125,8 @@ describe('Meu WhatsApp: o termo de risco vem antes de conectar', () => {
     await estabilizar(fixture);
     expect(el.querySelector('[data-termo]')).toBeNull();
     expect((el.querySelector('[data-conectar]') as HTMLButtonElement).disabled).toBe(false);
+    // CAW4.6: o foco vai para o cartão de conectar
+    expect(document.activeElement).toBe(el.querySelector('[data-sem-numero]'));
     fixture.destroy();
   });
 
@@ -146,7 +152,7 @@ describe('Meu WhatsApp: o termo de risco vem antes de conectar', () => {
     fixture.destroy();
   });
 
-  it('já aceito a versão vigente: nenhum termo na tela; aceito só a versão anterior: o termo volta', async () => {
+  it('já aceito a versão vigente: nenhum termo na tela; aceito só a versão anterior com novo aceite exigido: o termo volta', async () => {
     preparar();
     const aceito = await abrir({ aceites: [ACEITE] });
     expect(aceito.el.querySelector('[data-termo]')).toBeNull();
@@ -154,7 +160,7 @@ describe('Meu WhatsApp: o termo de risco vem antes de conectar', () => {
     TestBed.resetTestingModule();
 
     preparar();
-    const antigo = await abrir({ aceites: [{ ...ACEITE, versao: '0' }] });
+    const antigo = await abrir({ termos: [{ ...TERMO, exige_novo_aceite: true }], aceites: [{ ...ACEITE, versao: '0' }] });
     expect(antigo.el.querySelector('[data-termo]')).not.toBeNull();
     antigo.fixture.destroy();
   });
@@ -180,7 +186,7 @@ describe('Meu WhatsApp: o termo de risco vem antes de conectar', () => {
     http.expectOne(`/api/conta/termos/${TERMO_DE_RISCO}/1`).flush('x', { status: 500, statusText: 'Server Error' });
     await estabilizar(fixture, 2);
     const el = fixture.nativeElement as HTMLElement;
-    expect(texto(el.querySelector('[data-termo]'))).toContain('Termo de risco');
+    expect(texto(el.querySelector('[data-termo]'))).toContain('Termo de conexão do WhatsApp');
     expect(el.querySelector('[data-aceitar]')).not.toBeNull();
     fixture.destroy();
   });
@@ -424,10 +430,10 @@ describe('Meu WhatsApp: estado do número', () => {
     fixture.destroy();
   });
 
-  it('com o termo pendente o reconectar fica desligado', async () => {
+  it('com o termo pendente o reconectar não aparece (nada de botão desligado)', async () => {
     preparar();
     const { el, fixture } = await abrir({ numeros: [{ ...NUMERO, status: 'desconectado' }] });
-    expect((el.querySelector('[data-reconectar]') as HTMLButtonElement).disabled).toBe(true);
+    expect(el.querySelector('[data-reconectar]')).toBeNull();
     fixture.destroy();
   });
 

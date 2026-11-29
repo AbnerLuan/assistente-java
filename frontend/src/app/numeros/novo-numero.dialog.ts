@@ -242,7 +242,7 @@ export class NovoNumeroDialog {
         this.enviando.set(false);
         const detalhe = e instanceof HttpErrorResponse ? (e.error as { detail?: unknown } | null)?.detail : null;
         if (e instanceof HttpErrorResponse && e.status === 409 && detalhe === 'aceite_pendente') {
-          this.erro.set('Antes de conectar, o responsável precisa aceitar o termo de risco da conexão (menu Conta, Termos).');
+          this.erro.set('Antes de conectar, o responsável precisa aceitar o termo de conexão do WhatsApp (menu Conta, Termos).');
           return;
         }
         if (e instanceof HttpErrorResponse && e.status === 409 && detalhe === 'limite_de_numeros') {

@@ -81,6 +81,20 @@ public class RegistroDeAceites {
 				.orElse(false);
 	}
 
+	/**
+	 * O documento está em dia para este cliente? Sim se ele aceitou a versão vigente, ou se aceitou uma versão anterior e a vigente não exige novo aceite
+	 * ({@code exige_novo_aceite: false} no manifesto): a mesma regra de {@code ContaDoCliente}. Quem nunca aceitou nenhuma versão não está em dia.
+	 */
+	public boolean emDia(String documento) {
+		return termos.vigente(documento).map(vigente -> {
+			if (aceitouAVigente(documento)) {
+				return true;
+			}
+			return !vigente.exigeNovoAceite()
+					&& jdbc.sql("SELECT EXISTS (SELECT 1 FROM aceite WHERE documento = ?)").param(documento).query(Boolean.class).single();
+		}).orElse(false);
+	}
+
 	private static @Nullable String cortar(@Nullable String texto, int limite) {
 		if (texto == null) {
 			return null;
