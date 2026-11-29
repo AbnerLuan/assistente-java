@@ -51,7 +51,9 @@ class AceitesTest extends BaseDaConta {
 		assertThat(status(r)).isEqualTo(200);
 		assertThat(r.getResponse().getContentType()).startsWith("text/markdown");
 		assertThat(texto(r)).startsWith("# Termos de uso");
-		for (String caminho : List.of("/api/conta/termos/termos-de-uso/2", "/api/conta/termos/nao-existe/2", "/api/conta/termos/termos-de-uso/..%2F1",
+		// CAU1.2 (spec U): a versão 1 segue servida
+		assertThat(status(obter("/api/conta/termos/termos-de-uso/1", null))).isEqualTo(200);
+		for (String caminho : List.of("/api/conta/termos/termos-de-uso/3", "/api/conta/termos/nao-existe/2", "/api/conta/termos/termos-de-uso/..%2F1",
 				"/api/conta/termos/..%2Ftermos/1", "/api/conta/termos/termos-de-uso/%00")) {
 			// o firewall do Spring recusa a barra codificada (400) antes de chegar à rota; o resto é 404
 			assertThat(status(obter(caminho, null))).as(caminho).isIn(400, 404);
