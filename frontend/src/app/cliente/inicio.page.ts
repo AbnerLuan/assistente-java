@@ -11,6 +11,7 @@ import {
   InicioService,
 } from './inicio.service';
 import { PainelDoClienteService, PassoDoInicio } from './painel-do-cliente.service';
+import { EuService } from '../core/eu.service';
 
 // Os textos dos passos (dossiê 4.1): título, apoio, botão. O termo some do vocabulário de risco: o responsável só "lê e aceita".
 interface TextoDoPasso {
@@ -290,6 +291,7 @@ export function fraseDoDestaque(n: number): string {
 export class InicioPage {
   private readonly servico = inject(InicioService);
   protected readonly painel = inject(PainelDoClienteService);
+  private readonly eu = inject(EuService);
 
   protected readonly periodos: DiasDoInicio[] = [7, 30];
   protected readonly dias = signal<DiasDoInicio>(7);
@@ -327,12 +329,15 @@ export class InicioPage {
     () => this.responsavel() && (this.passos() ?? []).some((p) => p.passo === 'conectar' && p.feito === true),
   );
   protected readonly saudacao = computed(() => {
+    // Pedido do dono (28/11, spec 2, item 4): o primeiro nome da pessoa (/api/eu) e o nome da clínica
     const c = this.painel.painel()?.cliente;
-    const nome = c?.nome_exibicao || c?.nome;
-    const ola = nome ? `Olá, ${nome}.` : 'Olá.';
+    const clinica = c?.nome_exibicao || c?.nome;
+    const pessoa = (this.eu.eu()?.nome ?? '').trim().split(/\s+/)[0];
+    const ola = pessoa ? `Olá, ${pessoa}.` : clinica ? `Olá, ${clinica}.` : 'Olá.';
+    const ia = pessoa && clinica ? `a IA da ${clinica}` : 'a IA';
     const n = this.pendentes();
-    if (n === 0) return `${ola} Tudo pronto para a IA atender.`;
-    return `${ola} Falta${n === 1 ? '' : 'm'} ${n} passo${n === 1 ? '' : 's'} para a IA começar a atender.`;
+    if (n === 0) return `${ola} Tudo pronto para ${ia} atender.`;
+    return `${ola} Falta${n === 1 ? '' : 'm'} ${n} passo${n === 1 ? '' : 's'} para ${ia} começar a atender.`;
   });
   // A API não traz o total de conversas: vale qualquer número do Início diferente de zero (dois períodos e as filas de agora)
   protected readonly temConversa = computed(() => {

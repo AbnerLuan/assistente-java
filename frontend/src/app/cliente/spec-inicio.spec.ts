@@ -6,6 +6,8 @@ import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { estabilizar, texto } from '../test/spec40';
+import { EuService } from '../core/eu.service';
+import { Eu } from '../core/api';
 import { ConversasPage } from './conversas.page';
 import { EsperandoPage } from './esperando.page';
 import {
@@ -390,6 +392,16 @@ describe('U2: primeira experiência', () => {
       { passo: 'teste', feito: false },
     ],
   };
+
+  it('saudação com o primeiro nome da pessoa e o nome da clínica (pedido de 28/11, spec 2, item 4)', async () => {
+    preparar(PASSOS_NOVOS);
+    TestBed.inject(EuService).eu.set({ tipo: 'usuario', id: 1, login: 'ana@x', nome: 'Ana Souza', trocar_senha: false, perfil: 'ATENDIMENTO', permissoes: {} } as unknown as Eu);
+    const { el, fixture } = await abrirInicio(SEM_CONVERSA);
+    expect(texto(el.querySelector('[data-saudacao]'))).toBe(
+      'Olá, Ana. Faltam 3 passos para a IA da Clínica Exemplo começar a atender.',
+    );
+    fixture.destroy();
+  });
 
   it('CAW2.1: o cartão de passos vem logo depois da saudação, com "X de 4" e só o próximo passo em botão principal', async () => {
     preparar(PASSOS_NOVOS);
