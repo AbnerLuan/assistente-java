@@ -89,7 +89,7 @@ const ITENS_ATENDIMENTO: ItemDoMenu[] = [
   { rota: '/atendimento', rotulo: 'Atendimento', curto: 'Atend.', icone: 'pi-headphones', funcao: 'atendimento_conversas' },
   {
     rota: '/atendimento/aguardando',
-    rotulo: 'Aguardando colaborador',
+    rotulo: 'Esperando a equipe',
     curto: 'Fila',
     icone: 'pi-clock',
     contador: true,
@@ -117,8 +117,6 @@ const ITENS_ADMINISTRACAO: ItemDoMenu[] = [
   { rota: '/logs', rotulo: 'Logs', curto: 'Logs', icone: 'pi-list', funcao: 'logs' },
   { rota: '/usuarios', rotulo: 'Usuários', curto: 'Usuários', icone: 'pi-users', master: true },
   { rota: '/auditoria', rotulo: 'Auditoria', curto: 'Auditoria', icone: 'pi-history', master: true },
-  // Spec T2: a paleta do painel da equipe
-  { rota: '/equipe/cores', rotulo: 'Cores do painel', curto: 'Cores', icone: 'pi-palette', master: true },
 ];
 
 // Spec U3, D12: o grupo "Deu Retorno", só para o administrador (a equipe) no ATENDIMENTO. Clientes só com a chave do suporte ligada; Cadastros leva o contador dos que
@@ -128,7 +126,9 @@ const ITENS_DEU_RETORNO: ItemDoMenu[] = [
   { rota: '/equipe/clientes', rotulo: 'Clientes', curto: 'Clientes', icone: 'pi-building', master: true, recurso: 'suporte' },
   { rota: '/equipe/cadastros', rotulo: 'Cadastros', curto: 'Cadastros', icone: 'pi-inbox', master: true, contadorCadastros: true },
   { rota: '/equipe/planos', rotulo: 'Planos e preços', curto: 'Planos', icone: 'pi-tag', master: true },
-  { rota: '/equipe/cobranca/previa', rotulo: 'Prévia da régua', curto: 'Régua', icone: 'pi-calendar', master: true },
+  { rota: '/equipe/cobranca/previa', rotulo: 'Prévia dos avisos de cobrança', curto: 'Avisos', icone: 'pi-calendar', master: true },
+  // Spec T2 (K3: junto do bloco da equipe): a paleta do painel da equipe
+  { rota: '/equipe/cores', rotulo: 'Cores do painel', curto: 'Cores', icone: 'pi-palette', master: true },
 ];
 
 const ROTULO_PERFIL: Record<PerfilInstalacao, string> = {
@@ -176,7 +176,7 @@ const MENU_ATENDIMENTO: ItemDoMenu[] = [
   ITEM_VISAO_GERAL,
   ITEM('/numeros'),
   ...ITENS_ATENDIMENTO,
-  { ...ITEM('/conversas'), rotulo: 'Conversas (técnico)', curto: 'Técnico' },
+  { ...ITEM('/conversas'), rotulo: 'Conversas (todas)', curto: 'Todas' },
   ITEM('/docs'),
 ];
 
@@ -474,17 +474,17 @@ export function itemAtivo(rotas: string[], caminho: string[]): string | null {
 
     <aside class="otz-sidebar">
       <nav class="shell__menu" aria-label="Seções do painel">
-        @for (item of menu(); track item.rota) {
-          <ng-container *ngTemplateOutlet="itemMenu; context: { $implicit: item }" />
-        }
         @if (deuRetorno().length) {
-          <!-- Spec U3, D12: o grupo da equipe, antes da Administração -->
+          <!-- Spec U3, D12 e K3: o grupo da equipe, no topo da barra -->
           <div class="shell__equipe" role="group" aria-labelledby="shell-deu-retorno" data-grupo="deu-retorno">
             <span class="shell__grupo-titulo" id="shell-deu-retorno">Deu Retorno</span>
             @for (item of deuRetorno(); track item.rota) {
               <ng-container *ngTemplateOutlet="itemMenu; context: { $implicit: item }" />
             }
           </div>
+        }
+        @for (item of menu(); track item.rota) {
+          <ng-container *ngTemplateOutlet="itemMenu; context: { $implicit: item }" />
         }
         @if (administracao().length) {
           <!-- Spec 38, D2: Logs, Usuários e Auditoria, no fim da barra -->

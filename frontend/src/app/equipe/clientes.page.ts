@@ -4,7 +4,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ClienteDoSuporte, SeloDeAtencao } from '../core/api';
 import { mensagemErro } from '../shared/erro';
-import { formatarUsd } from '../shared/moeda';
+import { cotacaoDoDolar } from '../shared/formatos-da-equipe';
+import { formatarBrl } from '../shared/moeda';
 import { EquipeService } from './equipe.service';
 import { VerComoService } from './ver-como.service';
 
@@ -33,6 +34,31 @@ const STATUS_DO_NUMERO: Record<string, string> = {
 };
 
 const SITUACOES = ['ativo', 'pendente', 'suspenso', 'encerrado'];
+
+// Spec K3: a situação vira etiqueta colorida (a cor nunca vai sozinha: o texto diz a situação).
+const ETIQUETA_DA_SITUACAO: Record<string, string> = {
+  ativo: 'otz-tag--concluido',
+  pendente: 'otz-tag--andamento',
+  suspenso: 'otz-tag--erro',
+  encerrado: 'otz-tag--neutra',
+};
+
+// Spec K3: o teste dura 30 dias; os últimos cinco (26 em diante) vão em destaque.
+export const DIAS_DO_TESTE = 30;
+export const DIAS_FINAIS_DO_TESTE = 5;
+
+type Ordem = 'servidor' | 'nome' | 'dia' | 'custo';
+const ORDENS: { valor: Ordem; rotulo: string }[] = [
+  { valor: 'servidor', rotulo: 'O que pede atenção primeiro' },
+  { valor: 'nome', rotulo: 'Nome (A a Z)' },
+  { valor: 'dia', rotulo: 'Fim do teste mais perto' },
+  { valor: 'custo', rotulo: 'Custo de IA (maior primeiro)' },
+];
+
+// Sem acento e sem caixa, para a busca achar "Clinica" em "Clínica".
+function simples(t: string): string {
+  return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
 
 // Spec Suporte, S1: a lista de clientes da equipe. Lê a fotografia (atualizada no servidor a cada 5 min), na ordem de atenção que o servidor decide; listar não é acesso ao cliente.
 // Cartões no celular, tabela no computador. A ficha (S2) é o botão de cada cliente; o "ver como" entra com a S3.
@@ -66,6 +92,40 @@ const SITUACOES = ['ativo', 'pendente', 'suspenso', 'encerrado'];
       background-color: var(--otz-color-feedback-warning-bg);
       color: var(--otz-color-feedback-warning-text);
       font: var(--otz-typography-dense);
+    }
+    .clientes__filtros {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: var(--otz-space-md);
+    }
+    .clientes__etiqueta {
+      margin-left: var(--otz-space-xs);
+      font: var(--otz-typography-dense);
+      vertical-align: middle;
+    }
+    .clientes__dia--final {
+      color: var(--otz-color-feedback-warning-text);
+      font-weight: 700;
+    }
+    td.clientes__dia--final {
+      background-color: var(--otz-color-feedback-warning-bg);
+    }
+    .clientes__tabela [data-dia] {
+      white-space: nowrap;
+    }
+    /* Spec K3: a primeira coluna sem o fundo de cabeçalho que o th de linha herdava */
+    .clientes__tabela tbody th {
+      background-color: transparent;
+      border-top: var(--otz-border-width-thin) solid var(--otz-color-border-subtle);
+      font: var(--otz-typography-dense);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .clientes__acoes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--otz-space-sm);
     }
     .clientes__cartoes {
       display: grid;
@@ -106,7 +166,7 @@ const SITUACOES = ['ativo', 'pendente', 'suspenso', 'encerrado'];
       <div>
         <h1 class="otz-cabecalho-pagina__titulo">Clientes</h1>
         <p class="otz-cabecalho-pagina__subtitulo">
-          A saúde de cada clínica num só lugar. Os números são uma fotografia, atualizada a cada poucos minutos.
+          A saúde de cada clínica num só lugar. Os números são uma atualização recente, refeita a cada poucos minutos.
         </p>
       </div>
       <!-- Spec U3, D12: "Novo cliente" e "Registrar aceite" saíram do menu e vivem aqui -->
@@ -134,6 +194,29 @@ const SITUACOES = ['ativo', 'pendente', 'suspenso', 'encerrado'];
         </div>
       </div>
 
+      <div class="clientes__filtros">
+        <div class="otz-campo">
+          <label class="otz-campo__rotulo" for="clientes-busca">Buscar pelo nome</label>
+          <input
+            class="otz-campo__controle"
+            id="clientes-busca"
+            type="search"
+            autocomplete="off"
+            data-busca
+            [value]="busca()"
+            (input)="busca.set($any($event.target).value)"
+          />
+        </div>
+        <div class="otz-campo">
+          <label class="otz-campo__rotulo" for="clientes-ordem">Ordenar por</label>
+          <select class="otz-campo__controle" id="clientes-ordem" data-ordem (change)="ordem.set($any($event.target).value)">
+            @for (o of ordens; track o.valor) {
+              <option [value]="o.valor" [selected]="ordem() === o.valor">{{ o.rotulo }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
       @if (verComo.erro(); as e) {
         <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro-ver-como>
           <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ e }}</span>
@@ -147,6 +230,8 @@ const SITUACOES = ['ativo', 'pendente', 'suspenso', 'encerrado'];
         <p role="status" data-carregando>Carregando…</p>
       } @else if (!clientes().length) {
         <p data-vazio>Nenhum cliente nesta situação.</p>
+      } @else if (!visiveis().length) {
+        <p data-vazio-busca>Nenhum cliente com esse nome.</p>
       } @else {
         @if (atualizadoHa(); as quando) {
           <p class="otz-campo__ajuda" data-atualizado>Atualizado há {{ quando }}.</p>
@@ -157,6 +242,9 @@ const SITUACOES = ['ativo', 'pendente', 'suspenso', 'encerrado'];
             <thead>
               <tr>
                 <th scope="col">Cliente</th>
+                @if (haAtencao()) {
+                  <th scope="col">Atenção</th>
+                }
                 <th scope="col">Assinatura</th>
                 <th scope="col">Números</th>
                 <th scope="col">Última recebida</th>
@@ -165,42 +253,46 @@ const SITUACOES = ['ativo', 'pendente', 'suspenso', 'encerrado'];
                 <th scope="col" class="otz-num">Custo de IA</th>
                 <th scope="col" class="otz-num">Dia do teste</th>
                 <th scope="col" class="otz-num">Suporte no mês</th>
-                <th scope="col">Atenção</th>
                 <th scope="col"><span class="otz-sr-only">Ações</span></th>
               </tr>
             </thead>
             <tbody>
-              @for (c of clientes(); track c.id) {
+              @for (c of visiveis(); track c.id) {
                 <tr data-cliente [attr.data-id]="c.id">
                   <th scope="row">
-                    {{ c.nome }}<br /><small>{{ c.situacao }}</small>
+                    {{ c.nome }}
+                    <span class="otz-tag clientes__etiqueta" [class]="etiqueta(c)" data-situacao>{{ rotuloDaSituacao(c.situacao) }}</span>
                   </th>
+                  @if (haAtencao()) {
+                    <td>
+                      <span class="clientes__selos">
+                        @for (s of c.atencao; track s) {
+                          <span class="clientes__selo" data-selo>{{ rotuloDoSelo(s) }}</span>
+                        }
+                      </span>
+                    </td>
+                  }
                   <td>{{ assinatura(c) }}</td>
                   <td>{{ numeros(c) }}</td>
                   <td>{{ data(c.ultima_recebida_em) }}</td>
                   <td class="otz-num">{{ inteiro(c.falhas_24h) }}</td>
                   <td class="otz-num">{{ inteiro(c.esperando_agora) }}</td>
                   <td class="otz-num">{{ custo(c) }}</td>
-                  <td class="otz-num">{{ inteiro(c.dia_do_teste) }}</td>
+                  <td class="otz-num" [class.clientes__dia--final]="diaFinal(c)" data-dia>{{ diaDoTeste(c) }}</td>
                   <td class="otz-num">{{ minutos(c) }}</td>
                   <td>
-                    <span class="clientes__selos">
-                      @for (s of c.atencao; track s) {
-                        <span class="clientes__selo" data-selo>{{ rotuloDoSelo(s) }}</span>
-                      }
-                    </span>
-                  </td>
-                  <td>
-                    <a class="otz-botao otz-botao--secundario" data-ficha [routerLink]="['/equipe/clientes', c.id]">Ficha</a>
-                    <button
-                      type="button"
-                      class="otz-botao otz-botao--secundario"
-                      data-ver-como
-                      [disabled]="verComo.abrindo() !== null"
-                      (click)="verComo.abrir(c.id)"
-                    >
-                      Ver como
-                    </button>
+                    <div class="clientes__acoes">
+                      <a class="otz-botao otz-botao--secundario" data-ficha [routerLink]="['/equipe/clientes', c.id]">Ficha</a>
+                      <button
+                        type="button"
+                        class="otz-botao otz-botao--secundario"
+                        data-ver-como
+                        [disabled]="verComo.abrindo() !== null"
+                        (click)="verComo.abrir(c.id)"
+                      >
+                        Ver como
+                      </button>
+                    </div>
                   </td>
                 </tr>
               }
@@ -209,9 +301,12 @@ const SITUACOES = ['ativo', 'pendente', 'suspenso', 'encerrado'];
         </div>
 
         <div class="clientes__cartoes" data-cartoes>
-          @for (c of clientes(); track c.id) {
+          @for (c of visiveis(); track c.id) {
             <article class="otz-card clientes__cartao" data-cartao [attr.data-id]="c.id">
-              <h3 class="otz-secao__titulo">{{ c.nome }} <small>{{ c.situacao }}</small></h3>
+              <h3 class="otz-secao__titulo">
+                {{ c.nome }}
+                <span class="otz-tag clientes__etiqueta" [class]="etiqueta(c)" data-situacao>{{ rotuloDaSituacao(c.situacao) }}</span>
+              </h3>
               @if (c.atencao.length) {
                 <span class="clientes__selos">
                   @for (s of c.atencao; track s) {
@@ -233,20 +328,22 @@ const SITUACOES = ['ativo', 'pendente', 'suspenso', 'encerrado'];
                 <dt>Custo de IA</dt>
                 <dd>{{ custo(c) }}</dd>
                 <dt>Dia do teste</dt>
-                <dd>{{ inteiro(c.dia_do_teste) }}</dd>
+                <dd [class.clientes__dia--final]="diaFinal(c)" data-dia>{{ diaDoTeste(c) }}</dd>
                 <dt>Suporte no mês</dt>
                 <dd>{{ minutos(c) }}</dd>
               </dl>
-              <a class="otz-botao otz-botao--secundario" data-ficha [routerLink]="['/equipe/clientes', c.id]">Ficha</a>
-              <button
-                type="button"
-                class="otz-botao otz-botao--secundario"
-                data-ver-como
-                [disabled]="verComo.abrindo() !== null"
-                (click)="verComo.abrir(c.id)"
-              >
-                Ver como
-              </button>
+              <div class="clientes__acoes">
+                <a class="otz-botao otz-botao--secundario" data-ficha [routerLink]="['/equipe/clientes', c.id]">Ficha</a>
+                <button
+                  type="button"
+                  class="otz-botao otz-botao--secundario"
+                  data-ver-como
+                  [disabled]="verComo.abrindo() !== null"
+                  (click)="verComo.abrir(c.id)"
+                >
+                  Ver como
+                </button>
+              </div>
             </article>
           }
         </div>
@@ -260,12 +357,36 @@ export class ClientesPage {
   protected readonly verComo = inject(VerComoService);
 
   protected readonly situacoes = SITUACOES;
+  protected readonly ordens = ORDENS;
+  protected readonly busca = signal('');
+  protected readonly ordem = signal<Ordem>('servidor');
+  private readonly cotacao = cotacaoDoDolar();
   protected readonly situacao = signal('');
   protected readonly clientes = signal<ClienteDoSuporte[]>([]);
   protected readonly carregando = signal(true);
   protected readonly erro = signal<string | null>(null);
 
-  // A fotografia mais velha da lista, em texto ("3 min"); sem fotografia ainda, nada.
+  // Spec K3: busca e ordenação no navegador, sobre a lista já carregada (o servidor só filtra a situação). "servidor" é a ordem de atenção que ele manda.
+  protected readonly visiveis = computed(() => {
+    const termo = simples(this.busca());
+    const lista = this.clientes().filter((c) => !termo || simples(c.nome).includes(termo));
+    switch (this.ordem()) {
+      case 'nome':
+        return [...lista].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }));
+      case 'dia':
+        // os que estão perto de fechar os 30 dias primeiro; sem teste em andamento por último
+        return [...lista].sort((a, b) => (b.dia_do_teste ?? -1) - (a.dia_do_teste ?? -1));
+      case 'custo':
+        return [...lista].sort((a, b) => Number(b.custo_ia_mes_usd ?? -1) - Number(a.custo_ia_mes_usd ?? -1));
+      default:
+        return lista;
+    }
+  });
+
+  // Spec K3: a coluna "Atenção" só existe quando algum cliente da lista pede atenção.
+  protected readonly haAtencao = computed(() => this.visiveis().some((c) => c.atencao.length > 0));
+
+  // A atualização mais velha da lista, em texto ("3 min"); sem fotografia ainda, nada.
   protected readonly atualizadoHa = computed(() => {
     const idades = this.clientes()
       .map((c) => c.atualizado_ha_s)
@@ -307,6 +428,25 @@ export class ClientesPage {
       });
   }
 
+  protected etiqueta(c: ClienteDoSuporte): string {
+    return ETIQUETA_DA_SITUACAO[c.situacao] ?? 'otz-tag--neutra';
+  }
+
+  protected rotuloDaSituacao(situacao: string): string {
+    return situacao ? situacao.charAt(0).toUpperCase() + situacao.slice(1) : '—';
+  }
+
+  // "Dia 27 de 30"; sem teste em andamento (dia 0 ou sem dado), traço
+  protected diaDoTeste(c: ClienteDoSuporte): string {
+    const d = c.dia_do_teste;
+    if (d === null || d < 1) return '—';
+    return d > DIAS_DO_TESTE ? `Passou dos ${DIAS_DO_TESTE} dias` : `Dia ${d} de ${DIAS_DO_TESTE}`;
+  }
+
+  protected diaFinal(c: ClienteDoSuporte): boolean {
+    return c.dia_do_teste !== null && c.dia_do_teste > DIAS_DO_TESTE - DIAS_FINAIS_DO_TESTE;
+  }
+
   protected rotuloDoSelo(s: SeloDeAtencao): string {
     return SELOS[s] ?? s;
   }
@@ -316,7 +456,7 @@ export class ClientesPage {
   }
 
   protected numeros(c: ClienteDoSuporte): string {
-    if (c.numeros_total === null) return 'Sem fotografia ainda';
+    if (c.numeros_total === null) return 'Sem atualização ainda';
     if (c.numeros_total === 0) return 'Nenhum';
     const pior = c.numero_pior_status && c.numeros_conectados !== c.numeros_total ? ` (${STATUS_DO_NUMERO[c.numero_pior_status] ?? c.numero_pior_status})` : '';
     return `${c.numeros_conectados} de ${c.numeros_total} conectados${pior}`;
@@ -335,7 +475,7 @@ export class ClientesPage {
   protected custo(c: ClienteDoSuporte): string {
     if (c.custo_ia_mes_usd === null) return '—';
     const pct = c.custo_ia_percentual === null ? '' : ` (${c.custo_ia_percentual}%)`;
-    return formatarUsd(Number(c.custo_ia_mes_usd)) + pct;
+    return formatarBrl(Number(c.custo_ia_mes_usd) * this.cotacao) + pct;
   }
 
   protected minutos(c: ClienteDoSuporte): string {

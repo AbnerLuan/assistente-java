@@ -29,7 +29,7 @@ const LIMITE_PADRAO_MIN = 10;
   template: `
     <header class="otz-cabecalho-pagina">
       <div>
-        <h1 class="otz-cabecalho-pagina__titulo">Aguardando colaborador</h1>
+        <h1 class="otz-cabecalho-pagina__titulo">Esperando a equipe</h1>
         <p class="otz-cabecalho-pagina__subtitulo">
           Clientes que a IA ou o sistema passou para um colaborador e que ninguém respondeu ainda, a espera mais longa
           primeiro. A conversa sai daqui quando o colaborador escreve ou devolve à IA.
@@ -107,7 +107,7 @@ const LIMITE_PADRAO_MIN = 10;
               }
               <div class="otz-card-tarefa__tags">
                 <span class="otz-tag otz-tag--externo otz-tag--pequena">
-                  <i class="pi pi-clock" aria-hidden="true"></i>Aguardando colaborador
+                  <i class="pi pi-clock" aria-hidden="true"></i>Esperando a equipe
                 </span>
                 @if (c.alertas_enviados > 0) {
                   <span class="otz-tag otz-tag--neutra otz-tag--pequena" data-realertas>

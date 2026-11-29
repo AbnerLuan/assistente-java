@@ -62,7 +62,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: var(--otz-space-2xs) var(--otz-space-xs);
   min-width: 0;
   font: var(--otz-typography-caption);

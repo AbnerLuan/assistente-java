@@ -136,27 +136,27 @@ const PRINCIPAL_ATENDIMENTO = [
   ['Visão geral', '/atendimento/indicadores', 'pi-chart-bar'],
   ['Números', '/numeros', 'pi-mobile'],
   ['Atendimento', '/atendimento', 'pi-headphones'],
-  ['Aguardando colaborador', '/atendimento/aguardando', 'pi-clock'],
+  ['Esperando a equipe', '/atendimento/aguardando', 'pi-clock'],
   ['Sugestões da IA', '/atendimento/sombra', 'pi-eye'],
   // Spec 26: só no ATENDIMENTO, com a função atendimento_envio_massa
   ['Envio em massa', '/atendimento/envios', 'pi-send'],
   // Spec 29: no ATENDIMENTO, o item /conversas é a visão técnica
-  ['Conversas (técnico)', '/conversas', 'pi-comments'],
+  ['Conversas (todas)', '/conversas', 'pi-comments'],
   ['Documentação', '/docs', 'pi-book'],
 ];
-// Spec U3, D12: o grupo "Deu Retorno" (a equipe) vem antes da Administração; Clientes só com a chave do suporte (status.recursos.suporte)
+// Spec U3, D12 e K3: o grupo "Deu Retorno" (a equipe) abre a barra, com "Cores do painel" junto; Clientes só com a chave do suporte (status.recursos.suporte)
 const DEU_RETORNO = [
   ['Cadastros', '/equipe/cadastros', 'pi-inbox'],
   ['Planos e preços', '/equipe/planos', 'pi-tag'],
-  ['Prévia da régua', '/equipe/cobranca/previa', 'pi-calendar'],
+  ['Prévia dos avisos de cobrança', '/equipe/cobranca/previa', 'pi-calendar'],
+  ['Cores do painel', '/equipe/cores', 'pi-palette'],
 ];
 const ADMINISTRACAO = [
   ['Logs', '/logs', 'pi-list'],
   ['Usuários', '/usuarios', 'pi-users'],
   ['Auditoria', '/auditoria', 'pi-history'],
-  ['Cores do painel', '/equipe/cores', 'pi-palette'],
 ];
-const ATENDIMENTO = [...PRINCIPAL_ATENDIMENTO, ...DEU_RETORNO, ...ADMINISTRACAO];
+const ATENDIMENTO = [...DEU_RETORNO, ...PRINCIPAL_ATENDIMENTO, ...ADMINISTRACAO];
 const PESSOAL = ['Conversas', 'Agentes', 'Serviços', 'Números', 'Custos', 'Documentação'];
 
 beforeEach(() => configurar());
@@ -206,11 +206,11 @@ describe('CA18.2 menu só de ícones', () => {
     f.destroy();
   });
 
-  it('"Sugestões da IA" fica logo depois de "Aguardando colaborador" e só no ATENDIMENTO (CA38.14: nunca "Modo sombra")', async () => {
+  it('"Sugestões da IA" fica logo depois de "Esperando a equipe" e só no ATENDIMENTO (CA38.14: nunca "Modo sombra")', async () => {
     comoEu(master());
     const f = await abrir(status('ATENDIMENTO'));
     const r = rotulos(f);
-    expect(r.indexOf('Sugestões da IA')).toBe(r.indexOf('Aguardando colaborador') + 1);
+    expect(r.indexOf('Sugestões da IA')).toBe(r.indexOf('Esperando a equipe') + 1);
     expect(r).not.toContain('Modo sombra');
     falso.status.set(status('PESSOAL'));
     await estabilizar(f);
@@ -233,14 +233,14 @@ describe('CA18.2 um único aria-current="page"', () => {
   for (const [url, esperado] of [
     ['/atendimento/indicadores', 'Visão geral'],
     ['/atendimento/indicadores?periodo=hoje&numero=2#topo', 'Visão geral'],
-    ['/atendimento/aguardando', 'Aguardando colaborador'],
+    ['/atendimento/aguardando', 'Esperando a equipe'],
     ['/atendimento/sombra', 'Sugestões da IA'],
     ['/atendimento', 'Atendimento'],
     ['/atendimento/12', 'Atendimento'],
     ['/atendimento/12/configuracao', 'Atendimento'],
-    ['/conversas', 'Conversas (técnico)'],
-    ['/conversas/5500000000000@example.com', 'Conversas (técnico)'],
-    ['/conversas/120363-0001%40g.example.com', 'Conversas (técnico)'],
+    ['/conversas', 'Conversas (todas)'],
+    ['/conversas/5500000000000@example.com', 'Conversas (todas)'],
+    ['/conversas/120363-0001%40g.example.com', 'Conversas (todas)'],
     ['/numeros;aba=2', 'Números'],
     ['/numeros/3/editar', 'Números'],
     ['/docs/ajuda/atendimento', 'Documentação'],
@@ -282,7 +282,7 @@ describe('CA18.2 um único aria-current="page"', () => {
     const f = await abrir(status('ATENDIMENTO'), '/atendimento/12');
     for (const [url, esperado] of [
       ['/atendimento/indicadores', 'Visão geral'],
-      ['/atendimento/aguardando', 'Aguardando colaborador'],
+      ['/atendimento/aguardando', 'Esperando a equipe'],
       ['/atendimento/7', 'Atendimento'],
       ['/atendimento/sombra', 'Sugestões da IA'],
       ['/docs', 'Documentação'],
@@ -351,12 +351,12 @@ describe('CA18.3 menus por perfil e por função', () => {
   const casos: [string, FuncaoPainel[], string[]][] = [
     ['atendimento_indicadores', ['atendimento_indicadores'], ['Visão geral', 'Documentação']],
     ['atendimento_conversas', ['atendimento_conversas'], ['Atendimento', 'Documentação']],
-    ['atendimento_fila', ['atendimento_fila'], ['Aguardando colaborador', 'Documentação']],
+    ['atendimento_fila', ['atendimento_fila'], ['Esperando a equipe', 'Documentação']],
     ['atendimento_sombra', ['atendimento_sombra'], ['Sugestões da IA', 'Documentação']],
     // Spec 26
     ['atendimento_envio_massa', ['atendimento_envio_massa'], ['Envio em massa', 'Documentação']],
     ['atendimento_envio (só a 25, sem envio em massa)', ['atendimento_envio'], ['Documentação']],
-    ['conversas', ['conversas'], ['Conversas (técnico)', 'Documentação']],
+    ['conversas', ['conversas'], ['Conversas (todas)', 'Documentação']],
     ['numeros', ['numeros'], ['Números', 'Documentação']],
     ['agentes (só PESSOAL)', ['agentes'], ['Documentação']],
     ['servicos (só PESSOAL)', ['servicos'], ['Documentação']],
@@ -402,7 +402,7 @@ describe('CA18.3 menus por perfil e por função', () => {
   it('Modo sombra some sem atendimento_sombra, mesmo com as outras funções do atendimento', async () => {
     comoEu(usuario({ atendimento_indicadores: 'editar', atendimento_conversas: 'editar', atendimento_fila: 'editar' }));
     const f = await abrir(status('ATENDIMENTO'));
-    expect(rotulos(f)).toEqual(['Visão geral', 'Atendimento', 'Aguardando colaborador', 'Documentação']);
+    expect(rotulos(f)).toEqual(['Visão geral', 'Atendimento', 'Esperando a equipe', 'Documentação']);
     expect(el(f).querySelector('a[href="/atendimento/sombra"]')).toBeNull();
     expect(el(f).querySelector('.pi-eye')).toBeNull();
     f.destroy();
@@ -451,8 +451,8 @@ describe('CA18.3 contador da fila no item', () => {
       expect(c.textContent!.trim()).toBe(String(n));
       const a = c.closest('a')!;
       expect(a.getAttribute('href')).toBe('/atendimento/aguardando');
-      expect(a.getAttribute('aria-label')).toBe(`Aguardando colaborador: ${n}`);
-      expect(a.getAttribute('title')).toBe(`Aguardando colaborador: ${n}`);
+      expect(a.getAttribute('aria-label')).toBe(`Esperando a equipe: ${n}`);
+      expect(a.getAttribute('title')).toBe(`Esperando a equipe: ${n}`);
       // Só um contador, e nenhum outro item leva número
       expect(el(f).querySelectorAll('[data-contador]').length).toBe(1);
       for (const outro of links(f).filter((x) => x !== a)) {
@@ -469,8 +469,8 @@ describe('CA18.3 contador da fila no item', () => {
       const f = await abrir(status('ATENDIMENTO'));
       expect(el(f).querySelector('[data-contador]')).toBeNull();
       const a = el(f).querySelector('aside a[href="/atendimento/aguardando"]')!;
-      expect(a.getAttribute('aria-label')).toBe('Aguardando colaborador');
-      expect(a.getAttribute('title')).toBe('Aguardando colaborador');
+      expect(a.getAttribute('aria-label')).toBe('Esperando a equipe');
+      expect(a.getAttribute('title')).toBe('Esperando a equipe');
       f.destroy();
     });
   }
@@ -480,14 +480,14 @@ describe('CA18.3 contador da fila no item', () => {
     fila.fila(2);
     const f = await abrir(status('ATENDIMENTO'));
     const a = () => el(f).querySelector('aside a[href="/atendimento/aguardando"]')!;
-    expect(a().getAttribute('aria-label')).toBe('Aguardando colaborador: 2');
+    expect(a().getAttribute('aria-label')).toBe('Esperando a equipe: 2');
     fila.fila(7);
     await estabilizar(f);
-    expect(a().getAttribute('aria-label')).toBe('Aguardando colaborador: 7');
-    expect(a().getAttribute('title')).toBe('Aguardando colaborador: 7');
+    expect(a().getAttribute('aria-label')).toBe('Esperando a equipe: 7');
+    expect(a().getAttribute('title')).toBe('Esperando a equipe: 7');
     fila.fila(0);
     await estabilizar(f);
-    expect(a().getAttribute('aria-label')).toBe('Aguardando colaborador');
+    expect(a().getAttribute('aria-label')).toBe('Esperando a equipe');
     expect(el(f).querySelector('[data-contador]')).toBeNull();
     f.destroy();
   });
@@ -671,10 +671,10 @@ describe('Spec 18: conteúdo das telas ainda não migradas', () => {
     f.destroy();
   });
 
-  it('o título da rota da fila é "Aguardando colaborador"', () => {
+  it('o título da rota da fila é "Esperando a equipe"', () => {
     const pai = routes.find((r) => r.path === '' && r.children)!;
     const rota = pai.children!.find((r) => r.path === 'atendimento/aguardando')!;
-    expect(rota.title).toBe('Aguardando colaborador');
+    expect(rota.title).toBe('Esperando a equipe');
   });
 });
 

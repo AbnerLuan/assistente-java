@@ -266,7 +266,7 @@ const FUNCOES: Record<PerfilInstalacao, FuncaoDoCatalogo[]> = {
   ATENDIMENTO: [
     { funcao: 'numeros', rotulo: 'Números', niveis: ['ver', 'editar'] },
     // Spec 29: a mesma função do PESSOAL, com o rótulo do ATENDIMENTO
-    { funcao: 'conversas', rotulo: 'Conversas (técnico)', niveis: ['ver', 'editar'] },
+    { funcao: 'conversas', rotulo: 'Conversas (todas)', niveis: ['ver', 'editar'] },
     { funcao: 'atendimento_indicadores', rotulo: 'Visão geral do atendimento', niveis: ['ver'] },
     { funcao: 'atendimento_conversas', rotulo: 'Conversas do atendimento', niveis: ['ver', 'editar'] },
     // Spec 25
