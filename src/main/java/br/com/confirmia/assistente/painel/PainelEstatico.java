@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -30,6 +31,8 @@ import br.com.confirmia.assistente.base.erro.ErroHttp;
 @RestController
 final class PainelEstatico {
 
+	private static final Pattern TITULO = Pattern.compile("<title>[^<]*</title>");
+	private static final String TITULO_DA_MARCA = "Deu Retorno";
 	private static final String SEM_BUILD = "painel não buildado: rode npm run build em frontend/";
 	/**
 	 * A tabela embutida do mimetypes do Python 3.13 (a imagem do Python não tem o mime.types do sistema); o que não está nela sai
@@ -111,7 +114,21 @@ final class PainelEstatico {
 			}
 		}
 		// Qualquer outra rota é do router do Angular (deep link): sempre o index atual, nunca do cache
-		return resposta(indice, "no-cache");
+		return indiceDoPerfil(indice);
+	}
+
+	/**
+	 * O index.html é um só para os dois perfis (o PESSOAL traz "Assistente - Painel"); no ATENDIMENTO o título de antes do Angular carregar é o da marca
+	 * (spec Z, E9), senão a aba mostra "Assistente - Painel" por um instante a cada carregamento.
+	 */
+	private ResponseEntity<byte[]> indiceDoPerfil(Path indice) throws IOException {
+		var resposta = resposta(indice, "no-cache");
+		if (!perfil.atendimento() || resposta.getBody() == null) {
+			return resposta;
+		}
+		String html = new String(resposta.getBody(), StandardCharsets.UTF_8);
+		String trocado = TITULO.matcher(html).replaceFirst("<title>" + TITULO_DA_MARCA + "</title>");
+		return ResponseEntity.ok().headers(resposta.getHeaders()).body(trocado.getBytes(StandardCharsets.UTF_8));
 	}
 
 	private static ResponseEntity<byte[]> resposta(Path arquivo, String cache) throws IOException {
