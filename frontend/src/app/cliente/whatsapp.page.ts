@@ -103,7 +103,9 @@ const INTERVALO_DA_LISTA_MS = 15_000;
       <div class="otz-mensagem otz-mensagem--sucesso" role="status" data-proximo-passo>
         <i class="pi pi-check-circle" aria-hidden="true"></i>
         <span>WhatsApp conectado! {{ textoPorConfigurar }}</span>
-        <a class="otz-botao cliente-alvo" [routerLink]="rotaConfigurar" data-configurar-ia>Configurar a IA</a>
+        @if (painel.temNoMenu('configurar')) {
+          <a class="otz-botao cliente-alvo" [routerLink]="rotaConfigurar" data-configurar-ia>Configurar a IA</a>
+        }
       </div>
     }
 
@@ -194,7 +196,7 @@ const INTERVALO_DA_LISTA_MS = 15_000;
 export class WhatsappPage {
   protected readonly numeros = inject(NumerosService);
   private readonly conta = inject(ContaService);
-  private readonly painel = inject(PainelDoClienteService);
+  protected readonly painel = inject(PainelDoClienteService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   protected readonly avisoDoTermo = AVISO_DO_TERMO_ATUALIZADO;

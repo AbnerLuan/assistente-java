@@ -163,4 +163,19 @@ describe('G1: depois de conectar', () => {
     expect(el.querySelector('[data-proximo-passo]')).toBeNull();
     fixture.destroy();
   });
+
+  it('sem "configurar" nem "inicio" no menu: o sucesso fica só com "Fechar" e o aviso da página sem o link', async () => {
+    const { el, fixture } = await abrirComQr({ ...painelCom(false), menu: ['whatsapp'] });
+    await conectar(fixture);
+    expect(el.querySelector('[data-qr-tela] [data-concluir]')).toBeNull();
+    expect(el.querySelector('[data-fechar-conectado]')).not.toBeNull();
+    (el.querySelector('[data-fechar-conectado]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+    http.expectOne('/api/numeros').flush([{ ...NUMERO, status: 'conectado' }]);
+    http.expectOne('/api/cliente/painel').flush({ ...painelCom(false), menu: ['whatsapp'] });
+    await estabilizar(fixture);
+    expect(el.querySelector('[data-proximo-passo]')).not.toBeNull();
+    expect(el.querySelector('[data-configurar-ia]')).toBeNull();
+    fixture.destroy();
+  });
 });

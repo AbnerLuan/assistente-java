@@ -66,9 +66,11 @@ type Fase = 'aguardando' | 'esgotado' | 'conectado';
             }
             <p class="otz-kpi__referencia" data-proximo-passo>{{ porConfigurar() ? textoPorConfigurar : textoConfigurada }}</p>
           </div>
-          <button type="button" class="otz-botao cliente-alvo" data-concluir (click)="seguir()">
-            {{ porConfigurar() ? 'Configurar a IA' : 'Ir para o Início' }}
-          </button>
+          @if (destino(); as d) {
+            <button type="button" class="otz-botao cliente-alvo" data-concluir (click)="seguir(d)">
+              {{ porConfigurar() ? 'Configurar a IA' : 'Ir para o Início' }}
+            </button>
+          }
           <button type="button" class="otz-botao otz-botao--secundario cliente-alvo" data-fechar-conectado (click)="fechar.emit('conectado')">
             Fechar
           </button>
@@ -106,6 +108,11 @@ export class QrTelaCheia {
   protected readonly textoPorConfigurar = TEXTO_IA_POR_CONFIGURAR;
   protected readonly textoConfigurada = TEXTO_IA_CONFIGURADA;
   protected readonly porConfigurar = computed(() => iaPorConfigurar(this.painel.painel()));
+  // Só leva a uma tela que está no menu desta pessoa; sem destino, fica só o "Fechar"
+  protected readonly destino = computed(() => {
+    const rota = this.porConfigurar() ? ROTA_CONFIGURAR_A_IA : ROTA_INICIO;
+    return this.painel.temNoMenu(this.porConfigurar() ? 'configurar' : 'inicio') ? rota : null;
+  });
   // O número conectado vem da lista de Meu WhatsApp (que se relê sozinha); some se ainda não chegou
   protected readonly telefone = computed(() => this.servico.lista().find((n) => n.id === this.numeroId())?.telefone ?? null);
 
@@ -118,8 +125,7 @@ export class QrTelaCheia {
   }
 
   // O botão principal fecha o QR e leva ao próximo passo (G1); o "Fechar" só fecha
-  protected seguir(): void {
-    const destino = this.porConfigurar() ? ROTA_CONFIGURAR_A_IA : ROTA_INICIO;
+  protected seguir(destino: string): void {
     this.fechar.emit('conectado');
     void this.router.navigateByUrl(destino);
   }
