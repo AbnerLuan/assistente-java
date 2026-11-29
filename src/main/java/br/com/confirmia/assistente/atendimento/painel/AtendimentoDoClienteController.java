@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.erro.Erros;
+import br.com.confirmia.assistente.base.equipe.provisionamento.FormularioDeAtivacao;
 import br.com.confirmia.assistente.base.erro.Pydantic;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.seguranca.ComCorpoJson;
@@ -20,6 +21,7 @@ import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.base.seguranca.Sessao;
 import br.com.confirmia.assistente.base.seguranca.SoComPainelDoCliente;
 import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
+import br.com.confirmia.assistente.base.texto.SecoesDaBase;
 import br.com.confirmia.assistente.cliente.PainelDoCliente;
 import br.com.confirmia.assistente.numeros.NumerosDoPerfil;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,11 +42,13 @@ class AtendimentoDoClienteController {
 	private final GravacaoDaConfig gravacao;
 	private final NumerosDoPerfil doPerfil;
 	private final PainelDoCliente painel;
+	private final FormularioDeAtivacao formulario;
 
-	AtendimentoDoClienteController(GravacaoDaConfig gravacao, NumerosDoPerfil doPerfil, PainelDoCliente painel) {
+	AtendimentoDoClienteController(GravacaoDaConfig gravacao, NumerosDoPerfil doPerfil, PainelDoCliente painel, FormularioDeAtivacao formulario) {
 		this.gravacao = gravacao;
 		this.doPerfil = doPerfil;
 		this.painel = painel;
+		this.formulario = formulario;
 	}
 
 	@GetMapping(ROTA)
@@ -55,7 +59,33 @@ class AtendimentoDoClienteController {
 		exigirPainelDoCliente();
 		long id = idDoCaminho(idBruto);
 		doPerfil.numeroExistente(id);
-		return doCliente(gravacao.saida(id));
+		var config = gravacao.saida(id);
+		return comRespostasDoCadastro(doCliente(config), config.get("ia_base"));
+	}
+
+	/**
+	 * Spec I, I4: as respostas do cadastro de antes (serviços, perguntas e o horário em texto) aparecem nas seções vazias da base, para a pessoa conferir e salvar; nada é gravado na
+	 * leitura e o que já está escrito nunca é trocado. {@code base_sugerida} marca a resposta com texto sugerido (a tela mostra "confira e salve"); depois da primeira gravação do cliente nada é sugerido. O horário só entra enquanto não há grade de horários.
+	 */
+	private Map<String, Object> comRespostasDoCadastro(Map<String, Object> saida, @Nullable Object baseGravada) {
+		// Só enquanto a base nunca foi gravada (NULL) ou ainda é a do modelo, com marcador a escrever: salvar a etapa grava texto (mesmo vazio, como espaço), então a seção apagada e salva não volta
+		boolean nuncaSalva = baseGravada == null || (baseGravada instanceof String texto && SecoesDaBase.comMarcador(texto));
+		var respostas = nuncaSalva ? formulario.ler().respostas() : Map.<String, String>of();
+		if (respostas.isEmpty()) {
+			return saida;
+		}
+		boolean haGrade = saida.get("horario") instanceof Map<?, ?> grade
+				&& grade.entrySet().stream()
+						.anyMatch(e -> !"feriados".equals(e.getKey()) && e.getValue() instanceof java.util.Collection<?> faixas && !faixas.isEmpty());
+		String base = textoOuVazio(saida.get("informacoes"));
+		String semeada = SecoesDaBase.semear(base, respostas.get(FormularioDeAtivacao.SERVICOS_E_PRECOS),
+				respostas.get(FormularioDeAtivacao.PERGUNTAS_FREQUENTES),
+				respostas.get(FormularioDeAtivacao.HORARIO), haGrade);
+		if (semeada != null && !semeada.equals(base)) {
+			saida.put("informacoes", semeada);
+			saida.put("base_sugerida", true);
+		}
+		return saida;
 	}
 
 	@PutMapping(ROTA)
@@ -77,8 +107,12 @@ class AtendimentoDoClienteController {
 		// Corpo vazio: nada a gravar (o caso de uso de hoje não aceita um UPDATE sem coluna)
 		Map<String, Object> saida;
 		try {
-			saida = java.util.Objects.requireNonNull(corpo).campos().isEmpty() ? gravacao.saida(id)
-					: gravacao.gravar(id, java.util.Objects.requireNonNull(corpo).campos());
+			var campos = new java.util.LinkedHashMap<>(java.util.Objects.requireNonNull(corpo).campos());
+			// Base apagada pela pessoa: grava um espaço (a IA a lê como vazia), nunca NULL, que quer dizer "nunca gravada" (as respostas do cadastro voltariam)
+			if ("".equals(campos.get("ia_base"))) {
+				campos.put("ia_base", " ");
+			}
+			saida = campos.isEmpty() ? gravacao.saida(id) : gravacao.gravar(id, campos);
 		}
 		catch (ProvedorNaoConfigurado recusa) {
 			// O 422 de hoje fala em "nuvem" e "endpoint da empresa": o cliente lê uma frase neutra
@@ -109,7 +143,9 @@ class AtendimentoDoClienteController {
 		String modo = (String) config.get("modo");
 		saida.put("como_responde", "sombra".equals(modo) ? ACOMPANHADO : modo);
 		saida.put("instrucoes", textoOuVazio(config.get("ia_instrucoes")));
-		saida.put("informacoes", textoOuVazio(config.get("ia_base")));
+		// o espaço que marca "base apagada e salva" volta como vazio
+		String base = textoOuVazio(config.get("ia_base"));
+		saida.put("informacoes", base.isBlank() ? "" : base);
 		saida.put("horario", horario(config.get("horario_json")));
 		saida.put("fuso", config.get("fuso"));
 		saida.put("mensagem_ao_passar", config.get("mensagem_transferencia"));

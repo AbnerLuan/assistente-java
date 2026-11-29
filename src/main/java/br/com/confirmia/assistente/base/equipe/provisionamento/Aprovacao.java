@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -21,9 +22,10 @@ import br.com.confirmia.assistente.base.email.EnvioDeEmail;
 import br.com.confirmia.assistente.base.email.ModelosDeEmail;
 import br.com.confirmia.assistente.base.equipe.cobranca.Cobranca;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
-import br.com.confirmia.assistente.base.whatsapp.Telefones;
 import br.com.confirmia.assistente.base.termos.DocumentosVigentes;
 import br.com.confirmia.assistente.base.termos.RegistroDeAceites;
+import br.com.confirmia.assistente.base.texto.SecoesDaBase;
+import br.com.confirmia.assistente.base.whatsapp.Telefones;
 
 /**
  * A fila de aprovação da equipe (spec C, C3, D10 e D20): os clientes {@code pendente} com o resumo do formulário, a ficha de um cadastro, aprovar e recusar. A equipe lê o cliente
@@ -48,7 +50,7 @@ public class Aprovacao {
 	public record Cadastro(long id, String nome, String situacao, String origem, String nicho, String criadoEm, @Nullable String aprovadoEm,
 			@Nullable String recusadoEm, @Nullable String motivoDaRecusa, @Nullable String aprovadoPor, Responsavel responsavel,
 			FormularioDeAtivacao.Formulario formulario,
-			List<RegistroDeAceites.Aceite> aceites, boolean aceitesEmDia, boolean abaixoDoCriterio) {
+			List<RegistroDeAceites.Aceite> aceites, boolean aceitesEmDia, boolean abaixoDoCriterio, boolean baseDaIaPreenchida) {
 	}
 
 	/** A fila: os pendentes do mais antigo ao mais novo e quantos foram aprovados nos últimos 7 dias. */
@@ -78,13 +80,14 @@ public class Aprovacao {
 	private final LinksDaConta links;
 	private final Clock relogio;
 	private final ObjectProvider<Cobranca> cobranca;
+	private final ApplicationEventPublisher eventos;
 	private final boolean cartaoNaAtivacao;
 	/** O WhatsApp da empresa (só dígitos), para o "fale com a gente" do e-mail; nulo se não configurado ou inválido. */
 	private final @Nullable String suporteWhatsapp;
 
 	Aprovacao(RepositorioDeAtivacao ativacoes, Provisionamento provisionamento, FormularioDeAtivacao formulario, RegistroDeAceites aceites,
 			DocumentosVigentes termos,
-			JdbcClient jdbc, EnvioDeEmail envio, LinksDaConta links, Clock relogio, ObjectProvider<Cobranca> cobranca,
+			JdbcClient jdbc, EnvioDeEmail envio, LinksDaConta links, Clock relogio, ObjectProvider<Cobranca> cobranca, ApplicationEventPublisher eventos,
 			@Value("${assistente.cobranca.cartao-na-ativacao:false}") boolean cartaoNaAtivacao,
 			@Value("${assistente.painel-cliente.suporte-whatsapp:}") String suporteWhatsapp) {
 		this.ativacoes = ativacoes;
@@ -97,6 +100,7 @@ public class Aprovacao {
 		this.links = links;
 		this.relogio = relogio;
 		this.cobranca = cobranca;
+		this.eventos = eventos;
 		this.cartaoNaAtivacao = cartaoNaAtivacao;
 		this.suporteWhatsapp = suporteWhatsapp.strip().matches("[0-9]{10,15}") ? suporteWhatsapp.strip() : null;
 	}
@@ -194,8 +198,25 @@ public class Aprovacao {
 		boolean emTeste = cobranca.getObject().aprovarComAssinatura(clienteId, plano, new Cobranca.Quem(membro.membroId(), membro.login()),
 				() -> provisionamento.aprovar(clienteId, membro, razaoSocial, documento, cadastro.responsavel().email(),
 						respostas.get(FormularioDeAtivacao.NOME_DA_CLINICA)));
+		nascerOAgente(clienteId, cadastro.nicho());
 		return new Decisao(avisarOCliente(ModelosDeEmail.contaAtivada(cadastro.responsavel().email(), cadastro.responsavel().nome(), links.entrar(),
 				"ativada:" + clienteId, emTeste, suporteWhatsapp), clienteId));
+	}
+
+	/**
+	 * Spec I3: o agente dos números que o cliente já tem nasce do modelo do segmento publicado ({@link ClienteAprovado}, tratado no atendimento). Os números conectados depois
+	 * nascem ao serem criados. Nunca desfaz a aprovação: uma falha vira aviso no log.
+	 */
+	private void nascerOAgente(long clienteId, String segmento) {
+		try {
+			ContextoDoCliente.naCamadaDaEquipe(() -> ContextoDoCliente.entrarNoCliente(new IdDoCliente(clienteId), () -> {
+				eventos.publishEvent(new ClienteAprovado(clienteId, segmento));
+				return null;
+			}));
+		}
+		catch (RuntimeException falha) {
+			LOG.warn("O agente do cliente {} não nasceu na aprovação ({})", clienteId, falha.getClass().getSimpleName());
+		}
 	}
 
 	/** Recusa o cadastro com o motivo (3 a 500 caracteres, que a rota confere): o cliente vira {@code encerrado} e a pessoa recebe um e-mail neutro, sem o motivo. */
@@ -235,6 +256,12 @@ public class Aprovacao {
 		return OffsetDateTime.now(relogio).minusDays(DIAS_DO_RITMO);
 	}
 
+	/** Spec I, I4: algum número do cliente do contexto tem "Serviços e preços" na base (sem número ainda, não preenchida). */
+	private boolean baseDaIaPreenchida() {
+		return jdbc.sql("SELECT ia_base FROM atendimento_config WHERE ia_base IS NOT NULL").query(String.class).list().stream()
+				.anyMatch(SecoesDaBase::temServicos);
+	}
+
 	/** Lê o que é do cliente (situação, usuário responsável, formulário, aceites), de dentro dele; vazio se o cliente não existe mais. */
 	private Optional<Cadastro> carregar(RepositorioDeAtivacao.Registro registro) {
 		return ContextoDoCliente.entrarNoCliente(new IdDoCliente(registro.clienteId()), () -> {
@@ -252,7 +279,7 @@ public class Aprovacao {
 			boolean abaixo = FormularioDeAtivacao.FAIXA_ABAIXO_DO_CRITERIO.equals(preenchido.respostas().get(FormularioDeAtivacao.CONVERSAS_POR_DIA));
 			return Optional.of(new Cadastro(registro.clienteId(), cliente.get()[0], cliente.get()[1], registro.origem(), registro.nicho(), registro.criadoEm(),
 					registro.aprovadoEm(), registro.recusadoEm(), registro.motivoDaRecusa(), registro.aprovadoPor(), responsavel, preenchido, feitos, emDia,
-					abaixo));
+					abaixo, baseDaIaPreenchida()));
 		});
 	}
 }

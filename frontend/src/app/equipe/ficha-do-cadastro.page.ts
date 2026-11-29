@@ -78,6 +78,10 @@ const ROTULOS: Record<CampoDoFormulario, string> = {
             <dt>Aceites</dt>
             <dd data-aceites>{{ f.aceites_em_dia ? 'Todos os documentos vigentes aceitos' : 'Há documentos vigentes sem aceite' }}</dd>
           </div>
+          <div>
+            <dt>Base da IA</dt>
+            <dd data-base-da-ia>{{ f.base_da_ia_preenchida ? 'Preenchida' : 'Não preenchida' }}</dd>
+          </div>
           @if (f.aprovado_em) {
             <div><dt>Aprovado</dt><dd data-aprovado>{{ f.aprovado_por ? 'por ' + f.aprovado_por + ' em ' : 'em ' }}{{ data(f.aprovado_em) }}</dd></div>
           }

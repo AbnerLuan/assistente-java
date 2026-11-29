@@ -6,6 +6,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import br.com.confirmia.assistente.atendimento.BaseDaNuvem;
+import br.com.confirmia.assistente.base.equipe.ia.PublicacaoDasCamadas;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -21,6 +22,27 @@ abstract class BaseDoNicho extends BaseDaNuvem {
 
 	@Autowired
 	protected ModelosDeNicho modelos;
+
+	@Autowired
+	private PublicacaoDasCamadas publicacao;
+
+	/**
+	 * Spec I3: o modelo vem do banco (a versão 1 da carga tem marcador, e a aplicação manual a recusa). Cada teste publica, como versão nova, o modelo completo de
+	 * {@code nichos-completos} (o mesmo que {@link #modelos}), e o banco volta à carga em {@code PostgresDeTeste.limpar}.
+	 */
+	@org.junit.jupiter.api.BeforeEach
+	void publicarOModeloCompleto() {
+		var m = modelos.modelo("estetica").orElseThrow();
+		var json = tools.jackson.databind.json.JsonMapper.builder().build();
+		var secao = json.createObjectNode().put("chave", "base").put("titulo", "Base de conhecimento").put("texto", m.base());
+		var retomadas = json.createArrayNode();
+		m.tentativas().forEach(t -> retomadas.addObject().put("apos_dias", t.aposDias()).put("texto", t.texto()));
+		versaoPublicada = publicacao.publicarSegmento("estetica", new PublicacaoDasCamadas.ModeloParaPublicar(m.nome(), m.regras(), m.instrucoes(),
+				json.createArrayNode().add(secao).toString(), retomadas.toString(), m.mensagemTransferencia(), "{}"), "modelo completo do teste", 1L);
+	}
+
+	/** A versão que o teste publicou (a que o número recebe ao aplicar o modelo). */
+	protected int versaoPublicada;
 
 	protected MvcResult get(String url, String token) {
 		var b = MockMvcRequestBuilders.get(url);

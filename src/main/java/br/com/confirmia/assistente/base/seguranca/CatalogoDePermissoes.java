@@ -131,7 +131,8 @@ public final class CatalogoDePermissoes {
 						"GET /api/atendimento/conversas/{conversa_id}/mensagens",
 						"GET /api/atendimento/conversas/{conversa_id}/mensagens/{mensagem_id}/imagem"),
 				rotas(
-						"POST /api/atendimento/conversas/{conversa_id}/estado"));
+						"POST /api/atendimento/conversas/{conversa_id}/estado",
+						"PUT /api/atendimento/conversas/{conversa_id}/configuracao"));
 		adicionar(funcoes, "atendimento_envio", "Enviar mensagem ao cliente", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(),
 				rotas(
@@ -158,10 +159,10 @@ public final class CatalogoDePermissoes {
 						"GET /api/atendimento/numeros/{numero_id}/custos", "GET /api/atendimento/comandos",
 						"GET /api/atendimento/modos", "GET /api/atendimento/numeros/resumo",
 						"GET /api/atendimento/numeros/{numero_id}/retomada", "GET /api/atendimento/nichos",
-						"GET /api/atendimento/numeros/{numero_id}/contexto"),
+						"GET /api/atendimento/numeros/{numero_id}/contexto", "GET /api/atendimento/numeros/{numero_id}/agente"),
 				rotas(
 						"PUT /api/atendimento/numeros/{numero_id}/config", "PUT /api/atendimento/numeros/{numero_id}/retomada",
-						"POST /api/atendimento/numeros/{numero_id}/modelo"));
+						"POST /api/atendimento/numeros/{numero_id}/modelo", "POST /api/atendimento/numeros/{numero_id}/agente/aplicar"));
 		// Spec P, P2 (D6): o que o cliente configura sozinho (instruções, horário, como a IA responde). Não é o config técnico: o PUT estreito grava só os campos da D6
 		adicionar(funcoes, "cliente_config", "Configurar a IA", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
@@ -177,10 +178,13 @@ public final class CatalogoDePermissoes {
 						"POST /api/cliente/usuarios/{id}/convite", "DELETE /api/cliente/usuarios/{id}/convite"));
 		adicionar(funcoes, "atendimento_bloqueios", "Bloqueios", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
-						"GET /api/atendimento/numeros/{numero_id}/bloqueios"),
+						"GET /api/atendimento/numeros/{numero_id}/bloqueios",
+						"GET /api/atendimento/numeros/{numero_id}/ignorados"),
 				rotas(
 						"POST /api/atendimento/numeros/{numero_id}/bloqueios",
-						"DELETE /api/atendimento/numeros/{numero_id}/bloqueios/{jid}"));
+						"DELETE /api/atendimento/numeros/{numero_id}/bloqueios/{jid}",
+						"POST /api/atendimento/numeros/{numero_id}/ignorados",
+						"DELETE /api/atendimento/numeros/{numero_id}/ignorados/{contato}"));
 		adicionar(funcoes, "atendimento_exclusao", "Exclusão de dados (LGPD)", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(),
 				rotas(
@@ -240,7 +244,27 @@ public final class CatalogoDePermissoes {
 				"POST /api/equipe/clientes/{id}/assinatura/reativar", "POST /api/equipe/clientes/{id}/assinatura/cancelar", "GET /api/equipe/cobranca/previa",
 				"POST /api/equipe/clientes/{id}/assinatura/asaas", "POST /api/equipe/clientes/{id}/assinatura/asaas/sincronizar",
 				// Spec T2: a paleta do painel da equipe (uma só para a instalação)
-				"GET /api/equipe/tema", "PUT /api/equipe/tema");
+				"GET /api/equipe/tema", "PUT /api/equipe/tema",
+				// Spec I2: Configurações › IA (regras fixas, modelos de segmento e ajustes padrão); gravar e publicar só o administrador, conferido no código
+				"GET /api/equipe/ia/regras-fixas",
+				"PUT /api/equipe/ia/regras-fixas/rascunho",
+				"DELETE /api/equipe/ia/regras-fixas/rascunho",
+				"POST /api/equipe/ia/regras-fixas/previa",
+				"POST /api/equipe/ia/regras-fixas/publicar",
+				"GET /api/equipe/ia/regras-fixas/versoes",
+				"GET /api/equipe/ia/regras-fixas/versoes/{versao}",
+				"POST /api/equipe/ia/regras-fixas/versoes/{versao}/voltar",
+				"GET /api/equipe/ia/segmentos",
+				"GET /api/equipe/ia/segmentos/{segmento}",
+				"PUT /api/equipe/ia/segmentos/{segmento}/rascunho",
+				"DELETE /api/equipe/ia/segmentos/{segmento}/rascunho",
+				"POST /api/equipe/ia/segmentos/{segmento}/previa",
+				"POST /api/equipe/ia/segmentos/{segmento}/publicar",
+				"GET /api/equipe/ia/segmentos/{segmento}/versoes",
+				"GET /api/equipe/ia/segmentos/{segmento}/versoes/{versao}",
+				"POST /api/equipe/ia/segmentos/{segmento}/versoes/{versao}/voltar",
+				"GET /api/equipe/ia/ajustes-padrao",
+				"PUT /api/equipe/ia/ajustes-padrao");
 		SO_EQUIPE_FORA_DA_INSTALACAO = conjunto(
 				"DELETE /api/numeros/{id}", "PATCH /api/numeros/{id}", "POST /api/numeros/{id}/desconectar", "POST /api/numeros/{id}/sincronizar-webhook");
 		SO_MASTER_NO_ATENDIMENTO = conjunto(

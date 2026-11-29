@@ -70,6 +70,7 @@ function resumo(id: number, extra: Partial<ResumoDoCadastro> = {}): ResumoDoCada
     formulario: { estado: 'enviado', enviado_em: '2026-11-29 11:20:00+00', resumo: { nome_da_clinica: 'Clínica Aurora', cidade: 'Cidade de Teste', conversas_por_dia: '10_a_30' } },
     aceites_em_dia: true,
     abaixo_do_criterio: false,
+    base_da_ia_preenchida: false,
     ...extra,
   };
 }
@@ -389,6 +390,7 @@ describe('"Ver como" com destino (K1)', () => {
   it('CAK1.3: a aba lê o destino da lista fechada e cai no Início para qualquer outro valor', () => {
     for (const [hash, esperado] of [
       ['#acesso=tok&ir=configurar', '/cliente/configurar'],
+      ['#acesso=tok&ir=ia', '/cliente/ia-avancada'],
       ['#acesso=tok&ir=constructor', '/cliente'],
       ['#acesso=tok&ir=//outro.site', '/cliente'],
       ['#acesso=tok', '/cliente'],

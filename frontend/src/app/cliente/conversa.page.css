@@ -59,3 +59,10 @@
   --otz-typography-caption: var(--otz-typography-dense);
   --otz-font-size-xs: var(--otz-font-size-sm);
 }
+
+/* ---- G3: "IA responde esta conversa" (Sim / Não): a escolha marcada leva o contorno e o visto, nunca só a cor ---- */
+.cliente-opcao[aria-checked='true'] {
+  border-width: var(--otz-border-width-thick);
+  border-style: solid;
+  border-color: currentColor;
+}

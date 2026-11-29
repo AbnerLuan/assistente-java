@@ -409,7 +409,7 @@ describe('Spec 10: troca de perfil na mesma aba', () => {
     responderStatus(status('ATENDIMENTO'));
     await bombear(f);
     // Sessão do dono: o grupo "Deu Retorno" abre a barra (spec U3, D12 e K3; Clientes só com a chave do suporte; Cores do painel junto) e o grupo Administração (Spec 38, D2) fecha
-    expect(rotulos(f)).toEqual(['Cadastros', 'Planos e preços', 'Prévia dos avisos de cobrança', 'Atualizações', 'Cores do painel', ...MENU_ATENDIMENTO, 'Logs', 'Usuários', 'Auditoria']);
+    expect(rotulos(f)).toEqual(['Cadastros', 'Planos e preços', 'Prévia dos avisos de cobrança', 'Atualizações', 'Cores do painel', 'Configurações da IA', ...MENU_ATENDIMENTO, 'Logs', 'Usuários', 'Auditoria']);
     // Spec U3, CAU3.2: a equipe no ATENDIMENTO acompanha a fila de cadastros
     http.expectOne('/api/equipe/cadastros').flush({ aprovados_na_semana: 0, cadastros: [] });
     // Spec H: e as atualizações, para o selo do menu

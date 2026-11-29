@@ -321,7 +321,7 @@ class CatalogoDoIsolamentoTest {
 			assertThat(rs.getString(1))
 					.isEqualTo(
 							"acesso,alerta_da_equipe,assinatura,atendimento_de_suporte,ativacao,cadastro,codigo,condicao_comercial,conta,dados_cadastrais,evento_asaas,evento_da_assinatura,ia_modelo_segmento_versao,ia_rascunho,ia_regras_fixas_versao,membro,pagamento,plano,preco_do_plano,registro_de_acesso_do_membro,resumo_do_cliente,tentativa");
-			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 41 de public").hasSize(41).doesNotContain("membro", "acesso", "conta", "plano",
+			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 42 de public").hasSize(42).doesNotContain("membro", "acesso", "conta", "plano",
 					"assinatura", "pagamento", "ativacao", "resumo_do_cliente", "atendimento_de_suporte", "alerta_da_equipe", "registro_de_acesso_do_membro");
 		}
 	}
@@ -364,8 +364,8 @@ class CatalogoDoIsolamentoTest {
 		var banco = PostgresDeTeste.migrado();
 		assertThat(violacoesDeIsolamento(banco.comoDonoSemCliente())).isEmpty();
 		try (Connection c = banco.comoDonoSemCliente().getConnection()) {
-			// as 27 tabelas da D6, as 2 da F3b, as 3 da V13 (retomada), o aceite da C1, a da V16 (próximo passo) e a identidade do usuário da V17, o painel da V20 e o relatório emitido da V21 e o formulário de ativação da V22 e o valor médio da V26 (R3) e o aviso jurídico e o registro de acesso da V27 (J) (limite_do_cliente e aviso_de_limite; a conferência por catálogo não depende de lista à mão; este número fixa a decisão)
-			assertThat(tabelasDeNegocio(c)).hasSize(41);
+			// as 27 tabelas da D6, as 2 da F3b, as 3 da V13 (retomada), o aceite da C1, a da V16 (próximo passo) e a identidade do usuário da V17, o painel da V20 e o relatório emitido da V21 e o formulário de ativação da V22 e o valor médio da V26 (R3) e o aviso jurídico e o registro de acesso da V27 (J) e os contatos ignorados da V35 (G3) (limite_do_cliente e aviso_de_limite; a conferência por catálogo não depende de lista à mão; este número fixa a decisão)
+			assertThat(tabelasDeNegocio(c)).hasSize(42);
 			assertThat(tabelas(c).keySet().stream().filter(TabelasGlobais.MOTIVOS::containsKey).collect(Collectors.toSet()))
 					.containsExactlyInAnyOrderElementsOf(TabelasGlobais.MOTIVOS.keySet());
 		}
@@ -491,7 +491,7 @@ class CatalogoDoIsolamentoTest {
 					case "limite_do_cliente" -> List.of("SELECT");
 					case "aviso_de_limite", "aceite", "relatorio_emitido", "painel_auditoria" -> List.of("INSERT", "SELECT");
 					// V27 (J): a reserva do aviso e o registro de acesso só se leem, se inserem e se apagam (o expurgo de 6 meses; nada se corrige)
-					case "aviso_juridico", "registro_de_acesso" -> List.of("DELETE", "INSERT", "SELECT");
+					case "aviso_juridico", "registro_de_acesso", "contato_ignorado" -> List.of("DELETE", "INSERT", "SELECT");
 					case "painel_do_cliente", "relatorio_config" -> List.of("INSERT", "SELECT", "UPDATE");
 					default -> List.of("DELETE", "INSERT", "SELECT", "UPDATE");
 				};

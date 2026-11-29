@@ -17,6 +17,8 @@ export interface AtendimentoDoCliente {
   como_responde: ComoRespondeNaTela;
   instrucoes: string;
   informacoes: string;
+  // Spec I, I4: a base veio com as respostas do cadastro sugeridas nas seções vazias (ainda não salvas)
+  base_sugerida?: boolean;
   horario: HorarioDoCliente | null;
   fuso: string;
   mensagem_ao_passar: string;

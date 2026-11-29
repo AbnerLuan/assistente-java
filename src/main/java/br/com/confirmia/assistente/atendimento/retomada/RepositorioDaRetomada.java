@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.atendimento.ContatosIgnorados;
 import br.com.confirmia.assistente.atendimento.ConversaDoModulo;
 import br.com.confirmia.assistente.atendimento.HashDaSupressao;
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
@@ -168,6 +169,8 @@ class RepositorioDaRetomada {
 				+ "AND (SELECT m.papel FROM mensagem m WHERE m.conversa_id = c.id AND NOT EXISTS (SELECT 1 FROM atendimento_envio_item i WHERE i.mensagem_id = m.id) "
 				+ "ORDER BY m.id DESC LIMIT 1) IN ('assistant', 'atendente') "
 				+ "AND NOT EXISTS (SELECT 1 FROM bloqueio_contato b WHERE b.numero_id = c.numero_id AND b.jid = c.jid) "
+				// Spec G (G3, D7): contato da lista "a IA não responde" não entra em retomada
+				+ "AND " + ContatosIgnorados.semIgnorados("c") + " "
 				// D2.7 (VP): com próximo passo pre_agendado ou marcado depois da última mensagem do contato, o objetivo já foi cumprido
 				+ "AND NOT EXISTS (SELECT 1 FROM proximo_passo p WHERE p.conversa_id = c.id AND p.situacao IN ('pre_agendado', 'marcado') "
 				+ "AND coalesce(p.criado_em >= (SELECT max(m.criado_em) FROM mensagem m WHERE m.conversa_id = c.id AND m.papel = 'user'), true)) "

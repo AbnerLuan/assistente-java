@@ -157,16 +157,16 @@ describe('Ativação (Q2)', () => {
     expect(el.querySelectorAll('[data-erro-campo]').length).toBe(0);
   });
 
-  it('CAQ2.4 o formulário não mostra o quadro de três passos nem o "Falta pouco": só a barra "Passo X de 4" em 14 px', () => {
+  it('CAQ2.4 o formulário não mostra o quadro de três passos nem o "Falta pouco": só a barra "Passo X de 3" em 14 px (spec I, I4: sem o passo de serviços)', () => {
     const { el } = abrir();
     expect(el.querySelector('app-passos-do-cadastro')).toBeNull();
     expect(el.textContent?.toLowerCase()).not.toContain('falta pouco');
-    expect(el.querySelector('[data-progresso]')?.textContent?.trim()).toBe('Passo 1 de 4');
+    expect(el.querySelector('[data-progresso]')?.textContent?.trim()).toBe('Passo 1 de 3');
     expect(el.querySelector('[data-progresso]')?.classList.contains('dr-nota')).toBe(true);
     const barra = el.querySelector('[role="progressbar"]')!;
-    expect(barra.querySelectorAll('span').length).toBe(4);
+    expect(barra.querySelectorAll('span').length).toBe(3);
     expect(barra.getAttribute('aria-valuenow')).toBe('1');
-    expect(barra.getAttribute('aria-valuetext')).toBe('Passo 1 de 4');
+    expect(barra.getAttribute('aria-valuetext')).toBe('Passo 1 de 3');
   });
 
   it('C14 "Voltar" e "Continuar depois"; o "Sair" não está no formulário', () => {
@@ -231,14 +231,9 @@ describe('Ativação (Q2)', () => {
     expect(r2.request.body.respostas.nicho).toBe('estetica');
     r2.flush(formulario('rascunho'));
     f.detectChanges();
-    // serviços: exemplo dentro do campo e a frase
-    const servicos = el.querySelector<HTMLTextAreaElement>('[data-campo="servicos_e_precos"]')!;
-    expect(servicos.getAttribute('placeholder')).toContain('Limpeza de pele');
-    expect(el.textContent).toContain('Pode ser do seu jeito; a gente organiza');
-    digitar(el, 'servicos_e_precos', 'Limpeza de pele: R$ 150');
-    await submeter(f);
-    http.expectOne('/api/conta/ativacao').flush(formulario('rascunho'));
-    f.detectChanges();
+    // CAI4.1: o passo de serviços não existe; o fim do passo 2 tem "Como conheceu" (opcional) e o seguinte já são os documentos
+    expect(el.querySelector('[data-campo="servicos_e_precos"]')).toBeNull();
+    expect(el.querySelector('[data-campo="perguntas_frequentes"]')).toBeNull();
     // último passo: aceita e envia
     (el.querySelector('[data-aceite] input') as HTMLInputElement).checked = true;
     el.querySelector('[data-aceite] input')!.dispatchEvent(new Event('change'));
@@ -256,15 +251,14 @@ describe('Ativação (Q2)', () => {
       whatsapp: '5511912345678',
       horario_de_atendimento: 'Segunda a sexta, das 9h às 18h',
       conversas_por_dia: '10_a_30',
-      servicos_e_precos: 'Limpeza de pele',
     });
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 2; i++) {
       await submeter(f);
       http.expectOne('/api/conta/ativacao').flush(formulario('rascunho'));
       f.detectChanges();
     }
-    expect(el.querySelector('[data-progresso]')?.textContent?.trim()).toBe('Passo 4 de 4');
+    expect(el.querySelector('[data-progresso]')?.textContent?.trim()).toBe('Passo 3 de 3');
     expect(el.querySelectorAll('[data-aceite] input[type=checkbox]').length).toBe(1);
     const itens = el.querySelectorAll('[data-documentos] li');
     expect(itens.length).toBe(4);

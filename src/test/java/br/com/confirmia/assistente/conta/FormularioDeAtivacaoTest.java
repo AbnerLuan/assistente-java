@@ -140,11 +140,12 @@ class FormularioDeAtivacaoTest extends BaseDaAtivacao {
 		assertThat(status(enviarFormulario(p, aceitesDoEnvio()))).isEqualTo(422);
 		var incompleto = respostasCompletas("Clínica Aurora");
 		incompleto.remove("razao_social");
+		// spec I, I4: os serviços não são mais exigidos (o passo saiu do formulário)
 		incompleto.remove("servicos_e_precos");
 		assertThat(status(salvarRascunho(p, incompleto))).isEqualTo(200);
 		var r = enviarFormulario(p, aceitesDoEnvio());
 		assertThat(status(r)).isEqualTo(422);
-		assertThat(texto(r)).contains("razao_social").contains("servicos_e_precos").doesNotContain("cidade");
+		assertThat(texto(r)).contains("razao_social").doesNotContain("servicos_e_precos").doesNotContain("cidade");
 		assertThat(escalarNoCliente(p.clienteId(), Boolean.class, "SELECT enviado_em IS NULL FROM formulario_de_ativacao")).isTrue();
 		// os opcionais não impedem
 		incompleto = respostasCompletas("Clínica Aurora");

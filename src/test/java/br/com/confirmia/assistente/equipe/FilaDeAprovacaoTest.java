@@ -119,6 +119,8 @@ class FilaDeAprovacaoTest extends BaseDaAtivacao {
 		assertThat(ficha.get("aceites_em_dia").asBoolean()).isTrue();
 		assertThat(ficha.get("aprovados_na_semana").asInt()).isZero();
 		assertThat(ficha.get("motivo_da_recusa").isNull()).isTrue();
+		// spec I, I4: sem número ainda, a base da IA não está preenchida
+		assertThat(ficha.get("base_da_ia_preenchida").asBoolean()).isFalse();
 
 		assertThat(status(obter("/api/equipe/cadastros/999999", tokenDaEquipe()))).isEqualTo(404);
 		assertThat(status(obter("/api/equipe/cadastros/1", tokenDaEquipe()))).as("o cliente da instalação não tem ativação").isEqualTo(404);

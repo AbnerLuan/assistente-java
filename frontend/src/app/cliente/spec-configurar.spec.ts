@@ -132,7 +132,8 @@ describe('Configurar a IA: carga e passos', () => {
     await avancar(fixture, el);
     expect(el.querySelector('[data-passo="sabe"]')).not.toBeNull();
     expect((el.querySelector('#cfg-instrucoes') as HTMLTextAreaElement).value).toBe('Fale com carinho');
-    expect((el.querySelector('#cfg-informacoes') as HTMLTextAreaElement).value).toBe('Limpeza de pele R$ 150');
+    // I4: a base é em seções; o texto sem título de antes fica em "Outras informações"
+    expect((el.querySelector('#cfg-secao-outras') as HTMLTextAreaElement).value).toBe('Limpeza de pele R$ 150');
     await avancar(fixture, el);
     expect(el.querySelector('[data-passo="horario"]')).not.toBeNull();
     await avancar(fixture, el);
@@ -401,12 +402,12 @@ describe('Configurar a IA: salvar', () => {
     fixture.destroy();
   });
 
-  it('os limites do servidor valem na tela: 4000, 30000 e 500 caracteres', async () => {
+  it('os limites do servidor valem na tela: 4000, 5000 por seção (30000 no total) e 500 caracteres', async () => {
     preparar();
     const { el, fixture } = await abrir();
     await avancar(fixture, el);
     expect((el.querySelector('#cfg-instrucoes') as HTMLTextAreaElement).maxLength).toBe(4000);
-    expect((el.querySelector('#cfg-informacoes') as HTMLTextAreaElement).maxLength).toBe(30000);
+    expect((el.querySelector('#cfg-secao-servicos') as HTMLTextAreaElement).maxLength).toBe(5000);
     await avancar(fixture, el);
     await avancar(fixture, el);
     expect((el.querySelector('#cfg-passar') as HTMLTextAreaElement).maxLength).toBe(500);

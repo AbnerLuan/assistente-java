@@ -38,7 +38,7 @@ class VoltaDaV21ParaV20Test {
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 21 é de versão futura para a imagem anterior").isZero();
 		anterior.validate();
 		assertThat(anterior.info().current().getVersion().getVersion())
-				.as("a V21 segue aplicada, a V22, a V23, a V24, a V25, a V26 e a V27 também (C3, P3, P4, S4 R3 e J)").isEqualTo("34");
+				.as("a V21 segue aplicada, a V22, a V23, a V24, a V25, a V26 e a V27 também (C3, P3, P4, S4 R3 e J)").isEqualTo("36");
 	}
 
 	@Test
@@ -66,7 +66,7 @@ class VoltaDaV21ParaV20Test {
 				var rs = s.executeQuery("SELECT count(*) FILTER (WHERE relrowsecurity AND relforcerowsecurity), count(*) FROM pg_class "
 						+ "WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relname NOT IN ('flyway_schema_history', 'parceiro', 'meta', 'log_servidor', 'painel_passe_usado')")) {
 			rs.next();
-			assertThat(rs.getLong(1)).as("toda tabela de negócio, a nova da V21 inclusive, com RLS forçado").isEqualTo(rs.getLong(2)).isEqualTo(42);
+			assertThat(rs.getLong(1)).as("toda tabela de negócio, a nova da V21 inclusive, com RLS forçado").isEqualTo(rs.getLong(2)).isEqualTo(43);
 		}
 	}
 

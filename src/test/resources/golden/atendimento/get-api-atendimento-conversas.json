@@ -12,6 +12,7 @@
     "aguardando_humano_desde" : "2026-10-12T09:45:00",
     "ultima_mensagem_em" : "2026-10-12T09:45:00",
     "bloqueado" : false,
+    "ia_desligada" : false,
     "ultima_mensagem" : "Quero saber o horário."
   } ]
 }

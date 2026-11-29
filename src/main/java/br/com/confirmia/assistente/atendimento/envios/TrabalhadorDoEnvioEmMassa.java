@@ -305,8 +305,10 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 			return;
 		}
 		ConversaDoModulo conversa = emTransacao(() -> {
-			if (bloqueios.bloqueado(numero.id(), jid)) {
-				pular(item, lote, "bloqueado");
+			// Spec G (G3, D7): contato da lista "a IA não responde" também não recebe envio em massa
+			String impedido = bloqueios.bloqueado(numero.id(), jid) ? "bloqueado" : bloqueios.ignorado(lote.numeroId(), jid) ? "ia_desligada" : null;
+			if (impedido != null) {
+				pular(item, lote, impedido);
 				return null;
 			}
 			ConversaDoModulo achada = repositorio.conversaDoPar(numero.id(), jid);

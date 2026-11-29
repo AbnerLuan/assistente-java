@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.banco.BooleanoDoBanco;
+import br.com.confirmia.assistente.atendimento.ContatosIgnorados;
 import br.com.confirmia.assistente.atendimento.ConversaDoModulo;
 import br.com.confirmia.assistente.atendimento.LinhaDoBanco;
 import br.com.confirmia.assistente.atendimento.ProximoPasso;
@@ -36,7 +37,7 @@ public class ConsultaDoPainel {
 	public static final String SELECT_CONVERSA = "SELECT c.id AS conversa_id, c.numero_id, n.apelido AS numero_apelido, c.jid, "
 			+ "c.apelido AS nome, a.estado, a.ultimo_cliente_em, a.ultimo_humano_em, a.aguardando_humano_desde, "
 			+ "c.ultima_mensagem_em, EXISTS (SELECT 1 FROM bloqueio_contato b WHERE b.numero_id = c.numero_id "
-			+ "AND b.jid = c.jid) AS bloqueado "
+			+ "AND b.jid = c.jid) AS bloqueado, " + ContatosIgnorados.comIgnorados("c") + " AS ia_desligada "
 			+ "FROM atendimento_conversa a JOIN conversa c ON c.id = a.conversa_id JOIN numero n ON n.id = c.numero_id";
 
 	static final String SELECT_MENSAGEM = "SELECT m.id, m.papel, m.conteudo, m.autor_nome, m.criado_em, m.wa_msg_id, "
@@ -107,6 +108,7 @@ public class ConsultaDoPainel {
 				.optional().orElse(null);
 		var saida = new LinkedHashMap<String, Object>(linha);
 		saida.put("bloqueado", BooleanoDoBanco.de(linha.get("bloqueado")));
+		saida.put("ia_desligada", BooleanoDoBanco.de(linha.get("ia_desligada")));
 		saida.put("ultima_mensagem", ultima == null ? null : trecho(ultima[1], ultima[0]));
 		return saida;
 	}
