@@ -73,7 +73,7 @@ function simularLargura(pixels: number): void {
   });
 }
 
-function preparar(painel: PainelDoCliente = PAINEL, pixels = 1280): void {
+function preparar(painel: PainelDoCliente = PAINEL, pixels = 1280, comEu = true): void {
   localStorage.clear();
   localStorage.setItem('assistente.token', 'tok');
   localStorage.setItem('assistente.expira_em', new Date(Date.now() + 3_600_000).toISOString());
@@ -88,11 +88,11 @@ function preparar(painel: PainelDoCliente = PAINEL, pixels = 1280): void {
   });
   http = TestBed.inject(HttpTestingController);
   TestBed.inject(PainelDoClienteService).painel.set(painel);
-  TestBed.inject(EuService).eu.set(usuario({}, 'ATENDIMENTO'));
+  if (comEu) TestBed.inject(EuService).eu.set(usuario({}, 'ATENDIMENTO'));
 }
 
-async function abrirCasco(numeros: Numero[], pixels = 1280): Promise<HTMLElement> {
-  preparar(PAINEL, pixels);
+async function abrirCasco(numeros: Numero[], pixels = 1280, comEu = true): Promise<HTMLElement> {
+  preparar(PAINEL, pixels, comEu);
   fixture = TestBed.createComponent(ShellDoCliente);
   fixture.detectChanges();
   for (const r of http.match('/api/conta/cobranca')) r.flush({ estado: null });
@@ -168,6 +168,15 @@ describe('CAQ4.1: menu do nome (N13) e Sair uma vez só (N14)', () => {
     expect(sairs[0].getAttribute('data-pessoa-item')).toBe('sair');
     const pe = el.querySelector('[data-menu="lateral"] [data-pe]')!;
     expect(Array.from(pe.querySelectorAll('[data-item]')).map((i) => texto(i))).toEqual(['Fale com a gente']);
+  });
+
+  it('sem /api/eu (sem nome) o botão do menu do nome continua, como "Minha conta", e o "Sair" fica ao alcance', async () => {
+    const el = await abrirCasco([NUMERO], 1280, false);
+    const botao = el.querySelector('[data-pessoa]') as HTMLButtonElement;
+    expect(texto(el.querySelector('[data-pessoa-nome]'))).toBe('Minha conta');
+    botao.click();
+    await estabilizar(fixture);
+    expect(el.querySelector('[data-pessoa-item="sair"]')).not.toBeNull();
   });
 
   it('no celular não há menu do nome: o "Sair" continua no "Mais"', async () => {
@@ -317,8 +326,10 @@ describe('N19 a N22: Configurar sem número, Equipe e link', () => {
     expect(convite).not.toContain('primeiro acesso');
   });
 
-  it('N22: o link em forma de botão tem o mesmo peso dos botões do painel', async () => {
-    const css = await lerArquivo('src/app/cliente/cliente.css');
-    expect(regra(css, '.cliente-link')).toContain('font-weight: 600');
+  it('N22: o link em forma de botão tem o mesmo peso dos botões do painel, no casco e nas telas', async () => {
+    for (const arquivo of ['cliente.css', 'shell-do-cliente.css']) {
+      const css = await lerArquivo(`src/app/cliente/${arquivo}`);
+      expect(regra(css, '.cliente-link'), arquivo).toContain('font-weight: 600');
+    }
   });
 });

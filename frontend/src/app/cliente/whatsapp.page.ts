@@ -32,6 +32,7 @@ const INTERVALO_DA_LISTA_MS = 15_000;
   selector: 'app-whatsapp-do-cliente',
   imports: [DatePipe, QrTelaCheia, TextoDoTermo],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.wa-com-aceite]': 'termoPendente() !== null' },
   styleUrl: './cliente.css',
   styles: `
     ${TEXTO_MINIMO}

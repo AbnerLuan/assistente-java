@@ -370,8 +370,13 @@ export class IdentidadeDoClienteCard {
     this.identidade.gravar({ nome_exibicao: nome || null }).subscribe({
       next: () => {
         this.salvando.set(false);
-        this.salvo.set(true);
         this.nomeGravado = nome;
+        // Editou durante o envio: o valor novo ainda não foi gravado, então grava de novo e não diz "Salvo" para o antigo
+        if (this.nome().trim() !== nome) {
+          this.salvar();
+          return;
+        }
+        this.salvo.set(true);
       },
       error: (e: unknown) => {
         this.salvando.set(false);

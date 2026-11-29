@@ -200,7 +200,8 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
               <span class="cliente-whatsapp__ponto" aria-hidden="true"></span>{{ s.texto }}
             </a>
           }
-          @if (nomeDaPessoa(); as pessoa) {
+          <!-- Q4, N14: sem nome (/api/eu falhou ou não voltou) o botão continua, como "Minha conta": o Sair precisa estar sempre ao alcance -->
+          @if (nomeDaPessoa() || 'Minha conta'; as pessoa) {
             <div class="cliente-pessoa" data-pessoa-caixa>
               <button
                 type="button"
