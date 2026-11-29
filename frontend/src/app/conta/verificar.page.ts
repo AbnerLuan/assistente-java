@@ -41,7 +41,7 @@ const DO_CADASTRO = ['termos-de-uso', 'privacidade'];
               <input type="checkbox" [checked]="aceitou()" (change)="aceitou.set(marcado($event))" />
               Li e aceito os
               @for (t of termosDoCadastro(); track t.documento; let ultimo = $last) {
-                <a [href]="'/api/conta/termos/' + t.documento + '/' + t.versao" target="_blank" rel="noopener">{{ t.titulo }}</a>{{ ultimo ? '' : ' e a ' }}
+                <a [routerLink]="['/termos', t.documento, t.versao]" target="_blank" rel="noopener">{{ t.titulo }}</a>{{ ultimo ? '' : ' e a ' }}
               }
             </label>
             <div class="otz-secao__acoes">

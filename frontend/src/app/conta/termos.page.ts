@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AceiteDoCliente, TermoVigente } from '../core/api';
 import { Avisos } from '../shared/avisos';
@@ -10,6 +11,7 @@ import { ContaService } from './conta.service';
 // pode (403 "responsavel" para os outros usuários).
 @Component({
   selector: 'app-termos-page',
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -31,12 +33,6 @@ import { ContaService } from './conta.service';
       flex-wrap: wrap;
       align-items: center;
       gap: var(--otz-space-sm);
-    }
-    .termos__texto {
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      max-height: 24rem;
-      overflow: auto;
     }
   `,
   template: `
@@ -76,12 +72,7 @@ import { ContaService } from './conta.service';
               } @else {
                 <span class="otz-tag otz-tag--externo" data-pendente>Pendente</span>
               }
-              <button class="otz-botao otz-botao--secundario" type="button" data-ler (click)="ler(t)">
-                {{ aberto()?.documento === t.documento ? 'Fechar' : 'Ler' }}
-              </button>
-              @if (aberto()?.documento === t.documento) {
-                <pre class="termos__texto" data-texto>{{ texto() ?? 'Carregando…' }}</pre>
-              }
+              <a class="otz-botao otz-botao--secundario" data-ler [routerLink]="['/termos', t.documento, t.versao]" target="_blank" rel="noopener">Ler</a>
             </li>
           }
         </ul>
@@ -110,8 +101,6 @@ export class TermosPage {
   protected readonly erroCarga = signal<string | null>(null);
   protected readonly erro = signal<string | null>(null);
   protected readonly enviando = signal(false);
-  protected readonly aberto = signal<TermoVigente | null>(null);
-  protected readonly texto = signal<string | null>(null);
 
   protected readonly pendentes = computed(() => this.termos().filter((t) => !this.aceito(t)));
 
@@ -135,23 +124,6 @@ export class TermosPage {
       error: (e: unknown) => {
         this.carregando.set(false);
         this.erroCarga.set(mensagemErro(e, 'Não foi possível carregar os termos.'));
-      },
-    });
-  }
-
-  protected ler(t: TermoVigente): void {
-    if (this.aberto()?.documento === t.documento) {
-      this.aberto.set(null);
-      return;
-    }
-    this.aberto.set(t);
-    this.texto.set(null);
-    this.servico.texto(t.documento, t.versao).subscribe({
-      next: (md) => {
-        if (this.aberto()?.documento === t.documento) this.texto.set(md);
-      },
-      error: (e: unknown) => {
-        if (this.aberto()?.documento === t.documento) this.texto.set(mensagemErro(e, 'Não foi possível abrir o texto.'));
       },
     });
   }

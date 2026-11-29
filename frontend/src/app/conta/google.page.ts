@@ -38,7 +38,7 @@ type Estado = 'trocando' | 'aceites' | 'erro';
                 <input type="checkbox" [checked]="aceitou()" (change)="aceitou.set(marcado($event))" />
                 Li e aceito os
                 @for (d of documentos(); track d.documento; let ultimo = $last) {
-                  <a [href]="'/api/conta/termos/' + d.documento + '/' + d.versao" target="_blank" rel="noopener">{{ d.titulo }}</a>{{ ultimo ? '' : ' e a ' }}
+                  <a [routerLink]="['/termos', d.documento, d.versao]" target="_blank" rel="noopener">{{ d.titulo }}</a>{{ ultimo ? '' : ' e a ' }}
                 }
               </label>
               <div class="otz-secao__acoes">

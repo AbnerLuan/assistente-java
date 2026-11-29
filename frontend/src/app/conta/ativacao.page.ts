@@ -92,7 +92,7 @@ const FAIXAS: { valor: string; rotulo: string }[] = [
                 <label class="otz-campo__rotulo" data-aceite [attr.data-documento]="t.documento">
                   <input type="checkbox" [checked]="aceitou(t.documento)" (change)="marcar(t.documento, marcado($event))" />
                   Li e aceito
-                  <a [href]="'/api/conta/termos/' + t.documento + '/' + t.versao" target="_blank" rel="noopener">{{ t.titulo }}</a>
+                  <a [routerLink]="['/termos', t.documento, t.versao]" target="_blank" rel="noopener">{{ t.titulo }}</a>
                 </label>
               }
             } @else {
