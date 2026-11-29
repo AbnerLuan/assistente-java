@@ -18,11 +18,11 @@ import br.com.confirmia.assistente.base.banco.migracao.SchemaDoPostgres;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
- * CAO5.1 e a V38 (spec O, O5): a tabela {@code equipe.funcao_do_cliente} nasce vazia sobre a V36 sem mexer no que existe (cliente novo, tudo desligado), fica só na camada da equipe
+ * CAO5.1 e a V39 (spec O, O5): a tabela {@code equipe.funcao_do_cliente} nasce vazia sobre a V36 sem mexer no que existe (cliente novo, tudo desligado), fica só na camada da equipe
  * com RLS forçado, é só de inclusão para a aplicação, o banco recusa motivo fora de 3 a 500, limite fora de 1 a 1000 e chave malformada, a linha cai com o cliente, e a leitura de dentro
  * de um cliente ({@code equipe.funcoes_do_cliente_atual()}) devolve só o estado de hoje das funções do PRÓPRIO cliente.
  */
-class MigracaoDaV38Test {
+class MigracaoDaV39Test {
 
 	private static String um(DataSource fonte, String consulta) {
 		try (Connection c = fonte.getConnection(); Statement s = c.createStatement(); var rs = s.executeQuery(consulta)) {
@@ -52,13 +52,14 @@ class MigracaoDaV38Test {
 	}
 
 	@Test
-	void cao5_1_a_v38_e_a_unica_nova_sobre_a_v36_e_a_tabela_nasce_vazia() {
+	void cao5_1_a_v39_e_a_unica_nova_sobre_a_v36_e_a_tabela_nasce_vazia() {
 		var banco = PostgresDeTeste.vazio();
 		var dono = banco.comoDonoSemCliente();
 		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "36");
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("só a V38 é nova sobre a V36 (a V37 é da spec M)").isEqualTo(1);
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("só a V39 é nova sobre a V36 (a V37 é da spec M e a V38 de outra entrega)")
+				.isEqualTo(1);
 		var s = banco.comoSuperusuario();
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("38");
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("39");
 		assertThat(um(s, "SELECT count(*) FROM equipe.funcao_do_cliente")).as("ninguém tem função extra por padrão").isEqualTo("0");
 		assertThat(um(s, "SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid = 'equipe.funcao_do_cliente'::regclass")).isEqualTo("t");
 	}

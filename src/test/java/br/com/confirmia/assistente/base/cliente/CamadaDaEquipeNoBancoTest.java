@@ -53,7 +53,7 @@ class CamadaDaEquipeNoBancoTest {
 					+ "VALUES (1, 1, 'mensal', 'ativa', now(), now())");
 			s.execute("INSERT INTO equipe.pagamento (assinatura_id, cliente_id, valor_centavos, forma, estado, vencimento, criado_em) "
 					+ "VALUES (1, 1, 100, 'pix', 'pendente', current_date, now())");
-			// a V38 (O5): uma função liberada para o cliente 1
+			// a V39 (O5): uma função liberada para o cliente 1
 			s.execute(
 					"INSERT INTO equipe.funcao_do_cliente (cliente_id, funcao, ligada, motivo, feito_em) VALUES (1, 'envio_em_massa', true, 'Teste sintético', now())");
 			// a V34 (I1) traz a versão 1 das regras fixas e do segmento; só o rascunho precisa de linha
@@ -110,7 +110,7 @@ class CamadaDaEquipeNoBancoTest {
 	}
 
 	@Test
-	void a_camada_tem_as_tabelas_das_v10_a_v38() {
+	void a_camada_tem_as_tabelas_das_v10_a_v39() {
 		assertThat(tabelas).containsExactly("acesso", "alerta_da_equipe", "assinatura", "atendimento_de_suporte", "ativacao", "cadastro", "codigo",
 				"condicao_comercial",
 				"conta", "dados_cadastrais", "evento_asaas", "evento_da_assinatura", "funcao_do_cliente", "ia_modelo_segmento_versao", "ia_rascunho",

@@ -55,7 +55,7 @@ class MigracaoDaV34Test {
 		var banco = PostgresDeTeste.vazio();
 		var dono = banco.comoDonoSemCliente();
 		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "32");
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V33 (spec D), a V34, a V35 (G3), a V36 (I3) e a V38 (O5) são novas sobre a V32")
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V33 (spec D), a V34, a V35 (G3), a V36 (I3) e a V39 (O5) são novas sobre a V32")
 				.isEqualTo(5);
 		var camada = banco.comoDonoNaCamada();
 		assertThat(um(camada, "SELECT count(*) FROM equipe.ia_regras_fixas_versao")).isEqualTo("1");
