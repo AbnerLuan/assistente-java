@@ -255,7 +255,7 @@ describe('Plano (CAW1.9, CAW1.10)', () => {
   it('D8: o CSS da barra dá trilho visível e preenchimento coral', async () => {
     const css = await lerArquivo('src/app/cliente/cliente.css');
     expect(css).toMatch(/\.cliente-progresso::-webkit-progress-value\s*\{\s*background-color: var\(--otz-color-action-primary-bg\)/);
-    expect(css).toMatch(/\.cliente-progresso::-webkit-progress-bar\s*\{\s*background-color: var\(--otz-color-bg-app\)/);
+    expect(css).toMatch(/\.cliente-progresso::-webkit-progress-bar\s*\{\s*background-color: var\(--otz-color-border-divider\)/);
   });
 });
 

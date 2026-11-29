@@ -393,12 +393,22 @@ describe('U2: primeira experiência', () => {
     ],
   };
 
-  it('saudação com o primeiro nome da pessoa e o nome da clínica (pedido de 28/11, spec 2, item 4)', async () => {
+  it('CAQ1.1/A2: saudação com o primeiro nome da pessoa, inicial maiúscula, e a frase sem artigo nem nome da clínica', async () => {
     preparar(PASSOS_NOVOS);
     TestBed.inject(EuService).eu.set({ tipo: 'usuario', id: 1, login: 'ana@x', nome: 'Ana Souza', trocar_senha: false, perfil: 'ATENDIMENTO', permissoes: {} } as unknown as Eu);
     const { el, fixture } = await abrirInicio(SEM_CONVERSA);
     expect(texto(el.querySelector('[data-saudacao]'))).toBe(
-      'Olá, Ana. Faltam 3 passos para a IA da Clínica Exemplo começar a atender.',
+      'Olá, Ana. Faltam 3 passos para a IA começar a atender.',
+    );
+    fixture.destroy();
+  });
+
+  it('A2: o nome vindo do Google em minúsculas ganha a inicial maiúscula', async () => {
+    preparar(PASSOS_NOVOS);
+    TestBed.inject(EuService).eu.set({ tipo: 'usuario', id: 1, login: 'abner@x', nome: 'abner santos', trocar_senha: false, perfil: 'ATENDIMENTO', permissoes: {} } as unknown as Eu);
+    const { el, fixture } = await abrirInicio(SEM_CONVERSA);
+    expect(texto(el.querySelector('[data-saudacao]'))).toBe(
+      'Olá, Abner. Faltam 3 passos para a IA começar a atender.',
     );
     fixture.destroy();
   });

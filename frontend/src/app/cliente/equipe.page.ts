@@ -384,6 +384,8 @@ export class EquipePage {
   }
 
   protected ultimoAcesso(p: PessoaDaEquipe): string {
+    // Q1 (A6): quem está logado agora acabou de acessar, mesmo que o login pelo link do e-mail ou pelo Google não tenha gravado a data
+    if (this.euMesmo(p)) return 'Último acesso: hoje';
     if (!p.ultimo_login_em) return 'Ainda não entrou';
     const data = new Date(p.ultimo_login_em);
     return Number.isNaN(data.getTime())

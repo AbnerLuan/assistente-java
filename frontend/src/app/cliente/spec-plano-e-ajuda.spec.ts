@@ -110,7 +110,7 @@ describe('CAP.17 e CAP.19: Plano e pagamento', () => {
   it('mostra as respostas do mês contra a franquia, sem dólar e sem o valor do limite', async () => {
     const { el, fixture } = await abrirPlano(PAINEL, USO);
     expect(texto(el.querySelector('[data-respostas]'))).toBe('120');
-    expect(texto(el.querySelector('[data-mes]'))).toContain('outubro de 2026');
+    expect(texto(el.querySelector('[data-mes]'))).toContain('outubro');
     expect(texto(el.querySelector('[data-franquia]'))).toContain('3.000');
     expect((el.querySelector('[data-barra]') as HTMLProgressElement).value).toBe(120);
     expect(el.querySelector('[data-situacao]')).toBeNull();

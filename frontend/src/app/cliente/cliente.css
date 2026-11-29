@@ -321,17 +321,17 @@ input[type='checkbox'] {
   flex: 1 1 auto;
 }
 
-/* A barra do uso (D8): trilho visível, preenchimento coral; em 0 o trilho fica vazio */
+/* A barra do uso (D8): trilho visível (cinza da linha, não o creme do fundo), preenchimento coral; em 0 o trilho fica vazio */
 .cliente-progresso {
   appearance: none;
   border: var(--otz-border-width-thin) solid var(--otz-color-border-control);
   border-radius: var(--otz-radius-pill);
-  background-color: var(--otz-color-bg-app);
+  background-color: var(--otz-color-border-divider);
   overflow: hidden;
 }
 
 .cliente-progresso::-webkit-progress-bar {
-  background-color: var(--otz-color-bg-app);
+  background-color: var(--otz-color-border-divider);
 }
 
 .cliente-progresso::-webkit-progress-value {

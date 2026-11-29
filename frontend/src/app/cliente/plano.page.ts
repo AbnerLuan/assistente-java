@@ -33,12 +33,13 @@ import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from '.
     <section class="otz-card" aria-labelledby="plano-uso" data-uso>
       <h2 class="otz-secao__titulo" id="plano-uso">Uso da IA neste mês</h2>
       @if (usoService.uso(); as u) {
-        <p class="cliente-destaque__numero" data-respostas>{{ milhar(u.respostas_da_ia) }}</p>
-        <p class="otz-kpi__referencia" data-mes>
-          respostas da IA em {{ mes() }}
-          @if (u.franquia !== null) {
-            <span data-franquia> de {{ milhar(u.franquia) }} incluídas no seu plano</span>
-          }
+        <p class="cliente-destaque__frase" data-uso-linha>
+          <strong data-uso-numero
+            ><span data-respostas>{{ milhar(u.respostas_da_ia) }}</span
+            >@if (u.franquia !== null) {
+              <span data-franquia> de {{ milhar(u.franquia) }}</span>
+            }</strong
+          >{{ ' ' }}<span data-mes>respostas da IA usadas em {{ nomeDoMes() }}</span>
         </p>
         @if (u.franquia !== null) {
           <progress
@@ -175,6 +176,8 @@ export class PlanoPage {
     return { dia, total: 30, ate: this.dia(c.teste_ate!), primeiraCobranca };
   });
   protected readonly mes = computed(() => mesPorExtenso(this.usoService.uso()?.mes ?? ''));
+  // Q1 (A5): a frase do uso diz só o mês ("em novembro"), sem o ano
+  protected readonly nomeDoMes = computed(() => this.mes().split(' de ')[0]);
   // A barra nunca passa da franquia (o uso pode passar dela: a franquia só informa)
   protected readonly barra = computed(() => {
     const u = this.usoService.uso();
