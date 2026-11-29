@@ -321,7 +321,7 @@ class CatalogoDoIsolamentoTest {
 			assertThat(rs.getString(1))
 					.isEqualTo(
 							"acesso,alerta_da_equipe,assinatura,atendimento_de_suporte,ativacao,cadastro,codigo,condicao_comercial,conta,dados_cadastrais,evento_asaas,evento_da_assinatura,ia_modelo_segmento_versao,ia_rascunho,ia_regras_fixas_versao,membro,pagamento,plano,preco_do_plano,registro_de_acesso_do_membro,resumo_do_cliente,tentativa");
-			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 42 de public").hasSize(42).doesNotContain("membro", "acesso", "conta", "plano",
+			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 45 de public").hasSize(45).doesNotContain("membro", "acesso", "conta", "plano",
 					"assinatura", "pagamento", "ativacao", "resumo_do_cliente", "atendimento_de_suporte", "alerta_da_equipe", "registro_de_acesso_do_membro");
 		}
 	}
@@ -365,7 +365,7 @@ class CatalogoDoIsolamentoTest {
 		assertThat(violacoesDeIsolamento(banco.comoDonoSemCliente())).isEmpty();
 		try (Connection c = banco.comoDonoSemCliente().getConnection()) {
 			// as 27 tabelas da D6, as 2 da F3b, as 3 da V13 (retomada), o aceite da C1, a da V16 (próximo passo) e a identidade do usuário da V17, o painel da V20 e o relatório emitido da V21 e o formulário de ativação da V22 e o valor médio da V26 (R3) e o aviso jurídico e o registro de acesso da V27 (J) e os contatos ignorados da V35 (G3) (limite_do_cliente e aviso_de_limite; a conferência por catálogo não depende de lista à mão; este número fixa a decisão)
-			assertThat(tabelasDeNegocio(c)).hasSize(42);
+			assertThat(tabelasDeNegocio(c)).hasSize(45);
 			assertThat(tabelas(c).keySet().stream().filter(TabelasGlobais.MOTIVOS::containsKey).collect(Collectors.toSet()))
 					.containsExactlyInAnyOrderElementsOf(TabelasGlobais.MOTIVOS.keySet());
 		}

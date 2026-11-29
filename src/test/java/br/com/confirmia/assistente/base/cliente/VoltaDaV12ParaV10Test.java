@@ -70,7 +70,7 @@ class VoltaDaV12ParaV10Test {
 				var rs = s.executeQuery("SELECT count(*) FILTER (WHERE relrowsecurity AND relforcerowsecurity), count(*) FROM pg_class "
 						+ "WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relname NOT IN ('flyway_schema_history', 'parceiro', 'meta', 'log_servidor', 'painel_passe_usado')")) {
 			rs.next();
-			assertThat(rs.getLong(1)).isEqualTo(rs.getLong(2)).isEqualTo(43); // 33 de antes (com a V13) mais o aceite da V14 (C1), o próximo passo da V16 (VP), o painel da V20 (P2), o relatório da V21 (R1), o formulário de ativação da V22 (C3) e o valor médio da V26 (R3)
+			assertThat(rs.getLong(1)).isEqualTo(rs.getLong(2)).isEqualTo(46); // 33 de antes (com a V13) mais o aceite da V14 (C1), o próximo passo da V16 (VP), o painel da V20 (P2), o relatório da V21 (R1), o formulário de ativação da V22 (C3) e o valor médio da V26 (R3)
 		}
 	}
 }

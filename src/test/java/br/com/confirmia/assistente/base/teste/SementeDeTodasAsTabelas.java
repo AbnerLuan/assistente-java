@@ -106,6 +106,13 @@ public final class SementeDeTodasAsTabelas {
 		modelo("proximo_passo", true,
 				a -> "INSERT INTO proximo_passo (conversa_id, numero_id, wa_msg_id, nome, procedimento, preferencia_horario, situacao, criado_em, atualizado_em) "
 						+ "VALUES (" + a.pai() + ", " + a.pai() + ", 'w-" + a.sufixo() + "', 'n', 'p', 'h', 'pre_agendado', now(), now())");
+		// V37 (M, memória do contato): a opção do número, o sobre/resumo da conversa e os fatos
+		modelo("memoria_numero", true, a -> "INSERT INTO memoria_numero (numero_id, lembrar, atualizado_em) VALUES (" + a.pai() + ", true, now())");
+		modelo("memoria_contato", true,
+				a -> "INSERT INTO memoria_contato (conversa_id, sobre, atualizado_em) VALUES (" + a.pai() + ", 's-" + a.sufixo() + "', now())");
+		modelo("memoria_fato", true,
+				a -> "INSERT INTO memoria_fato (conversa_id, texto, origem, criado_em, atualizado_em) VALUES (" + a.pai() + ", 'f-" + a.sufixo()
+						+ "', 'auto', now(), now())");
 	}
 
 	private SementeDeTodasAsTabelas() {
@@ -128,7 +135,7 @@ public final class SementeDeTodasAsTabelas {
 
 	/** As tabelas da V13 (retomada, três) e da V16 (próximo passo, uma): quem semeia um banco que ainda não chegou a elas não as tem. */
 	private static final java.util.Set<String> DA_V13 = java.util.Set.of("retomada_config", "retomada_envio", "contato_sem_retomada", "proximo_passo",
-			"identidade_do_usuario");
+			"identidade_do_usuario", "memoria_numero", "memoria_contato", "memoria_fato");
 
 	/** As tabelas que existem até a V10 (todas menos as da V13 em diante). */
 	public static List<String> tabelasAteAV10() {

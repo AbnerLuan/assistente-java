@@ -67,9 +67,9 @@ class MigracaoDaV31Test {
 		var dono = banco.comoDonoSemCliente();
 		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "30");
 		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP))
-				.as("a V31, a V32 (Q1), a V33 (D) a V34 (I1), a V35 (G3) e a V36 (I3) são novas sobre a V30").isEqualTo(6);
+				.as("a V31, a V32 (Q1), a V33 (D) a V34 (I1), a V35 (G3), a V36 (I3) e a V37 (M) são novas sobre a V30").isEqualTo(7);
 		var s = banco.comoSuperusuario();
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("36");
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("37");
 		executar(s, "INSERT INTO public.cliente (id, nome, situacao) VALUES (2, 'Clinica B', 'ativo'), (3, 'Clinica C', 'ativo')",
 				usuario(20, 2, "b@b.example"),
 				usuario(30, 3, "c@c.example"));
