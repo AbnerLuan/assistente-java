@@ -13,7 +13,7 @@ import {
   INTERVALO_ATENDIMENTO_MS,
 } from '../atendimento/atendimento.service';
 import { ConversaAtendimento } from '../core/api';
-import { nomeDoChat } from '../shared/telefone';
+import { contatoDoWhatsapp } from '../shared/formatos-da-equipe';
 import {
   ROTULO_DA_SITUACAO,
   ROTULO_IA_DESLIGADA,
@@ -50,12 +50,9 @@ const CHAVE_DO_FILTRO: Record<string, string[]> = {
   imports: [RouterLink, DatePipe, SeletorDeNumero],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'cliente-larga' },
-  styleUrl: './cliente.css',
   // As duas etiquetas da linha (IA desligada e a situação) ficam juntas e quebram sem estourar a largura (o cliente.css está no teto do orçamento)
-  styles: [
-    TEXTO_MINIMO,
-    '.cliente-linha__tags { display: inline-flex; flex-wrap: wrap; gap: var(--otz-space-2xs); }',
-  ],
+  styleUrls: ['./cliente.css', './conversas.page.css'],
+  styles: [TEXTO_MINIMO],
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">Conversas</h1>
     <app-seletor-de-numero
@@ -65,6 +62,22 @@ const CHAVE_DO_FILTRO: Record<string, string[]> = {
       idDoCampo="conversas-numero"
       (escolher)="escolherNumero($event)"
     />
+    <form class="conversas-busca" role="search" aria-label="Buscar conversas" (submit)="buscar($event, campoBusca.value)" data-busca>
+      <label class="otz-sr-only" for="conversas-busca">Buscar por nome ou número</label>
+      <input
+        #campoBusca
+        id="conversas-busca"
+        class="otz-campo__controle"
+        type="search"
+        placeholder="Buscar por nome ou número"
+        maxlength="100"
+        autocomplete="off"
+        [value]="servico.filtro().busca"
+      />
+      <button type="submit" class="otz-botao otz-botao--secundario cliente-alvo">
+        <i class="pi pi-search" aria-hidden="true"></i>Buscar
+      </button>
+    </form>
     @if (mostrarFiltros()) {
     <div class="cliente-chips" role="group" aria-label="Situação da conversa">
       @for (f of filtros; track f.rotulo) {
@@ -101,6 +114,9 @@ const CHAVE_DO_FILTRO: Record<string, string[]> = {
               >Conectar WhatsApp</a
             >
           }
+        } @else if (buscaAtiva()) {
+          <p class="otz-estado__titulo" data-sem-resultado>Nenhuma conversa encontrada</p>
+          <p class="otz-estado__texto">Confira o nome ou o número, ou limpe a busca para ver todas.</p>
         } @else if (filtroAtivo()) {
           <p class="otz-estado__titulo">Nenhuma conversa neste filtro</p>
           <p class="otz-estado__texto">Escolha outro filtro para ver as demais.</p>
@@ -112,32 +128,34 @@ const CHAVE_DO_FILTRO: Record<string, string[]> = {
         }
       </div>
     }
-    <ul class="cliente-lista">
+    <ul class="cliente-lista conversas-lista">
       @for (c of servico.lista(); track c.conversa_id) {
         <li>
           <a
-            class="cliente-linha"
+            class="conversas-linha"
+            [class.conversas-linha--nao-lida]="c.nao_lida"
             [routerLink]="['/cliente/conversas', c.conversa_id]"
             data-conversa
           >
-            <span class="cliente-linha__topo">
-              <span class="cliente-linha__nome">{{ nome(c.jid, c.nome) }}</span>
-              <span class="cliente-linha__tags">
-                @if (c.ia_desligada) {
-                  <span class="otz-tag otz-tag--pequena otz-tag--neutra" data-ia-desligada>{{
-                    iaDesligada
-                  }}</span>
-                }
-                <span class="otz-tag otz-tag--pequena" [class]="tag(c)" data-situacao>{{
-                  rotulo(c)
-                }}</span>
-              </span>
+            <span class="conversas-linha__nome">
+              @if (c.nao_lida) {
+                <span class="conversas-linha__ponto" data-nao-lida aria-hidden="true"></span>
+                <span class="otz-sr-only">Não lida: </span>
+              }
+              {{ nome(c.jid, c.nome) }}
             </span>
-            @if (c.ultima_mensagem) {
-              <span class="cliente-linha__previa">{{ c.ultima_mensagem }}</span>
+            @if (mostrarNumero()) {
+              <span class="conversas-linha__numero" data-numero>{{ c.numero_apelido }}</span>
             }
+            <span class="conversas-linha__previa">{{ c.ultima_mensagem }}</span>
+            <span class="conversas-linha__tags">
+              @if (c.ia_desligada) {
+                <span class="otz-tag otz-tag--pequena otz-tag--neutra" data-ia-desligada>{{ iaDesligada }}</span>
+              }
+              <span class="otz-tag otz-tag--pequena" [class]="tag(c)" data-situacao>{{ rotulo(c) }}</span>
+            </span>
             @if (c.ultima_mensagem_em) {
-              <time class="otz-kpi__referencia" [attr.datetime]="c.ultima_mensagem_em">{{
+              <time class="conversas-linha__hora" [attr.datetime]="c.ultima_mensagem_em">{{
                 c.ultima_mensagem_em | date: 'dd/MM HH:mm'
               }}</time>
             }
@@ -166,7 +184,12 @@ export class ConversasPage implements OnInit {
 
   // Os números por situação vêm da última lista de "Todas" (a API não tem contagem): com filtro ativo, o filtro mostra o que a lista tem
   private readonly contagem = signal<Record<string, number> | null>(null);
-  protected readonly filtroAtivo = computed(() => this.servico.filtro().estado !== null);
+  protected readonly filtroAtivo = computed(() => this.servico.filtro().estado !== null || this.buscaAtiva());
+  protected readonly buscaAtiva = computed(() => !!this.servico.filtro().busca.trim());
+  // U17: com "Todos" os números, cada linha diz de qual número é a conversa (o seletor só existe com mais de um número)
+  protected readonly mostrarNumero = computed(
+    () => this.servico.filtro().numeroId === null && this.numeros.lista().length > 1,
+  );
   // Os filtros só aparecem com conversas (ou com um filtro ativo, para dar o caminho de volta)
   protected readonly mostrarFiltros = computed(
     () => this.servico.lista().length > 0 || this.filtroAtivo() || !!this.servico.erro(),
@@ -183,7 +206,7 @@ export class ConversasPage implements OnInit {
 
   constructor() {
     effect(() => {
-      if (this.servico.filtro().estado !== null) return;
+      if (this.servico.filtro().estado !== null || this.buscaAtiva()) return;
       const lista = this.servico.lista();
       const c: Record<string, number> = { todas: lista.length };
       for (const x of lista) {
@@ -192,6 +215,12 @@ export class ConversasPage implements OnInit {
       }
       this.contagem.set(c);
     });
+  }
+
+  // U17: a busca por nome ou número (o servidor compara o apelido sem acento e o número sem a pontuação)
+  protected buscar(evento: Event, busca: string): void {
+    evento.preventDefault();
+    this.servico.filtrar({ busca });
   }
 
   // Spec O, O7 (CAO7.3): "Todos" (nulo) soma os números do cliente; escolher um filtra a lista no servidor
@@ -211,7 +240,8 @@ export class ConversasPage implements OnInit {
     return n ? `${n}${this.servico.temMais() && ativo === null ? '+' : ''}` : null;
   }
 
-  protected readonly nome = nomeDoChat;
+  // U17: o apelido; sem ele, o número como a pessoa lê, "(85) 98466-2609"
+  protected readonly nome = (jid: string, apelido?: string | null) => (apelido ?? '').trim() || contatoDoWhatsapp(jid);
   protected readonly iaDesligada = ROTULO_IA_DESLIGADA;
   // U4: o selo cruza a conversa com a resposta da IA no número dela
   protected readonly rotulo = (c: ConversaAtendimento) =>

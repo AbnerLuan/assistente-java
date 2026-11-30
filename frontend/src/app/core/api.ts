@@ -308,6 +308,8 @@ export interface ConversaAtendimento {
   ia_desligada?: boolean;
   // Trecho de até 120 caracteres; null sem mensagens.
   ultima_mensagem: string | null;
+  // U5 lote 6 (U17): há mensagem do contato depois da última leitura DA PESSOA que fez o pedido; a equipe (e o "ver como") recebe sempre falso. Ausente num backend anterior.
+  nao_lida?: boolean;
 }
 
 // Spec G (G3): um contato que a IA não responde. contato = só dígitos com DDI (ou "<id>@lid"); apelido pode vir da conversa.
