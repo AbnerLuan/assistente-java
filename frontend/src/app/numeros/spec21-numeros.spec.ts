@@ -728,7 +728,9 @@ describe('Números com diálogos falsos', () => {
       let e = estado(f)!;
       expect(texto(e)).toContain('Nenhum número cadastrado');
       expect(texto(e)).toContain('Conecte o primeiro número para começar a receber as mensagens dele aqui.'); // Spec 38 (D10)
-      expect(e.querySelector('img')?.getAttribute('src')).toContain('empty-state.svg');
+      // U5, lote 7 (U20d): estado vazio na marca, com ícone do tema e sem ilustração
+      expect(e.querySelector('img')).toBeNull();
+      expect(e.querySelector('.otz-estado__icone.pi')).not.toBeNull();
       const b = botaoTexto(e, 'Conectar novo');
       expect(b.length).toBe(1);
       b[0].click();

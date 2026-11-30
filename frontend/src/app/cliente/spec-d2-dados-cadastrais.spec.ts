@@ -689,7 +689,7 @@ describe('CAD2.7: o aviso no Início e a linha em Plano e pagamento', () => {
   it('Plano e pagamento: incompleto pede para completar; completo mostra o nome e o documento escondido', async () => {
     const incompleto = await abrirPlano(RESPONSAVEL, INCOMPLETA);
     expect(texto(incompleto.el.querySelector('[data-nota-linha]'))).toBe(
-      'Faltam dados para a sua nota fiscal. Completar',
+      'Faltam dados para a sua nota fiscal. Completar em Minha conta',
     );
     expect(incompleto.el.querySelector('[data-nota-completar]')?.getAttribute('href')).toBe('/cliente/conta');
     incompleto.fixture.destroy();
@@ -884,5 +884,45 @@ describe('achados do revisor da D2', () => {
     expect(el.querySelector('[data-nota-linha]')).not.toBeNull();
     expect(el.querySelector('[data-nota-alterar]')).toBeNull();
     fixture.destroy();
+  });
+});
+
+// Spec U5, lote 7 (U21b): ao lado de "Faltam: ...", o responsável tem "Completar" (abre a edição do bloco); no "Ver como" o botão dá lugar ao motivo
+describe('CAU5.21.2: Completar ao lado de "Faltam"', () => {
+  it('o responsável vê "Completar" nos blocos incompletos e ele abre o formulário do bloco', async () => {
+    const t = await abrirConta(RESPONSAVEL, INCOMPLETA);
+    for (const nome of ['responsavel', 'cobranca']) {
+      expect(bloco(t.el, nome).querySelector('[data-faltam] + [data-completar]'), nome).not.toBeNull();
+    }
+    expect(bloco(t.el, 'negocio').querySelector('[data-completar]')).toBeNull();
+    await clicar(t, bloco(t.el, 'responsavel').querySelector('[data-completar]'));
+    expect(bloco(t.el, 'responsavel').querySelector('[data-edicao]')).not.toBeNull();
+    expect(bloco(t.el, 'cobranca').querySelector('[data-completar]')?.hasAttribute('disabled')).toBe(true);
+    t.fixture.destroy();
+  });
+
+  it('bloco completo não tem "Completar"', async () => {
+    const t = await abrirConta(RESPONSAVEL, visao(COMPLETA));
+    expect(t.el.querySelector('[data-completar]')).toBeNull();
+    t.fixture.destroy();
+  });
+
+  it('no "Ver como" (leitura ou edição) não há botão: a frase diz que a equipe edita pela ficha do cliente', async () => {
+    for (const modo of ['ver', 'editar'] as const) {
+      const t = await abrirConta({ ...RESPONSAVEL, ver_como: { modo } }, INCOMPLETA);
+      expect(t.el.querySelector('[data-completar]'), modo).toBeNull();
+      expect(t.el.querySelector('[data-editar]'), modo).toBeNull();
+      expect(texto(bloco(t.el, 'cobranca').querySelector('[data-faltam-equipe]'))).toBe('A equipe edita estes dados pela ficha do cliente.');
+      expect(texto(bloco(t.el, 'responsavel').querySelector('[data-faltam-equipe]'))).toBe('A equipe edita estes dados pela ficha do cliente.');
+      t.fixture.destroy();
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('ficha só para leitura fora do "Ver como": nem o botão nem a frase da equipe', async () => {
+    const t = await abrirConta(CONVIDADO, { ...INCOMPLETA, somente_leitura: true });
+    expect(t.el.querySelector('[data-completar]')).toBeNull();
+    expect(t.el.querySelector('[data-faltam-equipe]')).toBeNull();
+    t.fixture.destroy();
   });
 });

@@ -132,6 +132,21 @@ describe('CAP.21 e CAP.22: a tela Equipe', () => {
     fixture.destroy();
   });
 
+  it('CAU5.21.3: sem "Desativar" para a única pessoa responsável (pode_desativar falso); o resto da lista mantém o botão', async () => {
+    // Quem olha pelo "ver como" não é o responsável: o botão só some pelo que o servidor diz
+    const ver = { ...PAINEL, ver_como: { modo: 'editar' as const } };
+    const lista = PESSOAS.map((p) => ({ ...p, pode_desativar: p.id === 7 }));
+    const { el, fixture } = await abrir(ver, lista);
+    expect(el.querySelector('[data-pessoa="4"] [data-desativar]')).toBeNull();
+    expect(el.querySelector('[data-pessoa="7"] [data-desativar]')).not.toBeNull();
+    // o servidor não mandou o campo (versão antiga): o botão fica como era
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    const antigo = await abrir(ver, PESSOAS);
+    expect(antigo.el.querySelector('[data-pessoa="7"] [data-desativar]')).not.toBeNull();
+    antigo.fixture.destroy();
+  });
+
   it('você mesmo não tem botão de desativar nem de senha nova', async () => {
     const { el, fixture } = await abrir();
     expect(el.querySelector('[data-pessoa="4"] [data-voce]')).not.toBeNull();

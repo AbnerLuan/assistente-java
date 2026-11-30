@@ -246,14 +246,7 @@
 }
 
 /* ---- W1: medidas do painel do cliente ---- */
-/* Largura do conteúdo: 960 px nas telas de formulário, 1.200 px no Início e em Conversas (classe cliente-larga no host) */
-:host {
-  max-width: 60rem;
-}
-
-:host(.cliente-larga) {
-  max-width: 75rem;
-}
+/* U5, lote 7 (U18): a largura do conteúdo é uma só e mora no casco (shell-do-cliente.css, --cliente-largura); a página só preenche a coluna */
 
 /* Botão: 40 px no computador, largura do texto entre 120 e 320 px, nunca esticado pela grade; só-ícone fica como está */
 .otz-botao:not(.otz-botao--icone) {
@@ -288,6 +281,14 @@ textarea.otz-campo__controle {
 
 textarea.otz-campo__controle {
   padding-block: var(--otz-space-xs);
+}
+
+/* U5, lote 7 (U19b): a caixa cresce com o texto e não tem rolagem própria (a roda do mouse rola a página); sem field-sizing a diretiva CresceComOTexto reserva a altura */
+textarea.otz-campo__controle.cliente-cresce {
+  field-sizing: content;
+  min-height: 7.5rem;
+  overflow-y: hidden;
+  resize: none;
 }
 
 input.otz-campo__controle:focus-visible,

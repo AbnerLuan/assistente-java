@@ -163,6 +163,20 @@ describe('CAP.17 e CAP.19: Plano e pagamento', () => {
     fixture.destroy();
   });
 
+  it('CAU5.21.1: com a cobrança ligada e a conta sem assinatura, o responsável lê "Seu plano ainda não foi ativado. Fale com a gente."', async () => {
+    const { el, fixture } = await abrirPlano(PAINEL, USO, { estado: null });
+    expect(texto(el.querySelector('[data-sem-assinatura]'))).toContain('Seu plano ainda não foi ativado. Fale com a gente.');
+    expect(el.querySelector('[data-sem-assinatura-fale]')?.getAttribute('href')).toBe('https://wa.me/5500000000000?text=Ol%C3%A1');
+    expect(el.querySelector('[data-dados-da-assinatura]')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('CAU5.21.1: quem não é responsável não vê o aviso de plano não ativado', async () => {
+    const { el, fixture } = await abrirPlano({ ...PAINEL, responsavel: false }, USO, { estado: null });
+    expect(el.querySelector('[data-sem-assinatura]')).toBeNull();
+    fixture.destroy();
+  });
+
   it('com a cobrança da A1 em atraso, o responsável vê a situação e o botão Pagar com o link do Asaas', async () => {
     const { el, fixture } = await abrirPlano(PAINEL, USO, {
       estado: 'atrasada',

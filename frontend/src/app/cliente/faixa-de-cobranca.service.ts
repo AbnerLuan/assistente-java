@@ -96,6 +96,12 @@ export class FaixaDaCobrancaService {
     return c && typeof c.estado === 'string' ? c : null;
   });
 
+  // Spec U5, lote 7 (U21a): a cobrança está ligada e a conta ainda não tem assinatura ({"estado": null}); com a rota ausente ou com erro, não é isto
+  readonly semAssinatura = computed(() => {
+    const c = this.cobranca();
+    return c !== null && c.estado === null;
+  });
+
   carregar(): void {
     this.http
       .get<Cobranca>('/api/conta/cobranca')

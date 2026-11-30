@@ -53,7 +53,7 @@ const FUSO = /^[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+)*$/;
             @if (!soLeitura()) {
               <div class="aba__linha">
                 <button class="otz-botao otz-botao--secundario" type="button" data-preset="comercial" (click)="preencherComercial()">
-                  Seg a sex, 08:00–18:00
+                  Preencher: seg a sex, 8h às 18h
                 </button>
               </div>
             }

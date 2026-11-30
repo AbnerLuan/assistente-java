@@ -71,6 +71,8 @@
 }
 
 .cliente-conteudo {
+  /* U5, lote 7 (U18): uma largura máxima só para o conteúdo de todas as páginas (1.200 px), centralizada ao lado do menu */
+  --cliente-largura: 75rem;
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
@@ -85,10 +87,20 @@
   scroll-padding-block-end: var(--otz-iza-reserve);
 }
 
+/* U18: a página que o router abre dentro do casco (o host de cada tela) ocupa a coluna centralizada; a de altura cheia (conversa aberta) segue com a altura que ela mesma pede (a regra só limita e centraliza a largura) */
+:host ::ng-deep .cliente-conteudo > :not(router-outlet):not(.cliente-rodape) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--cliente-largura);
+  margin-inline: auto;
+}
+
 /* W1, D13: o rodapé fica no fim da área de conteúdo (margin-top: auto), não solto no meio quando a tela é curta */
 .cliente-rodape {
   margin: auto var(--otz-space-none) var(--otz-space-none);
-  max-width: 75rem;
+  width: 100%;
+  max-width: var(--cliente-largura);
+  margin-inline: auto;
   padding-top: var(--otz-space-lg);
   font: var(--otz-typography-dense);
   color: var(--otz-color-text-secondary);

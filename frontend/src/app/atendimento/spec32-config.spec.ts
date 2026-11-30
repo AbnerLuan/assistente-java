@@ -704,7 +704,7 @@ describe('Spec 32 CA32.5: bloquear confirma na configuração', () => {
     confirmacao.responder(false);
     await bombear(f);
     http.expectNone((r) => r.method === 'POST');
-    expect(el(f).querySelector<HTMLInputElement>('#bloqueio-jid')!.value).toBe('5542999990000');
+    expect(el(f).querySelector<HTMLInputElement>('#bloqueio-jid')!.value).toBe('(42) 99999-0000'); // U5, lote 7 (U20c): o campo tem a máscara do telefone
     expect(el(f).querySelector<HTMLInputElement>('#bloqueio-motivo')!.value).toBe('colega 👷');
     // o botão não ficou preso
     enviarBloqueio(f);

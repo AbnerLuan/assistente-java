@@ -411,7 +411,8 @@ describe('Spec 04 config: bloqueios', () => {
     f.destroy();
   });
 
-  for (const ruim of ['abc', '55 42 99999 0000', '5542999990000@g.us', '5542999990000@lid', '1234567', '+5542999990000', 'status@broadcast', '5542999990000@s.whatsapp.net.evil']) {
+  // U5, lote 7 (U20c): o campo tem a máscara do telefone; só o jid colado com "@" é conferido na hora (o número incompleto, ao sair do campo)
+  for (const ruim of ['5542999990000@g.us', '5542999990000@lid', 'status@broadcast', '5542999990000@s.whatsapp.net.evil']) {
     it(`jid malformado "${ruim}": aria-invalid, mensagem e Bloquear desabilitado`, async () => {
       const f = await abrir();
       digitar(f, '#bloqueio-jid', ruim);
@@ -426,6 +427,29 @@ describe('Spec 04 config: bloqueios', () => {
       f.destroy();
     });
   }
+
+  it('U20c: número incompleto fica inválido ao sair do campo; letras somem; "+" e o 55 colado viram o mesmo número do Brasil e o jid enviado leva o 55', async () => {
+    const f = await abrir();
+    digitar(f, '#bloqueio-jid', '1234567');
+    await bombear(f);
+    expect(el(f).querySelector('#bloqueio-jid')!.getAttribute('aria-invalid')).toBeNull();
+    el(f).querySelector('#bloqueio-jid')!.dispatchEvent(new Event('blur'));
+    await bombear(f);
+    expect(el(f).querySelector('#bloqueio-jid')!.getAttribute('aria-invalid')).toBe('true');
+    expect(texto(el(f).querySelector('#bloqueio-jid-erro'))).toContain('DDD');
+    digitar(f, '#bloqueio-jid', 'abc');
+    await bombear(f);
+    expect(el(f).querySelector<HTMLInputElement>('#bloqueio-jid')!.value).toBe('');
+    for (const [digitado, mascarado] of [['55 42 99999 0000', '(42) 99999-0000'], ['(42) 99999-0000', '(42) 99999-0000'], ['+5542999990000', '+5542999990000']]) {
+      digitar(f, '#bloqueio-jid', digitado);
+      await bombear(f);
+      expect(el(f).querySelector<HTMLInputElement>('#bloqueio-jid')!.value, digitado).toBe(mascarado);
+      expect(el(f).querySelector('#bloqueio-jid')!.getAttribute('aria-invalid'), digitado).toBeNull();
+    }
+    await enviarBloqueioConfirmando(f);
+    expect(http.expectOne((x) => x.method === 'POST').request.body).toEqual({ jid: '5542999990000', motivo: null });
+    f.destroy();
+  });
 
   it('jid vazio ou só espaços: Bloquear desabilitado, sem erro de formato', async () => {
     const f = await abrir();
@@ -478,7 +502,7 @@ describe('Spec 04 config: bloqueios', () => {
     http.expectOne((x) => x.method === 'POST').flush({ detail: 'Contato já bloqueado' }, { status: 409, statusText: 'x' });
     await bombear(f);
     expect(avisos()).toContain('erro|Contato já bloqueado');
-    expect(el(f).querySelector<HTMLInputElement>('#bloqueio-jid')!.value).toBe('5542999990000');
+    expect(el(f).querySelector<HTMLInputElement>('#bloqueio-jid')!.value).toBe('(42) 99999-0000'); // U5, lote 7 (U20c): o campo tem a máscara do telefone
     f.destroy();
   });
 
@@ -708,7 +732,7 @@ describe('Spec 04 config: confirmação do desbloqueio e respostas atrasadas', (
     post.flush(bloqueio('5542999990000@s.whatsapp.net'));
     await bombear(f);
     expect(avisos()).toContain('sucesso|Loja 🏪 Centro: Contato bloqueado.');
-    expect(el(f).querySelector<HTMLInputElement>('#bloqueio-jid')!.value).toBe('5542999990333');
+    expect(el(f).querySelector<HTMLInputElement>('#bloqueio-jid')!.value).toBe('(42) 99999-0333'); // U5, lote 7 (U20c): o campo tem a máscara do telefone
     http.expectNone((x) => x.method === 'GET' && x.url === `${BASE}/2/bloqueios`);
     f.destroy();
   });

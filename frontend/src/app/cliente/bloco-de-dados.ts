@@ -55,6 +55,8 @@ export abstract class BaseDoBloco {
   protected readonly dados = computed(() => this.servico.visao()?.dados ?? {});
   protected readonly editando = computed(() => this.servico.aberto() === this.bloco);
   protected readonly podeEditar = this.servico.podeEditar;
+  // Na leitura da equipe ("ver como") os dados não se editam: a tela diz por quê no lugar do botão
+  protected readonly emVerComo = this.servico.emVerComo;
   // Com outro bloco aberto o "Editar" deste espera: só um por vez, sem perder o que se digitou
   protected readonly outroAberto = computed(() => {
     const a = this.servico.aberto();

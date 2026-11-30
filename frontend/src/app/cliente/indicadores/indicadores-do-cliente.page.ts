@@ -44,6 +44,12 @@ const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
       flex-wrap: wrap;
       gap: var(--otz-space-sm);
     }
+    /* U5, lote 7 (U21e): os quatro números em grade, como no Início (esta página não carrega o cliente.css) */
+    .cliente-grade {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+      gap: var(--otz-space-sm);
+    }
     .ind-barra {
       display: block;
       min-width: 6rem;
