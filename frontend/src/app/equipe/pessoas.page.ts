@@ -48,10 +48,18 @@ interface SenhaMostrada {
       align-items: center;
       justify-content: space-between;
       gap: var(--otz-space-md);
+      padding-block: var(--otz-space-sm);
+      border-top: var(--otz-border-width-thin) solid var(--otz-color-border-subtle);
+    }
+    .pessoas__linha p {
+      margin: var(--otz-space-2xs) 0 0;
+    }
+    .pessoas__linha .otz-tag {
+      margin-left: var(--otz-space-xs);
     }
     .pessoas__acoes {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       gap: var(--otz-space-xs);
     }
     .pessoas__formulario {

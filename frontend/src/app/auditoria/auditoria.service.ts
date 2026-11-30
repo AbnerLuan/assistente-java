@@ -118,7 +118,7 @@ export function acaoDaAuditoria(linha: Pick<LinhaAuditoria, 'metodo' | 'rota'> &
     const alvo = linha.alvo && typeof linha.alvo === 'object' ? (linha.alvo as Record<string, unknown>) : {};
     const id = Number(alvo['id']);
     const nome = Number.isSafeInteger(id) ? (nomeDoCliente?.(id) ?? null) : null;
-    return ACOES_DA_EQUIPE[chave](nome ?? (Number.isSafeInteger(id) ? `o cliente nº ${id}` : 'um cliente'), alvo);
+    return ACOES_DA_EQUIPE[chave](nome ?? (Number.isSafeInteger(id) ? `cliente nº ${id}` : 'um cliente'), alvo);
   }
   return Object.hasOwn(ACOES, chave) ? ACOES[chave] : chave;
 }

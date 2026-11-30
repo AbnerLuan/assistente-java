@@ -141,6 +141,14 @@ function simples(t: string): string {
       align-items: center;
       gap: var(--otz-space-xs);
     }
+    /* A coluna das ações fica à vista ao rolar a tabela: "Ficha" e "Ver como" nunca somem à direita */
+    .clientes__tabela td:last-child,
+    .clientes__tabela th:last-child {
+      position: sticky;
+      right: 0;
+      background-color: var(--otz-color-bg-surface);
+      box-shadow: calc(var(--otz-border-width-thin) * -1) 0 0 var(--otz-color-border-subtle);
+    }
     .clientes__acoes .otz-botao {
       min-height: var(--otz-control-height);
       padding: var(--otz-space-none) var(--otz-space-sm);

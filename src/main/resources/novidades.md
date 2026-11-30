@@ -1,5 +1,13 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-30 — Painel da equipe mais limpo e Pessoas
+- Para: equipe
+- O painel já abre com o nome Deu Retorno, as cores e o menu certos: não aparecem mais, por um ou dois segundos, o nome "Assistente", o menu antigo e as cores cinza e verde. Na Visão geral, a rolagem termina no último cartão.
+- Menu: "Esperando a equipe" (com o número de conversas esperando, de todos os clientes) e "Cadastros" mostram contador. Documentação, Logs, Auditoria e "Conversas (técnico)" ficam num grupo "Sistema", fechado até alguém abri-lo (abre sozinho quando você está numa dessas telas). O grupo "Deu Retorno (demonstração)" some para o administrador.
+- Nova tela "Pessoas": o dono cria, desativa, reativa e gera senha nova para quem é da equipe do Deu Retorno (antes só pela linha de comando); a senha provisória aparece uma vez só e a pessoa troca no primeiro acesso. Embaixo, os usuários da conta da instalação (o antigo "Usuários", que saiu do menu).
+- Outras telas: em Clientes, "Novo cliente" em destaque, "Ficha" e "Ver como" sempre à vista e "Sem assinatura" em alerta; na ficha, a aba aberta fica marcada, cada tela tem um título só e "Situação" virou etiqueta. Planos e preços ganha histórico em tabela e "Preço novo" atrás de um botão; a Auditoria escreve frases como "Mudou o acesso de Clínica Aurora: Números de WhatsApp"; as datas das Configurações da IA ficam no horário de Brasília; no gráfico da Visão geral, "Pela IA" e "Sem resposta" não parecem mais erro nem sucesso.
+- O que fazer: criar a Ju e os demais membros em Pessoas; conferir o menu "Sistema".
+
 ## 2026-11-30 — A IA entende melhor os títulos da base
 - Para: clientes e equipe
 - Se a base foi escrita à mão com o título de um jeito um pouco diferente ("### Serviços", "Serviços:", "**Serviços e preços**", em maiúsculas ou sem acento), a IA agora reconhece a seção e responde. Antes ela ficava calada porque achava que não havia serviços.

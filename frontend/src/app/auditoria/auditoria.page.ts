@@ -7,6 +7,7 @@ import {
   OnInit,
   afterNextRender,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -292,14 +293,19 @@ export class AuditoriaPage implements OnInit {
 
   ngOnInit(): void {
     this.usuarios.carregar();
-    if (this.statusService.status()?.recursos?.suporte === true) {
-      this.equipe
-        .clientesDoSuporte()
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({ next: (lista) => this.clientes.set(Array.isArray(lista) ? lista : []), error: () => this.clientes.set([]) });
-    }
     this.filtrar();
   }
+
+  // Spec U5, U27: a lista de clientes (o filtro e os nomes das frases) carrega assim que o /api/status diz que o suporte está ligado, mesmo que ele chegue depois de abrir a tela
+  private clientesPedidos = false;
+  private readonly carregarClientes = effect(() => {
+    if (this.statusService.status()?.recursos?.suporte !== true || this.clientesPedidos) return;
+    this.clientesPedidos = true;
+    this.equipe
+      .clientesDoSuporte()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (lista) => this.clientes.set(Array.isArray(lista) ? lista : []), error: () => this.clientes.set([]) });
+  });
 
   protected clienteDe(evento: Event): number | null {
     const id = Number(this.valorDe(evento));

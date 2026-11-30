@@ -178,7 +178,7 @@ describe('CAU5.27.2: Auditoria em frases', () => {
   it('frase com o nome do cliente e o que mudou; sem o nome, o número; a rota continua nos detalhes técnicos', () => {
     const linha = { metodo: 'PUT' as const, rota: '/api/equipe/clientes/{id}/acessos/{funcao}', alvo: { id: 12, funcao: 'numeros_whatsapp' } };
     expect(acaoDaAuditoria(linha, nomes)).toBe('Mudou o acesso de Clínica Sintética A: Números de WhatsApp');
-    expect(acaoDaAuditoria({ ...linha, alvo: { id: 99, funcao: 'envio_em_massa' } }, nomes)).toBe('Mudou o acesso de o cliente nº 99: Envio em massa');
+    expect(acaoDaAuditoria({ ...linha, alvo: { id: 99, funcao: 'envio_em_massa' } }, nomes)).toBe('Mudou o acesso de cliente nº 99: Envio em massa');
     expect(acaoDaAuditoria({ metodo: 'POST', rota: '/api/equipe/clientes/{id}/aceites', alvo: { id: 12 } }, nomes)).toBe('Registrou um aceite de Clínica Sintética A');
     expect(acaoDaAuditoria({ metodo: 'POST', rota: '/api/equipe/membros' })).toBe('Criou um membro da equipe');
     expect(acaoDaAuditoria({ metodo: 'GET', rota: '/api/desconhecida' })).toBe('GET /api/desconhecida');

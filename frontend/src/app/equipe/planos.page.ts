@@ -29,7 +29,10 @@ import { centavosDeReais, reaisDeCentavos } from './dinheiro';
       font: var(--otz-typography-caption);
     }
     .planos__tabela {
-      margin-top: var(--otz-space-sm);
+      margin-block: var(--otz-space-md);
+    }
+    .planos__novo {
+      margin-top: var(--otz-space-md);
     }
     .planos__fim {
       margin-top: var(--otz-space-md);
@@ -98,11 +101,11 @@ import { centavosDeReais, reaisDeCentavos } from './dinheiro';
             <button class="otz-botao" type="button" data-salvar-adicional (click)="pedirAdicional(p)">Salvar o preço do número adicional</button>
           </div>
         </div>
-        <div class="planos__linha">
+        <div class="planos__linha planos__novo">
           <button class="otz-botao otz-botao--secundario" type="button" data-abrir-preco-novo [attr.aria-expanded]="novoAberto(p.codigo)" (click)="alternarNovo(p.codigo)"><i class="pi pi-plus" aria-hidden="true"></i>Preço novo</button>
         </div>
         @if (novoAberto(p.codigo)) {
-        <div class="planos__form" data-preco-novo>
+        <div class="planos__form planos__novo" data-preco-novo>
           <div class="otz-campo">
             <label class="otz-campo__rotulo" for="preco-periodicidade-{{ p.codigo }}">Periodicidade</label>
             <select class="otz-campo__controle" id="preco-periodicidade-{{ p.codigo }}" (change)="mudar(p.codigo, 'periodicidade', valorDe($event))">
