@@ -130,6 +130,7 @@ export class CoresDaEquipePage {
         this.gravado.set(valido);
         this.marcado.set(null);
         this.temaDoPainel.aplicarSeAtivo(valido);
+        this.temaDoPainel.guardarDaEquipe(valido);
       },
       error: (e: unknown) => {
         this.salvando.set(false);

@@ -6,6 +6,8 @@
   height: 100vh;
   height: 100dvh;
   background-color: var(--otz-color-bg-app);
+  /* Spec U5, U1: a altura da barra de baixo (celular) é uma medida só: o padding do main a reserva e a barra de etapas da Configurar a IA para logo acima dela */
+  --cliente-barra-altura: 3.5rem;
 }
 
 :host > * {
@@ -72,6 +74,8 @@
 
 .cliente-conteudo {
   flex: 1 1 auto;
+  /* Spec U5, U23: os .otz-sr-only (absolutos) ficam dentro do conteúdo */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--otz-space-md);
@@ -137,6 +141,8 @@
 
 .cliente-barra {
   position: fixed;
+  box-sizing: border-box;
+  min-height: var(--cliente-barra-altura);
   z-index: 3;
   right: var(--otz-space-none);
   bottom: var(--otz-space-none);
@@ -164,6 +170,17 @@
 @media (max-width: 44.999rem) {
   .cliente-rodape {
     padding-bottom: var(--otz-space-md);
+  }
+}
+
+/* Spec U5, U1: com a barra de etapas presa ao pé (Configurar a IA), o campo em foco também não fica sob ela. A barra tem botão + respiro (control-height-lg + 2 x space-sm) */
+:host ::ng-deep .cliente-conteudo:has(.cliente-acoes--fixa) {
+  scroll-padding-block-end: calc(var(--otz-control-height-lg) + var(--otz-space-sm) * 2 + var(--otz-space-sm));
+}
+
+@media (max-width: 44.999rem) {
+  :host ::ng-deep .cliente-conteudo:has(.cliente-acoes--fixa) {
+    scroll-padding-block-end: calc(var(--cliente-barra-altura) + var(--otz-control-height-lg) + var(--otz-space-sm) * 2 + var(--otz-space-sm));
   }
 }
 
@@ -366,4 +383,30 @@
     height: auto;
     overflow: visible;
   }
+}
+
+/* Spec U5 lote 3, U6: a tela de "Acesso encerrado" do "ver como" (no tema do cliente, com o botão de voltar à ficha) */
+.cliente-encerrado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--otz-space-sm);
+  max-width: 28rem;
+  margin: var(--otz-space-xl) auto;
+  padding: var(--otz-space-lg);
+  text-align: center;
+}
+
+.cliente-encerrado__icone {
+  font-size: var(--otz-font-size-xl);
+  color: var(--otz-color-text-secondary);
+}
+
+.cliente-encerrado__titulo,
+.cliente-encerrado__texto {
+  margin: var(--otz-space-none);
+}
+
+.cliente-encerrado__texto {
+  color: var(--otz-color-text-secondary);
 }

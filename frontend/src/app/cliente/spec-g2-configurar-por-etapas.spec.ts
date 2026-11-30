@@ -87,25 +87,25 @@ function digitar(el: HTMLElement, seletor: string, valor: string): void {
 afterEach(() => localStorage.clear());
 
 describe('Configurar a IA por etapas (spec G2)', () => {
-  it('CAG2.1: nunca salvou: as quatro etapas aparecem, só a atual e as anteriores clicam; "Passo N de M" aparece', async () => {
+  it('CAG2.1 (alterada pela U5/U3): nunca salvou: os quatro passos aparecem como indicador de passos, não como abas; só os passos feitos clicam; não há "Passo N de M"', async () => {
     preparar(true);
     const { el, fixture } = await abrir();
-    expect(Array.from(el.querySelectorAll('[data-etapa]')).map((a) => texto(a))).toEqual([
+    expect(Array.from(el.querySelectorAll('[data-etapa]')).map((a) => texto(a).replace(/\(.*?\)/g, '').replace(/^\d\s*/, '').trim())).toEqual([
       'Como responde',
       'O que a IA sabe',
       'Horário',
       'Mensagens',
     ]);
-    expect(aba(el, 'como').disabled).toBe(false);
-    expect(aba(el, 'sabe').disabled).toBe(true);
-    expect(aba(el, 'horario').disabled).toBe(true);
-    expect(texto(el.querySelector('[data-passo-atual]'))).toBe('Passo 1 de 4');
+    expect(el.querySelector('[role="tab"]')).toBeNull();
+    expect(el.querySelector('[role="tablist"]')).toBeNull();
+    expect(el.querySelectorAll('[data-etapa] button').length).toBe(0);
+    expect(texto(el)).not.toContain('Passo 1 de 4');
     expect(el.querySelector('[data-salvar]')).toBeNull();
     await clicar(fixture, el.querySelector('[data-continuar]'));
     await clicar(fixture, el.querySelector('[data-continuar]'));
-    expect(aba(el, 'horario').getAttribute('aria-selected')).toBe('true');
-    expect(aba(el, 'mensagens').disabled).toBe(true);
-    await clicar(fixture, aba(el, 'como'));
+    expect(aba(el, 'horario').getAttribute('aria-current')).toBe('step');
+    expect(aba(el, 'mensagens').getAttribute('aria-current')).toBeNull();
+    await clicar(fixture, aba(el, 'como').querySelector('button'));
     expect(el.querySelector('[data-passo="como"]')).not.toBeNull();
     await clicar(fixture, el.querySelector('[data-continuar]'));
     await clicar(fixture, el.querySelector('[data-continuar]'));

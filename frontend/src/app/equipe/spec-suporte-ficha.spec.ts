@@ -53,7 +53,9 @@ const FICHA: FichaDoCliente = {
     atencao: ['numero_desconectado'],
   },
   avisos: { custo_ia_mes: { total: 1, ultimo_em: '2026-10-10T10:00:00' } },
-  acessos: [{ membro: 'Ju', modo: 'editar', motivo: 'conferir a pedido', aberto_em: '2026-10-10T10:00:00', encerrado_em: '2026-10-10T10:30:00' }],
+  acessos: [
+    { membro: 'Ju', modo: 'editar', motivo: 'conferir a pedido', aberto_em: '2026-10-10T10:00:00', encerrado_em: '2026-10-10T10:30:00', fim: '2026-10-10T10:30:00', aberturas: 1, situacao: 'encerrado' },
+  ],
   suporte: {
     minutos_mes: 20,
     ultimos: [{ id: 7, em: '2026-10-14T09:00:00', canal: 'whatsapp', minutos: 20, resumo: 'Reconectar o número da recepção', membro: 'Ju' }],
@@ -126,8 +128,31 @@ describe('Ficha do cliente (S2)', () => {
     expect(texto(q('[data-avisos]'))).toContain('Custo de IA do mês: 1 no mês');
     expect(texto(q('[data-acessos]'))).toContain('Ju');
     expect(texto(q('[data-acessos]'))).toContain('conferir a pedido');
+    expect(texto(q('[data-acessos]'))).toContain('10/10, 10:00 a 10:30');
     expect(texto(q('[data-minutos-mes]'))).toContain('20 min');
     expect(texto(q('[data-atendimentos]'))).toContain('Reconectar o número da recepção');
+  });
+
+  // Spec U5 lote 3, U7 (CAU5.7.9): as aberturas seguidas da mesma pessoa e modo chegam agrupadas do servidor; a lista mostra o período, quem, o modo e quantas aberturas, e marca o que ainda vale ou venceu
+  it('CAU5.7.9 a lista de acessos mostra o período, a pessoa, o modo, as aberturas e a situação de cada grupo', () => {
+    criar();
+    http.expectOne('/api/equipe/suporte/clientes/1').flush({
+      ...FICHA,
+      acessos: [
+        { membro: 'Administrador', modo: 'ver', motivo: null, aberto_em: '2026-11-30T07:29:00', encerrado_em: null, fim: null, aberturas: 3, situacao: 'aberto' },
+        { membro: 'Administrador', modo: 'ver', motivo: null, aberto_em: '2026-11-29T07:29:00', encerrado_em: '2026-11-29T07:42:00', fim: '2026-11-29T07:42:00', aberturas: 12, situacao: 'encerrado' },
+        { membro: 'Ju', modo: 'ver', motivo: null, aberto_em: '2026-11-28T09:00:00', encerrado_em: null, fim: '2026-11-28T10:00:00', aberturas: 1, situacao: 'vencido' },
+      ],
+    });
+    f.detectChanges();
+    const linhas = Array.from(el().querySelectorAll('[data-acessos] [data-acesso]')).map((l) => texto(l));
+    expect(linhas).toEqual([
+      '30/11, desde 07:29 · Administrador · só ver · 3 aberturas · aberto',
+      '29/11, 07:29 a 07:42 · Administrador · só ver · 12 aberturas',
+      '28/11, 09:00 a 10:00 · Ju · só ver · 1 abertura · venceu sem encerrar',
+    ]);
+    expect(el().querySelectorAll('[data-acesso][data-situacao="aberto"]').length).toBe(1);
+    expect(el().querySelectorAll('[data-acesso][data-situacao="vencido"]').length).toBe(1);
   });
 
   it('a ficha não tem ação de cobrança: só o link para a tela "Cobrança" do cliente', () => {

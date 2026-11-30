@@ -7,6 +7,7 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 import { Confirmacao } from '../../shared/confirmacao';
 import { bombear, el, limparBed, prepararBed, texto } from '../../test/spec39';
+import { AcessoNaFicha } from './acesso-na-ficha';
 import { QualidadeDaIaPage } from './qualidade-da-ia.page';
 
 const TOKEN_EQUIPE = 'tok';
@@ -18,6 +19,8 @@ let pergunta: ReturnType<typeof vi.fn>;
 let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
 beforeEach(() => {
+  // Spec U5 lote 3, U7: em produção o AcessoNaFicha vem do pai da ficha (FichaDoClienteRaiz); aqui a página é criada direto e ela mesma o provê (destruí-la encerra o acesso)
+  TestBed.overrideComponent(QualidadeDaIaPage, { add: { providers: [AcessoNaFicha] } });
   params = new BehaviorSubject(convertToParamMap({ id: '2' }));
   pergunta = vi.fn(() => of(true));
   http = prepararBed({

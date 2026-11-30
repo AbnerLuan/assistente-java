@@ -39,6 +39,9 @@ import { BlocoDeDados, CampoCadastral } from './dados-cadastrais';
                 Editar
               </button>
             </div>
+          } @else if (emVerComo()) {
+            <!-- Spec U5 lote 3, U8: no "ver como" a edição dos dados cadastrais segue bloqueada (spec D, CAD2.8); no lugar do botão, o motivo -->
+            <p class="otz-kpi__referencia" data-sem-edicao>A equipe edita estes dados pela ficha do cliente.</p>
           }
         } @else {
           <form class="otz-grade" novalidate (submit)="$event.preventDefault(); salvar()" data-edicao>
