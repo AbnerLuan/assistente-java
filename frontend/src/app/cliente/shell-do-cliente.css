@@ -173,7 +173,7 @@
 
 /* Spec U5, U1: com a barra de etapas presa ao pé (Configurar a IA), o campo em foco também não fica sob ela. A barra tem botão + respiro (control-height-lg + 2 x space-sm) */
 :host ::ng-deep .cliente-conteudo:has(.cliente-acoes--fixa) {
-  scroll-padding-block-end: calc(var(--otz-iza-reserve) + var(--otz-space-sm));
+  scroll-padding-block-end: calc(var(--otz-control-height-lg) + var(--otz-space-sm) * 2 + var(--otz-space-sm));
 }
 
 @media (max-width: 44.999rem) {
