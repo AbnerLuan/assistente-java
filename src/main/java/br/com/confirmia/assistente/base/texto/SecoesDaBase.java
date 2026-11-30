@@ -41,6 +41,8 @@ public final class SecoesDaBase {
 	private static final Pattern MARCADOR = Pattern.compile("\\[[^\\[\\]]{1,80}\\]");
 	/** Marcas de título que a equipe escreve: de 1 a 4 {@code #} no começo, {@code **} e {@code :} nas pontas. */
 	private static final Pattern HASHES = Pattern.compile("^#{1,4}(?!#)");
+	/** Marcador de lista em markdown ({@code * item}): a linha é item, não título. */
+	private static final Pattern LISTA = Pattern.compile("^\\*\\s");
 	private static final Pattern PONTAS = Pattern.compile("^[\\s*:]+|[\\s*:]+$");
 	private static final Pattern ACENTOS = Pattern.compile("\\p{M}+");
 	private static final Pattern ESPACOS = Pattern.compile("\\s+");
@@ -78,7 +80,12 @@ public final class SecoesDaBase {
 	 * começa com a palavra ("Serviços de manutenção estão inclusos.") não é título.
 	 */
 	static @Nullable Secao tituloDe(String linha) {
-		String nome = HASHES.matcher(linha.strip()).replaceFirst("");
+		// O espaço não separável (texto colado da web ou do Word) conta como espaço, como no front; "* item" é lista, não título
+		String limpa = linha.replace(' ', ' ').strip();
+		if (LISTA.matcher(limpa).lookingAt()) {
+			return null;
+		}
+		String nome = HASHES.matcher(limpa).replaceFirst("");
 		nome = PONTAS.matcher(nome).replaceAll("");
 		nome = ESPACOS.matcher(ACENTOS.matcher(Normalizer.normalize(nome, Normalizer.Form.NFD)).replaceAll("")).replaceAll(" ").toLowerCase(Locale.ROOT);
 		if (nome.isEmpty()) {

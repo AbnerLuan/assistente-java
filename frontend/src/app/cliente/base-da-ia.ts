@@ -47,7 +47,9 @@ function semAcento(texto: string): string {
 // Mesma regra de SecoesDaBase.tituloDe: a linha inteira, sem as marcas (de 1 a 4 "#", "**", ":"), sem acento e sem diferença de caixa, é o título.
 // Uma frase que só começa com a palavra não é título.
 export function secaoDoTitulo(linha: string): SecaoDaBase | null {
-  const nome = semAcento(linha.trim().replace(/^#{1,4}(?!#)/, '').replace(/^[\s*:]+|[\s*:]+$/g, ''));
+  const limpa = linha.trim();
+  if (/^\*\s/.test(limpa)) return null; // "* item" é lista, não título
+  const nome = semAcento(limpa.replace(/^#{1,4}(?!#)/, '').replace(/^[\s*:]+|[\s*:]+$/g, ''));
   if (!nome) return null;
   return SECOES_DA_BASE.find((s) => semAcento(s.titulo) === nome)?.id ?? APELIDOS[nome] ?? null;
 }

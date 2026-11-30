@@ -29,9 +29,11 @@ describe('U14a: títulos de seção tolerantes', () => {
   it('linha comum que só começa com o título não é título', () => {
     const linhas = [
       'Serviços de manutenção estão inclusos no plano.', 'Serviços: limpeza de pele', '##### Serviços', 'Nossos serviços', '- Serviços',
-      'Pagamento em até 6 vezes', '', '###', '**', ':',
+      'Pagamento em até 6 vezes', '', '###', '**', ':', '* Pagamento', '* Serviços',
     ];
     for (const l of linhas) expect(secaoDoTitulo(l), l).toBeNull();
+    // espaço não separável (texto colado) vale como espaço, igual ao servidor
+    expect(secaoDoTitulo('Serviços e preços ')).toBe('servicos');
     const texto = 'Serviços de manutenção estão inclusos no plano.\nPagamento em até 6 vezes';
     expect(lerBase(texto).outras).toBe(texto);
     expect(lerBase(texto).servicos).toBe('');

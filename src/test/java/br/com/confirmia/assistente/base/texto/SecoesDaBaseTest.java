@@ -89,9 +89,12 @@ class SecoesDaBaseTest {
 	void cau14a3_linha_comum_que_so_comeca_com_o_titulo_nao_e_titulo() {
 		for (String linha : new String[]{"Serviços de manutenção estão inclusos no plano.", "Serviços: limpeza de pele", "##### Serviços", "Nossos serviços",
 				"- Serviços", "Pagamento em até 6 vezes", "",
-				"###", "**", ":"}) {
+				"###", "**", ":", "* Pagamento", "* Serviços"}) {
 			assertThat(SecoesDaBase.tituloDe(linha)).as(linha).isNull();
 		}
+		// espaço não separável (texto colado) vale como espaço, igual ao front
+		assertThat(SecoesDaBase.tituloDe("Serviços e preços ")).isEqualTo(Secao.SERVICOS);
+		assertThat(SecoesDaBase.temServicos("Serviços \nLimpeza de pele R$ 150")).isTrue();
 		var secoes = SecoesDaBase.ler("Serviços de manutenção estão inclusos no plano.\nPagamento em até 6 vezes");
 		assertThat(secoes.get(Secao.OUTRAS)).isEqualTo("Serviços de manutenção estão inclusos no plano.\nPagamento em até 6 vezes");
 		assertThat(SecoesDaBase.temServicos("Serviços de manutenção estão inclusos no plano.")).isFalse();
