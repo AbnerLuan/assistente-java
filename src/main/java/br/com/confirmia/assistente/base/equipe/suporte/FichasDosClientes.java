@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.equipe.cadastral.RepositorioDosDados;
 
 /**
  * O que a ficha do cliente lê da camada da equipe além da fotografia (spec Suporte, S2): a conta, a ativação, a assinatura com o plano e as cobranças, e os acessos da equipe
@@ -27,9 +28,18 @@ public class FichasDosClientes {
 	private static final int COBRANCAS_NA_FICHA = 10;
 
 	private final JdbcClient jdbc;
+	private final RepositorioDosDados dados;
 
-	FichasDosClientes(JdbcClient jdbc) {
+	FichasDosClientes(JdbcClient jdbc, RepositorioDosDados dados) {
+		this.dados = dados;
 		this.jdbc = jdbc;
+	}
+
+	/** Spec U5, U13: o telefone do responsável nos dados cadastrais vigentes (a fonte única para exibir); {@code null} se eles não têm. */
+	public @Nullable String telefoneDoResponsavelNosDados(long clienteId) {
+		var vigente = ContextoDoCliente.naCamadaDaEquipe(() -> dados.vigente(clienteId));
+		String telefone = vigente == null ? null : vigente.dados().get("responsavel_telefone");
+		return telefone == null || telefone.isBlank() ? null : telefone;
 	}
 
 	/**

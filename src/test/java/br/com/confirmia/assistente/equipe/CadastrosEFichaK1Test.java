@@ -16,6 +16,9 @@ import br.com.confirmia.assistente.base.teste.BaseDaAtivacao;
 @TestPropertySource(properties = "assistente.suporte.ativo=true")
 class CadastrosEFichaK1Test extends BaseDaAtivacao {
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private br.com.confirmia.assistente.atendimento.nicho.ModelosPublicados modelos;
+
 	private Pendente aprovado(String email, String clinica) {
 		var p = novoPendente(email);
 		preencherEEnviar(p, clinica);
@@ -81,8 +84,78 @@ class CadastrosEFichaK1Test extends BaseDaAtivacao {
 				j -> j.sql(
 						"INSERT INTO atendimento_config (numero_id, nicho, nicho_versao, nicho_aplicado_em, atualizado_em) VALUES (501, 'estetica', 1, now(), now())")
 						.update());
+		// U13: com o modelo aplicado e a base sem "Serviços e preços", o passo vira preencher_servicos; com os serviços escritos, o cartão some
 		var depois = corpo(obter("/api/equipe/cadastros/" + p.clienteId(), tokenDaEquipe()));
-		assertThat(depois.get("proximo_passo").isNull()).isTrue();
+		assertThat(depois.get("proximo_passo").asString()).isEqualTo("preencher_servicos");
+		noCliente(p.clienteId(),
+				j -> j.sql("UPDATE atendimento_config SET ia_base = '## Serviços e preços\nLimpeza de pele, R$ 120' WHERE numero_id = 501").update());
+		var pronto = corpo(obter("/api/equipe/cadastros/" + p.clienteId(), tokenDaEquipe()));
+		assertThat(pronto.get("proximo_passo").isNull()).isTrue();
+	}
+
+	/** CAU5.13.1: o cartão só aparece com instruções e base vazias ou iguais ao modelo; conta já escrita pela equipe ou pelo cliente não tem passo. */
+	@Test
+	void cau5_13_1_conta_com_instrucoes_e_base_proprias_nao_tem_proximo_passo() {
+		var p = aprovado("bia@clinica.com.br", "Clínica Bia");
+		noCliente(p.clienteId(), j -> j.sql("INSERT INTO numero (id, instancia, apelido, telefone, status, status_em, criado_em) "
+				+ "VALUES (502, 'inst-502', 'Recepcao', '5500000000502', 'conectado', now(), now())").update());
+		// sem número configurado ainda: continua pendente (aplicar o modelo)
+		assertThat(corpo(obter("/api/equipe/cadastros/" + p.clienteId(), tokenDaEquipe())).get("proximo_passo").asString()).isEqualTo("aplicar_modelo");
+		// a conta do dono: instruções e base escritas, mas sem o modelo aplicado e sem "Serviços e preços": o cartão não aparece
+		noCliente(p.clienteId(), j -> j.sql("INSERT INTO atendimento_config (numero_id, ia_instrucoes, ia_base, atualizado_em) "
+				+ "VALUES (502, 'Responda com carinho e peça o nome.', 'Atendemos de segunda a sexta.', now())").update());
+		assertThat(corpo(obter("/api/equipe/cadastros/" + p.clienteId(), tokenDaEquipe())).get("proximo_passo").isNull()).isTrue();
+		var ficha = corpo(obter("/api/equipe/suporte/clientes/" + p.clienteId(), tokenDaEquipe()));
+		assertThat(ficha.get("proximo_passo").isNull()).isTrue();
+	}
+
+	/** CAU5.13.2: um número só com o modelo aplicado e sem os serviços pede "preencher_servicos"; sem modelo aplicado e vazio, "aplicar_modelo". */
+	@Test
+	void cau5_13_2_base_vazia_pede_aplicar_e_depois_preencher_os_servicos() {
+		var p = aprovado("caio@clinica.com.br", "Clínica Caio");
+		noCliente(p.clienteId(), j -> j.sql("INSERT INTO numero (id, instancia, apelido, telefone, status, status_em, criado_em) "
+				+ "VALUES (503, 'inst-503', 'Recepcao', '5500000000503', 'conectado', now(), now())").update());
+		noCliente(p.clienteId(), j -> j.sql("INSERT INTO atendimento_config (numero_id, atualizado_em) VALUES (503, now())").update());
+		assertThat(corpo(obter("/api/equipe/suporte/clientes/" + p.clienteId(), tokenDaEquipe())).get("proximo_passo").asString()).isEqualTo("aplicar_modelo");
+		noCliente(p.clienteId(),
+				j -> j.sql("UPDATE atendimento_config SET nicho = 'estetica', nicho_versao = 1, nicho_aplicado_em = now() WHERE numero_id = 503").update());
+		assertThat(corpo(obter("/api/equipe/suporte/clientes/" + p.clienteId(), tokenDaEquipe())).get("proximo_passo").asString())
+				.isEqualTo("preencher_servicos");
+	}
+
+	/** CAU5.13.1: instruções e base iguais ao modelo do segmento contam como "não escritas": o cartão segue, e o passo é o dos serviços quando o modelo já foi aplicado. */
+	@Test
+	void cau5_13_1_instrucoes_e_base_iguais_ao_modelo_mantem_o_cartao() {
+		var p = aprovado("fabi@clinica.com.br", "Clínica Fabi");
+		var modelo = modelos.publicado("estetica").orElseThrow();
+		noCliente(p.clienteId(), j -> j.sql("INSERT INTO numero (id, instancia, apelido, telefone, status, status_em, criado_em) "
+				+ "VALUES (504, 'inst-504', 'Recepcao', '5500000000504', 'conectado', now(), now())").update());
+		noCliente(p.clienteId(),
+				j -> j.sql("INSERT INTO atendimento_config (numero_id, nicho, nicho_versao, nicho_aplicado_em, ia_instrucoes, ia_base, atualizado_em) "
+						+ "VALUES (504, 'estetica', 1, now(), ?, ?, now())").params(modelo.instrucoes(), modelo.base()).update());
+		assertThat(corpo(obter("/api/equipe/suporte/clientes/" + p.clienteId(), tokenDaEquipe())).get("proximo_passo").asString())
+				.isEqualTo("preencher_servicos");
+		// a equipe mexeu nas instruções: o cartão some mesmo sem "Serviços e preços"
+		noCliente(p.clienteId(),
+				j -> j.sql("UPDATE atendimento_config SET ia_instrucoes = ia_instrucoes || ' Sempre cumprimente pelo nome.' WHERE numero_id = 504").update());
+		assertThat(corpo(obter("/api/equipe/suporte/clientes/" + p.clienteId(), tokenDaEquipe())).get("proximo_passo").isNull()).isTrue();
+	}
+
+	/** CAU5.13.3: o telefone do responsável sai de uma fonte só: os dados cadastrais; sem eles, o do formulário, dito como tal. Nada é copiado para o banco. */
+	@Test
+	void cau5_13_3_telefone_do_responsavel_uma_fonte_so_e_nada_e_copiado() {
+		var p = aprovado("duda@clinica.com.br", "Clínica Duda");
+		var antes = corpo(obter("/api/equipe/suporte/clientes/" + p.clienteId(), tokenDaEquipe())).get("cadastro").get("responsavel");
+		assertThat(antes.get("telefone").asString()).isEqualTo("5511912345678");
+		assertThat(antes.get("telefone_origem").asString()).isEqualTo("formulario");
+		assertThat(status(
+				enviar("PUT", "/api/equipe/clientes/" + p.clienteId() + "/dados-cadastrais", tokenDaEquipe(), json("responsavel_telefone", "21988887777"))))
+				.isEqualTo(200);
+		var depois = corpo(obter("/api/equipe/suporte/clientes/" + p.clienteId(), tokenDaEquipe())).get("cadastro").get("responsavel");
+		assertThat(depois.get("telefone").asString()).isEqualTo("21988887777");
+		assertThat(depois.get("telefone_origem").asString()).isEqualTo("dados_cadastrais");
+		// o formulário segue como era (o link "Abrir conversa" e o Asaas não mudam de fonte)
+		assertThat(depois.get("whatsapp").asString()).isEqualTo("5511912345678");
 	}
 
 	@Test
