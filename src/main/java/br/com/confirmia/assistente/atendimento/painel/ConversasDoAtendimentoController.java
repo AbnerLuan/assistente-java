@@ -5,6 +5,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.regex.Pattern;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -43,24 +47,37 @@ class ConversasDoAtendimentoController {
 	private static final String ROTA_ID = ROTA + "/{conversa_id}";
 	private static final int LIMITE_BUSCA = 100;
 	private static final long MAIOR_ID = Long.MAX_VALUE;
+	private static final Pattern PONTUACAO_DE_TELEFONE = Pattern.compile("[0-9\\s+().-]+");
+	private static final Logger log = LoggerFactory.getLogger(ConversasDoAtendimentoController.class);
 
 	private final ConsultaDoPainel consulta;
 	private final EstadoDaConversa estado;
 	private final EnvioPeloPainel envio;
 	private final ImagemDaMensagem imagem;
 	private final RepositorioDeNumeros numeros;
+	private final LeituraDaConversa leitura;
 
 	ConversasDoAtendimentoController(ConsultaDoPainel consulta, EstadoDaConversa estado, EnvioPeloPainel envio,
-			ImagemDaMensagem imagem, RepositorioDeNumeros numeros) {
+			ImagemDaMensagem imagem, RepositorioDeNumeros numeros, LeituraDaConversa leitura) {
 		this.consulta = consulta;
 		this.estado = estado;
 		this.envio = envio;
 		this.imagem = imagem;
 		this.numeros = numeros;
+		this.leitura = leitura;
 	}
 
 	private static String escaparLike(String termo) {
 		return termo.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+	}
+
+	/** Os dígitos do que foi digitado, se for só número de telefone (dígitos, espaço, {@code + ( ) - .}); senão {@code null}. */
+	static String digitosDoTelefone(String termo) {
+		if (!PONTUACAO_DE_TELEFONE.matcher(termo).matches()) {
+			return null;
+		}
+		String digitos = termo.replaceAll("\\D", "");
+		return digitos.isEmpty() ? null : digitos;
 	}
 
 	private static String ultimoValor(HttpServletRequest requisicao, String nome) {
@@ -106,10 +123,15 @@ class ConversasDoAtendimentoController {
 		}
 		String termo = busca == null ? "" : br.com.confirmia.assistente.base.texto.PythonTexto.strip(busca);
 		if (!termo.isEmpty()) {
+			// "(85) 8466" acha o jid 5585...: só dígitos e pontuação de telefone no termo; com letra, o jid segue sendo comparado como veio
+			String digitos = digitosDoTelefone(termo);
 			filtros.add("(" + SqlPortavel.semAcento("coalesce(c.apelido, '')") + " LIKE " + SqlPortavel.contemSemAcento("?")
-					+ " ESCAPE '\\' OR c.jid ILIKE ? ESCAPE '\\')");
+					+ " ESCAPE '\\' OR c.jid ILIKE ? ESCAPE '\\'" + (digitos == null ? "" : " OR c.jid LIKE ?") + ")");
 			params.add(termo);
 			params.add("%" + escaparLike(termo) + "%");
+			if (digitos != null) {
+				params.add("%" + digitos + "%");
+			}
 		}
 		if (antesDe != null) {
 			filtros.add("(coalesce(c.ultima_mensagem_em, c.criada_em), c.id) < "
@@ -124,7 +146,18 @@ class ConversasDoAtendimentoController {
 		for (var linha : linhas) {
 			saida.add(consulta.saida(linha));
 		}
+		// U17: a marca de não lida é da pessoa (usuário do cliente); a equipe vê tudo como lido
+		var naoLidas = leitura.naoLidas(usuarioDoCliente(requisicao), saida.stream().map(l -> ((Number) l.get("conversa_id")).longValue()).toList());
+		for (var linha : saida) {
+			linha.put("nao_lida", naoLidas.contains(((Number) linha.get("conversa_id")).longValue()));
+		}
 		return saida;
+	}
+
+	/** O usuário do cliente que fez o pedido; {@code null} para a equipe (inclusive "ver como") e para o dono do painel, que não têm marca de leitura (U17, D3). */
+	private static Long usuarioDoCliente(HttpServletRequest requisicao) {
+		var sessao = (Sessao) requisicao.getAttribute(Sessao.ATRIBUTO);
+		return sessao == null || sessao.equipe() != null ? null : sessao.usuarioId();
 	}
 
 	// --- detalhe e mensagens ---
@@ -138,7 +171,21 @@ class ConversasDoAtendimentoController {
 		Long limiteLido = Pydantic.inteiroDaConsulta(requisicao, erros, "limite", 1, 500);
 		erros.lancarSeHouver();
 		int limite = limiteLido == null ? 100 : limiteLido.intValue();
-		return consulta.detalhe(id, limite).orElseThrow(() -> new ErroHttp(404, ConsultaDoPainel.NAO_ENCONTRADA));
+		var detalhe = consulta.detalhe(id, limite).orElseThrow(() -> new ErroHttp(404, ConsultaDoPainel.NAO_ENCONTRADA));
+		// U17, D2: abrir a conversa a marca como lida até a última mensagem mostrada, só para quem é usuário do cliente. Falhar ao marcar não derruba a leitura.
+		Long usuario = usuarioDoCliente(requisicao);
+		if (usuario != null) {
+			try {
+				var mostradas = (List<?>) detalhe.get("mensagens");
+				long ate = mostradas.isEmpty() ? 0 : ((Number) ((Map<?, ?>) mostradas.getLast()).get("id")).longValue();
+				leitura.marcarLida(usuario, id, ate);
+			}
+			catch (RuntimeException falha) {
+				log.warn("Não consegui marcar a conversa {} como lida: {}", id, falha.getClass().getSimpleName());
+			}
+		}
+		detalhe.put("nao_lida", false);
+		return detalhe;
 	}
 
 	@GetMapping(ROTA_ID + "/mensagens")

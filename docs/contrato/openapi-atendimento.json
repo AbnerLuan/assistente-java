@@ -2251,7 +2251,7 @@
   },
   "/api/atendimento/conversas": {
    "get": {
-    "description": "As mais recentes primeiro. Para a próxima página, passe o conversa_id da última como antes_de.",
+    "description": "As mais recentes primeiro. Para a próxima página, passe o conversa_id da última como antes_de. A busca compara o apelido (sem acento) e o jid; se o termo é só número de telefone (dígitos e + ( ) - . espaço), os dígitos dele também são comparados com o jid, então \"(85) 8466\" acha 5585...8466 (spec U5 lote 6, U17). Cada conversa traz nao_lida (boolean): verdadeiro quando há mensagem do contato depois da última leitura DA PESSOA que fez o pedido (usuário do cliente); a equipe, inclusive o ver como, recebe sempre falso. Não é o sem resposta dos indicadores.",
     "operationId": "listar_conversas_api_atendimento_conversas_get",
     "parameters": [
      {
@@ -2380,7 +2380,7 @@
   },
   "/api/atendimento/conversas/{conversa_id}": {
    "get": {
-    "description": "A conversa com as últimas `limite` mensagens e os últimos eventos, em ordem cronológica, e os\npedidos reais ao endpoint (o que a IA enviou, descartou ou não respondeu), do mais novo.",
+    "description": "A conversa com as últimas `limite` mensagens e os últimos eventos, em ordem cronológica, e os\npedidos reais ao endpoint (o que a IA enviou, descartou ou não respondeu), do mais novo. Para o usuário do cliente, ler o detalhe marca a conversa como lida para ELE, até a última mensagem devolvida (spec U5 lote 6, U17); a equipe, inclusive o ver como, nunca grava marca. nao_lida vem sempre falso aqui (acabou de ser lida).",
     "operationId": "obter_conversa_api_atendimento_conversas__conversa_id__get",
     "parameters": [
      {

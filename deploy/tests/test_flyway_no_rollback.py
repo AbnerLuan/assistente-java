@@ -228,7 +228,8 @@ class RollbackComSchemaAFrente(Troca):
 
 
 # Migracoes reservadas a uma frente que ainda nao entrou na main.
-MIGRACOES_RESERVADAS: set[int] = set()
+# V42: do Lote 4 da rodada 5 (spec U5), que entra na main antes do Lote 6 (V43); ao entrar, o conjunto volta a vazio.
+MIGRACOES_RESERVADAS: set[int] = {42}
 
 
 class TabelaDeCompatibilidade(unittest.TestCase):
@@ -248,7 +249,7 @@ class TabelaDeCompatibilidade(unittest.TestCase):
         for versao, anterior in tabela.items():
             self.assertIn(versao, versoes, f"V{versao} nao existe em db/migration")
             self.assertEqual(anterior, versao - 1)
-            self.assertTrue(anterior in versoes or anterior == 5, f"o elo {versao} -> {anterior} aponta para uma migracao que nao existe em db/migration")
+            self.assertTrue(anterior in versoes or anterior in MIGRACOES_RESERVADAS or anterior == 5, f"o elo {versao} -> {anterior} aponta para uma migracao que nao existe em db/migration")
         self.assertEqual(min(tabela.values()), 5, "a cadeia termina na F2a (V5)")
         self.assertEqual(max(tabela), max(versoes), "a maior migracao precisa estar na tabela (ou ser tratada de outro jeito)")
 

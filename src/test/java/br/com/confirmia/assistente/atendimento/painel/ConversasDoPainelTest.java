@@ -38,7 +38,10 @@ class ConversasDoPainelTest extends BaseDoPainelDoAtendimento {
 		mensagem(c, "user", "oi", "2026-10-12T09:00:00", "W1");
 		var r = get("/conversas");
 		assertThat(r.status()).isEqualTo(200);
-		assertThat(chaves(r.json().get(0))).containsExactlyElementsOf(CHAVES_DA_LISTA);
+		var esperadas = new ArrayList<>(CHAVES_DA_LISTA);
+		esperadas.add("nao_lida");
+		assertThat(chaves(r.json().get(0))).containsExactlyElementsOf(esperadas);
+		assertThat(r.json().get(0).get("nao_lida").isBoolean()).isTrue();
 		assertThat(r.json().get(0).get("bloqueado").isBoolean()).isTrue();
 		assertThat(r.json().get(0).get("numero_apelido").asString()).isEqualTo("João - Vendas");
 		assertThat(r.corpo()).contains("\"nome\":\"Zé Ñandu\"");
@@ -124,6 +127,23 @@ class ConversasDoPainelTest extends BaseDoPainelDoAtendimento {
 		assertThat(ids("?busca=_")).containsExactly(und);
 		assertThat(ids("?busca=%5C")).containsExactly(barra);
 		assertThat(ids("?busca=5542999990005")).containsExactly(normal);
+	}
+
+	/** CAU5.17.1: o que é só número de telefone também é comparado, sem a pontuação, com o jid. */
+	@Test
+	void cau5_17_1_busca_por_telefone_ignora_a_pontuacao_e_so_vale_para_numero() {
+		long a = conversaDoAtendimento(numA, "5585984662609" + SUFIXO, "ia", "Ana");
+		long b = conversaDoAtendimento(numA, "5585984661111" + SUFIXO, "ia", "Beto");
+		long c = conversaDoAtendimento(numA, "5542999990004" + SUFIXO, "ia", "Caio 2609");
+		assertThat(ids("?busca=" + java.net.URLEncoder.encode("(85) 98466-2609", java.nio.charset.StandardCharsets.UTF_8))).containsExactly(a);
+		assertThat(ids("?busca=" + java.net.URLEncoder.encode("+55 85 98466", java.nio.charset.StandardCharsets.UTF_8))).containsExactlyInAnyOrder(a, b);
+		assertThat(ids("?busca=" + java.net.URLEncoder.encode("85.98466.1111", java.nio.charset.StandardCharsets.UTF_8))).containsExactly(b);
+		// o número digitado também acha pelo apelido, como antes
+		assertThat(ids("?busca=2609")).containsExactlyInAnyOrder(a, c);
+		// só pontuação não vira busca por dígitos (não casa com tudo)
+		assertThat(ids("?busca=" + java.net.URLEncoder.encode("() -", java.nio.charset.StandardCharsets.UTF_8))).isEmpty();
+		// com letra no termo, os dígitos não entram: "Ana 99" não acha pelo jid
+		assertThat(ids("?busca=" + java.net.URLEncoder.encode("ana 85", java.nio.charset.StandardCharsets.UTF_8))).isEmpty();
 	}
 
 	@Test
@@ -231,7 +251,7 @@ class ConversasDoPainelTest extends BaseDoPainelDoAtendimento {
 		var r = get("/conversas/" + c);
 		assertThat(r.status()).isEqualTo(200);
 		var esperado = new ArrayList<>(CHAVES_DA_LISTA);
-		esperado.addAll(List.of("motivo_transferencia", "pedidos", "mensagens", "mensagens_anteriores", "eventos"));
+		esperado.addAll(List.of("motivo_transferencia", "pedidos", "mensagens", "mensagens_anteriores", "eventos", "nao_lida"));
 		assertThat(chaves(r.json())).containsExactlyElementsOf(esperado);
 		assertThat(chaves(r.json().get("pedidos").get(0))).containsExactly("id", "iniciado_em", "concluido_em", "acao", "motivo",
 				"mensagem_cliente", "erro", "http_status", "duracao_ms", "enviadas", "descartada_motivo", "provedor", "mensagens");
