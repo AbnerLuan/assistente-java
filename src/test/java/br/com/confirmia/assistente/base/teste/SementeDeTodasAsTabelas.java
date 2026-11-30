@@ -113,6 +113,9 @@ public final class SementeDeTodasAsTabelas {
 		modelo("memoria_fato", true,
 				a -> "INSERT INTO memoria_fato (conversa_id, texto, origem, criado_em, atualizado_em) VALUES (" + a.pai() + ", 'f-" + a.sufixo()
 						+ "', 'auto', now(), now())");
+		// V43 (U5 lote 6): até onde cada usuário já leu a conversa; o usuário é o de mesmo n (a semente dá o mesmo id ao pai e ao usuário)
+		modelo("conversa_leitura", true,
+				a -> "INSERT INTO conversa_leitura (conversa_id, usuario_id, lida_ate_mensagem_id, lida_em) VALUES (" + a.pai() + ", " + a.pai() + ", 0, now())");
 	}
 
 	private SementeDeTodasAsTabelas() {
@@ -135,7 +138,7 @@ public final class SementeDeTodasAsTabelas {
 
 	/** As tabelas da V13 (retomada, três) e da V16 (próximo passo, uma): quem semeia um banco que ainda não chegou a elas não as tem. */
 	private static final java.util.Set<String> DA_V13 = java.util.Set.of("retomada_config", "retomada_envio", "contato_sem_retomada", "proximo_passo",
-			"identidade_do_usuario", "memoria_numero", "memoria_contato", "memoria_fato");
+			"identidade_do_usuario", "memoria_numero", "memoria_contato", "memoria_fato", "conversa_leitura");
 
 	/** As tabelas que existem até a V10 (todas menos as da V13 em diante). */
 	public static List<String> tabelasAteAV10() {

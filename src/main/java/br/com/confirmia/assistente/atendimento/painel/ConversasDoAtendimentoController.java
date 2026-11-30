@@ -55,16 +55,14 @@ class ConversasDoAtendimentoController {
 	private final EnvioPeloPainel envio;
 	private final ImagemDaMensagem imagem;
 	private final RepositorioDeNumeros numeros;
-	private final LeituraDaConversa leitura;
 
 	ConversasDoAtendimentoController(ConsultaDoPainel consulta, EstadoDaConversa estado, EnvioPeloPainel envio,
-			ImagemDaMensagem imagem, RepositorioDeNumeros numeros, LeituraDaConversa leitura) {
+			ImagemDaMensagem imagem, RepositorioDeNumeros numeros) {
 		this.consulta = consulta;
 		this.estado = estado;
 		this.envio = envio;
 		this.imagem = imagem;
 		this.numeros = numeros;
-		this.leitura = leitura;
 	}
 
 	private static String escaparLike(String termo) {
@@ -147,7 +145,7 @@ class ConversasDoAtendimentoController {
 			saida.add(consulta.saida(linha));
 		}
 		// U17: a marca de não lida é da pessoa (usuário do cliente); a equipe vê tudo como lido
-		var naoLidas = leitura.naoLidas(usuarioDoCliente(requisicao), saida.stream().map(l -> ((Number) l.get("conversa_id")).longValue()).toList());
+		var naoLidas = consulta.naoLidas(usuarioDoCliente(requisicao), saida.stream().map(l -> ((Number) l.get("conversa_id")).longValue()).toList());
 		for (var linha : saida) {
 			linha.put("nao_lida", naoLidas.contains(((Number) linha.get("conversa_id")).longValue()));
 		}
@@ -178,7 +176,7 @@ class ConversasDoAtendimentoController {
 			try {
 				var mostradas = (List<?>) detalhe.get("mensagens");
 				long ate = mostradas.isEmpty() ? 0 : ((Number) ((Map<?, ?>) mostradas.getLast()).get("id")).longValue();
-				leitura.marcarLida(usuario, id, ate);
+				consulta.marcarLida(usuario, id, ate);
 			}
 			catch (RuntimeException falha) {
 				log.warn("Não consegui marcar a conversa {} como lida: {}", id, falha.getClass().getSimpleName());

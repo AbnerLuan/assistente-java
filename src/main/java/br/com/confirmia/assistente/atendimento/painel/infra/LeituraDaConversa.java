@@ -1,6 +1,9 @@
-package br.com.confirmia.assistente.atendimento.painel;
+package br.com.confirmia.assistente.atendimento.painel.infra;
 
 import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -18,18 +21,18 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
  */
 @Component
 @NoPerfilAtendimento
-class LeituraDaConversa {
+public class LeituraDaConversa {
 
 	private final JdbcClient jdbc;
 	private final Clock relogio;
 
-	LeituraDaConversa(JdbcClient jdbc, Clock relogio) {
+	public LeituraDaConversa(JdbcClient jdbc, Clock relogio) {
 		this.jdbc = jdbc;
 		this.relogio = relogio;
 	}
 
 	/** Dentre as conversas dadas, as que têm mensagem do contato depois do que o usuário já leu. Sem usuário (equipe, dono do painel), nenhuma. */
-	Set<Long> naoLidas(@Nullable Long usuarioId, List<Long> conversas) {
+	public Set<Long> naoLidas(@Nullable Long usuarioId, List<Long> conversas) {
 		if (usuarioId == null || conversas.isEmpty()) {
 			return Set.of();
 		}
@@ -45,13 +48,13 @@ class LeituraDaConversa {
 	}
 
 	/** Marca a conversa como lida até a mensagem dada (a última que o detalhe mostrou), sem nunca recuar a marca. Sem usuário, não faz nada. */
-	void marcarLida(@Nullable Long usuarioId, long conversaId, long ateMensagemId) {
+	public void marcarLida(@Nullable Long usuarioId, long conversaId, long ateMensagemId) {
 		if (usuarioId == null) {
 			return;
 		}
 		jdbc.sql("INSERT INTO conversa_leitura (conversa_id, usuario_id, lida_ate_mensagem_id, lida_em) VALUES (?, ?, ?, CAST(? AS timestamptz)) "
-				+ "ON CONFLICT (tenant_id, conversa_id, usuario_id) DO UPDATE SET "
+				+ "ON CONFLICT(tenant_id, conversa_id, usuario_id) DO UPDATE SET "
 				+ "lida_ate_mensagem_id = greatest(conversa_leitura.lida_ate_mensagem_id, EXCLUDED.lida_ate_mensagem_id), lida_em = EXCLUDED.lida_em")
-				.params(conversaId, usuarioId, ateMensagemId, RelogioDoPainel.agora(relogio)).update();
+				.params(conversaId, usuarioId, ateMensagemId, LocalDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS).format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)).update();
 	}
 }
