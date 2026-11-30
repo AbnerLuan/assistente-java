@@ -135,6 +135,19 @@ class LeituraPorPessoaTest extends BaseDoPainelDoCliente {
 		assertThat(comoSuperusuario("SELECT count(*) FROM conversa_leitura WHERE tenant_id = 2")).isEqualTo("1");
 	}
 
+	/** CAU5.17.1 pela conta do cliente: o número com pontuação acha a conversa, também pela forma sem o 9, e não vaza para outro cliente. */
+	@Test
+	void cau5_17_1_busca_por_telefone_pela_conta_do_cliente() {
+		for (String termo : new String[]{"(42) 99999-0011", "+55 42 99999 0011", "(42) 9999-0011"}) {
+			var r = obterFora("/api/atendimento/conversas?busca=" + termo, tokenDaBia);
+			assertThat(status(r)).as(termo).isEqualTo(200);
+			assertThat(corpo(r).size()).as(termo).isEqualTo(1);
+			assertThat(corpo(r).get(0).path("conversa_id").asLong()).isEqualTo(211);
+			var deA = obterFora("/api/atendimento/conversas?busca=" + termo, tokenDeA);
+			assertThat(corpo(deA).size()).as("o cliente A não acha a conversa de B").isZero();
+		}
+	}
+
 	@Test
 	void a_marca_cai_com_a_conversa_e_com_o_usuario() {
 		abrir(tokenDaBia, 211);

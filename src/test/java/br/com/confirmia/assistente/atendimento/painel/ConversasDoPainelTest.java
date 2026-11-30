@@ -135,6 +135,10 @@ class ConversasDoPainelTest extends BaseDoPainelDoAtendimento {
 		long a = conversaDoAtendimento(numA, "5585984662609" + SUFIXO, "ia", "Ana");
 		long b = conversaDoAtendimento(numA, "5585984661111" + SUFIXO, "ia", "Beto");
 		long c = conversaDoAtendimento(numA, "5542999990004" + SUFIXO, "ia", "Caio 2609");
+		// contato antigo, sem o 9 depois do DDD: "(85) 98466-2609" também o acha, e o inverso
+		long antigo = conversaDoAtendimento(numA, "558584662610" + SUFIXO, "ia", "Antigo");
+		assertThat(ids("?busca=" + java.net.URLEncoder.encode("(85) 98466-2610", java.nio.charset.StandardCharsets.UTF_8))).containsExactly(antigo);
+		assertThat(ids("?busca=" + java.net.URLEncoder.encode("(85) 8466-2609", java.nio.charset.StandardCharsets.UTF_8))).containsExactly(a);
 		assertThat(ids("?busca=" + java.net.URLEncoder.encode("(85) 98466-2609", java.nio.charset.StandardCharsets.UTF_8))).containsExactly(a);
 		assertThat(ids("?busca=" + java.net.URLEncoder.encode("+55 85 98466", java.nio.charset.StandardCharsets.UTF_8))).containsExactlyInAnyOrder(a, b);
 		assertThat(ids("?busca=" + java.net.URLEncoder.encode("85.98466.1111", java.nio.charset.StandardCharsets.UTF_8))).containsExactly(b);

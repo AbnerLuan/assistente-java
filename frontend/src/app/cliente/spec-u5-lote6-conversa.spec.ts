@@ -10,6 +10,7 @@ import { ConversaAtendimento, DetalheAtendimento, Eu, MensagemAtendimento, Numer
 import { EuService } from '../core/eu.service';
 import { estabilizar, texto } from '../test/spec40';
 import { BolhaMensagem } from '../atendimento/bolha/bolha-mensagem';
+import { AtendimentoService } from '../atendimento/atendimento.service';
 import { ConversaPage } from './conversa.page';
 import { ConversasPage } from './conversas.page';
 import { PAINEL_DE_OPERACAO, PainelDoClienteService } from './painel-do-cliente.service';
@@ -196,6 +197,25 @@ describe('CAU5.16.1 e CAU5.16.2: a conversa aberta é um chat', () => {
     await estabilizar(fixture);
     expect(texto(el)).toContain('bem antiga');
     expect(el.querySelector('[data-anteriores]')).toBeNull();
+    fixture.destroy();
+  });
+});
+
+describe('CAU5.16.4: a janela das últimas mensagens anda com o polling', () => {
+  it('com as anteriores carregadas, o que sai da janela por cima entra em anteriores (sem buraco)', async () => {
+    const el = await abrir(detalhe({ mensagens_anteriores: true, mensagens: [mensagem(10, 'user'), mensagem(11, 'assistant')] }));
+    (el.querySelector('[data-anteriores]') as HTMLButtonElement).click();
+    http.expectOne((r) => r.url === '/api/atendimento/conversas/7/mensagens').flush({ mensagens: [mensagem(5, 'user', { texto: 'anterior cinco' })], proximo: 5 });
+    await estabilizar(fixture);
+    // a janela anda: a 10 sai por cima
+    (fixture.componentInstance as unknown as { carregar(silencioso: boolean): void }).carregar(true);
+    http.expectOne('/api/atendimento/conversas/7').flush(detalhe({ mensagens_anteriores: true, mensagens: [mensagem(11, 'assistant'), mensagem(12, 'user')] }));
+    await estabilizar(fixture);
+    const textos = texto(el.querySelector('[data-mensagens]'));
+    expect(textos).toContain('anterior cinco');
+    expect(textos).toContain('mensagem 10');
+    expect(textos).toContain('mensagem 12');
+    expect(el.querySelectorAll('[data-mensagens] app-bolha-mensagem').length).toBe(4);
     fixture.destroy();
   });
 });
@@ -398,6 +418,26 @@ describe('CAU5.17.1: busca por nome ou número', () => {
     await estabilizar(f);
     expect(el.querySelector('[data-sem-resultado]')).not.toBeNull();
     expect(el.querySelector('[data-conversa]')).toBeNull();
+    f.destroy();
+  });
+});
+
+describe('CAU5.17.1: a busca fica ao voltar da conversa', () => {
+  it('abrir a lista com uma busca já feita relê com ela e mostra no campo', async () => {
+    localStorage.setItem('assistente.token', 'tok');
+    TestBed.configureTestingModule({ providers: [provideRouter([{ path: '**', component: Vazio }]), provideHttpClient(), provideHttpClientTesting()] });
+    http = TestBed.inject(HttpTestingController);
+    TestBed.inject(EuService).eu.set(eu(FUNCOES));
+    TestBed.inject(PainelDoClienteService).painel.set({ ...PAINEL_DE_OPERACAO, modo: 'cliente', responsavel: true, menu: ['inicio', 'conversas'] });
+    const servico = TestBed.inject(AtendimentoService);
+    servico.filtro.set({ numeroId: 2, estado: 'ia', busca: 'ana' });
+    const f = TestBed.createComponent(ConversasPage);
+    f.detectChanges();
+    await estabilizar(f, 2);
+    expect(http.match((r) => r.url === '/api/atendimento/conversas' && r.params.get('busca') === 'ana' && !r.params.get('numero_id')).length).toBeGreaterThan(0);
+    http.match(() => true).forEach((r) => r.flush([]));
+    await estabilizar(f);
+    expect((f.nativeElement.querySelector('#conversas-busca') as HTMLInputElement).value).toBe('ana');
     f.destroy();
   });
 });

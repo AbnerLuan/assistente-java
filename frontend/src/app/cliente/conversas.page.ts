@@ -241,7 +241,7 @@ export class ConversasPage implements OnInit {
   }
 
   // U17: o apelido; sem ele, o número como a pessoa lê, "(85) 98466-2609"
-  protected readonly nome = (jid: string, apelido?: string | null) => (apelido ?? '').trim() || contatoDoWhatsapp(jid);
+  protected readonly nome = (jid: string, apelido?: string | null) => (typeof apelido === 'string' ? apelido.trim() : '') || contatoDoWhatsapp(jid);
   protected readonly iaDesligada = ROTULO_IA_DESLIGADA;
   // U4: o selo cruza a conversa com a resposta da IA no número dela
   protected readonly rotulo = (c: ConversaAtendimento) =>
@@ -253,7 +253,8 @@ export class ConversasPage implements OnInit {
     // U4: o selo cruza a conversa com a resposta da IA no número (muda fora da tela): relê ao abrir a lista
     this.painel.carregar(true).subscribe();
     if (this.painel.temNoMenu('whatsapp')) this.numeros.carregar();
-    this.servico.filtro.set({ numeroId: null, estado: null, busca: '' });
+    // A busca fica ao voltar da conversa; o número e a situação recomeçam em "Todos"
+    this.servico.filtro.set({ numeroId: null, estado: null, busca: this.servico.filtro().busca });
     this.servico.carregar();
     interval(INTERVALO_ATENDIMENTO_MS)
       .pipe(takeUntilDestroyed(this.destroyRef))

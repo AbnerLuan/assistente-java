@@ -531,7 +531,7 @@ export class ConversaPage {
   protected readonly nome = computed(() => {
     const d = this.detalhe();
     // U16: o apelido; sem ele, o número como a pessoa lê, "(85) 98466-2609"
-    return d ? ((d.nome ?? '').trim() || contatoDoWhatsapp(d.jid)) : '';
+    return d ? ((typeof d.nome === 'string' ? d.nome.trim() : '') || contatoDoWhatsapp(d.jid)) : '';
   });
   // U4: o selo cruza a conversa com a resposta da IA no número dela
   private readonly selo = computed(() => {
@@ -664,6 +664,7 @@ export class ConversaPage {
         const noFim = !el || el.scrollHeight - el.scrollTop - el.clientHeight <= FOLGA_FIM_PX;
         const rolar = noFim || this.forcarFim;
         this.forcarFim = false;
+        this.guardarQueSaiuDaJanela(d);
         this.detalhe.set(d);
         if (rolar) this.rolarParaOFim();
         if (!this.apelidoSujo) this.apelido.set(d.nome ?? '');
@@ -674,6 +675,20 @@ export class ConversaPage {
         if (!silencioso || !this.detalhe())
           this.erro.set(mensagemErro(e, 'Não foi possível abrir a conversa.'));
       },
+    });
+  }
+
+  // A janela das últimas mensagens do detalhe anda com o polling: o que saiu dela por cima passa para as anteriores (quando já foram carregadas),
+  // para não abrir buraco entre as páginas carregadas e o detalhe.
+  private guardarQueSaiuDaJanela(novo: DetalheAtendimento): void {
+    const antigas = this.detalhe()?.mensagens ?? [];
+    if (!this.anteriores().length || !antigas.length || !novo.mensagens.length) return;
+    const menor = Math.min(...novo.mensagens.map((m) => m.id));
+    const saiu = antigas.filter((m) => m.id < menor);
+    if (!saiu.length) return;
+    this.anteriores.update((a) => {
+      const ids = new Set(a.map((m) => m.id));
+      return [...a, ...saiu.filter((m) => !ids.has(m.id))].sort((x, y) => x.id - y.id);
     });
   }
 

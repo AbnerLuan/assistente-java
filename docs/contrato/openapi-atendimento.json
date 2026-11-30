@@ -2251,7 +2251,7 @@
   },
   "/api/atendimento/conversas": {
    "get": {
-    "description": "As mais recentes primeiro. Para a próxima página, passe o conversa_id da última como antes_de. A busca compara o apelido (sem acento) e o jid; se o termo é só número de telefone (dígitos e + ( ) - . espaço), os dígitos dele também são comparados com o jid, então \"(85) 8466\" acha 5585...8466 (spec U5 lote 6, U17). Cada conversa traz nao_lida (boolean): verdadeiro quando há mensagem do contato depois da última leitura DA PESSOA que fez o pedido (usuário do cliente); a equipe, inclusive o ver como, recebe sempre falso. Não é o sem resposta dos indicadores.",
+    "description": "As mais recentes primeiro. Para a próxima página, passe o conversa_id da última como antes_de. A busca compara o apelido (sem acento) e o jid; se o termo é só número de telefone (dígitos e + ( ) - . espaço), os dígitos dele também são comparados com o jid, então \"(85) 98466-2609\" acha 5585984662609 e também 558584662609 (contato sem o 9 depois do DDD; um número brasileiro completo é procurado nas duas formas) (spec U5 lote 6, U17). Cada conversa traz nao_lida (boolean): verdadeiro quando há mensagem do contato depois da última leitura DA PESSOA que fez o pedido (usuário do cliente); a equipe, inclusive o ver como, recebe sempre falso. Não é o sem resposta dos indicadores.",
     "operationId": "listar_conversas_api_atendimento_conversas_get",
     "parameters": [
      {
