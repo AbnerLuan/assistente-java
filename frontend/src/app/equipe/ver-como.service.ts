@@ -41,9 +41,10 @@ export class VerComoService {
           this.local.prepareExternalUrl('/acesso') +
           '#acesso=' +
           encodeURIComponent(acesso.token) +
+          (destino ? '&ir=' + destino : '') +
+          // Spec U5 lote 3, U6: o cliente do acesso vai junto (não é segredo): a tela de "Acesso encerrado" volta à ficha dele
           '&cliente=' +
-          clienteId +
-          (destino ? '&ir=' + destino : '');
+          clienteId;
       },
       error: (e: unknown) => {
         this.abrindo.set(null);
