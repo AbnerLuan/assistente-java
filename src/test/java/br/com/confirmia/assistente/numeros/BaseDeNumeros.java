@@ -47,7 +47,7 @@ public abstract class BaseDeNumeros extends TesteBase {
 	public static final long MAIOR_INTEGER = Long.MAX_VALUE;
 
 	public static final List<String> CHAVES_DO_NUMERO = List.of("id", "instancia", "apelido", "telefone", "status",
-			"status_em", "principal", "ativo", "destino_padrao", "conversas", "motivo", "proxima_tentativa", "aviso");
+			"status_em", "principal", "ativo", "destino_padrao", "conversas", "motivo", "proxima_tentativa", "aviso", "conexao");
 
 	@Autowired
 	protected Environment env;

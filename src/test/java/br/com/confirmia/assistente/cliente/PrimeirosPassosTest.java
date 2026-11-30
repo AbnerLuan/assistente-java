@@ -140,7 +140,7 @@ class PrimeirosPassosTest extends BaseDoPainelDoCliente {
 	@Test
 	void cap14_cada_passo_vira_feito_pelos_fatos_e_o_cartao_some_com_os_quatro() {
 		assertThat(passos(responsavelDeB)).isEqualTo("[" + passo("termo", "false") + "," + passo("conectar", "false") + "," + passo("base", "false") + ","
-				+ passo("instrucoes", "false") + "," + passo("teste", "false") + "]");
+				+ passo("instrucoes", "false") + "," + passo("ia", "false") + "," + passo("teste", "false") + "]");
 		aceitarOTermo(2);
 		assertThat(passos(responsavelDeB)).contains(passo("termo", "true")).contains(passo("conectar", "false"));
 		numeroDoCliente(2, 201, "atend-c2-1", "conectado");
@@ -153,11 +153,11 @@ class PrimeirosPassosTest extends BaseDoPainelDoCliente {
 		assertThat(passos(responsavelDeB)).contains(passo("base", "false"));
 		PostgresDeTeste.compartilhado().semearComoDono(2,
 				"UPDATE atendimento_config SET ia_base = E'## Serviços e preços\nLimpeza de pele: R$ 150' WHERE numero_id = 201");
-		assertThat(passos(responsavelDeB)).contains(passo("base", "true"));
+		assertThat(passos(responsavelDeB)).contains(passo("base", "true")).as("U5 lote 2: com tudo, a IA responde no principal").contains(passo("ia", "true"));
 		conversaComResposta(2, 291, 201, "55429999291@s.whatsapp.net", "2026-10-14T21:00:00", 2);
 		PostgresDeTeste.compartilhado().semearComoDono(2, "UPDATE mensagem SET wa_msg_id = 'w-b' WHERE conversa_id = 291 AND papel = 'assistant'",
 				"INSERT INTO mensagem_enviada (numero_id, wa_msg_id, conversa_id, enviada_em) VALUES (201, 'w-b', 291, now())");
-		assertThat(passos(responsavelDeB)).as("os cinco feitos: o cartão some").isEqualTo("null");
+		assertThat(passos(responsavelDeB)).as("os seis feitos: o cartão some").isEqualTo("null");
 	}
 
 	@Test
@@ -176,7 +176,7 @@ class PrimeirosPassosTest extends BaseDoPainelDoCliente {
 				"INSERT INTO mensagem_enviada (numero_id, wa_msg_id, conversa_id, enviada_em) VALUES (301, 'w-c', 391, now())");
 		assertThat(passos(deC)).as("C fez os quatro").isEqualTo("null");
 		assertThat(passos(responsavelDeB)).as("B não fez nenhum").isEqualTo("[" + passo("termo", "false") + "," + passo("conectar", "false") + ","
-				+ passo("base", "false") + "," + passo("instrucoes", "false") + "," + passo("teste", "false") + "]");
+				+ passo("base", "false") + "," + passo("instrucoes", "false") + "," + passo("ia", "false") + "," + passo("teste", "false") + "]");
 		// C dispensa; B continua com o cartão
 		assertThat(registrar(deC, "{\"acao\":\"dispensar\"}")).isEqualTo(204);
 		assertThat(passos(responsavelDeB)).isNotEqualTo("null");

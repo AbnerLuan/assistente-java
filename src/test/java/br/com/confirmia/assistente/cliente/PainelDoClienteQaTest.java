@@ -100,7 +100,7 @@ class PainelDoClienteQaTest extends BaseDoPainelDoCliente {
 		var chaves = new java.util.ArrayList<String>();
 		painel(tokenDeB).propertyNames().forEach(chaves::add);
 		assertThat(chaves).containsExactly("modo", "cliente", "responsavel", "ver_como", "menu", "primeiros_passos", "suporte",
-				"numeros_limite");
+				"numeros_limite", "ia_por_numero");
 	}
 
 	@Test
@@ -208,8 +208,11 @@ class PainelDoClienteQaTest extends BaseDoPainelDoCliente {
 
 	@Test
 	void d14_dois_numeros_do_cliente_basta_um_conectado_e_o_de_outro_cliente_nunca_ajuda() {
+		// U5 lote 2: o passo olha o número principal (sem marcado, o primeiro); o segundo conectado não basta
 		numeroDoCliente(2, 201, "atend-b1", "desconectado");
 		numeroDoCliente(2, 202, "atend-b2", "conectado");
+		assertThat(passos(tokenDeB)).contains("{\"passo\":\"conectar\",\"feito\":false}");
+		PostgresDeTeste.compartilhado().semearComoDono(2, "UPDATE numero SET principal = true WHERE id = 202");
 		assertThat(passos(tokenDeB)).contains("{\"passo\":\"conectar\",\"feito\":true}");
 		PostgresDeTeste.compartilhado().semearComoDono(2, "DELETE FROM numero WHERE id = 202");
 		numeroDoCliente(1, 101, "atend-a1", "conectado");

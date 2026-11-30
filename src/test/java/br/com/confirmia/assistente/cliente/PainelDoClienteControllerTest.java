@@ -101,7 +101,7 @@ class PainelDoClienteControllerTest extends BaseDoPainelDoCliente {
 	void cap14_primeiros_passos_sao_conferidos_nos_fatos_do_proprio_cliente() {
 		var passos = corpo(painelComo(tokenDeB)).get("primeiros_passos");
 		assertThat(passos.toString()).isEqualTo(
-				"[{\"passo\":\"termo\",\"feito\":false},{\"passo\":\"conectar\",\"feito\":false},{\"passo\":\"base\",\"feito\":false},{\"passo\":\"instrucoes\",\"feito\":false},{\"passo\":\"teste\",\"feito\":false}]");
+				"[{\"passo\":\"termo\",\"feito\":false},{\"passo\":\"conectar\",\"feito\":false},{\"passo\":\"base\",\"feito\":false},{\"passo\":\"instrucoes\",\"feito\":false},{\"passo\":\"ia\",\"feito\":false},{\"passo\":\"teste\",\"feito\":false}]");
 		// o que A faz nunca marca passo de B
 		numeroDoCliente(1, 101, "atend-a1", "conectado");
 		// P2 (D14): o passo das instruções é a revisão gravada em painel_do_cliente (não mais o texto), e o termo é o aceite da versão vigente
