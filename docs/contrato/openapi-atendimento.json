@@ -14924,6 +14924,245 @@
      }
     },
     "summary": "Membros da equipe"
+   },
+   "post": {
+    "description": "Cria um membro da equipe com uma senha provisória, devolvida só nesta resposta (a troca é no primeiro acesso). Só o administrador (o dono). O login é único entre membros e usuários (spec U5, U24).",
+    "operationId": "api_equipe_membros_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Membro criado, com senha_provisoria"
+     },
+     "403": {
+      "description": "Só a equipe; só o administrador"
+     },
+     "409": {
+      "description": "Login já usado por um membro ou por um usuário"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Criar membro da equipe",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "MembroIn",
+        "type": "object",
+        "properties": {
+         "login": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 60
+         },
+         "nome": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+         }
+        },
+        "required": [
+         "login",
+         "nome"
+        ]
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/membros/todos": {
+   "get": {
+    "description": "Todos os membros da equipe, ativos ou não, o dono primeiro (a tela Pessoas, spec U5, U24). Só o administrador (o dono).",
+    "operationId": "api_equipe_membros_todos_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; só o administrador"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Todos os membros da equipe"
+   }
+  },
+  "/api/equipe/membros/{id}/ativo": {
+   "put": {
+    "description": "Desativa ou reativa um membro (derruba as sessões abertas dele). Só o administrador (o dono); o dono não se desativa (spec U5, U24).",
+    "operationId": "api_equipe_membros_id_ativo_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; só o administrador"
+     },
+     "404": {
+      "description": "Membro inexistente"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ativar ou desativar membro",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "AtivoIn",
+        "type": "object",
+        "properties": {
+         "ativo": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "ativo"
+        ]
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/membros/{id}/senha": {
+   "post": {
+    "description": "Gera uma senha provisória nova para o membro, devolvida só nesta resposta; derruba as sessões abertas e a troca é no próximo acesso. Só o administrador (o dono); nunca a do dono (spec U5, U24).",
+    "operationId": "api_equipe_membros_id_senha_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; só o administrador"
+     },
+     "404": {
+      "description": "Membro inexistente"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Redefinir a senha do membro"
    }
   },
   "/api/equipe/membros/{id}/publicar-ia": {
