@@ -6153,7 +6153,7 @@
   },
   "/api/cliente/painel": {
    "get": {
-    "description": "O modo do painel, decidido no servidor (spec P, D3): cliente (chave assistente.painel-cliente.ativo ligada e sessão de cliente que não é o da instalação, ou acesso da equipe a ele) ou operacao. Com o menu, os primeiros passos e o link do suporte (WhatsApp da empresa, só link).",
+    "description": "O modo do painel, decidido no servidor (spec P, D3): cliente (chave assistente.painel-cliente.ativo ligada e sessão de cliente que não é o da instalação, ou acesso da equipe a ele) ou operacao. Com o menu (inclui envio-em-massa só se a equipe liberou a função para o cliente, spec O5), os primeiros passos e o link do suporte (WhatsApp da empresa, só link).",
     "operationId": "painel_do_cliente_api_cliente_painel_get",
     "parameters": [
      {
@@ -14897,6 +14897,136 @@
      },
      "required": true
     }
+   }
+  },
+  "/api/equipe/clientes/{id}/acessos": {
+   "get": {
+    "description": "Acessos do cliente (spec O, O5): o estado de hoje de cada função extra do catálogo (funcoes: funcao, rotulo, descricao, tipo liga|limite, ligada, limite, padrao, maximo, motivo, por, em; toda função nasce desligada e o limite de números nasce em 1) e o histórico das últimas mudanças (historico: funcao, rotulo, ligada, limite, motivo, por, em; da mais nova para a mais antiga). Só a equipe na instalação dela: 403 master para o usuário do painel e para a sessão de acesso; 404 se o cliente não existe.",
+    "operationId": "listar_acessos_do_cliente_api_equipe_clientes__id__acessos_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Acessos Do Cliente"
+   }
+  },
+  "/api/equipe/clientes/{id}/acessos/{funcao}": {
+   "put": {
+    "description": "A equipe liga ou desliga uma função extra do cliente, ou ajusta o limite de uma função de limite (spec O, O5). Corpo: motivo (3 a 500 caracteres, obrigatório) e ligada (boolean, nas funções de liga) ou limite (inteiro de 1 ao máximo da função, nas de limite); campo que não é do tipo da função e campo extra dão 422. A mudança é uma linha nova no histórico (quem, quando e por quê); o estado de hoje é a última. Devolve o estado novo da função. 409 sem_mudanca se repete o estado de hoje; 403 master (usuário do painel e sessão de acesso); 404 se o cliente ou a função não existe.",
+    "operationId": "mudar_acesso_do_cliente_api_equipe_clientes__id__acessos__funcao__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "funcao",
+      "required": true,
+      "schema": {
+       "title": "Funcao",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Mudar Acesso Do Cliente"
    }
   }
  }

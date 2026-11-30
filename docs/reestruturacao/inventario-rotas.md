@@ -57,6 +57,9 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | `/cliente/whatsapp/numero/:numeroId/equipe` | nenhum | painel-cliente | `atendimento_config`; só em acesso da equipe | Aba da página do número, na ficha do cliente (ver como). |
 | `/cliente/whatsapp/numero/:numeroId/contatos` | nenhum | painel-cliente | `atendimento_bloqueios` ou `atendimento_config`; só em acesso da equipe | Aba da página do número, na ficha do cliente (ver como). |
 | `/cliente/whatsapp/numero/:numeroId/comandos` | nenhum | painel-cliente | `atendimento_config`; só em acesso da equipe | Aba da página do número, na ficha do cliente (ver como). |
+| `/cliente/envio-em-massa` | cliente: Envio em massa (só com a função liberada pela equipe, spec O5) | painel-cliente | `atendimento_envio_massa` | — |
+| `/cliente/envio-em-massa/novo` | nenhum | painel-cliente | `atendimento_envio_massa` (editar) | Botão da lista de Envio em massa. |
+| `/cliente/envio-em-massa/:id` | nenhum | painel-cliente | `atendimento_envio_massa` | Linha da lista de Envio em massa. |
 | `/cliente/numeros-ignorados` | cliente: Números ignorados (a IA não responde; spec G3) | painel-cliente | `atendimento_bloqueios` | — |
 | `/cliente/equipe` | cliente: Equipe | painel-cliente | `cliente_equipe` | — |
 | `/cliente/plano` | cliente: Plano e pagamento | painel-cliente | qualquer usuário do cliente | — |
@@ -82,6 +85,7 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | `/atendimento/indicadores` | equipe (ATENDIMENTO): Visão geral | — | `atendimento_indicadores` | — |
 | `/atendimento/sombra` | equipe (ATENDIMENTO): Sugestões da IA | — | `atendimento_sombra` | — |
 | `/atendimento/envios` | nenhum (Spec O1: fora do menu até a O5; a rota e a permissão continuam) | — | `atendimento_envio_massa` | Fora do menu até a O5 liberar a função por cliente; a rota e a permissão continuam. |
+| `/atendimento/envios` | equipe (ATENDIMENTO): grupo Deu Retorno (demonstração): Envio em massa | — | `atendimento_envio_massa` | — (saiu do menu na O1 e voltou na O5) |
 | `/atendimento/envios/novo` | nenhum | — | `atendimento_envio_massa` (editar) | Botão da lista de Envio em massa. |
 | `/atendimento/envios/:id` | nenhum | — | `atendimento_envio_massa` | Linha da lista de Envio em massa. |
 | `/atendimento/aguardando` | equipe (ATENDIMENTO): Aguardando colaborador (contador) | — | `atendimento_fila` | — |
@@ -121,6 +125,8 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | `/equipe/cores` | equipe: grupo Administração (ATENDIMENTO) e menu Conta da tela estreita: Cores do painel | — (rota da T2; 404 no PESSOAL) | `master` | — |
 | `/equipe/ia` | equipe: grupo Deu Retorno (ATENDIMENTO): Configurações da IA (regras fixas, modelos de segmento, ajustes padrão) | — (rota da I2; 404 no PESSOAL) | `master` | — |
 | `/equipe/membros` | equipe: grupo Deu Retorno (ATENDIMENTO): Membros da equipe (permissão de publicar a IA) | — (rota da I2c; 404 no PESSOAL) | `master` | — |
+| `/equipe/acessos` | equipe: grupo Deu Retorno (ATENDIMENTO): Acessos do cliente (funções extras liberadas por cliente) | — (rota da O5; 404 no PESSOAL) | `master` | — |
+| `/equipe/acessos/:id` | nenhum | — | `master` | Cliente escolhido na tela Acessos do cliente (spec O5) e botão da aba Envio em massa da ficha. |
 | `/equipe/clientes/novo` | nenhum | — | `master` | Botão "Novo cliente" da tela de Clientes (D12) e item do menu Conta da tela estreita. |
 | `/equipe/clientes/aceite` | nenhum | — | `master` | Botão "Registrar aceite" da tela de Clientes (D12). |
 | `/equipe/clientes/:id` | nenhum | `suporte.ativo` | `master` | Linha da lista de Clientes (ficha do cliente). |
@@ -129,6 +135,9 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | `/equipe/clientes/:id/conversas/:id` | nenhum | `suporte.ativo` | `master` | A conversa aberta dentro da aba "Conversas" (só leitura). |
 | `/equipe/clientes/:id/indicadores` | nenhum | `suporte.ativo` | `master` | Aba "Indicadores" da ficha do cliente (spec O4): a Visão geral no contexto do cliente, com a Saúde do sistema. |
 | `/equipe/clientes/:id/whatsapp-e-ia` | nenhum | `suporte.ativo` | `master` | Aba "WhatsApp e IA" da ficha do cliente (spec O3): abre a página do número pelo "ver como". |
+| `/equipe/clientes/:id/envio-em-massa` | nenhum | `suporte.ativo` | `master` | Aba "Envio em massa" da ficha do cliente (spec O5; opera pelo acesso da F4, mesmo com a função desligada). |
+| `/equipe/clientes/:id/envio-em-massa/novo` | nenhum | `suporte.ativo` | `master` | Botão "Novo envio" da aba Envio em massa da ficha. |
+| `/equipe/clientes/:id/envio-em-massa/:id` | nenhum | `suporte.ativo` | `master` | Linha da lista da aba Envio em massa da ficha. |
 | `/equipe/clientes/:id/cobranca` | nenhum | — | `master` | Link "Cobrança do cliente" da ficha do cliente. |
 | `/equipe/cadastros/:id` | nenhum | — | `master` | Botão "Abrir ficha" da fila de Cadastros. |
 

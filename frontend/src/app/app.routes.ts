@@ -8,6 +8,7 @@ import { soNoModoClienteGuard } from './cliente/modo.guard';
 import { pendenteGuard } from './conta/pendente.guard';
 import { ABAS_DO_NUMERO } from './numeros/numero/rotas-do-numero';
 import { RAIZ_DO_NUMERO } from './numeros/numero/numero-contexto';
+import { CONTEXTO_DOS_ENVIOS } from './atendimento/envios/contexto-dos-envios';
 
 // Spec 13: o que cada tela pede (core/permissao.guard.ts); o servidor confere de novo na API.
 function exige(exigencia: ExigenciaDaRota): ExigenciaDaRota {
@@ -166,6 +167,32 @@ export const routes: Routes = [
         canActivate: [soNoVerComoGuard],
         data: { funcao: 'cliente_config' },
         loadComponent: () => import('./cliente/ia-avancada.page').then((m) => m.IaAvancadaPage),
+      },
+      {
+        // Spec O, O5: o envio em massa do cliente (só com a função liberada pela equipe: o servidor tira o item do menu e a rota dá 403), com as mesmas telas da operação
+        path: 'envio-em-massa',
+        data: { funcao: 'atendimento_envio_massa' },
+        providers: [{ provide: CONTEXTO_DOS_ENVIOS, useValue: { base: '/cliente/envio-em-massa', conversas: '/cliente/conversas' } }],
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            title: 'Envio em massa',
+            loadComponent: () => import('./atendimento/envios/envios-lista.page').then((m) => m.EnviosListaPage),
+          },
+          {
+            path: 'novo',
+            title: 'Novo envio em massa',
+            data: { funcao: 'atendimento_envio_massa', nivel: 'editar' },
+            canDeactivate: [alteracoesPendentesGuard],
+            loadComponent: () => import('./atendimento/envios/envio-novo.page').then((m) => m.EnvioNovoPage),
+          },
+          {
+            path: ':id',
+            title: 'Envio em massa',
+            loadComponent: () => import('./atendimento/envios/envio-detalhe.page').then((m) => m.EnvioDetalhePage),
+          },
+        ],
       },
       {
         path: 'numeros-ignorados',
@@ -563,6 +590,31 @@ export const routes: Routes = [
         ],
       },
       {
+        // Spec O, O5: a aba Envio em massa da ficha (a equipe opera o envio em massa do cliente pelo acesso da F4, mesmo com a função desligada para ele); as telas são as rotas filhas
+        path: 'equipe/clientes/:id/envio-em-massa',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/envio-em-massa/envio-em-massa.page').then((m) => m.EnvioEmMassaPage),
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            title: 'Envio em massa',
+            loadComponent: () => import('./atendimento/envios/envios-lista.page').then((m) => m.EnviosListaPage),
+          },
+          {
+            path: 'novo',
+            title: 'Novo envio em massa',
+            canDeactivate: [alteracoesPendentesGuard],
+            loadComponent: () => import('./atendimento/envios/envio-novo.page').then((m) => m.EnvioNovoPage),
+          },
+          {
+            path: ':id',
+            title: 'Envio em massa',
+            loadComponent: () => import('./atendimento/envios/envio-detalhe.page').then((m) => m.EnvioDetalhePage),
+          },
+        ],
+      },
+      {
         // Spec O, O4: a aba Indicadores da ficha (a Visão geral no contexto do cliente, com a "Saúde do sistema", pelo acesso de ver da equipe)
         path: 'equipe/clientes/:id/indicadores',
         title: 'Indicadores do cliente',
@@ -586,6 +638,19 @@ export const routes: Routes = [
         title: 'Esperando a equipe (todos os clientes)',
         data: exige({ master: true }),
         loadComponent: () => import('./equipe/esperando-geral.page').then((m) => m.EsperandoGeralPage),
+      },
+      {
+        // Spec O, O5: Administração > Acessos do cliente (a equipe libera as funções extras de cada cliente, com motivo)
+        path: 'equipe/acessos',
+        title: 'Acessos do cliente',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/acessos-do-cliente/acessos-do-cliente.page').then((m) => m.AcessosDoClientePage),
+      },
+      {
+        path: 'equipe/acessos/:id',
+        title: 'Acessos do cliente',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/acessos-do-cliente/acessos-do-cliente.page').then((m) => m.AcessosDoClientePage),
       },
       {
         // Spec Suporte, S2: a ficha do cliente (depois de 'novo' e 'aceite', que são rotas fixas)

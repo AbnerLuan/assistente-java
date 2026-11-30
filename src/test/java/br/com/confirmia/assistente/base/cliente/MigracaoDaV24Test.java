@@ -87,10 +87,10 @@ class MigracaoDaV24Test {
 		var banco = bancoNaV23();
 		var dono = banco.comoDonoSemCliente();
 		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP))
-				.as("a V24, a V25, a V26, a V27, a V28, a V29 , a V30, a V31, a V32, a V33 (D) a V34 (I1), a V35 (G3), a V36 (I3) a V37 (M) e a V38 (I2c) são as novas sobre a V23")
-				.isEqualTo(15);
+				.as("a V24, a V25, a V26, a V27, a V28, a V29 , a V30, a V31, a V32, a V33 (D) a V34 (I1), a V35 (G3), a V36 (I3) a V37 (M) a V38 (I2c) e a V39 (O5) são as novas sobre a V23")
+				.isEqualTo(16);
 		var s = banco.comoSuperusuario();
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("38");
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("39");
 		assertThat(um(s,
 				"SELECT string_agg(usuario_id::text || '@' || tenant_id::text || ':' || nivel, ',' ORDER BY usuario_id) FROM painel_permissao WHERE funcao = 'cliente_equipe'"))
 				.isEqualTo("20@2:editar,30@3:editar,31@3:ver");

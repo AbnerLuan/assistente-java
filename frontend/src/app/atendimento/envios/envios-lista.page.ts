@@ -5,6 +5,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize, interval } from 'rxjs';
 import { LoteEnvio } from '../../core/api';
 import { EuService } from '../../core/eu.service';
+import { BASE_DOS_ENVIOS, CONTEXTO_DOS_ENVIOS } from './contexto-dos-envios';
 import { mensagemErro } from '../../shared/erro';
 import {
   EnviosService,
@@ -35,7 +36,7 @@ const ILUSTRACOES = 'otz/ilustracoes';
       </div>
       <div class="otz-cabecalho-pagina__acoes">
         @if (podeEditar()) {
-          <a class="otz-botao" routerLink="/atendimento/envios/novo" data-novo>
+          <a class="otz-botao" [routerLink]="[base + '/novo']" data-novo>
             <i class="pi pi-plus" aria-hidden="true"></i>Novo envio
           </a>
         }
@@ -65,7 +66,7 @@ const ILUSTRACOES = 'otz/ilustracoes';
         <div class="otz-estado" data-vazio-numero>
           <img class="otz-estado__ilustracao" [src]="ilustracoes + '/search.svg'" alt="" />
           <p class="otz-estado__titulo">Nenhum envio pelo número {{ numeroFiltrado() }}</p>
-          <a class="otz-botao otz-botao--secundario" routerLink="/atendimento/envios" (click)="numeroId.set(null)">
+          <a class="otz-botao otz-botao--secundario" [routerLink]="base" (click)="numeroId.set(null)">
             Ver todos os envios
           </a>
         </div>
@@ -76,7 +77,7 @@ const ILUSTRACOES = 'otz/ilustracoes';
           <img class="otz-estado__ilustracao" [src]="ilustracoes + '/empty-state.svg'" alt="" />
           <p class="otz-estado__titulo">Nenhum envio em massa. Crie o primeiro.</p>
           @if (podeEditar()) {
-            <a class="otz-botao" routerLink="/atendimento/envios/novo">
+            <a class="otz-botao" [routerLink]="[base + '/novo']">
               <i class="pi pi-plus" aria-hidden="true"></i>Novo envio
             </a>
           }
@@ -89,7 +90,7 @@ const ILUSTRACOES = 'otz/ilustracoes';
           @if (numeroFiltrado(); as n) {
             <div class="otz-secao__contadores" data-filtro-numero>
               <span class="otz-tag otz-tag--neutra">Só o número {{ n }}</span>
-              <a routerLink="/atendimento/envios" (click)="numeroId.set(null)">Ver todos</a>
+              <a [routerLink]="base" (click)="numeroId.set(null)">Ver todos</a>
             </div>
           }
         </div>
@@ -108,7 +109,7 @@ const ILUSTRACOES = 'otz/ilustracoes';
               @for (l of visiveis(); track l.id) {
                 <tr [attr.data-lote]="l.id">
                   <td class="envios__nome">
-                    <a class="envios__link" [routerLink]="['/atendimento/envios', l.id]">{{ titulo(l) }}</a>
+                    <a class="envios__link" [routerLink]="[base, l.id]">{{ titulo(l) }}</a>
                   </td>
                   <td class="envios__nome">{{ l.numero_apelido }}</td>
                   <td data-progresso>{{ enviados(l) }} de {{ l.total }}</td>
@@ -137,6 +138,9 @@ export class EnviosListaPage implements OnInit {
   private readonly servico = inject(EnviosService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly eu = inject(EuService);
+  // Spec O, O5: o painel do cliente e a ficha têm a base e as permissões próprias
+  private readonly contexto = inject(CONTEXTO_DOS_ENVIOS, { optional: true });
+  protected readonly base = this.contexto?.base ?? BASE_DOS_ENVIOS;
 
   protected readonly ilustracoes = ILUSTRACOES;
   protected readonly lista = signal<LoteEnvio[]>([]);
@@ -144,7 +148,8 @@ export class EnviosListaPage implements OnInit {
   protected readonly erro = signal<string | null>(null);
   // Pedido da lista em andamento (silencioso ou não): o polling não empilha outro por cima
   private emVoo = false;
-  protected readonly podeEditar = () => this.eu.podeEditar('atendimento_envio_massa');
+  protected readonly podeEditar = () =>
+    this.contexto?.podeEditar ? this.contexto.podeEditar() : this.eu.podeEditar('atendimento_envio_massa');
 
   private readonly rota = inject(ActivatedRoute, { optional: true });
   // Spec 39: o atalho da página do número chega com ?numero=ID (filtro inicial)

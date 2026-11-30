@@ -28,6 +28,13 @@
 - No painel do cliente, "Ver todos os indicadores" (no Início) mostra quando os clientes chamam (dia da semana e hora), as conversas por dia, quanto a IA resolveu sozinha, por que ela passou para a equipe e quanto a equipe demora depois que a IA passa, para hoje, 7 ou 30 dias ou datas à escolha, com download em CSV. O responsável da conta vê também o atendimento de cada pessoa da equipe.
 - O que fazer: nada; a equipe pode usar a fila geral logo cedo para ver quem está esperando em qualquer cliente.
 
+## 2026-11-29 — Acessos do cliente e Envio em massa por cliente
+- Para: equipe e clientes
+- Nova tela "Acessos do cliente", no grupo Deu Retorno: para cada cliente, a equipe liga ou desliga as funções extras, sempre com um motivo, e vê quem mudou e quando. Toda função começa desligada.
+- A primeira função extra é o Envio em massa. Ligada, o item aparece no painel daquele cliente e ele passa a poder mandar a mesma mensagem a uma lista de contatos, com as mesmas travas de proteção do número; desligada, o item some e o acesso é recusado, mesmo pelo endereço.
+- A função "Números de WhatsApp" já tem o limite por cliente (começa em 1); o ajuste também pede motivo. O uso do limite na conexão de números vem numa próxima atualização.
+- Na ficha de cada cliente, a nova aba "Envio em massa" deixa a equipe ver e operar os envios do cliente, mesmo com a função desligada para ele. O item Envio em massa voltou ao menu da demonstração.
+- O que fazer: liberar o Envio em massa só para quem combinou isso com a gente, anotando o motivo.
 
 ## 2026-11-29 — Qualidade da IA na ficha do cliente
 - Para: equipe
