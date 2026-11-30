@@ -5,7 +5,7 @@ import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
 import { Router, provideRouter } from '@angular/router';
 import { estabilizar } from '../test/spec40';
-import { OpcoesDaRolagem, caminhoDaUrl, rolarAoNavegar } from './rolagem-ao-navegar';
+import { BASES_DE_LISTA_E_DETALHE, OpcoesDaRolagem, caminhoDaUrl, naMesmaBaseDeListaEDetalhe, rolarAoNavegar } from './rolagem-ao-navegar';
 
 @Component({ selector: 'app-vazio-rolagem', template: '' })
 class Vazio {}
@@ -146,3 +146,78 @@ describe('Rolagem ao trocar de página (spec U5, U2)', () => {
     expect(TestBed.inject(Router).url).toBe('/a');
   });
 });
+
+describe('Telas de lista e detalhe (spec U5, U2): a mesma base não zera a rolagem', () => {
+  it.each([
+    ['/atendimento', '/atendimento/15'],
+    ['/atendimento/15', '/atendimento'],
+    ['/conversas', '/conversas/9'],
+    ['/conversas/9', '/conversas/9/memoria/fatos'],
+    ['/conversas/9/memoria/fatos', '/conversas/9/memoria/perfil'],
+    ['/conversas/9', '/conversas/10'],
+    ['/agentes', '/agentes/novo'],
+    ['/agentes/novo', '/agentes/3'],
+    ['/servicos', '/servicos/2'],
+    ['/numeros/4', '/numeros/4/conexao'],
+    ['/numeros/4/conexao', '/numeros/4/horario'],
+    ['/cliente/whatsapp/numero/4', '/cliente/whatsapp/numero/4/limites'],
+    ['/equipe/clientes/3/conversas', '/equipe/clientes/3/conversas/15'],
+    ['/equipe/clientes/3/conversas/15', '/equipe/clientes/3/conversas/16'],
+  ])('%s -> %s: mesma base', (de, para) => {
+    expect(naMesmaBaseDeListaEDetalhe(de, para)).toBe(true);
+  });
+
+  it.each([
+    // as irmãs da lista de atendimento são outras telas
+    ['/atendimento', '/atendimento/indicadores'],
+    ['/atendimento/15', '/atendimento/sombra'],
+    ['/atendimento/indicadores', '/atendimento/aguardando'],
+    // lista de números e página do número são rotas separadas
+    ['/numeros', '/numeros/4'],
+    ['/numeros/4/conexao', '/numeros/5/conexao'],
+    ['/cliente/whatsapp', '/cliente/whatsapp/numero/4'],
+    // a ficha de um cliente não é a de outro, e as outras abas da ficha são outras telas
+    ['/equipe/clientes/3/conversas', '/equipe/clientes/4/conversas'],
+    ['/equipe/clientes/3/conversas', '/equipe/clientes/3/indicadores'],
+    ['/equipe/clientes/3/conversas/15', '/equipe/clientes/3/tecnico'],
+    // telas do cliente que não são lista com detalhe ao lado: a conversa abre no topo
+    ['/cliente/conversas', '/cliente/conversas/9'],
+    ['/conversas', '/agentes'],
+    ['/conta', '/inicio'],
+    ['/', '/conversas'],
+  ])('%s -> %s: bases diferentes (a rolagem volta ao topo)', (de, para) => {
+    expect(naMesmaBaseDeListaEDetalhe(de, para)).toBe(false);
+  });
+
+  it('a lista de bases não está vazia e toda base começa com "/"', () => {
+    expect(BASES_DE_LISTA_E_DETALHE.length).toBeGreaterThan(0);
+    for (const b of BASES_DE_LISTA_E_DETALHE) expect(b.base.startsWith('/')).toBe(true);
+  });
+
+  it('com o predicado como `ignorar`, o detalhe ao lado da lista mantém a rolagem e a tela vizinha zera', async () => {
+    montar({ ignorar: naMesmaBaseDeListaEDetalhe });
+    await ir('/atendimento');
+    main.scrollTop = 300;
+    await ir('/atendimento/15');
+    expect(main.scrollTop).toBe(300);
+    await ir('/atendimento/indicadores');
+    expect(main.scrollTop).toBe(0);
+  });
+
+  it('depois de um F5 os ids recomeçam: a entrada antiga cujo id coincide com o de outra página não aplica a posição dela', async () => {
+    montar();
+    const local = TestBed.inject(Location);
+    await ir('/inicio');
+    main.scrollTop = 450;
+    await ir('/conta');
+    // uma entrada de histórico de antes do F5: o state diz navigationId 1, mas o caminho dela é outro
+    local.go('/atendimento/indicadores', '', { navigationId: 1 });
+    local.go('/conta', '', { navigationId: 2 });
+    main.scrollTop = 300;
+    local.back();
+    await estabilizar();
+    expect(router.url).toBe('/atendimento/indicadores');
+    expect(main.scrollTop).toBe(0);
+  });
+});
+
