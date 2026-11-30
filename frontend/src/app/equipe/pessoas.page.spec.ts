@@ -133,3 +133,11 @@ describe('CAU5.24.9: Pessoas', () => {
     expect(f.nativeElement.querySelector('[data-pessoa]')).toBeNull();
   });
 });
+
+describe('CAU5.24.9b: quem não é o dono', () => {
+  it('com o 403 não vê "Novo membro"', () => {
+    const f = abrir(null);
+    expect(q(f, '[data-novo-membro]')).toBeNull();
+    expect(q(f, '[data-erro]')).not.toBeNull();
+  });
+});

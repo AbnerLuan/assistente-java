@@ -52,7 +52,8 @@ export class MarcaService {
     this.conta.config().subscribe({
       next: (c) => this.definir(c && typeof c === 'object' ? 'ATENDIMENTO' : 'PESSOAL'),
       // Com o atributo do servidor o perfil já é conhecido: uma falha desta consulta não o desfaz
-      error: () => (this.perfil() === null ? this.definir('PESSOAL') : undefined),
+      // (e os ícones da marca trocam do mesmo jeito)
+      error: () => this.definir(this.perfil() === 'ATENDIMENTO' ? 'ATENDIMENTO' : 'PESSOAL'),
     });
   }
 

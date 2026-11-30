@@ -619,7 +619,9 @@ export class Shell {
   );
   // Só o ATENDIMENTO conhecido pelo atributo, sem status e sem /api/eu: a barra fica neutra (sem marca nem itens) até o papel chegar
   protected readonly carregandoOPapel = computed(
-    () => this.auth.autenticado() && this.statusService.status() === null && this.marca.perfil() === 'ATENDIMENTO' && this.euService.eu() === null,
+    () => this.auth.autenticado() && this.statusService.status() === null && this.marca.perfil() === 'ATENDIMENTO' && this.euService.eu() === null
+      // Com o status e o /api/eu em falha o estado neutro acaba: volta ao menu comum e à marca, em vez de ficar em branco
+      && !this.euService.falhou() && !this.statusService.erro(),
   );
   protected readonly noAtendimento = computed(() => this.perfil() === 'ATENDIMENTO');
   protected readonly nomeDaMarca = computed(() => (this.carregandoOPapel() ? '' : nomeDaMarca(this.perfil())));
@@ -726,6 +728,10 @@ export class Shell {
     effect(() => {
       const atendimento = this.noAtendimento();
       const equipe = this.euService.eu()?.tipo === 'master';
+      const eu = this.euService.eu();
+      const falhou = this.euService.falhou();
+      // Spec U5, U22: enquanto não se sabe quem entrou (eu nulo, sem falha) nada se aplica nem se apaga: a paleta guardada já vale desde o index.html
+      if (atendimento && eu === null && !falhou) return;
       untracked(() => (atendimento ? this.tema.iniciarDaEquipe(equipe) : this.tema.limpar()));
     });
     this.destroyRef.onDestroy(() => this.tema.limpar());

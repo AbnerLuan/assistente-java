@@ -41,7 +41,7 @@ final class PainelEstatico {
 	 * repõe a paleta da equipe que o painel gravou na última visita (nunca no login nem no cadastro, que não têm token).
 	 */
 	private static final String SCRIPT_DO_TEMA = "<script>try{var t=localStorage.getItem('assistente.token'),p=localStorage.getItem('assistente.tema-da-equipe');"
-			+ "if(t&&(p==='deu-retorno'||p==='deu-retorno-escuro'||p==='otimiza'))document.documentElement.setAttribute('data-tema',p)}catch(e){}</script>";
+			+ "if(t&&(p==='deu-retorno'||p==='deu-retorno-escuro'||p==='otimiza')&&JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub.indexOf('e:')===0)document.documentElement.setAttribute('data-tema',p)}catch(e){}</script>";
 	private static final String SEM_BUILD = "painel não buildado: rode npm run build em frontend/";
 	/**
 	 * A tabela embutida do mimetypes do Python 3.13 (a imagem do Python não tem o mime.types do sistema); o que não está nela sai

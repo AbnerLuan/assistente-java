@@ -86,7 +86,9 @@ interface SenhaMostrada {
       <div class="otz-secao__cabecalho">
         <h2 class="otz-secao__titulo" id="pessoas-equipe">Equipe do Deu Retorno</h2>
         <div class="otz-secao__contadores">
+          @if (!semPermissao()) {
           <button class="otz-botao" type="button" data-novo-membro (click)="abrirNovo()"><i class="pi pi-plus" aria-hidden="true"></i>Novo membro</button>
+          }
         </div>
       </div>
       <p class="otz-kpi__referencia">Vale para todos os clientes. Só o dono cria, desativa ou gera uma senha nova. </p>
@@ -177,6 +179,8 @@ export class PessoasPage implements ComAlteracoesPendentes {
   protected readonly nome = signal('');
   protected readonly login = signal('');
   protected readonly salvando = signal(false);
+  // Quem não é o dono (403) não vê "Novo membro"
+  protected readonly semPermissao = signal(false);
 
   constructor() {
     this.carregar();
@@ -189,7 +193,10 @@ export class PessoasPage implements ComAlteracoesPendentes {
   private carregar(): void {
     this.servico.pessoas().subscribe({
       next: (lista) => this.pessoas.set(lista),
-      error: (e: unknown) => this.erro.set(erroDasPessoas(e)),
+      error: (e: unknown) => {
+        this.semPermissao.set(e instanceof HttpErrorResponse && e.status === 403);
+        this.erro.set(erroDasPessoas(e));
+      },
     });
   }
 

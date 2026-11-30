@@ -149,7 +149,8 @@ describe('CAT2.7: o casco da equipe e o tema', () => {
     const f = TestBed.createComponent(Shell);
     f.detectChanges();
     await f.whenStable();
-    expect(html().getAttribute('data-tema')).toBe('deu-retorno');
+    // Spec U5, U22: sem saber quem entrou nada se aplica (a paleta do index.html, se houver, fica)
+    expect(html().hasAttribute('data-tema')).toBe(false);
     http.expectNone('/api/equipe/tema');
     TestBed.inject(EuService).eu.set(equipe());
     f.detectChanges();

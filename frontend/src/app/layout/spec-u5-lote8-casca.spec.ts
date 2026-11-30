@@ -98,6 +98,36 @@ describe('CAU5.22.3: ATENDIMENTO conhecido pelo <html>, sem status e sem /api/eu
   });
 });
 
+describe('CAU5.22.3b: falha do /api/status e do /api/eu', () => {
+  it('sai do estado neutro: marca "Deu Retorno" e menu de volta, em vez de ficar em branco', async () => {
+    html().setAttribute('data-perfil', 'ATENDIMENTO');
+    TestBed.inject(EuService).eu.set(null);
+    TestBed.inject(EuService).falhou.set(true);
+    falso.erro.set(true);
+    const f = TestBed.createComponent(Shell);
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    expect((f.nativeElement as HTMLElement).querySelector('.otz-topbar__marca')?.textContent?.trim()).toBe('Deu Retorno');
+    expect(itens(f)).toBeGreaterThan(0);
+    f.destroy();
+  });
+});
+
+describe('CAU5.22.4b: paleta guardada com o /api/eu ainda desconhecido', () => {
+  it('não aplica o padrão nem apaga o que estava guardado até saber quem entrou', async () => {
+    html().setAttribute('data-perfil', 'ATENDIMENTO');
+    localStorage.setItem(CHAVE_DO_TEMA_DA_EQUIPE, 'otimiza');
+    TestBed.inject(EuService).eu.set(null);
+    const f = TestBed.createComponent(Shell);
+    f.detectChanges();
+    await f.whenStable();
+    expect(localStorage.getItem(CHAVE_DO_TEMA_DA_EQUIPE)).toBe('otimiza');
+    expect(html().hasAttribute('data-tema')).toBe(false);
+    f.destroy();
+  });
+});
+
 describe('CAU5.22.5: o PESSOAL não muda', () => {
   it('sem o atributo: "Assistente", menu comum e "Consultando status…" como sempre', async () => {
     const f = await abrir(equipe());

@@ -171,7 +171,11 @@ class PessoasDaEquipeController {
 		}
 		String provisoria = gerarSenhaProvisoria();
 		if (!equipe.redefinirSenhaProvisoria(alvo, SenhaScrypt.gerarHash(provisoria))) {
-			throw new ErroHttp(404, "membro_nao_encontrado");
+			// Não casou: o membro pode ter sido desativado (ou apagado) entre a leitura e o UPDATE; relê para dizer o motivo certo
+			if (existente(alvo).ativo()) {
+				throw new ErroHttp(409, "tente_de_novo");
+			}
+			throw new ErroHttp(422, "membro_inativo");
 		}
 		return ResponseEntity.ok().header("Cache-Control", "no-store").contentType(MediaType.APPLICATION_JSON).body(Map.of("senha_provisoria", provisoria));
 	}

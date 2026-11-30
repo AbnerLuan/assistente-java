@@ -19,7 +19,7 @@ class TituloDoIndiceNoAtendimentoTest extends BaseDoTituloDoIndice {
 	String indiceEsperado() {
 		return super.indiceEsperado().replace("<html ", "<html data-perfil=\"ATENDIMENTO\" ").replace("</head>",
 				"<script>try{var t=localStorage.getItem('assistente.token'),p=localStorage.getItem('assistente.tema-da-equipe');"
-						+ "if(t&&(p==='deu-retorno'||p==='deu-retorno-escuro'||p==='otimiza'))document.documentElement.setAttribute('data-tema',p)}catch(e){}</script></head>");
+						+ "if(t&&(p==='deu-retorno'||p==='deu-retorno-escuro'||p==='otimiza')&&JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub.indexOf('e:')===0)document.documentElement.setAttribute('data-tema',p)}catch(e){}</script></head>");
 	}
 
 	/** CAU5.22.1: o perfil vai no html desde a resposta; o tema nunca vem fixo (o script só repõe o gravado, e só com sessão guardada). */

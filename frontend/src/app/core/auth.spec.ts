@@ -125,6 +125,14 @@ describe('AuthService', () => {
     expect(localStorage.getItem(CHAVE_TOKEN)).toBeNull();
     expect(navegar).toHaveBeenCalledWith(['/login']);
   });
+
+  it('sair apaga também a paleta guardada da equipe (spec U5, U22)', () => {
+    configurar('tok', futuro());
+    localStorage.setItem('assistente.tema-da-equipe', 'otimiza');
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    TestBed.inject(AuthService).sair();
+    expect(localStorage.getItem('assistente.tema-da-equipe')).toBeNull();
+  });
 });
 
 describe('authInterceptor', () => {

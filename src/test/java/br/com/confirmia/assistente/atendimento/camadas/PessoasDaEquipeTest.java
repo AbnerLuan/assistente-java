@@ -29,8 +29,12 @@ class PessoasDaEquipeTest extends BaseDaConta {
 	}
 
 	private String tokenDe(long id) {
+		return tokenDe(id, 1);
+	}
+
+	private String tokenDe(long id, long versao) {
 		long agora = relogio.instant().getEpochSecond();
-		return assinar(CABECALHO, "{\"sub\":\"e:" + id + "\",\"v\":1,\"iat\":" + agora + ",\"exp\":" + (agora + 3600) + "}", SEGREDO);
+		return assinar(CABECALHO, "{\"sub\":\"e:" + id + "\",\"v\":" + versao + ",\"iat\":" + agora + ",\"exp\":" + (agora + 3600) + "}", SEGREDO);
 	}
 
 	@Test
@@ -74,11 +78,14 @@ class PessoasDaEquipeTest extends BaseDaConta {
 	void cau5_24_4_desativar_derruba_a_sessao_reativar_volta_e_o_dono_nunca_se_desativa() {
 		long id = ok(dono("POST", MEMBROS, "login", "ju.u5", "nome", "Ju"), 201).path("id").asLong();
 		long versao = escalarNaCamada(Long.class, "SELECT versao_sessao FROM equipe.membro WHERE id = " + id);
+		assertThat(status(enviar("GET", "/api/equipe/tema", tokenDe(id, versao), (String) null))).as("ativo e na versão certa passa").isEqualTo(200);
 		var inativo = ok(dono("PUT", MEMBROS + "/" + id + "/ativo", "ativo", false), 200);
 		assertThat(inativo.path("ativo").asBoolean()).isFalse();
-		assertThat(escalarNaCamada(Long.class, "SELECT versao_sessao FROM equipe.membro WHERE id = " + id)).isGreaterThan(versao);
-		// o membro desativado já não passa pela sessão
-		assertThat(status(enviar("GET", "/api/equipe/tema", tokenDe(id), (String) null))).isEqualTo(401);
+		long atual = escalarNaCamada(Long.class, "SELECT versao_sessao FROM equipe.membro WHERE id = " + id);
+		assertThat(atual).isGreaterThan(versao);
+		// o token da versão atual também cai: é o ativo (e não só a versão) que derruba a sessão
+		assertThat(status(enviar("GET", "/api/equipe/tema", tokenDe(id, atual), (String) null))).isEqualTo(401);
+		assertThat(status(enviar("GET", "/api/equipe/tema", tokenDe(id, versao), (String) null))).isEqualTo(401);
 		assertThat(ok(dono("GET", MEMBROS + "/todos"), 200).toString()).contains("ju.u5");
 		assertThat(ok(dono("PUT", MEMBROS + "/" + id + "/ativo", "ativo", true), 200).path("ativo").asBoolean()).isTrue();
 		long idDoDono = escalarNaCamada(Long.class, "SELECT id FROM equipe.membro WHERE papel = 'dono'");
@@ -121,5 +128,21 @@ class PessoasDaEquipeTest extends BaseDaConta {
 		}
 		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.membro")).isEqualTo(2L);
 		assertThat(status(enviar("POST", MEMBROS, (String) null, json("login", "sem.token", "nome", "X")))).isEqualTo(401);
+	}
+
+	@Test
+	void cau5_24_6_sessao_de_usuario_de_cliente_recebe_403_master_nas_quatro_rotas() {
+		var cliente = criarCliente("Clinica Pessoas", "pessoas@example.com");
+		liberarDaTrocaDeSenha(cliente);
+		String token = tokenDoUsuarioNoCliente(cliente.usuarioId());
+		long id = ok(dono("POST", MEMBROS, "login", "dan.u5", "nome", "Dan"), 201).path("id").asLong();
+		for (String[] chamada : new String[][]{{"GET", MEMBROS + "/todos"}, {"POST", MEMBROS}, {"PUT", MEMBROS + "/" + id + "/ativo"},
+				{"POST", MEMBROS + "/" + id + "/senha"}}) {
+			String corpo = chamada[1].equals(MEMBROS) ? json("login", "x.y.z", "nome", "X") : chamada[0].equals("PUT") ? json("ativo", false) : null;
+			var r = enviar(chamada[0], chamada[1], token, corpo);
+			assertThat(status(r)).as(chamada[0] + " " + chamada[1]).isEqualTo(403);
+			assertThat(detalhe(r)).isEqualTo("master");
+		}
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.membro")).isEqualTo(2L);
 	}
 }
