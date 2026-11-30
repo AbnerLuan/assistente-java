@@ -196,6 +196,11 @@ public class CalculoDosIndicadores {
 		return new Calculo(periodo, null).totais(numerosDoForaDoHorario);
 	}
 
+	/** Como {@link #totais(Periodo, java.util.Set)}, só de um número (spec O, O7: o seletor de número do Início); {@code numeroId} nulo soma todos. */
+	public Map<String, Object> totais(Periodo periodo, java.util.Set<Long> numerosDoForaDoHorario, @Nullable Long numeroId) {
+		return new Calculo(periodo, numeroId).totais(numerosDoForaDoHorario);
+	}
+
 	/** {@code Calculo}: um período (e, opcionalmente, um número): as células por (dia, número) e os totais que não se somam por dia. */
 	Calculo calcular(Periodo periodo, Long numeroId) {
 		return new Calculo(periodo, numeroId);
@@ -205,7 +210,7 @@ public class CalculoDosIndicadores {
 
 		final LocalDate inicio;
 		final LocalDate fim;
-		final Long numeroId;
+		final @Nullable Long numeroId;
 		private final String de;
 		private final String ate;
 		private final String cargaAte;
@@ -220,7 +225,7 @@ public class CalculoDosIndicadores {
 		private boolean iaLigada;
 		private Map<Long, String> anterioresAoPeriodo = Map.of();
 
-		Calculo(Periodo periodo, Long numeroId) {
+		Calculo(Periodo periodo, @Nullable Long numeroId) {
 			this.inicio = periodo.desde();
 			this.fim = periodo.ate();
 			this.numeroId = numeroId;

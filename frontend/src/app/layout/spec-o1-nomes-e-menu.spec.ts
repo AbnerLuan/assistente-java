@@ -1,5 +1,5 @@
 // Spec O1, CAO1.1: o grupo "Deu Retorno (demonstração)" no menu da equipe, "Conversas (técnico)" no lugar de "Conversas
-// (todas)", Envio em massa fora do menu (a rota continua) e o nome da instalação exibido como a demonstração.
+// (todas)" e o nome da instalação exibido como a demonstração. Envio em massa saiu do menu na O1 e voltou na O5 (função liberada por cliente; ver spec-o5-menu.spec.ts).
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
@@ -116,33 +116,36 @@ const curto = (a: Element) => (a.querySelector('.shell__rotulo--curto')?.textCon
 const grupoAdm = (f: ComponentFixture<unknown>) => el(f).querySelector('aside .shell__administracao');
 
 describe('CAO1.1 menu da equipe', () => {
-  it('o grupo "Deu Retorno (demonstração)" reúne Visão geral, Números, Atendimento, Esperando a equipe, Sugestões da IA e Conversas (técnico); Documentação fica fora', async () => {
-    const f = await abrir('ATENDIMENTO', master());
-    const grupo = el(f).querySelector('aside [data-grupo="demonstracao"]')!;
-    expect(grupo).not.toBeNull();
-    expect((grupo.querySelector('.shell__grupo-titulo')?.textContent ?? '').trim()).toBe('Deu Retorno (demonstração)');
-    expect(Array.from(grupo.querySelectorAll('a')).map(longo)).toEqual([
-      'Visão geral',
-      'Números',
-      'Atendimento',
-      'Esperando a equipe',
-      'Sugestões da IA',
-      'Conversas (técnico)',
-    ]);
-    const fora = links(f).filter((a) => !grupo.contains(a) && !a.closest('[data-grupo="deu-retorno"]') && !a.closest('.shell__administracao'));
-    expect(fora.map(longo)).toEqual(['Documentação']);
-    http.match('/api/equipe/atualizacoes');
-    f.destroy();
-  });
+  for (const [quem, criar, esperados] of [
+    // Spec O, O6 (D8): o administrador (a equipe) opera os outros itens pelas abas da ficha; só ficou Conversas (técnico)
+    ['o administrador', () => master(), ['Conversas (técnico)']],
+    // Quem não é administrador não alcança a ficha: continua com todos os itens que a permissão deixa ver
+    ['quem não é administrador', () => usuario(TUDO), ['Visão geral', 'Números', 'Atendimento', 'Esperando a equipe', 'Sugestões da IA', 'Envio em massa', 'Conversas (técnico)']],
+  ] as const) {
+    it(`o grupo "Deu Retorno (demonstração)" de ${quem}: ${esperados.join(', ')}; Documentação fica fora`, async () => {
+      const f = await abrir('ATENDIMENTO', criar());
+      const grupo = el(f).querySelector('aside [data-grupo="demonstracao"]')!;
+      expect(grupo).not.toBeNull();
+      expect((grupo.querySelector('.shell__grupo-titulo')?.textContent ?? '').trim()).toBe('Deu Retorno (demonstração)');
+      expect(Array.from(grupo.querySelectorAll('a')).map(longo)).toEqual(esperados);
+      const fora = links(f).filter((a) => !grupo.contains(a) && !a.closest('[data-grupo="deu-retorno"]') && !a.closest('.shell__administracao'));
+      expect(fora.map(longo)).toEqual(['Documentação']);
+      http.match('/api/equipe/atualizacoes');
+      f.destroy();
+    });
+  }
 
-  it('"Conversas (todas)" e Envio em massa não aparecem no menu, nem com a permissão', async () => {
+  it('"Conversas (todas)" não aparece no menu; Envio em massa volta (O5) só para quem tem a função', async () => {
     const f = await abrir('ATENDIMENTO', usuario(TUDO));
     const rotulos = links(f).map(longo);
     expect(rotulos).not.toContain('Conversas (todas)');
     expect(rotulos).toContain('Conversas (técnico)');
-    expect(rotulos).not.toContain('Envio em massa');
-    expect(links(f).map((a) => a.getAttribute('href'))).not.toContain('/atendimento/envios');
+    expect(rotulos).toContain('Envio em massa');
+    expect(links(f).map((a) => a.getAttribute('href'))).toContain('/atendimento/envios');
     f.destroy();
+    const sem = await abrir('ATENDIMENTO', usuario(TUDO.filter((x) => x !== 'atendimento_envio_massa')));
+    expect(links(sem).map(longo)).not.toContain('Envio em massa');
+    sem.destroy();
   });
 
   it('a rota de Envio em massa continua registrada, com a mesma função', async () => {

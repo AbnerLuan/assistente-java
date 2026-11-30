@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -41,7 +42,7 @@ public class SaudeESombra {
 	}
 
 	/** {@code _pedidos_reais}: por id; o de {@code iniciado_em} nulo ou malformado é ignorado. */
-	List<Pedido> pedidosReais(String inicio, String ate, Long numeroId) {
+	List<Pedido> pedidosReais(String inicio, String ate, @Nullable Long numeroId) {
 		var params = new ArrayList<Object>(List.of(inicio, ate));
 		String filtro = "";
 		if (numeroId != null) {

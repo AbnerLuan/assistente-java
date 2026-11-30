@@ -39,7 +39,8 @@ class NumeroDeClienteNovoQuebraQaTest extends NumerosComEvolution {
 		banco.semearComoDono(3,
 				"INSERT INTO painel_permissao (usuario_id, funcao, nivel) SELECT id, 'numeros', 'editar' FROM painel_usuario WHERE login = 'a@exemplo.com.br'");
 		if (limite != null) {
-			banco.semearComoDono(B, "INSERT INTO limite_do_cliente (tenant_id, numeros) VALUES (" + B + ", " + limite + ")");
+			// Spec O, O7: o limite é o da função "Números de WhatsApp" (o mínimo é 1); o teto antigo da F3b não vale mais
+			limiteDaFuncao(limite);
 		}
 		if (termo) {
 			banco.semearComoDono(B,
@@ -47,6 +48,17 @@ class NumeroDeClienteNovoQuebraQaTest extends NumerosComEvolution {
 		}
 		usuarioDeB = longo("SELECT id FROM painel_usuario WHERE tenant_id = " + B);
 		usuarioDeA = longo("SELECT id FROM painel_usuario WHERE tenant_id = 3");
+	}
+
+	private static void limiteDaFuncao(int limite) {
+		try (var c = PostgresDeTeste.compartilhado().comoSuperusuario().getConnection(); var s = c.createStatement()) {
+			s.execute("INSERT INTO equipe.funcao_do_cliente (cliente_id, funcao, ligada, limite, motivo, feito_em) VALUES (" + B
+					+ ", 'numeros_whatsapp', true, " + limite
+					+ ", 'Teste sintético', now())");
+		}
+		catch (java.sql.SQLException erro) {
+			throw new IllegalStateException(erro);
+		}
 	}
 
 	private static long longo(String sql) {
@@ -182,7 +194,7 @@ class NumeroDeClienteNovoQuebraQaTest extends NumerosComEvolution {
 
 	@Test
 	void cac6_instancia_sem_prefixo_ganha_422_antes_do_409_do_termo_e_do_limite() {
-		semear(0, false);
+		semear(1, false);
 		var r = comoB("/api/numeros", "atend-c3-1");
 		assertThat(status(r)).as("prefixo antes de limite e termo").isEqualTo(422);
 	}
@@ -190,16 +202,18 @@ class NumeroDeClienteNovoQuebraQaTest extends NumerosComEvolution {
 	// --- limite ---
 
 	@Test
-	void cac6_limite_zero_bloqueia_ate_o_primeiro_e_inativo_nao_conta() {
-		semear(0, true);
-		assertThat(statusOuExcecao("/api/numeros", "atend-c2-1")).isEqualTo(409);
-		banco("UPDATE limite_do_cliente SET numeros = 1", B);
+	void cac6_o_limite_da_funcao_barra_com_403_e_numero_inativo_nao_conta() {
+		semear(1, true);
 		assertThat(statusOuExcecao("/api/numeros", "atend-c2-1")).isEqualTo(201);
-		assertThat(statusOuExcecao("/api/numeros", "atend-c2-2")).isEqualTo(409);
-		// desativar libera uma vaga
-		long id = longo("SELECT id FROM numero WHERE tenant_id = " + B);
-		assertThat(status(pelaEquipeEmB("PATCH", "/api/numeros/" + id, "{\"ativo\":false}"))).isEqualTo(200);
+		assertThat(statusOuExcecao("/api/numeros", "atend-c2-2")).isEqualTo(403);
+		// a equipe sobe o limite para 2 (a última linha da função é a que vale)
+		limiteDaFuncao(2);
 		assertThat(statusOuExcecao("/api/numeros", "atend-c2-2")).isEqualTo(201);
+		assertThat(statusOuExcecao("/api/numeros", "atend-c2-3")).isEqualTo(403);
+		// desativar libera uma vaga
+		long id = longo("SELECT id FROM numero WHERE tenant_id = " + B + " ORDER BY id LIMIT 1");
+		assertThat(status(pelaEquipeEmB("PATCH", "/api/numeros/" + id, "{\"ativo\":false}"))).isEqualTo(200);
+		assertThat(statusOuExcecao("/api/numeros", "atend-c2-3")).isEqualTo(201);
 	}
 
 	@Test
@@ -254,7 +268,7 @@ class NumeroDeClienteNovoQuebraQaTest extends NumerosComEvolution {
 				largada.countDown();
 				int s1 = f1.get();
 				int s2 = f2.get();
-				assertThat(List.of(s1, s2)).as("rodada " + rodada).containsExactlyInAnyOrder(201, 409);
+				assertThat(List.of(s1, s2)).as("rodada " + rodada).containsExactlyInAnyOrder(201, 403);
 				assertThat(ativosDeB()).as("ativos na rodada " + rodada).isEqualTo(1);
 				// a instancia do conectar-novo so existe na Evolution se ele ganhou; se perdeu foi desfeita
 				boolean conectarGanhou = s2 == 201;
@@ -320,7 +334,7 @@ class NumeroDeClienteNovoQuebraQaTest extends NumerosComEvolution {
 		var r = comoB("/api/numeros", "atend-c2-1");
 		assertThat(status(r)).isEqualTo(201);
 		assertThat(corpo(r).get("webhook_sincronizado").asBoolean()).isFalse();
-		assertThat(status(comoB("/api/numeros", "atend-c2-2"))).isEqualTo(409);
+		assertThat(status(comoB("/api/numeros", "atend-c2-2"))).isEqualTo(403);
 	}
 
 	@Test

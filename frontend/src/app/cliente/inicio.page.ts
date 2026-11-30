@@ -14,6 +14,8 @@ import { PainelDoClienteService, PassoDoInicio } from './painel-do-cliente.servi
 import { AuthService } from '../core/auth.service';
 import { EuService } from '../core/eu.service';
 import { DadosCadastraisService } from './dados-cadastrais.service';
+import { NumerosService } from '../numeros/numeros.service';
+import { SeletorDeNumero } from './seletor-de-numero';
 
 // O apoio do passo do termo para quem não é o responsável (W4): só ele aceita
 const APOIO_DO_TERMO_SEM_RESPONSAVEL = 'Peça ao responsável da conta para aceitar.';
@@ -111,7 +113,7 @@ export function fraseDoDestaque(n: number): string {
 // O Início do painel do cliente (spec P, D7): os números da promessa, com o atendimento fora do horário em destaque. Nunca em dólar.
 @Component({
   selector: 'app-inicio-do-cliente',
-  imports: [RouterLink],
+  imports: [RouterLink, SeletorDeNumero],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'cliente-larga' },
   styleUrl: './cliente.css',
@@ -139,7 +141,14 @@ export function fraseDoDestaque(n: number): string {
       } @else {
         <h1 class="otz-cabecalho-pagina__titulo">Início</h1>
       }
-      @if (temConversa()) {
+      @if (temConversa() || numeroEscolhido() !== null) {
+        <app-seletor-de-numero
+          [numeros]="numeros.lista()"
+          [valor]="numeroEscolhido()"
+          [comTodos]="true"
+          idDoCampo="inicio-numero"
+          (escolher)="numeroEscolhido.set($event)"
+        />
         <span class="otz-segmentado" role="group" aria-label="Período">
           @for (p of periodos; track p) {
             <button
@@ -375,6 +384,9 @@ export class InicioPage {
 
   protected readonly periodos: DiasDoInicio[] = [7, 30];
   protected readonly dias = signal<DiasDoInicio>(7);
+  // Spec O, O7 (CAO7.3): "Todos" (nulo) soma os números do cliente; escolher um mostra só ele
+  protected readonly numeros = inject(NumerosService);
+  protected readonly numeroEscolhido = signal<number | null>(null);
   protected readonly inicio = signal<InicioDoCliente | null>(null);
   protected readonly erro = signal<string | null>(null);
   // Esconde na hora; a dispensa fica gravada no servidor (nada vai para o armazenamento do navegador, spec P, D17.3)
@@ -446,14 +458,16 @@ export class InicioPage {
       if (this.responsavel() && !this.painel.painel()?.ver_como) untracked(() => this.dadosCadastrais.carregar());
     });
     // Atualiza a cada 60 s e ao trocar o período; a falha de uma atualização não apaga o que está na tela
-    toObservable(this.dias)
+    // Sem o item "Meu WhatsApp" no menu (recepção) a pessoa não lê os números: sem seletor
+    if (this.painel.temNoMenu('whatsapp')) this.numeros.carregar(true);
+    toObservable(computed(() => ({ dias: this.dias(), numeroId: this.numeroEscolhido() })))
       .pipe(
-        switchMap((dias) =>
+        switchMap(({ dias, numeroId }) =>
           timer(0, INTERVALO_INICIO_MS).pipe(
             switchMap(() => {
               // Relê o painel junto: os primeiros passos mudam fora da tela (conectar, instruções, conversa de teste)
               this.painel.carregar(true).subscribe();
-              return this.servico.carregar(dias).pipe(
+              return this.servico.carregar(dias, numeroId).pipe(
                 catchError((e: unknown) => {
                   this.erro.set(
                     mensagemErro(

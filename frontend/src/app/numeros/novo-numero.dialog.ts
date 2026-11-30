@@ -245,8 +245,8 @@ export class NovoNumeroDialog {
           this.erro.set('Antes de conectar, o responsável precisa aceitar o termo de conexão do WhatsApp (menu Conta, Termos).');
           return;
         }
-        if (e instanceof HttpErrorResponse && e.status === 409 && detalhe === 'limite_de_numeros') {
-          this.erro.set('O plano da conta já está com o número de conexões no limite.');
+        if (e instanceof HttpErrorResponse && (e.status === 403 || e.status === 409) && detalhe === 'limite_de_numeros') {
+          this.erro.set('O cliente já está com o limite de números de WhatsApp. Aumente o limite em Acessos do cliente.');
           return;
         }
         this.erro.set(

@@ -174,7 +174,8 @@ public final class CatalogoDePermissoes {
 				rotas(
 						"GET /api/cliente/atendimento/{numero_id}", "GET /api/atendimento/numeros/{numero_id}/memoria"),
 				rotas(
-						"PUT /api/cliente/atendimento/{numero_id}", "POST /api/cliente/primeiros-passos", "PUT /api/atendimento/numeros/{numero_id}/memoria"));
+						"PUT /api/cliente/atendimento/{numero_id}", "POST /api/cliente/atendimento/{numero_id}/copiar-de/{origem_id}",
+						"POST /api/cliente/primeiros-passos", "PUT /api/atendimento/numeros/{numero_id}/memoria"));
 		// Spec P, P4 (D16): a equipe da clínica. Só o responsável da conta recebe (os perfis prontos Recepção e Gestão não têm); o painel mostra "Equipe" só a quem tem
 		adicionar(funcoes, "cliente_equipe", "Equipe do cliente", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
@@ -251,6 +252,10 @@ public final class CatalogoDePermissoes {
 				"POST /api/equipe/clientes/{id}/pagamentos/manual", "POST /api/equipe/clientes/{id}/assinatura/suspender",
 				"POST /api/equipe/clientes/{id}/assinatura/reativar", "POST /api/equipe/clientes/{id}/assinatura/cancelar", "GET /api/equipe/cobranca/previa",
 				"POST /api/equipe/clientes/{id}/assinatura/asaas", "POST /api/equipe/clientes/{id}/assinatura/asaas/sincronizar",
+				// Spec O5: Acessos do cliente (as funções extras liberadas por cliente, com motivo)
+				"GET /api/equipe/clientes/{id}/acessos", "PUT /api/equipe/clientes/{id}/acessos/{funcao}",
+				// Spec O6: Administração > Logs e Auditoria "por cliente" (a leitura de um cliente pela equipe, com o cliente no caminho)
+				"GET /api/equipe/clientes/{id}/logs", "GET /api/equipe/clientes/{id}/auditoria",
 				// Spec T2: a paleta do painel da equipe (uma só para a instalação)
 				"GET /api/equipe/tema", "PUT /api/equipe/tema",
 				// Spec I2: Configurações › IA (regras fixas, modelos de segmento e ajustes padrão); gravar e publicar só o administrador, conferido no código

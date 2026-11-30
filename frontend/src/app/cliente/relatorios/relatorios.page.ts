@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { Router, RouterLink } from '@angular/router';
 import { mensagemErro } from '../../shared/erro';
 import { PainelDoClienteService } from '../painel-do-cliente.service';
+import { NumerosService } from '../../numeros/numeros.service';
+import { SeletorDeNumero } from '../seletor-de-numero';
 import { ItemDoRelatorio, RelatoriosService } from './relatorios.service';
 
 const DIAS_DO_PADRAO = 30;
@@ -21,7 +23,7 @@ export function dataLegivel(texto: string): string {
 // Os relatórios do cliente (spec R, R1): a lista dos emitidos (os marcos do teste, o mensal e os de período livre) e o seletor de período da prévia.
 @Component({
   selector: 'app-relatorios-do-cliente',
-  imports: [RouterLink],
+  imports: [RouterLink, SeletorDeNumero],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './relatorios.css',
   template: `
@@ -60,6 +62,13 @@ export function dataLegivel(texto: string): string {
             data-campo="ate"
           />
         </label>
+        <app-seletor-de-numero
+          [numeros]="numeros.lista()"
+          [valor]="numeroEscolhido()"
+          [comTodos]="true"
+          idDoCampo="relatorios-numero"
+          (escolher)="numeroEscolhido.set($event)"
+        />
         <button
           type="button"
           class="otz-botao otz-botao--primario cliente-alvo"
@@ -107,6 +116,9 @@ export class RelatoriosPage {
   private readonly router = inject(Router);
   protected readonly painel = inject(PainelDoClienteService);
 
+  protected readonly numeros = inject(NumerosService);
+  // Spec O, O7 (CAO7.3): a prévia soma todos os números ("Todos", nulo) ou mostra só um
+  protected readonly numeroEscolhido = signal<number | null>(null);
   protected readonly lista = signal<ItemDoRelatorio[] | null>(null);
   protected readonly erro = signal('');
   // O padrão termina ontem (hoje ainda não fechou). O fuso da instalação não vem do servidor nesta rota: usa o do navegador (decisão em pendencias)
@@ -115,6 +127,8 @@ export class RelatoriosPage {
   protected readonly legivel = dataLegivel;
 
   constructor() {
+    // Sem o item "Meu WhatsApp" no menu (recepção) a pessoa não lê os números: sem seletor
+    if (this.painel.temNoMenu('whatsapp')) this.numeros.carregar(true);
     this.service.listar().subscribe({
       next: (itens) => this.lista.set(itens),
       error: (e: unknown) => this.erro.set(mensagemErro(e)),
@@ -127,7 +141,11 @@ export class RelatoriosPage {
 
   protected verPrevia(): void {
     void this.router.navigate(['/cliente/relatorios/previa'], {
-      queryParams: { desde: this.desde(), ate: this.ate() },
+      queryParams: {
+        desde: this.desde(),
+        ate: this.ate(),
+        ...(this.numeroEscolhido() !== null ? { numero: this.numeroEscolhido() } : {}),
+      },
     });
   }
 }

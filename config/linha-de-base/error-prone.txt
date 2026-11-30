@@ -504,9 +504,6 @@ atendimento/sugestoes/SaidaDaSugestao.java | NullAway | passing @Nullable parame
 atendimento/sugestoes/SaidaDaSugestao.java | NullAway | passing @Nullable parameter 'p.get("ultima_msg_cliente_id")' where @NonNull is required
 atendimento/sugestoes/SaidaDaSugestao.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/sugestoes/SugestoesController.java | NullAway | passing @Nullable parameter 'nota' where @NonNull is required
-auditoria/AuditoriaController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-auditoria/AuditoriaController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-auditoria/AuditoriaController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 auditoria/AuditoriaController.java | NullAway | returning @Nullable expression from method with @NonNull return type
 auditoria/AuditoriaController.java | NullAway | returning @Nullable expression from method with @NonNull return type
 auditoria/AuditoriaController.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -897,11 +894,9 @@ ia/ClienteAnthropic.java | NullAway | returning @Nullable expression from method
 ia/ClienteAnthropic.java | NullAway | returning @Nullable expression from method with @NonNull return type
 ia/OpcoesDoCliente.java | CanonicalDuration | Duration can be expressed more clearly with different units
 ia/OpcoesDoCliente.java | CanonicalDuration | Duration can be expressed more clearly with different units
-logs/GravadorDeLogs.java | NullAway | initializer method does not guarantee @NonNull field 'thread' (line 78) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+logs/GravadorDeLogs.java | NullAway | initializer method does not guarantee @NonNull field 'thread' (line 83) is initialized along all control-flow paths (remember to check for exceptions or early returns).
 logs/GravadorDeLogs.java | NullAway | passing @Nullable parameter 'conexao' where @NonNull is required
 logs/GravadorDeLogs.java | NullAway | passing @Nullable parameter 'conexao' where @NonNull is required
-logs/GravadorDeLogs.java | NullAway | passing @Nullable parameter 'detalhe == null || detalhe.isEmpty() ? null : preparar(detalhe, MAX_TRACEBACK)' where @NonNull is required
-logs/GravadorDeLogs.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 logs/Instantes.java | NullAway | returning @Nullable expression from method with @NonNull return type
 logs/LogsController.java | NullAway | passing @Nullable parameter 'pagina.mais() ? itens.getLast().id() : null' where @NonNull is required
 logs/MascaraDoRegistro.java | NullAway | initializer method does not guarantee @NonNull field 'ultimoBanco' (line 50) is initialized along all control-flow paths (remember to check for exceptions or early returns).

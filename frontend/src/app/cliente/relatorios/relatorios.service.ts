@@ -75,10 +75,11 @@ export class RelatoriosService {
     return this.http.get<ItemDoRelatorio[]>(URL);
   }
 
-  previa(desde: string, ate: string): Observable<RelatorioCompleto> {
-    return this.http.get<RelatorioCompleto>(`${URL}/previa`, {
-      params: new HttpParams().set('desde', desde).set('ate', ate),
-    });
+  // Spec O, O7 (CAO7.3): sem número, todos os números do cliente; com número, só aquele
+  previa(desde: string, ate: string, numeroId: number | null = null): Observable<RelatorioCompleto> {
+    let params = new HttpParams().set('desde', desde).set('ate', ate);
+    if (numeroId !== null) params = params.set('numero_id', String(numeroId));
+    return this.http.get<RelatorioCompleto>(`${URL}/previa`, { params });
   }
 
   abrir(id: number): Observable<RelatorioCompleto> {

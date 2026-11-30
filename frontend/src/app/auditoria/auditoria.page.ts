@@ -12,7 +12,10 @@ import {
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { LinhaAuditoria } from '../core/api';
+import { ClienteDoSuporte, LinhaAuditoria } from '../core/api';
+import { StatusService } from '../core/status.service';
+import { nomeDoCliente } from '../core/nome-do-cliente';
+import { EquipeService } from '../equipe/equipe.service';
 import { ComoFunciona } from '../shared/ajuda/como-funciona';
 import { mensagemErro } from '../shared/erro';
 import { UsuariosService } from '../usuarios/usuarios.service';
@@ -62,12 +65,25 @@ export function tagDoResultado(status: number): 'concluido' | 'erro' {
         aria-label="Filtros da auditoria"
         (submit)="$event.preventDefault()"
       >
+        @if (clientes().length) {
+          <!-- Spec O, O6: só a equipe. Escolhido um cliente, a lista é a auditoria dele (a do próprio cliente), não a da instalação -->
+          <div class="otz-campo">
+            <label class="otz-campo__rotulo" for="auditoria-cliente">Cliente</label>
+            <select class="otz-campo__controle" id="auditoria-cliente" name="cliente" data-filtro="cliente" (change)="mudarFiltro({ clienteId: clienteDe($event), usuario: '' })">
+              <option value="" [selected]="!filtro().clienteId">Esta instalação</option>
+              @for (c of clientes(); track c.id) {
+                <option [value]="c.id" [selected]="filtro().clienteId === c.id">{{ nomeDoCliente(c) }}</option>
+              }
+            </select>
+          </div>
+        }
         <div class="otz-campo">
           <label class="otz-campo__rotulo" for="auditoria-usuario">Quem</label>
           <select
             class="otz-campo__controle"
             id="auditoria-usuario"
             name="usuario"
+            [disabled]="!!filtro().clienteId"
             (change)="mudarFiltro({ usuario: valorDe($event) })"
           >
             <!-- [selected] em cada opção: as dos usuários chegam depois do valor -->
@@ -241,6 +257,8 @@ export function tagDoResultado(status: number): 'concluido' | 'erro' {
 })
 export class AuditoriaPage implements OnInit {
   private readonly servico = inject(AuditoriaService);
+  private readonly statusService = inject(StatusService);
+  private readonly equipe = inject(EquipeService);
   protected readonly usuarios = inject(UsuariosService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
@@ -248,6 +266,9 @@ export class AuditoriaPage implements OnInit {
 
   protected readonly ilustracoes = ILUSTRACOES;
   protected readonly tag = tagDoResultado;
+  protected readonly nomeDoCliente = nomeDoCliente;
+  // Spec O, O6: os clientes para o filtro "por cliente" (vazia fora da equipe)
+  protected readonly clientes = signal<ClienteDoSuporte[]>([]);
 
   // O que está nos campos; a busca usa o filtroAplicado, copiado no Filtrar.
   protected readonly filtro = signal<FiltroAuditoria>({ ...FILTRO_VAZIO });
@@ -261,7 +282,7 @@ export class AuditoriaPage implements OnInit {
 
   protected readonly comFiltro = computed(() => {
     const f = this.filtroAplicado();
-    return !!(f.usuario || f.desde || f.ate);
+    return !!(f.usuario || f.desde || f.ate || f.clienteId);
   });
 
   // Só a resposta da busca mais recente vale (troca de filtro com uma página a caminho).
@@ -269,7 +290,18 @@ export class AuditoriaPage implements OnInit {
 
   ngOnInit(): void {
     this.usuarios.carregar();
+    if (this.statusService.status()?.recursos?.suporte === true) {
+      this.equipe
+        .clientesDoSuporte()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ next: (lista) => this.clientes.set(Array.isArray(lista) ? lista : []), error: () => this.clientes.set([]) });
+    }
     this.filtrar();
+  }
+
+  protected clienteDe(evento: Event): number | null {
+    const id = Number(this.valorDe(evento));
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
   }
 
   protected valorDe(evento: Event): string {
@@ -279,7 +311,12 @@ export class AuditoriaPage implements OnInit {
   protected mudarFiltro(parte: Partial<FiltroAuditoria>): void {
     const novo = { ...this.filtro(), ...parte };
     // O input e o change do mesmo valor não buscam duas vezes
-    if (novo.usuario === this.filtro().usuario && novo.desde === this.filtro().desde && novo.ate === this.filtro().ate) {
+    if (
+      novo.usuario === this.filtro().usuario &&
+      novo.desde === this.filtro().desde &&
+      novo.ate === this.filtro().ate &&
+      (novo.clienteId ?? null) === (this.filtro().clienteId ?? null)
+    ) {
       return;
     }
     // Spec 40, D10: o filtro vale na hora, sem botão

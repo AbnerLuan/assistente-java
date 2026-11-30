@@ -22,6 +22,7 @@ import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.base.seguranca.Sessao;
 import br.com.confirmia.assistente.base.seguranca.SoComPainelDoCliente;
 import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
+import br.com.confirmia.assistente.numeros.NumerosDoPerfil;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
@@ -38,9 +39,11 @@ class RelatoriosController {
 	private static final int LIMITE_DATA = 40;
 
 	private final Relatorios relatorios;
+	private final NumerosDoPerfil doPerfil;
 
-	RelatoriosController(Relatorios relatorios) {
+	RelatoriosController(Relatorios relatorios, NumerosDoPerfil doPerfil) {
 		this.relatorios = relatorios;
+		this.doPerfil = doPerfil;
 	}
 
 	private static <T> ResponseEntity<T> semCache(HttpStatus status, T corpo) {
@@ -63,8 +66,13 @@ class RelatoriosController {
 		var erros = new Erros();
 		String desde = Pydantic.textoDaConsulta(requisicao, erros, "desde", LIMITE_DATA);
 		String ate = Pydantic.textoDaConsulta(requisicao, erros, "ate", LIMITE_DATA);
+		Long numeroId = Pydantic.inteiroDaConsulta(requisicao, erros, "numero_id", 1, Long.MAX_VALUE);
 		erros.lancarSeHouver();
-		return semCache(HttpStatus.OK, relatorios.previa(relatorios.calculo().periodo(desde, ate)));
+		if (numeroId != null) {
+			// O número de outro cliente (ou inexistente) é 404, sob o RLS (spec O, O7, CAO7.4)
+			doPerfil.numeroExistente(numeroId);
+		}
+		return semCache(HttpStatus.OK, relatorios.previa(relatorios.calculo().periodo(desde, ate), numeroId));
 	}
 
 	@PostMapping(ROTA)

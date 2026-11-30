@@ -13,6 +13,7 @@ import { Ajuda } from '../shared/ajuda/ajuda';
 import { mensagemErro } from '../shared/erro';
 import { dataHoraSp } from '../shared/formatos-da-equipe';
 import { NumerosService } from '../numeros/numeros.service';
+import { SeletorDeNumero } from './seletor-de-numero';
 import {
   AgenteDoNumero,
   DiferencaDoModelo,
@@ -41,10 +42,17 @@ const ROTULOS_DOS_AJUSTES: Record<string, string> = {
 // validação da configuração do número), "Modelo vN disponível" com a diferença e o "Aplicar" (só atualiza o que o cliente não mudou), ajustes próprios ao lado do padrão e o histórico.
 @Component({
   selector: 'app-ia-avancada',
-  imports: [Ajuda],
+  imports: [Ajuda, SeletorDeNumero],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">IA (avançado)</h1>
+    <app-seletor-de-numero
+      [numeros]="numeros.lista()"
+      [valor]="numeroId()"
+      idDoCampo="ia-avancada-numero"
+      [desativado]="suja()"
+      (escolher)="trocarDeNumero($event)"
+    />
 
     @if (erroDeCarga(); as e) {
       <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="carga">
@@ -244,7 +252,7 @@ const ROTULOS_DOS_AJUSTES: Record<string, string> = {
 })
 export class IaAvancadaPage {
   private readonly servico = inject(IaAvancadaService);
-  private readonly numeros = inject(NumerosService);
+  protected readonly numeros = inject(NumerosService);
   private readonly destruida = inject(DestroyRef);
 
   protected readonly agente = signal<AgenteDoNumero | null>(null);
@@ -256,7 +264,13 @@ export class IaAvancadaPage {
   protected readonly instrucoes = signal('');
   protected readonly base = signal('');
 
-  private readonly numeroId = computed(() => this.numeros.lista()[0]?.id ?? null);
+  // Spec O, O7: cada número tem a sua IA; o primeiro vale até a pessoa escolher outro
+  private readonly escolhido = signal<number | null>(null);
+  protected readonly numeroId = computed(() => {
+    const lista = this.numeros.lista();
+    const id = this.escolhido();
+    return id !== null && lista.some((n) => n.id === id) ? id : (lista[0]?.id ?? null);
+  });
   protected readonly semNumero = computed(
     () => !this.numeros.carregando() && this.numeros.lista().length === 0 && !this.numeros.erro(),
   );
@@ -296,12 +310,30 @@ export class IaAvancadaPage {
     return (e.target as HTMLTextAreaElement).value;
   }
 
+  // O que veio do servidor para o número da tela: a diferença é alteração não salva (trocar de número fica bloqueado)
+  protected readonly suja = computed(() => this.instrucoes() !== this.salvoInstr() || this.base() !== this.salvoBaseSig());
+  private readonly salvoInstr = signal('');
+  private readonly salvoBaseSig = signal('');
+  // Só a resposta da carga mais recente vale (a de outro número que chega atrasada é ignorada)
+  private carga = 0;
+
+  protected trocarDeNumero(id: number | null): void {
+    if (id === null || id === this.numeroId() || this.suja()) return;
+    this.escolhido.set(id);
+    this.erroDeCarga.set(null);
+    this.agente.set(null);
+    this.carregar(id);
+  }
+
   private carregar(id: number): void {
+    const carga = ++this.carga;
     this.servico
       .agente(id)
       .pipe(takeUntilDestroyed(this.destruida))
       .subscribe({
-        next: (a) => this.agente.set(a),
+        next: (a) => {
+          if (carga === this.carga) this.agente.set(a);
+        },
         error: (e: unknown) =>
           this.erroDeCarga.set(mensagemErro(e, 'Não foi possível carregar o agente do cliente.')),
       });
@@ -310,8 +342,11 @@ export class IaAvancadaPage {
       .pipe(takeUntilDestroyed(this.destruida))
       .subscribe({
         next: (c) => {
+          if (carga !== this.carga) return;
           this.instrucoes.set(c.ia_instrucoes ?? '');
           this.base.set(c.ia_base ?? '');
+          this.salvoInstr.set(c.ia_instrucoes ?? '');
+          this.salvoBaseSig.set(c.ia_base ?? '');
         },
         error: (e: unknown) =>
           this.erroDeCarga.set(mensagemErro(e, 'Não foi possível carregar a configuração.')),
@@ -348,6 +383,8 @@ export class IaAvancadaPage {
         next: () => {
           this.ocupado.set(false);
           this.mensagem.set('Instruções e base salvas.');
+          this.salvoInstr.set(this.instrucoes());
+          this.salvoBaseSig.set(this.base());
           this.previa.set(null);
           this.carregar(id);
         },

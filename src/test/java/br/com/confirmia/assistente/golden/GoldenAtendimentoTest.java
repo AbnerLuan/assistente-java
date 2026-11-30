@@ -150,6 +150,11 @@ class GoldenAtendimentoTest extends GoldenBase {
 		m.put("GET " + A + "/numeros/{numero_id}/agente",
 				"estado do agente do número para a equipe (depende do modelo publicado e da auditoria); coberto por AgenteDoClienteTest");
 		m.put("POST " + A + "/numeros/{numero_id}/agente/aplicar", "ação da equipe sem equivalente no Python; coberto por AgenteDoClienteTest");
+		m.put("GET /api/equipe/clientes/{id}/acessos", "acessos do cliente para a equipe (histórico com quem e quando); coberto por AcessosDoClienteTest");
+		m.put("PUT /api/equipe/clientes/{id}/acessos/{funcao}", "ação da equipe sem equivalente no Python; coberto por AcessosDoClienteTest");
+		m.put("GET /api/equipe/clientes/{id}/logs", "leitura da equipe sem equivalente no Python (logs de um cliente); coberto por LogsEntreClientesTest");
+		m.put("GET /api/equipe/clientes/{id}/auditoria",
+				"leitura da equipe sem equivalente no Python (auditoria de um cliente); coberto por LogsEntreClientesTest");
 		m.put("GET /", "x-compat: redirect 302 sem corpo para /admin/ (PortasDoAtendimentoTest)");
 		m.put("GET /cadastro", "x-compat: redirect 302 sem corpo para /admin/cadastro (PortasDoAtendimentoTest)");
 		m.put("GET /login", "x-compat: redirect 302 sem corpo para /admin/login (PortasDoAtendimentoTest)");
@@ -159,6 +164,7 @@ class GoldenAtendimentoTest extends GoldenBase {
 		String foraDaInstalacao = "só do cliente que não é o da instalação (404 para a sessão do dono deste cenário, que é a da instalação): coberta por ";
 		m.put("GET /api/cliente/atendimento/{numero_id}", foraDaInstalacao + "AtendimentoDoClienteControllerTest");
 		m.put("PUT /api/cliente/atendimento/{numero_id}", foraDaInstalacao + "AtendimentoDoClienteControllerTest");
+		m.put("POST /api/cliente/atendimento/{numero_id}/copiar-de/{origem_id}", foraDaInstalacao + "NumerosDoClienteSeletorTest (spec O, O7)");
 		m.put("POST /api/cliente/primeiros-passos", foraDaInstalacao + "PrimeirosPassosTest");
 		m.put("GET /api/cliente/uso", foraDaInstalacao + "UsoDoClienteTest");
 		m.put("GET /api/cliente/identidade", foraDaInstalacao + "IdentidadeDoClienteTest");

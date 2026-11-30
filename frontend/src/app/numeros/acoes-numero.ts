@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Numero, NumeroCriado, QrCode } from '../core/api';
 import { StatusService } from '../core/status.service';
@@ -129,6 +130,11 @@ export class AcoesNumero {
       },
       error: (e: unknown) => {
         this.ocupado.set(null);
+        const detalhe = e instanceof HttpErrorResponse ? (e.error as { detail?: unknown } | null)?.detail : null;
+        if (e instanceof HttpErrorResponse && e.status === 403 && detalhe === 'limite_de_numeros') {
+          this.avisos.erro(e, `${n.apelido}: o cliente já está com o limite de números ativos. Aumente o limite em Acessos do cliente ou desative outro número.`);
+          return;
+        }
         this.avisos.erro(e, `${n.apelido}: não foi possível ${n.ativo ? 'desativar' : 'ativar'}.`);
       },
     });

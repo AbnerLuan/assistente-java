@@ -5656,6 +5656,70 @@
     "summary": "Gravar Atendimento Do Cliente"
    }
   },
+  "/api/cliente/atendimento/{numero_id}/copiar-de/{origem_id}": {
+   "post": {
+    "description": "Copiar a configuração de outro número (spec O, O7, CAO7.2): passa para o número da rota os campos da D6 do número de origem (instruções, base, horário, fuso, mensagem ao passar, aviso de sem resposta e como a IA responde, menos quando um dos dois está acompanhado pela equipe); o resto da config (técnica) não muda. Devolve a configuração do número depois da cópia. 404 para número de outro cliente ou inexistente (o de destino ou o de origem) e com a chave desligada; 422 quando os dois são o mesmo número.",
+    "operationId": "copiar_atendimento_do_cliente_api_cliente_atendimento__numero_id__copiar_de__origem_id__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "origem_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Origem Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Copiar Atendimento Do Cliente"
+   }
+  },
   "/api/cliente/identidade": {
    "get": {
     "description": "O nome, o logo e o tema do cliente (spec P, P3, D15; spec T): nome, nome_exibicao (null = usa o nome), tem_logo e tema (deu-retorno, deu-retorno-escuro ou otimiza; deu-retorno se o cliente nunca escolheu). De qualquer usuário do cliente; 404 para a instalação e com a chave do painel do cliente desligada.",
@@ -5839,6 +5903,25 @@
         }
        ],
        "title": "Dias"
+      }
+     },
+     {
+      "in": "query",
+      "name": "numero_id",
+      "required": false,
+      "description": "Spec O, O7: só este número (sem ele, a soma de todos os números do cliente). Número de outro cliente ou inexistente dá 404.",
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Numero Id"
       }
      },
      {
@@ -6153,7 +6236,7 @@
   },
   "/api/cliente/painel": {
    "get": {
-    "description": "O modo do painel, decidido no servidor (spec P, D3): cliente (chave assistente.painel-cliente.ativo ligada e sessão de cliente que não é o da instalação, ou acesso da equipe a ele) ou operacao. Com o menu, os primeiros passos e o link do suporte (WhatsApp da empresa, só link).",
+    "description": "O modo do painel, decidido no servidor (spec P, D3): cliente (chave assistente.painel-cliente.ativo ligada e sessão de cliente que não é o da instalação, ou acesso da equipe a ele) ou operacao. Com o menu (inclui envio-em-massa só se a equipe liberou a função para o cliente, spec O5), os primeiros passos e o link do suporte (WhatsApp da empresa, só link).",
     "operationId": "painel_do_cliente_api_cliente_painel_get",
     "parameters": [
      {
@@ -6309,6 +6392,25 @@
         }
        ],
        "title": "Ate"
+      }
+     },
+     {
+      "in": "query",
+      "name": "numero_id",
+      "required": false,
+      "description": "Spec O, O7: só este número (sem ele, a soma de todos os números do cliente). Número de outro cliente ou inexistente dá 404.",
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Numero Id"
       }
      },
      {
@@ -10332,6 +10434,24 @@
       },
       "description": "Successful Response"
      },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "detail": {
+           "enum": [
+            "limite_de_numeros"
+           ],
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      },
+      "description": "Cliente que não é o da instalação (spec O, O7, CAO7.1): detail limite_de_numeros (já tem os números ativos que a função \"Números de WhatsApp\" permite; a equipe ajusta em Acessos do cliente, padrão 1)"
+     },
      "409": {
       "content": {
        "application/json": {
@@ -10339,7 +10459,6 @@
          "properties": {
           "detail": {
            "enum": [
-            "limite_de_numeros",
             "aceite_pendente"
            ],
            "type": "string"
@@ -10349,7 +10468,7 @@
         }
        }
       },
-      "description": "Cliente que não é o da instalação (spec C, C1, D14): detail limite_de_numeros (já tem o teto de números ativos) ou aceite_pendente (o termo de risco da conexão vigente não foi aceito); no ATENDIMENTO o 409 também pode ser de conexão já cadastrada ou em criação"
+      "description": "Cliente que não é o da instalação (spec C, C1, D14): detail aceite_pendente (o termo de risco da conexão vigente não foi aceito; aceito uma vez, vale para os números novos); no ATENDIMENTO o 409 também pode ser de conexão já cadastrada ou em criação"
      },
      "422": {
       "content": {
@@ -10400,6 +10519,24 @@
       },
       "description": "Successful Response"
      },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "detail": {
+           "enum": [
+            "limite_de_numeros"
+           ],
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      },
+      "description": "Cliente que não é o da instalação (spec O, O7, CAO7.1): detail limite_de_numeros (já tem os números ativos que a função \"Números de WhatsApp\" permite; a equipe ajusta em Acessos do cliente, padrão 1)"
+     },
      "409": {
       "content": {
        "application/json": {
@@ -10407,7 +10544,6 @@
          "properties": {
           "detail": {
            "enum": [
-            "limite_de_numeros",
             "aceite_pendente"
            ],
            "type": "string"
@@ -10417,7 +10553,7 @@
         }
        }
       },
-      "description": "Cliente que não é o da instalação (spec C, C1, D14): detail limite_de_numeros (já tem o teto de números ativos) ou aceite_pendente (o termo de risco da conexão vigente não foi aceito); no ATENDIMENTO o 409 também pode ser de conexão já cadastrada ou em criação"
+      "description": "Cliente que não é o da instalação (spec C, C1, D14): detail aceite_pendente (o termo de risco da conexão vigente não foi aceito; aceito uma vez, vale para os números novos); no ATENDIMENTO o 409 também pode ser de conexão já cadastrada ou em criação"
      },
      "422": {
       "content": {
@@ -10525,6 +10661,25 @@
        }
       },
       "description": "Successful Response"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "detail": {
+           "enum": [
+            "limite_de_numeros",
+            "master"
+           ],
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      },
+      "description": "Reativar (ativo: true) acima do limite da função \"Números de WhatsApp\" do cliente (spec O, O7): detail limite_de_numeros; fora disso o 403 é da equipe (master)"
      },
      "409": {
       "content": {
@@ -11761,6 +11916,17 @@
          "nome": {
           "minLength": 1,
           "type": "string"
+         },
+         "preco_numero_adicional_centavos": {
+          "anyOf": [
+           {
+            "minimum": 0,
+            "type": "integer"
+           },
+           {
+            "type": "null"
+           }
+          ]
          }
         },
         "required": [
@@ -14897,6 +15063,449 @@
      },
      "required": true
     }
+   }
+  },
+  "/api/equipe/clientes/{id}/acessos": {
+   "get": {
+    "description": "Acessos do cliente (spec O, O5): o estado de hoje de cada função extra do catálogo (funcoes: funcao, rotulo, descricao, tipo liga|limite, ligada, limite, padrao, maximo, motivo, por, em; toda função nasce desligada e o limite de números nasce em 1) e o histórico das últimas mudanças (historico: funcao, rotulo, ligada, limite, motivo, por, em; da mais nova para a mais antiga). Só a equipe na instalação dela: 403 master para o usuário do painel e para a sessão de acesso; 404 se o cliente não existe.",
+    "operationId": "listar_acessos_do_cliente_api_equipe_clientes__id__acessos_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Acessos Do Cliente"
+   }
+  },
+  "/api/equipe/clientes/{id}/acessos/{funcao}": {
+   "put": {
+    "description": "A equipe liga ou desliga uma função extra do cliente, ou ajusta o limite de uma função de limite (spec O, O5). Corpo: motivo (3 a 500 caracteres, obrigatório) e ligada (boolean, nas funções de liga) ou limite (inteiro de 1 ao máximo da função, nas de limite); campo que não é do tipo da função e campo extra dão 422. A mudança é uma linha nova no histórico (quem, quando e por quê); o estado de hoje é a última. Devolve o estado novo da função. 409 sem_mudanca se repete o estado de hoje; 403 master (usuário do painel e sessão de acesso); 404 se o cliente ou a função não existe.",
+    "operationId": "mudar_acesso_do_cliente_api_equipe_clientes__id__acessos__funcao__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "funcao",
+      "required": true,
+      "schema": {
+       "title": "Funcao",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Mudar Acesso Do Cliente"
+   }
+  },
+  "/api/equipe/clientes/{id}/logs": {
+   "get": {
+    "description": "Logs de um cliente (spec O, O6): a mesma lista e os mesmos filtros de GET /api/logs, só com os registros do cliente do caminho (nunca os do sistema nem os de outro cliente). Para o filtro \"por cliente\" de Administração > Logs. Só a equipe na instalação dela: 403 master para o usuário do painel e para a sessão de acesso; 404 se o cliente não existe. O cliente nunca vem de parâmetro.",
+    "operationId": "listar_logs_do_cliente_api_equipe_clientes__id__logs_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "nivel",
+      "required": false,
+      "schema": {
+       "default": "INFO",
+       "enum": [
+        "INFO",
+        "WARNING",
+        "ERROR"
+       ],
+       "title": "Nivel",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "origem",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 200,
+         "pattern": "^[A-Za-z0-9_.\\-]+$",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Origem"
+      }
+     },
+     {
+      "in": "query",
+      "name": "busca",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 200,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Busca"
+      }
+     },
+     {
+      "in": "query",
+      "name": "desde",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Desde"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ate",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ate"
+      }
+     },
+     {
+      "in": "query",
+      "name": "antes_de",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Antes De"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limite",
+      "required": false,
+      "schema": {
+       "default": 200,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limite",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "auto",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Auto",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Logs Do Cliente"
+   }
+  },
+  "/api/equipe/clientes/{id}/auditoria": {
+   "get": {
+    "description": "Auditoria de um cliente (spec O, O6): a mesma lista e os mesmos filtros de GET /api/auditoria, lida no banco do cliente do caminho. Para o filtro \"por cliente\" de Administração > Auditoria. Só a equipe na instalação dela: 403 master para o usuário do painel e para a sessão de acesso; 404 se o cliente não existe.",
+    "operationId": "listar_auditoria_do_cliente_api_equipe_clientes__id__auditoria_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "usuario",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "pattern": "^(master|[1-9][0-9]{0,17})$",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Usuario"
+      }
+     },
+     {
+      "in": "query",
+      "name": "desde",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 10,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Desde"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ate",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 10,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ate"
+      }
+     },
+     {
+      "in": "query",
+      "name": "antes_de",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Antes De"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limite",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Limite",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Auditoria Do Cliente"
    }
   }
  }

@@ -155,9 +155,9 @@ class OperacoesDoNumeroDoClienteTest extends NumerosComEvolution {
 	@Test
 	void cap13_conectar_novo_funciona_com_o_portao_da_c1_e_a_lista_vem_so_com_os_dele() {
 		String token = tokenDoUsuario(usuarioDeB);
-		// o limite padrão de números já está usado (o 301): zero a mais, 409 do portão, sem tocar a Evolution
+		// o limite padrão de números já está usado (o 301): zero a mais, 403 do portão (spec O, O7), sem tocar a Evolution
 		var cheio = pedir("POST", "/api/numeros/conectar-novo", token, "{\"instancia\":\"atend-c2-2\",\"apelido\":\"B2\"}");
-		assertThat(status(cheio)).as(texto(cheio)).isEqualTo(409);
+		assertThat(status(cheio)).as(texto(cheio)).isEqualTo(403);
 		assertThat(corpo(cheio).get("detail").asString()).isEqualTo("limite_de_numeros");
 		PostgresDeTeste.compartilhado().semearComoDono(B, "DELETE FROM numero WHERE id = " + NUMERO_DE_B);
 		evo.zerar();

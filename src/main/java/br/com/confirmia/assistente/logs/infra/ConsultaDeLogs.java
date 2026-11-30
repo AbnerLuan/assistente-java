@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -50,6 +51,11 @@ public class ConsultaDeLogs {
 		var filtros = new ArrayList<String>();
 		var params = new ArrayList<Object>();
 		boolean semRegistros = false;
+		// Spec O, O6: de um cliente só (a ficha, ou o filtro "por cliente"): o registro sem cliente (do sistema) e o de outro nunca entram
+		if (p.clienteId() != null) {
+			filtros.add("cliente_id = ?");
+			params.add(p.clienteId());
+		}
 		// O período vira limites de id (o id cresce com o tempo): a consulta anda pela ordem de id e para no limite
 		if (inicio != null) {
 			Long menor = escalar("SELECT min(id) FROM log_servidor WHERE criado_em >= ?", inicio);
@@ -126,8 +132,20 @@ public class ConsultaDeLogs {
 
 	/** As origens distintas dos últimos 7 dias, em ordem, até 500. */
 	public List<String> origens() {
+		return origens(null);
+	}
+
+	/** As origens dos registros de um cliente (spec O, O6); {@code null} = todos, inclusive os do sistema. */
+	public List<String> origens(@Nullable Long clienteId) {
 		String desde = LocalDateTime.now(relogio).minusDays(DIAS_RETENCAO).truncatedTo(ChronoUnit.MILLIS)
 				.format(MILISSEGUNDOS);
+		if (clienteId != null) {
+			return jdbc.sql("SELECT DISTINCT origem FROM log_servidor WHERE criado_em >= ? AND cliente_id = ? ORDER BY origem LIMIT 500")
+					.param(desde)
+					.param(clienteId)
+					.query(String.class)
+					.list();
+		}
 		return jdbc.sql("SELECT DISTINCT origem FROM log_servidor WHERE criado_em >= ? ORDER BY origem LIMIT 500")
 				.param(desde)
 				.query(String.class)

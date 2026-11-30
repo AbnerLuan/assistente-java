@@ -2,6 +2,7 @@ package br.com.confirmia.assistente.base.equipe.suporte;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.Callable;
 
 import org.slf4j.Logger;
@@ -61,6 +62,20 @@ public class LeituraEmCadaCliente {
 				}
 			}
 			return new Leitura<>(lidos, falhas);
+		});
+	}
+
+	/**
+	 * Lê dentro de UM cliente, pelo mesmo caminho explícito (spec O, O6: Administração > Auditoria por cliente). Vazio se o cliente não existe. O RLS segue valendo: a leitura só vê as linhas
+	 * do cliente pedido, e quem chama devolve só o que é permitido sair.
+	 */
+	public <T> Optional<T> ler(long clienteId, Callable<T> leitura) {
+		return ContextoDoCliente.naCamadaDaEquipe(() -> {
+			boolean existe = jdbc.sql("SELECT count(*) FROM equipe.clientes() WHERE id = ?").param(clienteId).query(Long.class).single() > 0;
+			if (!existe) {
+				return Optional.<T>empty();
+			}
+			return Optional.of(ContextoDoCliente.entrarNoCliente(new IdDoCliente(clienteId), leitura));
 		});
 	}
 }

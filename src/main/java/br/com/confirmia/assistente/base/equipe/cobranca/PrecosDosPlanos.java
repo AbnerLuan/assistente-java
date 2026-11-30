@@ -51,23 +51,29 @@ public class PrecosDosPlanos {
 		this.doAsaas = doAsaas;
 	}
 
+	/** Um plano da lista e o preço do número de WhatsApp adicional dele (spec O, O7). */
+	private record PlanoComPrecoDoNumero(RepositorioDaCobranca.Plano plano, @Nullable Long precoDoNumeroAdicional) {
+	}
+
 	/** Os planos com todas as versões (a tela "Planos e preços") e a vigente de cada periodicidade. */
 	public List<Map<String, Object>> listar() {
 		return ContextoDoCliente.naCamadaDaEquipe(() -> {
 			var planos = new ArrayList<Map<String, Object>>();
 			OffsetDateTime agora = OffsetDateTime.now(relogio);
-			for (var p : jdbc.sql("SELECT id, codigo, nome, ativo FROM equipe.plano ORDER BY id")
-					.query((rs, i) -> new RepositorioDaCobranca.Plano(rs.getLong("id"), rs.getString("codigo"), rs.getString("nome"), rs.getBoolean("ativo")))
+			for (var p : jdbc.sql("SELECT id, codigo, nome, ativo, preco_numero_adicional_centavos FROM equipe.plano ORDER BY id")
+					.query((rs, i) -> new PlanoComPrecoDoNumero(new RepositorioDaCobranca.Plano(rs.getLong("id"), rs.getString("codigo"), rs.getString("nome"),
+							rs.getBoolean("ativo")), rs.getObject("preco_numero_adicional_centavos", Long.class)))
 					.list()) {
 				var plano = new LinkedHashMap<String, Object>();
-				plano.put("codigo", p.codigo());
-				plano.put("nome", p.nome());
-				plano.put("ativo", p.ativo());
+				plano.put("codigo", p.plano().codigo());
+				plano.put("nome", p.plano().nome());
+				plano.put("ativo", p.plano().ativo());
+				plano.put("preco_numero_adicional_centavos", p.precoDoNumeroAdicional());
 				List<Map<String, Object>> precos = jdbc
 						.sql("SELECT x.id, x.periodicidade, x.valor_centavos, x.vigente_desde, x.aplicacao, x.dias_para_existentes, "
 								+ "x.existentes_a_partir_de, x.motivo, m.nome AS criado_por FROM equipe.preco_do_plano x LEFT JOIN equipe.membro m ON m.id = x.criado_por "
 								+ "WHERE x.plano_id = ? ORDER BY x.vigente_desde DESC, x.id DESC")
-						.param(p.id()).query((rs, i) -> {
+						.param(p.plano().id()).query((rs, i) -> {
 							var m = new LinkedHashMap<String, Object>();
 							m.put("id", rs.getLong("id"));
 							m.put("periodicidade", rs.getString("periodicidade"));
@@ -84,7 +90,8 @@ public class PrecosDosPlanos {
 				plano.put("precos", precos);
 				var vigentes = new LinkedHashMap<String, Object>();
 				for (String periodicidade : List.of("mensal", "anual")) {
-					vigentes.put(periodicidade, repositorio.precoVigente(p.id(), periodicidade, agora).map(v -> (Object) v.valorCentavos()).orElse(null));
+					vigentes.put(periodicidade,
+							repositorio.precoVigente(p.plano().id(), periodicidade, agora).map(v -> (Object) v.valorCentavos()).orElse(null));
 				}
 				plano.put("vigentes", vigentes);
 				planos.add(plano);
@@ -111,11 +118,16 @@ public class PrecosDosPlanos {
 		LOG.info("Plano {} criado (inativo) pelo membro {}", codigo, quem.membroId());
 	}
 
-	/** Liga ou desliga o plano e muda o nome. Desligar não toca nas assinaturas existentes. {@code 404} se não existe. */
-	public void alterarPlano(String codigo, @Nullable String nome, @Nullable Boolean ativo, Cobranca.Quem quem) {
-		int linhas = ContextoDoCliente
-				.naCamadaDaEquipe(() -> jdbc.sql("UPDATE equipe.plano SET nome = coalesce(?, nome), ativo = coalesce(?, ativo) WHERE codigo = ?")
-						.params(RepositorioDaCobranca.p(nome, ativo, codigo)).update());
+	/**
+	 * Liga ou desliga o plano, muda o nome e o preço do número de WhatsApp adicional (spec O, O7: só cadastro, nada é cobrado por ele; {@code precoEnviado} com preço nulo
+	 * apaga o preço). Desligar não toca nas assinaturas existentes. {@code 404} se não existe.
+	 */
+	public void alterarPlano(String codigo, @Nullable String nome, @Nullable Boolean ativo, boolean precoEnviado, @Nullable Long precoDoNumeroAdicional,
+			Cobranca.Quem quem) {
+		int linhas = ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql(
+				"UPDATE equipe.plano SET nome = coalesce(?, nome), ativo = coalesce(?, ativo), "
+						+ "preco_numero_adicional_centavos = CASE WHEN ?::boolean THEN ?::bigint ELSE preco_numero_adicional_centavos END WHERE codigo = ?")
+				.params(RepositorioDaCobranca.p(nome, ativo, precoEnviado, precoDoNumeroAdicional, codigo)).update());
 		if (linhas == 0) {
 			throw new ErroHttp(404, "Plano não encontrado");
 		}

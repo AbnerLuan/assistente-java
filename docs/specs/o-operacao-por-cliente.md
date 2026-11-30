@@ -76,9 +76,13 @@ Envio em massa (lista feita para crescer). Ligada, o item aparece no painel do c
 digitada. Envio em massa no painel do cliente com as travas de hoje e o limite do cliente (F3b). A equipe opera o envio em massa na ficha mesmo com a função desligada. Tabela
 nova (próxima migração livre, sem `tenant_id`, schema `equipe`, só inclusão).
 
+**Implementação (O5):** migração V39 (`equipe.funcao_do_cliente`, só inclusão, e `equipe.funcoes_do_cliente_atual()` para a leitura do cliente); catálogo das funções extras no código (`base/equipe/FuncoesExtras`: Envio em massa e, preparada para a O7, Números de WhatsApp com limite 1); barreira em `Permissoes` (função liberada para o cliente); rotas `GET /api/equipe/clientes/{id}/acessos` e `PUT .../acessos/{funcao}`; tela `/equipe/acessos` (grupo Deu Retorno); item `envio-em-massa` no menu do painel do cliente e rotas `/cliente/envio-em-massa`; aba Envio em massa na ficha. Testes: `AcessosDoClienteTest` (CAO5.1, CAO5.2, CAO.T), `MigracaoDaV39Test`, `VoltaDaV39ParaV37Test` e os specs `spec-o5-*` do Angular. Decisões em `docs/pendencias.md` ("Spec O5").
+
 ### O6 — Conversas (técnico) e Logs na ficha
 Ficha › **Técnico**: Conversas (técnico) do cliente e Logs filtrados por aquele cliente (por `tenant_id` e pelos números dele), com nível e período; logs sem cliente só em
 Administração › Logs. Administração › Logs e Auditoria ganham o filtro "por cliente". Quando cada aba existir (D8), o item sai do grupo "Deu Retorno (demonstração)".
+
+**Implementação (O6):** migração **V40** (`log_servidor.cliente_id`, nulo = do sistema; aditiva, elo 40 -> 39); o `GravadorDeLogs` grava o cliente ligado na thread de quem logou. `GET /api/logs` e `/api/logs/origens`: na sessão de acesso da equipe, ou em qualquer sessão que não seja a da instalação, o cliente é sempre o do contexto (o `cliente_id` da tela é ignorado); só a leitura da instalação vê tudo. O filtro "por cliente" de Administração usa duas rotas novas da equipe, com o cliente no caminho (o contrato nunca tem parâmetro de cliente, CAF2.19): `GET /api/equipe/clientes/{id}/logs` e `GET /api/equipe/clientes/{id}/auditoria` (esta lê pelo caminho explícito da camada da equipe). Front: aba **Técnico** (`equipe/tecnico/`: Conversas (técnico) só de leitura e Logs com nível e período, pelo acesso `ver` da F4), filtro "Cliente" em Logs e Auditoria, e D8: os itens com aba saem do menu do administrador (`naFicha`); Conversas (técnico) fica até a edição técnica entrar na ficha. Testes: `LogsEntreClientesTest` (CAO6.1, CAO.T), `GravadorDeLogsTest`, `VoltaDaV40ParaV39Test`, `ContratoDeLogsTest`, `spec-o6-tecnico-da-ficha.spec.ts`, `spec-o6-filtro-por-cliente.spec.ts` e os specs de menu. Decisões em `docs/pendencias.md` ("Spec O6").
 
 ### O7 — Mais de um WhatsApp por cliente (pedido do dono, 29/11, 18h22: entra na V1)
 1. Em **Acessos do cliente** (O5), a função "Números de WhatsApp" com um limite (padrão 1). A equipe aumenta o limite por cliente, com motivo; o preço do número adicional é
@@ -89,6 +93,8 @@ Administração › Logs. Administração › Logs e Auditoria ganham o filtro "
    número, padrão "Todos"), Início e Relatórios (padrão "Todos", com a opção de ver um número) e números ignorados (por número).
 4. Termo de conexão: aceito uma vez por cliente vale para os números novos (conferir com o `exige_novo_aceite` do manifesto dos termos); cada número novo passa pelo QR.
 5. A equipe vê e opera todos os números do cliente na ficha (O3), como hoje na página do número.
+
+**Implementação (O7):** `PortaoDoNumeroNovo` lê o limite da função "Números de WhatsApp" (403 `limite_de_numeros`, sob o lock por cliente); `numeros_limite` no painel; `POST /api/cliente/atendimento/{numero_id}/copiar-de/{origem_id}`; `numero_id` no Início e na prévia do relatório; migração V41 (`equipe.plano.preco_numero_adicional_centavos`, só cadastro, com o campo em Planos e preços); front: `SeletorDeNumero` (Configurar a IA com "Copiar a configuração de outro número", IA avançado, Números ignorados, Início, Relatórios, Conversas), Meu WhatsApp em lista com "Conectar outro número" e a frase do limite. Testes: `LimiteDeNumerosDoClienteTest` (CAO7.1, CAO7.2, CAO7.4), `NumerosDoClienteSeletorTest` (CAO7.2, CAO7.3, CAO7.4), `PrecosDosPlanosTest`, `rotas-entre-clientes.json`, golden, contrato e os specs `spec-o7-*` do Angular. Decisões em `docs/pendencias.md` ("Spec O7").
 
 ## Fora do escopo
 - Cobrança automática do número adicional (o preço fica cadastrado; cobrar depois) e provedor de IA por cliente (V2).

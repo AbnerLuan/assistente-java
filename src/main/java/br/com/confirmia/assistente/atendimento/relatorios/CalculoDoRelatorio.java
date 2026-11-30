@@ -64,15 +64,23 @@ public class CalculoDoRelatorio {
 	 * O conteúdo ao vivo do período; {@code abertura} é o texto fixo do marco ({@code null} fora dos marcos). {@code comConta} só é verdadeiro no relatório do dia 20 e na
 	 * prévia (spec R, D7): nos outros marcos e no mensal o bloco da conta em reais não existe.
 	 */
-	@SuppressWarnings("NullAway") // sem número: todos os números do cliente, como a rota de indicadores
 	public ConteudoDoRelatorio montar(Periodo periodo, @Nullable String abertura, boolean comConta) {
-		Map<String, Object> indicadores = calculo.indicadores(periodo, null);
+		return montar(periodo, abertura, comConta, null);
+	}
+
+	/**
+	 * Como {@link #montar(Periodo, String, boolean)}, só de um número quando {@code numeroId} vem (spec O, O7, CAO7.3: a prévia por número). Num número só, as retomadas, os próximos
+	 * passos e a conta em reais não vêm (são do cliente, não do número): a tela esconde os blocos.
+	 */
+	@SuppressWarnings("NullAway") // sem número: todos os números do cliente, como a rota de indicadores
+	public ConteudoDoRelatorio montar(Periodo periodo, @Nullable String abertura, boolean comConta, @Nullable Long numeroId) {
+		Map<String, Object> indicadores = calculo.indicadores(periodo, numeroId);
 		var numeros = new ConteudoDoRelatorio.Numeros(inteiro(grupo(indicadores, "volume"), "conversas_atendidas"),
 				inteiro(grupo(indicadores, "fora_do_horario"), "rodadas"), inteiro(grupo(indicadores, "fora_do_horario"), "respondidas"),
 				mediana(indicadores), inteiro(grupo(indicadores, "transferencias"), "total"), inteiro(grupo(indicadores, "volume"), "contatos_novos"));
-		NumerosDaVenda leitor = venda.getIfAvailable();
+		NumerosDaVenda leitor = numeroId == null ? venda.getIfAvailable() : null;
 		ProximosPassos proximosPassos = leitor == null ? null : leitor.proximosPassos(periodo);
-		ConfigDoRelatorio valores = comConta ? config.getIfAvailable() : null;
+		ConfigDoRelatorio valores = comConta && numeroId == null ? config.getIfAvailable() : null;
 		ContaEmReais conta = null;
 		String motivo = null;
 		if (valores != null) {

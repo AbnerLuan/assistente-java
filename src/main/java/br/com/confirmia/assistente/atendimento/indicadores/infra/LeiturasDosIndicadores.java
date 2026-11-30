@@ -44,7 +44,7 @@ public class LeiturasDosIndicadores {
 		this.jdbc = jdbc;
 	}
 
-	public Map<Long, ConversaLinha> conversas(Long numeroId) {
+	public Map<Long, ConversaLinha> conversas(@Nullable Long numeroId) {
 		String filtro = numeroId == null ? "" : " AND c.numero_id = ?";
 		var consulta = jdbc.sql("SELECT c.id, c.numero_id, c.criada_em FROM atendimento_conversa a JOIN conversa c "
 				+ "ON c.id = a.conversa_id WHERE " + ContatosIgnorados.semIgnorados("c") + filtro);
@@ -57,7 +57,7 @@ public class LeiturasDosIndicadores {
 		return saida;
 	}
 
-	public Map<Long, List<Msg>> mensagens(Long numeroId, String desdeTexto, String ateTexto) {
+	public Map<Long, List<Msg>> mensagens(@Nullable Long numeroId, String desdeTexto, String ateTexto) {
 		var params = new ArrayList<Object>(List.of(desdeTexto, ateTexto));
 		String filtro = "";
 		if (numeroId != null) {
@@ -79,7 +79,7 @@ public class LeiturasDosIndicadores {
 		return porConversa;
 	}
 
-	public Map<Long, List<Evento>> eventos(Long numeroId, String desdeTexto, String ateTexto) {
+	public Map<Long, List<Evento>> eventos(@Nullable Long numeroId, String desdeTexto, String ateTexto) {
 		var params = new ArrayList<Object>(List.of(Realertas.EVENTO_REALERTA, desdeTexto, ateTexto));
 		String filtro = "";
 		if (numeroId != null) {
