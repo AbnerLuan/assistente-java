@@ -14,6 +14,7 @@ export type ItemDoMenuDoCliente =
   | 'configurar'
   | 'whatsapp'
   | 'relatorios'
+  | 'envio-em-massa'
   | 'equipe'
   | 'plano'
   | 'ajuda'

@@ -14,6 +14,8 @@ import org.springframework.stereotype.Component;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.limites.PortaoDoNumeroNovo;
+import br.com.confirmia.assistente.base.equipe.FuncoesExtras;
+import br.com.confirmia.assistente.base.equipe.FuncoesLiberadas;
 import br.com.confirmia.assistente.base.seguranca.Permissoes;
 import br.com.confirmia.assistente.base.seguranca.Sessao;
 import br.com.confirmia.assistente.base.termos.RegistroDeAceites;
@@ -63,9 +65,11 @@ public class PainelDoCliente {
 	/** A chave dos relatórios (spec R): sem ela o item "Relatórios" não aparece no menu. */
 	private final boolean relatorios;
 	private final RegistroDeAceites aceites;
+	private final FuncoesLiberadas liberadas;
 
 	PainelDoCliente(PainelDoClienteProperties propriedades, Permissoes permissoes, RepositorioDoPainel repositorio, RegistroDeAceites aceites,
-			@Value("${assistente.relatorios.ativo:false}") boolean relatorios) {
+			FuncoesLiberadas liberadas, @Value("${assistente.relatorios.ativo:false}") boolean relatorios) {
+		this.liberadas = liberadas;
 		this.propriedades = propriedades;
 		this.permissoes = permissoes;
 		this.repositorio = repositorio;
@@ -130,6 +134,10 @@ public class PainelDoCliente {
 		}
 		if (relatorios && funcoes.containsKey("cliente_relatorio")) {
 			menu.add("relatorios");
+		}
+		// O5 (D5): Envio em massa só aparece se a equipe liberou a função para este cliente (a função técnica sozinha não basta: na "ver como" do administrador ela vem sempre)
+		if (funcoes.containsKey("atendimento_envio_massa") && liberadas.ligada(FuncoesExtras.ENVIO_EM_MASSA)) {
+			menu.add("envio-em-massa");
 		}
 		// P4 (D16): a equipe da clínica, só para quem tem cliente_equipe (o responsável)
 		if (funcoes.containsKey("cliente_equipe")) {

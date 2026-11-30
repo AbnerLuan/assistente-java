@@ -1,5 +1,13 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-29 — Acessos do cliente e Envio em massa por cliente
+- Para: equipe e clientes
+- Nova tela "Acessos do cliente", no grupo Deu Retorno: para cada cliente, a equipe liga ou desliga as funções extras, sempre com um motivo, e vê quem mudou e quando. Toda função começa desligada.
+- A primeira função extra é o Envio em massa. Ligada, o item aparece no painel daquele cliente e ele passa a poder mandar a mesma mensagem a uma lista de contatos, com as mesmas travas de proteção do número; desligada, o item some e o acesso é recusado, mesmo pelo endereço.
+- A função "Números de WhatsApp" já tem o limite por cliente (começa em 1); o ajuste também pede motivo. O uso do limite na conexão de números vem numa próxima atualização.
+- Na ficha de cada cliente, a nova aba "Envio em massa" deixa a equipe ver e operar os envios do cliente, mesmo com a função desligada para ele. O item Envio em massa voltou ao menu da demonstração.
+- O que fazer: liberar o Envio em massa só para quem combinou isso com a gente, anotando o motivo.
+
 ## 2026-11-29 — Uma página só para o número do WhatsApp
 - Para: clientes e equipe
 - Em "Meu WhatsApp" o cliente continua vendo o estado do número, o código para conectar e o termo; a equipe, na ficha do cliente, abre "WhatsApp e IA" com todas as abas do número, inclusive desconectar, excluir e limites.

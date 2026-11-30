@@ -15,6 +15,7 @@ import { RouterLink } from '@angular/router';
 import { EMPTY, Observable, expand, interval, map, reduce } from 'rxjs';
 import { DetalheLoteEnvio, EstadoItemEnvio, ItemEnvio } from '../../core/api';
 import { EuService } from '../../core/eu.service';
+import { BASE_DAS_CONVERSAS, BASE_DOS_ENVIOS, CONTEXTO_DOS_ENVIOS } from './contexto-dos-envios';
 import { idDaRota } from '../../conversas/conversas.service';
 import { Avisos } from '../../shared/avisos';
 import { Confirmacao } from '../../shared/confirmacao';
@@ -68,7 +69,7 @@ type FiltroItens = 'todos' | 'falhou' | 'pulado' | 'enviado';
         }
       </div>
       <div class="otz-cabecalho-pagina__acoes">
-        <a class="otz-botao otz-botao--secundario" routerLink="/atendimento/envios">
+        <a class="otz-botao otz-botao--secundario" [routerLink]="base">
           <i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar aos envios
         </a>
       </div>
@@ -210,7 +211,7 @@ type FiltroItens = 'todos' | 'falhou' | 'pulado' | 'enviado';
                   </td>
                   <td>
                     @if (podeVerConversa() && i.conversa_id; as conversa) {
-                      <a [routerLink]="['/atendimento', conversa]" data-ver-conversa>Ver conversa</a>
+                      <a [routerLink]="[baseDasConversas, conversa]" data-ver-conversa>Ver conversa</a>
                     }
                   </td>
                 </tr>
@@ -233,6 +234,10 @@ export class EnvioDetalhePage {
   private readonly confirmacao = inject(Confirmacao);
   private readonly avisos = inject(Avisos);
   private readonly eu = inject(EuService);
+  // Spec O, O5: o painel do cliente e a ficha têm a base e as permissões próprias
+  private readonly contexto = inject(CONTEXTO_DOS_ENVIOS, { optional: true });
+  protected readonly base = this.contexto?.base ?? BASE_DOS_ENVIOS;
+  protected readonly baseDasConversas = this.contexto ? this.contexto.conversas : BASE_DAS_CONVERSAS;
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly ilustracoes = ILUSTRACOES;
@@ -253,8 +258,9 @@ export class EnvioDetalhePage {
     const f = this.filtroItens();
     return f === 'todos' ? this.itens() : this.itens().filter((i) => i.estado === f);
   });
-  protected readonly podeVerConversa = () => this.eu.pode('atendimento_conversas');
-  protected readonly podeEditar = () => this.eu.podeEditar('atendimento_envio_massa');
+  protected readonly podeVerConversa = () => this.baseDasConversas !== null && this.eu.pode('atendimento_conversas');
+  protected readonly podeEditar = () =>
+    this.contexto?.podeEditar ? this.contexto.podeEditar() : this.eu.podeEditar('atendimento_envio_massa');
 
   protected readonly progresso = computed(() => {
     const l = this.lote();

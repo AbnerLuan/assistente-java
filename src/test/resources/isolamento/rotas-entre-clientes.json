@@ -1005,6 +1005,12 @@
   "GET /api/equipe/cep/{cep}": {
    "classe": "equipe"
   },
+  "GET /api/equipe/clientes/{id}/acessos": {
+   "classe": "equipe"
+  },
+  "PUT /api/equipe/clientes/{id}/acessos/{funcao}": {
+   "classe": "equipe"
+  },
   "POST /api/asaas/webhook": {
    "classe": "sem_sessao",
    "coberta_por": "ReceptorDoAsaasTest (token do webhook, rota pública, sem sessão)"

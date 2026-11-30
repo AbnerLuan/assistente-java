@@ -138,7 +138,8 @@ const PRINCIPAL_ATENDIMENTO = [
   ['Atendimento', '/atendimento', 'pi-headphones'],
   ['Esperando a equipe', '/atendimento/aguardando', 'pi-clock'],
   ['Sugestões da IA', '/atendimento/sombra', 'pi-eye'],
-  // Spec 26: Envio em massa (atendimento_envio_massa) saiu do menu na Spec O1, até a O5; a rota continua
+  // Spec 26: Envio em massa (atendimento_envio_massa) saiu do menu na Spec O1 e voltou na O5 (função liberada por cliente)
+  ['Envio em massa', '/atendimento/envios', 'pi-send'],
   // Spec 29: no ATENDIMENTO, o item /conversas é a visão técnica
   ['Conversas (técnico)', '/conversas', 'pi-comments'],
   ['Documentação', '/docs', 'pi-book'],
@@ -154,6 +155,8 @@ const DEU_RETORNO = [
   ['Cores do painel', '/equipe/cores', 'pi-palette'],
   ['Configurações da IA', '/equipe/ia', 'pi-sliders-h'],
   ['Membros da equipe', '/equipe/membros', 'pi-id-card'],
+  // Spec O5: as funções extras de cada cliente
+  ['Acessos do cliente', '/equipe/acessos', 'pi-lock-open'],
 ];
 const ADMINISTRACAO = [
   ['Logs', '/logs', 'pi-list'],
@@ -360,7 +363,7 @@ describe('CA18.3 menus por perfil e por função', () => {
     ['atendimento_fila', ['atendimento_fila'], ['Esperando a equipe', 'Documentação']],
     ['atendimento_sombra', ['atendimento_sombra'], ['Sugestões da IA', 'Documentação']],
     // Spec 26
-    ['atendimento_envio_massa (Spec O1: fora do menu)', ['atendimento_envio_massa'], ['Documentação']],
+    ['atendimento_envio_massa (Spec O5: volta ao menu)', ['atendimento_envio_massa'], ['Envio em massa', 'Documentação']],
     ['atendimento_envio (só a 25, sem envio em massa)', ['atendimento_envio'], ['Documentação']],
     ['conversas', ['conversas'], ['Conversas (técnico)', 'Documentação']],
     ['numeros', ['numeros'], ['Números', 'Documentação']],
