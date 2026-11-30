@@ -47,6 +47,16 @@ class BaseObrigatoriaDaIaTest extends BaseDoAgendador {
 	}
 
 	@Test
+	void cau14a4_base_com_titulo_de_servicos_escrito_a_mao_segue_para_a_ia() {
+		empresa.responder("responder", Map.of("mensagens", List.of("Fazemos limpeza de pele por R$ 150.")));
+		config(numA, "modo", "ia_primeiro", "ia_base", "Clínica de estética.\n\n### Serviços\nLimpeza de pele: R$ 150");
+		conversar("quanto custa a limpeza de pele?");
+		rodarAgendador();
+		assertThat(empresa.quantos()).isEqualTo(1);
+		assertThat(enviadasAo(CLI)).containsExactly("Fazemos limpeza de pele por R$ 150.");
+	}
+
+	@Test
 	void a_sombra_nao_depende_da_base_ela_so_rascunha() {
 		config(numA, "modo", "sombra", "ia_base", null);
 		conversar("oi");

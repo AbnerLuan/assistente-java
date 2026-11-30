@@ -16,6 +16,7 @@ import { filter, interval, map, startWith } from 'rxjs';
 import { AguardandoService } from '../atendimento/aguardando.service';
 import { AuthService, NAVEGAR_PARA_FORA } from '../core/auth.service';
 import { EuService } from '../core/eu.service';
+import { naMesmaBaseDeListaEDetalhe, rolarAoNavegar } from '../core/rolagem-ao-navegar';
 import { NumerosService } from '../numeros/numeros.service';
 import { FaixaDaCobrancaService } from './faixa-de-cobranca.service';
 import { FaixaVerComo } from './faixa-ver-como/faixa-ver-como';
@@ -558,6 +559,9 @@ export class ShellDoCliente {
   );
 
   constructor() {
+    // Spec U5, U2: trocar de página abre no topo; voltar do navegador restaura a posição
+    // Só as abas do número no "ver como" ficam de fora; /cliente/conversas e /cliente/conversas/:id são telas separadas e a conversa abre no topo
+    rolarAoNavegar(() => this.raiz.nativeElement.querySelector<HTMLElement>('main.cliente-conteudo'), { ignorar: naMesmaBaseDeListaEDetalhe });
     this.acompanharALargura();
     this.acompanharOWhatsapp();
     this.cobranca.carregar();
