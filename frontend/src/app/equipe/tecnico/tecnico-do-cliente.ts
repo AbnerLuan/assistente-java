@@ -296,7 +296,7 @@ export class LogsDoCliente implements OnInit {
   selector: 'app-tecnico-do-cliente',
   imports: [RouterLink, AbasDaFicha, AvisoDoAcesso, ConversasTecnicasDoCliente, LogsDoCliente],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [AcessoNaFicha],
+  // O AcessoNaFicha vem do pai da ficha (FichaDoClienteRaiz): um acesso por visita, não por aba (spec U5 lote 3, U7)
   styles: `
     :host {
       display: flex;

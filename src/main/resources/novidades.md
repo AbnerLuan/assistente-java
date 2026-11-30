@@ -1,5 +1,12 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-30 — "Ver como" mais firme
+- Para: equipe
+- Recarregar a página dentro do "Ver como" (leitura ou edição) não derruba mais o acesso: ele vale até a hora de encerrar ou até clicar em "Encerrar". Acabado o acesso, a tela de "Acesso encerrado" usa as cores do cliente e tem o botão "Voltar à ficha do cliente". Outra aba do navegador não herda o acesso.
+- Na ficha do cliente, passar pelas abas (Qualidade da IA, Conversas, Indicadores, Envio em massa, Técnico) usa um acesso só por visita, encerrado ao sair da ficha. Em "Acessos da equipe" as aberturas seguidas da mesma pessoa viram uma linha ("30/11, 07:29 a 07:42 · só ver · 12 aberturas"), e o que passou da validade sem ser encerrado aparece como "venceu sem encerrar", não mais como "aberto".
+- "Passar a editar" abre uma janela com o campo do motivo; na ficha, o modo edição vale só na aba em que foi pedido (ao trocar de aba volta a leitura). No "Ver como" o "Sair" saiu do menu do nome (a saída é "Encerrar") e Minha conta mostra o responsável da conta; a edição dos dados cadastrais continua só pela ficha do cliente.
+- O que fazer: nada.
+
 ## 2026-11-30 — Configurar a IA e troca de página mais claras
 - Para: clientes e equipe
 - Na primeira configuração, o botão Continuar/Voltar fica sempre encostado no pé da tela, com fundo sólido, e não passa mais por cima dos campos. Os quatro passos aparecem como uma lista numerada (o passo atual destacado): só os passos já feitos se clicam, e o "Passo N de 4" repetido saiu.

@@ -18,6 +18,7 @@ import {
 import { formatarBrl } from '../shared/moeda';
 import { DadosCadastraisDaEquipeComponent } from './dados-cadastrais-da-equipe';
 import { EquipeService } from './equipe.service';
+import { linhaDoAcesso } from './linha-do-acesso';
 import { AbasDaFicha } from './abas-da-ficha';
 import { ProximoPassoDaEquipe } from './proximo-passo-da-equipe';
 import { VerComoService } from './ver-como.service';
@@ -273,9 +274,7 @@ const RESUMO_MAXIMO = 500;
           @if (f.acessos.length) {
             <ul class="ficha__lista" data-acessos>
               @for (a of f.acessos; track $index) {
-                <li>
-                  {{ data(a.aberto_em) }} · {{ a.membro }} · {{ a.modo === 'editar' ? 'editar' : 'só ver' }}{{ a.motivo ? ' · ' + a.motivo : '' }}{{ a.encerrado_em ? '' : ' · aberto' }}
-                </li>
+                <li [attr.data-situacao]="a.situacao" data-acesso>{{ linhaDoAcesso(a) }}</li>
               }
             </ul>
           } @else {
@@ -454,6 +453,7 @@ export class FichaClientePage {
   }
 
   protected readonly data = dataHoraSp;
+  protected readonly linhaDoAcesso = linhaDoAcesso;
   protected readonly hora = horaSp;
   protected readonly diaDaFoto = diaSp;
   protected readonly documento = documentoLegivel;

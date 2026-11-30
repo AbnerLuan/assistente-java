@@ -565,82 +565,6 @@ export const routes: Routes = [
         loadComponent: () => import('./equipe/aceite-manual.page').then((m) => m.AceiteManualPage),
       },
       {
-        // Spec O, O2: a aba Qualidade da IA da ficha (as Sugestões da IA daquele cliente, pelo acesso da equipe da F4)
-        path: 'equipe/clientes/:id/qualidade-da-ia',
-        title: 'Qualidade da IA',
-        canDeactivate: [alteracoesPendentesGuard],
-        data: exige({ master: true }),
-        loadComponent: () => import('./equipe/qualidade-da-ia/qualidade-da-ia.page').then((m) => m.QualidadeDaIaPage),
-      },
-      {
-        // Spec O, O4: a aba Conversas da ficha (a tela de Atendimento no contexto do cliente, pelo acesso de ver da equipe); a conversa abre na rota filha, dentro da lista
-        path: 'equipe/clientes/:id/conversas',
-        title: 'Conversas do cliente',
-        canDeactivate: [alteracoesPendentesGuard],
-        data: exige({ master: true }),
-        loadComponent: () =>
-          import('./equipe/operacao-na-ficha/conversas-do-cliente.page').then((m) => m.ConversasDoClientePage),
-        children: [
-          {
-            path: ':id',
-            title: 'Conversa do cliente',
-            loadComponent: () =>
-              import('./atendimento/atendimento-conversa.page').then((m) => m.AtendimentoConversaPage),
-          },
-        ],
-      },
-      {
-        // Spec O, O5: a aba Envio em massa da ficha (a equipe opera o envio em massa do cliente pelo acesso da F4, mesmo com a função desligada para ele); as telas são as rotas filhas
-        path: 'equipe/clientes/:id/envio-em-massa',
-        data: exige({ master: true }),
-        loadComponent: () => import('./equipe/envio-em-massa/envio-em-massa.page').then((m) => m.EnvioEmMassaPage),
-        children: [
-          {
-            path: '',
-            pathMatch: 'full',
-            title: 'Envio em massa',
-            loadComponent: () => import('./atendimento/envios/envios-lista.page').then((m) => m.EnviosListaPage),
-          },
-          {
-            path: 'novo',
-            title: 'Novo envio em massa',
-            canDeactivate: [alteracoesPendentesGuard],
-            loadComponent: () => import('./atendimento/envios/envio-novo.page').then((m) => m.EnvioNovoPage),
-          },
-          {
-            path: ':id',
-            title: 'Envio em massa',
-            loadComponent: () => import('./atendimento/envios/envio-detalhe.page').then((m) => m.EnvioDetalhePage),
-          },
-        ],
-      },
-      {
-        // Spec O, O6: a aba Técnico da ficha (Conversas (técnico) e Logs só do cliente, pelo acesso de ver da equipe)
-        path: 'equipe/clientes/:id/tecnico',
-        title: 'Técnico do cliente',
-        canDeactivate: [alteracoesPendentesGuard],
-        data: exige({ master: true }),
-        loadComponent: () => import('./equipe/tecnico/tecnico-do-cliente.page').then((m) => m.TecnicoDoClientePage),
-      },
-      {
-        // Spec O, O4: a aba Indicadores da ficha (a Visão geral no contexto do cliente, com a "Saúde do sistema", pelo acesso de ver da equipe)
-        path: 'equipe/clientes/:id/indicadores',
-        title: 'Indicadores do cliente',
-        canDeactivate: [alteracoesPendentesGuard],
-        data: exige({ master: true }),
-        loadComponent: () =>
-          import('./equipe/operacao-na-ficha/indicadores-do-cliente.page').then((m) => m.IndicadoresDoClientePage),
-      },
-      {
-        // Spec O, O3 (lote D): a aba WhatsApp e IA da ficha (abre a página do número pelo "ver como" da equipe)
-        path: 'equipe/clientes/:id/whatsapp-e-ia',
-        title: 'WhatsApp e IA do cliente',
-        canDeactivate: [alteracoesPendentesGuard],
-        data: exige({ master: true }),
-        loadComponent: () =>
-          import('./equipe/operacao-na-ficha/whatsapp-e-ia-do-cliente.page').then((m) => m.WhatsappEIaDoClientePage),
-      },
-      {
         // Spec O, O4 (CAO4.1): a fila única "Esperando a equipe (todos os clientes)"; só a equipe (o servidor responde 403 "master" aos demais)
         path: 'equipe/esperando',
         title: 'Esperando a equipe (todos os clientes)',
@@ -661,11 +585,95 @@ export const routes: Routes = [
         loadComponent: () => import('./equipe/acessos-do-cliente/acessos-do-cliente.page').then((m) => m.AcessosDoClientePage),
       },
       {
-        // Spec Suporte, S2: a ficha do cliente (depois de 'novo' e 'aceite', que são rotas fixas)
-        path: 'equipe/clientes/:id',
-        title: 'Ficha do cliente',
-        data: exige({ master: true }),
-        loadComponent: () => import('./equipe/ficha-cliente.page').then((m) => m.FichaClientePage),
+        // Spec U5 lote 3, U7: o pai de todas as rotas da ficha de UM cliente (a ficha e as abas). Ele provê o acesso da equipe (um por visita, não por aba) e o encerra ao sair da ficha;
+        // as filhas mantêm o caminho completo de sempre (esta rota não tem caminho próprio). Vem depois das rotas fixas 'novo' e 'aceite'
+        path: '',
+        loadComponent: () => import('./equipe/ficha-do-cliente-raiz').then((m) => m.FichaDoClienteRaiz),
+        children: [
+          {
+            // Spec O, O2: a aba Qualidade da IA da ficha (as Sugestões da IA daquele cliente, pelo acesso da equipe da F4)
+            path: 'equipe/clientes/:id/qualidade-da-ia',
+            title: 'Qualidade da IA',
+            canDeactivate: [alteracoesPendentesGuard],
+            data: exige({ master: true }),
+            loadComponent: () => import('./equipe/qualidade-da-ia/qualidade-da-ia.page').then((m) => m.QualidadeDaIaPage),
+          },
+          {
+            // Spec O, O4: a aba Conversas da ficha (a tela de Atendimento no contexto do cliente, pelo acesso de ver da equipe); a conversa abre na rota filha, dentro da lista
+            path: 'equipe/clientes/:id/conversas',
+            title: 'Conversas do cliente',
+            canDeactivate: [alteracoesPendentesGuard],
+            data: exige({ master: true }),
+            loadComponent: () =>
+              import('./equipe/operacao-na-ficha/conversas-do-cliente.page').then((m) => m.ConversasDoClientePage),
+            children: [
+              {
+                path: ':id',
+                title: 'Conversa do cliente',
+                loadComponent: () =>
+                  import('./atendimento/atendimento-conversa.page').then((m) => m.AtendimentoConversaPage),
+              },
+            ],
+          },
+          {
+            // Spec O, O5: a aba Envio em massa da ficha (a equipe opera o envio em massa do cliente pelo acesso da F4, mesmo com a função desligada para ele); as telas são as rotas filhas
+            path: 'equipe/clientes/:id/envio-em-massa',
+            data: exige({ master: true }),
+            loadComponent: () => import('./equipe/envio-em-massa/envio-em-massa.page').then((m) => m.EnvioEmMassaPage),
+            children: [
+              {
+                path: '',
+                pathMatch: 'full',
+                title: 'Envio em massa',
+                loadComponent: () => import('./atendimento/envios/envios-lista.page').then((m) => m.EnviosListaPage),
+              },
+              {
+                path: 'novo',
+                title: 'Novo envio em massa',
+                canDeactivate: [alteracoesPendentesGuard],
+                loadComponent: () => import('./atendimento/envios/envio-novo.page').then((m) => m.EnvioNovoPage),
+              },
+              {
+                path: ':id',
+                title: 'Envio em massa',
+                loadComponent: () => import('./atendimento/envios/envio-detalhe.page').then((m) => m.EnvioDetalhePage),
+              },
+            ],
+          },
+          {
+            // Spec O, O6: a aba Técnico da ficha (Conversas (técnico) e Logs só do cliente, pelo acesso de ver da equipe)
+            path: 'equipe/clientes/:id/tecnico',
+            title: 'Técnico do cliente',
+            canDeactivate: [alteracoesPendentesGuard],
+            data: exige({ master: true }),
+            loadComponent: () => import('./equipe/tecnico/tecnico-do-cliente.page').then((m) => m.TecnicoDoClientePage),
+          },
+          {
+            // Spec O, O4: a aba Indicadores da ficha (a Visão geral no contexto do cliente, com a "Saúde do sistema", pelo acesso de ver da equipe)
+            path: 'equipe/clientes/:id/indicadores',
+            title: 'Indicadores do cliente',
+            canDeactivate: [alteracoesPendentesGuard],
+            data: exige({ master: true }),
+            loadComponent: () =>
+              import('./equipe/operacao-na-ficha/indicadores-do-cliente.page').then((m) => m.IndicadoresDoClientePage),
+          },
+          {
+            // Spec O, O3 (lote D): a aba WhatsApp e IA da ficha (abre a página do número pelo "ver como" da equipe)
+            path: 'equipe/clientes/:id/whatsapp-e-ia',
+            title: 'WhatsApp e IA do cliente',
+            canDeactivate: [alteracoesPendentesGuard],
+            data: exige({ master: true }),
+            loadComponent: () =>
+              import('./equipe/operacao-na-ficha/whatsapp-e-ia-do-cliente.page').then((m) => m.WhatsappEIaDoClientePage),
+          },
+          {
+            // Spec Suporte, S2: a ficha do cliente (depois de 'novo' e 'aceite', que são rotas fixas)
+            path: 'equipe/clientes/:id',
+            title: 'Ficha do cliente',
+            data: exige({ master: true }),
+            loadComponent: () => import('./equipe/ficha-cliente.page').then((m) => m.FichaClientePage),
+          },
+        ],
       },
       {
         // Spec C1: qualquer usuário vê os termos e os aceites; só o responsável aceita (o servidor confere).

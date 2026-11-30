@@ -10,10 +10,11 @@ import {
   untracked,
 } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Location } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, interval, map, startWith } from 'rxjs';
 import { AguardandoService } from '../atendimento/aguardando.service';
-import { AuthService } from '../core/auth.service';
+import { AuthService, NAVEGAR_PARA_FORA } from '../core/auth.service';
 import { EuService } from '../core/eu.service';
 import { naMesmaBaseDeListaEDetalhe, rolarAoNavegar } from '../core/rolagem-ao-navegar';
 import { NumerosService } from '../numeros/numeros.service';
@@ -21,7 +22,8 @@ import { FaixaDaCobrancaService } from './faixa-de-cobranca.service';
 import { FaixaVerComo } from './faixa-ver-como/faixa-ver-como';
 import { IdentidadeService } from './identidade.service';
 import { ItemDoMenuDoCliente, PainelDoClienteService } from './painel-do-cliente.service';
-import { TemaService } from './tema.service';
+import { DadosCadastraisService } from './dados-cadastrais.service';
+import { TEMA_PADRAO, TemaService, temaValido } from './tema.service';
 import { UsoService } from './uso.service';
 
 // Spec P, D10 (W3, item 6): abaixo de 720 px a barra fica embaixo (Início, Conversas, Esperando você e Mais); a partir dela, menu lateral com os mesmos
@@ -209,7 +211,7 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
             </a>
           }
           <!-- Q4, N14: sem nome (/api/eu falhou ou não voltou) o botão continua, como "Minha conta": o Sair precisa estar sempre ao alcance -->
-          @if (nomeDaPessoa() || 'Minha conta'; as pessoa) {
+          @if (mostrarMenuDaPessoa() && (nomeDaPessoa() || 'Minha conta'); as pessoa) {
             <div class="cliente-pessoa" data-pessoa-caixa>
               <button
                 type="button"
@@ -242,15 +244,18 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
                       <i class="pi pi-user" aria-hidden="true"></i><span>Minha conta</span>
                     </a>
                   }
-                  <button
-                    type="button"
-                    class="cliente-item"
-                    role="menuitem"
-                    data-pessoa-item="sair"
-                    (click)="auth.sair()"
-                  >
-                    <i class="pi pi-sign-out" aria-hidden="true"></i><span>Sair</span>
-                  </button>
+                  <!-- Spec U5 lote 3, U8: dentro do "ver como" não há "Sair" (derrubaria a sessão da equipe); a saída é o "Encerrar" da faixa -->
+                  @if (!auth.emModoAcesso()) {
+                    <button
+                      type="button"
+                      class="cliente-item"
+                      role="menuitem"
+                      data-pessoa-item="sair"
+                      (click)="auth.sair()"
+                    >
+                      <i class="pi pi-sign-out" aria-hidden="true"></i><span>Sair</span>
+                    </button>
+                  }
                 </div>
               }
             </div>
@@ -352,9 +357,16 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
       }
       <main #principal class="cliente-conteudo" id="conteudo-principal" tabindex="-1">
         @if (auth.acessoEncerrado()) {
-          <p class="cliente-rodape" data-acesso-encerrado>
-            O acesso da equipe a este cliente terminou.
-          </p>
+          <section class="cliente-encerrado" aria-labelledby="cliente-encerrado-titulo" data-acesso-encerrado>
+            <i class="pi pi-lock cliente-encerrado__icone" aria-hidden="true"></i>
+            <h1 class="cliente-encerrado__titulo" id="cliente-encerrado-titulo">Acesso encerrado</h1>
+            <p class="cliente-encerrado__texto">
+              O acesso da equipe a este cliente terminou. Para ver o cliente de novo, abra o "Ver como" pela ficha dele.
+            </p>
+            <button type="button" class="otz-botao" data-voltar-a-ficha (click)="voltarAFicha()">
+              Voltar à ficha do cliente
+            </button>
+          </section>
         } @else {
           <router-outlet />
         }
@@ -403,9 +415,11 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
                 <i class="pi pi-whatsapp" aria-hidden="true"></i><span>Fale com a gente</span>
               </a>
             }
-            <button type="button" class="cliente-item" data-item="sair" (click)="auth.sair()">
-              <i class="pi pi-sign-out" aria-hidden="true"></i><span>Sair</span>
-            </button>
+            @if (!auth.emModoAcesso()) {
+              <button type="button" class="cliente-item" data-item="sair" (click)="auth.sair()">
+                <i class="pi pi-sign-out" aria-hidden="true"></i><span>Sair</span>
+              </button>
+            }
           </div>
         </div>
       }
@@ -469,10 +483,17 @@ export class ShellDoCliente {
   private readonly euService = inject(EuService);
   // W3, item 1: o menu da pessoa no topo (Minha conta e Sair)
   protected readonly pessoaAberta = signal(false);
+  private readonly dadosCadastrais = inject(DadosCadastraisService);
+  private readonly local = inject(Location);
+  private readonly navegarParaFora = inject(NAVEGAR_PARA_FORA);
+  // U8: no "ver como" quem aparece no topo é o responsável da conta (o que o cliente vê), não o membro da equipe (/api/eu devolveria "Administrador")
   protected readonly nomeDaPessoa = computed(() => {
+    if (this.auth.emModoAcesso()) return this.dadosCadastrais.visao()?.dados.responsavel_nome?.trim() || '';
     const eu = this.euService.eu();
     return eu?.nome?.trim() || eu?.login?.trim() || '';
   });
+  // No "ver como" o menu do nome só existe se tiver o que mostrar (Minha conta): o "Sair" não existe lá
+  protected readonly mostrarMenuDaPessoa = computed(() => !this.auth.emModoAcesso() || this.painelService.temNoMenu('conta'));
   // W3, item 1: a situação do WhatsApp no topo. Só para quem lê os números (Meu WhatsApp no menu) e depois da primeira leitura
   protected readonly situacaoDoWhatsapp = computed(() => {
     if (!this.painelService.temNoMenu('whatsapp') || !this.numeros.atualizadoEm()) return null;
@@ -546,7 +567,8 @@ export class ShellDoCliente {
     this.cobranca.carregar();
     this.uso.carregar();
     // O tema do painel (spec T): o padrão já na abertura, o do cliente quando a identidade responder; sai junto com o casco
-    this.tema.iniciar();
+    this.iniciarOTema();
+    this.carregarOResponsavelDoAcesso();
     // O logo da clínica (P3): baixa quando o painel diz que há, e de novo se o painel mudar
     effect(() => {
       const temLogo = this.painel()?.cliente?.tem_logo;
@@ -564,6 +586,39 @@ export class ShellDoCliente {
       this.identidade.soltar();
       this.tema.limpar();
     });
+  }
+
+  // U6: no "ver como" o tema do cliente fica guardado com o acesso (sessionStorage da aba); a aba recarregada ou já encerrada nasce com ele em vez de piscar no claro
+  private iniciarOTema(): void {
+    if (this.auth.emModoAcesso()) {
+      const guardado = this.auth.temaDoAcesso();
+      this.tema.aplicar(temaValido(guardado) ? guardado : TEMA_PADRAO);
+      // Encerrado, nada é pedido ao servidor: o tema guardado é o que vale
+      if (!this.auth.acessoEncerrado()) this.tema.iniciar();
+      effect(() => {
+        const atual = this.tema.tema();
+        // Só o tema que veio da identidade do cliente: nunca o padrão de abertura nem o de uma leitura que falhou
+        if (atual && this.tema.daIdentidade()) untracked(() => this.auth.guardarTemaDoAcesso(atual));
+      });
+      return;
+    }
+    this.tema.iniciar();
+  }
+
+  // U8: no "ver como" o nome e o e-mail do responsável vêm dos dados cadastrais da conta
+  private carregarOResponsavelDoAcesso(): void {
+    effect(() => {
+      if (this.auth.emModoAcesso() && !this.auth.acessoEncerrado() && this.painelService.temNoMenu('conta')) {
+        untracked(() => this.dadosCadastrais.carregar());
+      }
+    });
+  }
+
+  // U6: "Voltar à ficha do cliente" na tela de encerrado: esquece o que a aba guardava do acesso e leva esta aba à ficha (recarrega o painel da equipe, que usa a sessão dela na localStorage)
+  protected voltarAFicha(): void {
+    const id = this.auth.clienteDoAcesso();
+    this.auth.esquecerAcesso();
+    this.navegarParaFora(this.local.prepareExternalUrl(id ? '/equipe/clientes/' + id : '/equipe/clientes'));
   }
 
   // O shell já relê os números a cada 15 s (só para quem tem Meu WhatsApp no menu) para a faixa "desconectado" aparecer e sumir sozinha

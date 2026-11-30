@@ -4,7 +4,8 @@ import { AuthService } from '../core/auth.service';
 import { TelaEntrada } from '../shared/entrada/tela-entrada';
 
 // Spec Suporte, S3 (D8): a aba do "ver como" abre /admin/acesso#acesso=<token>. O token é lido do fragmento e o fragmento é apagado do endereço antes de qualquer pedido
-// (nada na barra, no histórico, numa aba duplicada nem num F5); fica só em memória (AuthService.entrarComAcesso), nunca em localStorage nem sessionStorage.
+// (nada na barra nem no histórico); o AuthService.entrarComAcesso o guarda só na memória e na sessionStorage desta aba (spec U5 lote 3, U6: é o que deixa o F5 continuar no acesso), nunca na
+// localStorage e nunca na URL.
 @Component({
   selector: 'app-acesso-page',
   imports: [TelaEntrada],
@@ -55,7 +56,7 @@ export class AcessoPage {
       this.falhou.set(true);
       return;
     }
-    this.auth.entrarComAcesso(token);
+    this.auth.entrarComAcesso(token, { clienteId: lerCliente(fragmento), modo: 'ver' });
     void this.router.navigateByUrl(DESTINOS.get(lerDestino(fragmento)) ?? '/cliente', { replaceUrl: true });
   }
 }
@@ -75,4 +76,10 @@ function lerDestino(fragmento: string): string {
 function lerToken(fragmento: string): string | null {
   const token = new URLSearchParams(fragmento.replace(/^#/, '')).get('acesso')?.trim();
   return token ? token : null;
+}
+
+// "#acesso=abc&cliente=7" → 7 (o cliente do acesso, para o "Voltar à ficha" depois de encerrado); ausente ou inválido → null.
+function lerCliente(fragmento: string): number | null {
+  const n = Number(new URLSearchParams(fragmento.replace(/^#/, '')).get('cliente'));
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
 }
