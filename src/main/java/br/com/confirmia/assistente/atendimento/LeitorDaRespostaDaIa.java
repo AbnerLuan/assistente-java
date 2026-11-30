@@ -10,10 +10,11 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.painel.ResumoDosNumeros;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.ia.ConexaoDosNumeros;
+import br.com.confirmia.assistente.base.ia.RespostaDaIaPorNumero;
 import br.com.confirmia.assistente.base.limites.ConsumoDoCliente;
 import br.com.confirmia.assistente.base.limites.LimitesDoCliente;
 import br.com.confirmia.assistente.base.texto.SecoesDaBase;
-import br.com.confirmia.assistente.numeros.conexao.EstadoDasConexoes;
 
 /**
  * Carrega os fatos de cada número do cliente do contexto (o RLS filtra as tabelas) e entrega a {@link RespostaDaIa} (spec U5 lote 2,
@@ -21,7 +22,7 @@ import br.com.confirmia.assistente.numeros.conexao.EstadoDasConexoes;
  */
 @Component
 @NoPerfilAtendimento
-public class LeitorDaRespostaDaIa {
+public class LeitorDaRespostaDaIa implements RespostaDaIaPorNumero {
 
 	/** O número e a resposta da IA nele. {@code conexao} é a mesma do {@code /api/numeros}. */
 	public record DoNumero(long numeroId, @Nullable String apelido, boolean principal, boolean ativo, String conexao, String modo,
@@ -31,12 +32,12 @@ public class LeitorDaRespostaDaIa {
 	private final JdbcClient jdbc;
 	private final EscolhaDoProvedor provedor;
 	private final HorarioComercial horario;
-	private final EstadoDasConexoes conexoes;
+	private final ConexaoDosNumeros conexoes;
 	private final ConferenciaDoEnvio conferencia;
 	private final ConsumoDoCliente consumo;
 	private final LimitesDoCliente limites;
 
-	LeitorDaRespostaDaIa(JdbcClient jdbc, EscolhaDoProvedor provedor, HorarioComercial horario, EstadoDasConexoes conexoes,
+	LeitorDaRespostaDaIa(JdbcClient jdbc, EscolhaDoProvedor provedor, HorarioComercial horario, ConexaoDosNumeros conexoes,
 			ConferenciaDoEnvio conferencia, ConsumoDoCliente consumo, LimitesDoCliente limites) {
 		this.jdbc = jdbc;
 		this.provedor = provedor;
@@ -45,6 +46,13 @@ public class LeitorDaRespostaDaIa {
 		this.conferencia = conferencia;
 		this.consumo = consumo;
 		this.limites = limites;
+	}
+
+	/** O painel do cliente (base): os números ativos, sem o provedor do servidor. */
+	@Override
+	public List<RespostaDaIaPorNumero.DoNumero> doClienteAtual() {
+		return porNumero(false).stream().map(n -> new RespostaDaIaPorNumero.DoNumero(n.numeroId(), n.apelido(), n.principal(), n.conexao(),
+				n.comServicos(), n.resposta().responde(), n.resposta().motivo(), n.resposta().frase())).toList();
 	}
 
 	/**
@@ -83,7 +91,8 @@ public class LeitorDaRespostaDaIa {
 			var fatos = new RespostaDaIa.Fatos(l.ativo(), l.papel(), conexao, l.modo(), SecoesDaBase.temServicos(l.base()), provedorOk, dentro,
 					sem, limite, l.carenciaS());
 			saida.add(new DoNumero(l.id(), l.apelido(), l.principal(), l.ativo(), conexao, l.modo(), l.papel(),
-					sem ? "sem_horario" : dentro ? "dentro" : "fora", l.grupo() != null && !l.grupo().isEmpty(), fatos.comServicos(), RespostaDaIa.decidir(fatos)));
+					sem ? "sem_horario" : dentro ? "dentro" : "fora", l.grupo() != null && !l.grupo().isEmpty(), fatos.comServicos(),
+					RespostaDaIa.decidir(fatos)));
 		}
 		return saida;
 	}

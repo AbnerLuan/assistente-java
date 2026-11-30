@@ -17,6 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.ia.ConexaoDosNumeros;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
 
 /**
@@ -27,7 +28,7 @@ import br.com.confirmia.assistente.base.tempo.Monotonico;
  * ({@link #lockDe}).
  */
 @Component
-public class EstadoDasConexoes {
+public class EstadoDasConexoes implements ConexaoDosNumeros {
 
 	private static final Logger log = LoggerFactory.getLogger("assistente");
 
@@ -217,6 +218,7 @@ public class EstadoDasConexoes {
 	 * pareamento ativo (QR em leitura, dentro do prazo); o resto é {@code desconectado}. Depois de um logout a Evolution manda
 	 * "connecting" e o status gravado fica "conectando", mas sem pareamento isso é desconectado. O status gravado não muda.
 	 */
+	@Override
 	public synchronized String conexao(long numeroId, String status) {
 		if ("conectado".equals(status)) {
 			return "conectado";

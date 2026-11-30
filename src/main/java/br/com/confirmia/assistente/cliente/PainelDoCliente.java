@@ -11,8 +11,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.atendimento.LeitorDaRespostaDaIa;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.ia.RespostaDaIaPorNumero;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.limites.PortaoDoNumeroNovo;
 import br.com.confirmia.assistente.base.equipe.FuncoesExtras;
@@ -78,10 +78,10 @@ public class PainelDoCliente {
 	private final boolean relatorios;
 	private final RegistroDeAceites aceites;
 	private final FuncoesLiberadas liberadas;
-	private final LeitorDaRespostaDaIa leitor;
+	private final RespostaDaIaPorNumero leitor;
 
 	PainelDoCliente(PainelDoClienteProperties propriedades, Permissoes permissoes, RepositorioDoPainel repositorio, RegistroDeAceites aceites,
-			FuncoesLiberadas liberadas, LeitorDaRespostaDaIa leitor, @Value("${assistente.relatorios.ativo:false}") boolean relatorios) {
+			FuncoesLiberadas liberadas, RespostaDaIaPorNumero leitor, @Value("${assistente.relatorios.ativo:false}") boolean relatorios) {
 		this.liberadas = liberadas;
 		this.leitor = leitor;
 		this.propriedades = propriedades;
@@ -114,12 +114,13 @@ public class PainelDoCliente {
 		var equipe = sessao.equipe();
 		VerComo verComo = equipe != null && equipe.comAcesso() ? new VerComo(equipe.modo().valor()) : null;
 		var identidade = repositorio.identidade();
-		var ia = leitor.porNumero(false);
+		var ia = leitor.doClienteAtual();
 		return new Painel(MODO_CLIENTE, new DadosDoCliente(repositorio.nomeDoCliente(), identidade.nomeExibicao(), identidade.temLogo()), responsavel(sessao),
 				verComo, menu(funcoes),
 				primeirosPassos(ia), suporte(), liberadas.limite(FuncoesExtras.NUMEROS_DE_WHATSAPP),
-				ia.stream().map(n -> new IaDoNumero(n.numeroId(), n.apelido(), n.principal(), n.conexao(), n.comServicos(), n.resposta().responde(), n.resposta().motivo(),
-						n.resposta().frase())).toList());
+				ia.stream()
+						.map(n -> new IaDoNumero(n.numeroId(), n.apelido(), n.principal(), n.conexao(), n.comServicos(), n.responde(), n.motivo(), n.frase()))
+						.toList());
 	}
 
 	/** Sem a conta (C1) ainda não há o "responsável": quem pode apagar dados de contato (D17.5) faz o papel dele; na sessão de acesso da equipe no modo "ver" nunca é. */
@@ -167,17 +168,17 @@ public class PainelDoCliente {
 	}
 
 	/** Os primeiros passos (D14), conferidos nos fatos; {@code null} quando estão todos feitos ou o responsável os dispensou (o cartão some do Início). */
-	private @Nullable List<Passo> primeirosPassos(List<LeitorDaRespostaDaIa.DoNumero> ia) {
+	private @Nullable List<Passo> primeirosPassos(List<RespostaDaIaPorNumero.DoNumero> ia) {
 		if (repositorio.primeirosPassosDispensados()) {
 			return null;
 		}
 		// U5 lote 2: "conectar" e "a IA responde" olham o número principal; outro número caído é aviso fora do checklist
 		// (sem nenhum marcado como principal, vale o primeiro)
-		var principal = ia.stream().filter(LeitorDaRespostaDaIa.DoNumero::principal).findFirst().orElse(ia.isEmpty() ? null : ia.getFirst());
+		var principal = ia.stream().filter(RespostaDaIaPorNumero.DoNumero::principal).findFirst().orElse(ia.isEmpty() ? null : ia.getFirst());
 		var passos = List.of(new Passo("termo", aceites.emDia(PortaoDoNumeroNovo.TERMO_DE_RISCO)),
 				new Passo("conectar", principal != null && "conectado".equals(principal.conexao())),
 				new Passo("base", principal != null && principal.comServicos()), new Passo("instrucoes", repositorio.instrucoesRevisadas()),
-				new Passo("ia", principal != null && principal.resposta().responde()), new Passo("teste", repositorio.temEnvioDaIa()));
+				new Passo("ia", principal != null && principal.responde()), new Passo("teste", repositorio.temEnvioDaIa()));
 		boolean todosFeitos = passos.stream().allMatch(p -> p.feito() == null || p.feito());
 		return todosFeitos ? null : passos;
 	}

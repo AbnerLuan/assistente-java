@@ -57,7 +57,8 @@ class RespostaDaIaParidadeTest extends BaseDoAtendimento {
 							boolean envio = envioResponde(conversa);
 							casos++;
 							if (esperado != envio) {
-								divergencias.add(status + "/" + ativo + "/" + modo + "/" + servicos + "/" + horario + " função=" + esperado + " envio=" + envio);
+								divergencias
+										.add(status + "/" + ativo + "/" + modo + "/" + servicos + "/" + horario + " função=" + esperado + " envio=" + envio);
 							}
 						}
 					}
