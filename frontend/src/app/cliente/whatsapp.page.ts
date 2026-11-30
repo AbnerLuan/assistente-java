@@ -8,7 +8,7 @@ import { NumerosService } from '../numeros/numeros.service';
 export { AVISO_DO_TERMO_ATUALIZADO, TERMO_DE_RISCO, termoEmDia } from '../numeros/numero/aba-conexao';
 
 // Meu WhatsApp (spec P, P2, D8; spec O, O3): o número do negócio, conectado ou não, e o caminho para conectar ou reconectar com o QR em tela cheia. É só a aba Conexão da página do
-// número, a mesma da equipe: o termo de conexão vem antes de conectar, e apagar, desligar e desconectar o número são da equipe (não há botão para isso e o servidor recusa: 403).
+// número, a mesma da equipe: o termo de conexão vem antes de conectar, e desligar, desconectar e apagar um número com histórico são da equipe (não há botão para isso e o servidor recusa: 403). Uma única exceção (spec P1): o responsável pode "Desistir deste número" que nunca conectou e não tem conversa, para a vaga do limite não ficar presa.
 // A equipe que olha o painel do cliente pelo "ver como" ganha o atalho para a página do número com todas as abas.
 @Component({
   selector: 'app-whatsapp-do-cliente',

@@ -173,7 +173,7 @@ class EquipeDaClinicaTest extends BaseDoPainelDoCliente {
 		var painel = painelComo(token);
 		assertThat(corpo(painel).get("modo").asString()).isEqualTo("cliente");
 		assertThat(corpo(painel).get("responsavel").asBoolean()).isFalse();
-		assertThat(menuDe(painel)).containsExactly("inicio", "conversas", "esperando", "conta");
+		assertThat(menuDe(painel)).containsExactly("inicio", "indicadores", "conversas", "esperando", "conta");
 		// a troca de senha já foi a do link; a recepção não alcança a equipe
 		var livre = obterFora(ROTA, token);
 		assertThat(status(livre)).isEqualTo(403);

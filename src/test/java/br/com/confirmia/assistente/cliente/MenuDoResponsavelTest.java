@@ -24,6 +24,6 @@ class MenuDoResponsavelTest extends BaseDoPainelDoCliente {
 		var corpo = corpo(painelComo(token));
 		assertThat(corpo.get("responsavel").asBoolean()).isTrue();
 		assertThat(corpo.get("menu").toString())
-				.isEqualTo("[\"inicio\",\"conversas\",\"esperando\",\"configurar\",\"whatsapp\",\"relatorios\",\"equipe\",\"conta\"]");
+				.isEqualTo("[\"inicio\",\"indicadores\",\"conversas\",\"esperando\",\"configurar\",\"whatsapp\",\"relatorios\",\"equipe\",\"conta\"]");
 	}
 }

@@ -25,6 +25,8 @@ import {
 } from '../../cliente/depois-de-conectar';
 import { QrTelaCheia } from '../../cliente/qr-tela-cheia';
 import { TEXTO_MINIMO } from '../../cliente/texto-minimo';
+import { Confirmacao } from '../../shared/confirmacao';
+import { Avisos } from '../../shared/avisos';
 import { mensagemErro } from '../../shared/erro';
 import { AjudaImports } from '../../shared/ajuda';
 import { GLOSSARIO } from '../../shared/ajuda/textos';
@@ -32,7 +34,7 @@ import { Bloco, separarCabecalho } from '../../termos/markdown-de-termos';
 import { TextoDoTermo } from '../../termos/texto-do-termo';
 import { AcoesNumero, motivoSemExclusao } from '../acoes-numero';
 import { proximoComPrefixo } from '../novo-numero.dialog';
-import { NumerosService, ROTULO_STATUS, dicaDoMotivo, mensagemNumeros } from '../numeros.service';
+import { NumerosService, ROTULO_STATUS, dicaDoMotivo, mensagemDaDesistencia, mensagemNumeros } from '../numeros.service';
 import { NumeroContexto, RAIZ_DO_NUMERO } from './numero-contexto';
 
 // O termo de conexão do WhatsApp (C1, W4): precisa estar em dia antes de conectar
@@ -49,7 +51,7 @@ const INTERVALO_DA_LISTA_MS = 15_000;
 
 // Spec O, O3 (D3): a aba Conexão é UM componente nos dois lados da página do número.
 //  - Cliente (Meu WhatsApp, sem NumeroContexto): o estado do número, o QR em tela cheia, reconectar, o termo de conexão e o próximo passo da G1/I4. Desligar, desconectar e apagar
-//    o número não têm botão: são da equipe.
+//    o número não têm botão: são da equipe. Exceção (spec P1): o responsável pode "Desistir deste número" que nunca conectou e não tem conversa (o servidor confere).
 //  - Equipe (ficha › WhatsApp e IA, com NumeroContexto): o mesmo estado e o mesmo reconectar, mais o glossário e as ações que mexem no número (ativar/desativar, desconectar,
 //    excluir), cada uma com confirmação; o servidor recusa essas rotas a quem não é da equipe (403) e audita as da equipe.
 @Component({
@@ -282,6 +284,17 @@ const INTERVALO_DA_LISTA_MS = 15_000;
             @if (n.status !== 'conectado' && !termoPendente()) {
               <ng-container *ngTemplateOutlet="reconectarBotao; context: { $implicit: n }" />
             }
+            @if (podeDesistir(n)) {
+              <button
+                type="button"
+                class="otz-botao otz-botao--secundario cliente-alvo"
+                data-desistir
+                [disabled]="trabalhando()"
+                (click)="desistir(n)"
+              >
+                <i class="pi pi-times" aria-hidden="true"></i>Desistir deste número
+              </button>
+            }
           }
         </section>
       } @empty {
@@ -383,6 +396,8 @@ export class AbaConexao {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly confirmacao = inject(Confirmacao);
+  private readonly avisos = inject(Avisos);
   private readonly raiz = inject(RAIZ_DO_NUMERO);
   protected readonly completa = computed(() => this.ctx !== null);
 
@@ -510,6 +525,51 @@ export class AbaConexao {
         this.erro.set(mensagemErro(e, 'Não foi possível registrar o aceite. Tente de novo.'));
       },
     });
+  }
+
+  // Spec P1: o responsável desfaz o número que começou a conectar e nunca terminou (nunca conectou, sem telefone nem conversa, não é o principal). É conforto da tela: o servidor decide de novo
+  protected podeDesistir(n: { principal: boolean; conversas: number; status: string; telefone: string | null }): boolean {
+    const p = this.painel?.painel();
+    return (
+      !this.completa() &&
+      p?.responsavel === true &&
+      p.ver_como?.modo !== 'ver' &&
+      !n.principal &&
+      n.conversas === 0 &&
+      n.status !== 'conectado' &&
+      !n.telefone
+    );
+  }
+
+  protected desistir(n: { id: number; apelido: string }): void {
+    if (this.trabalhando()) return;
+    this.confirmacao
+      .perguntar({
+        titulo: 'Desistir deste número',
+        mensagem: `${n.apelido} ainda não foi conectado. Ele sai da sua lista e a vaga volta para conectar outro número.
+
+Não dá para desfazer.`,
+        confirmar: 'Desistir',
+        perigo: true,
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((sim) => {
+        if (!sim) return;
+        this.trabalhando.set(true);
+        this.erro.set(null);
+        this.numeros.desistir(n.id).subscribe({
+          next: () => {
+            this.trabalhando.set(false);
+            this.avisos.sucesso(`${n.apelido} saiu da sua lista.`);
+            this.numeros.carregar(true);
+          },
+          error: (e: unknown) => {
+            this.trabalhando.set(false);
+            this.erro.set(mensagemDaDesistencia(e));
+            this.numeros.carregar(true);
+          },
+        });
+      });
   }
 
   protected marcadaTexto(evento: Event): string {

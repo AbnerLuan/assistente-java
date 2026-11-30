@@ -91,10 +91,26 @@ public class PortaoDoNumeroNovo {
 			return insercao.get();
 		}
 		return transacao.execute(status -> {
-			jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended('numero-novo:' || ?::text, 0))").param(cliente.valor()).query(Object.class).optional();
+			tomarOLock(cliente.valor());
 			conferirLimite();
 			return insercao.get();
 		});
+	}
+
+	/**
+	 * Roda a seção que tira um número do cliente (spec P1: desistir de um número que nunca conectou) sob o mesmo lock por cliente da criação: a saída de um número e a contagem do
+	 * limite nunca se misturam. Não confere o limite (sair só abre vaga).
+	 */
+	public <T> T sobOLockDosNumeros(Supplier<T> secao) {
+		var cliente = ContextoDoCliente.exigir();
+		return transacao.execute(status -> {
+			tomarOLock(cliente.valor());
+			return secao.get();
+		});
+	}
+
+	private void tomarOLock(long cliente) {
+		jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended('numero-novo:' || ?::text, 0))").param(cliente).query(Object.class).optional();
 	}
 
 	/** O limite da função "Números de WhatsApp" do cliente (O7): os números ativos dele; desativar um libera a vaga, reativar a ocupa de novo. */

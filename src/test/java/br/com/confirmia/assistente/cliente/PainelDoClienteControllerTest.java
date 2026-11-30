@@ -53,11 +53,11 @@ class PainelDoClienteControllerTest extends BaseDoPainelDoCliente {
 		assertThat(corpo.get("responsavel").asBoolean()).isTrue();
 		assertThat(corpo.get("ver_como").isNull()).isTrue();
 		// P2 (D4): quem tem a função numeros ganha "Meu WhatsApp" no menu; "Configurar a IA" vem de cliente_config (o responsável de B aqui não a tem)
-		assertThat(corpo.get("menu").toString()).isEqualTo("[\"inicio\",\"conversas\",\"esperando\",\"whatsapp\",\"conta\"]");
+		assertThat(corpo.get("menu").toString()).isEqualTo("[\"inicio\",\"indicadores\",\"conversas\",\"esperando\",\"whatsapp\",\"conta\"]");
 		// sem a fila e sem a exclusão, o menu encolhe e a pessoa não é o responsável
 		String recepcao = usuarioDoCliente(2, 291, "rita.b", Map.of("atendimento_conversas", "editar", "atendimento_indicadores", "ver"));
 		var menor = corpo(painelComo(recepcao));
-		assertThat(menor.get("menu").toString()).isEqualTo("[\"inicio\",\"conversas\",\"conta\"]");
+		assertThat(menor.get("menu").toString()).isEqualTo("[\"inicio\",\"indicadores\",\"conversas\",\"conta\"]");
 		assertThat(menor.get("responsavel").asBoolean()).isFalse();
 	}
 
