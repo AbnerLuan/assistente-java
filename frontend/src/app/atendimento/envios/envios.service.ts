@@ -105,6 +105,7 @@ export const ROTULO_MOTIVO_PAUSA: Record<string, string> = {
   manual: 'Pausado por uma pessoa.',
   numero_desconectado: 'O número desconectou. Reconecte o número e retome.',
   falhas_seguidas: 'Cinco envios seguidos falharam. Confira o número e retome.',
+  funcao_desligada: 'A função Envio em massa foi desligada para este cliente. Fale com a equipe para liberar de novo.',
 };
 
 export const ROTULO_MOTIVO_INVALIDO: Record<string, string> = {

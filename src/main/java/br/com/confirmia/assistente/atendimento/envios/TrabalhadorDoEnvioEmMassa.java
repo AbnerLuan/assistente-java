@@ -272,7 +272,7 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 
 	void enviarProximo(long loteId) {
 		var lote = repositorio.lote(loteId);
-		if (lote == null || !"em_andamento".equals(lote.estado())) {
+		if (lote == null || !"em_andamento".equals(lote.estado()) || !regra.liberadoOuPausa(loteId)) {
 			return;
 		}
 		Numero numero = numeros.achar(lote.numeroId()).orElse(null);

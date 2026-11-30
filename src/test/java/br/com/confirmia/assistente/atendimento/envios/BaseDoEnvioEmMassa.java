@@ -391,4 +391,16 @@ public abstract class BaseDoEnvioEmMassa extends BaseDoAtendimento {
 	protected List<Map<String, Object>> mensagensDaConversa(long conversaId) {
 		return jdbc.sql("SELECT * FROM mensagem WHERE conversa_id = ? ORDER BY id").param(conversaId).query().listOfRows();
 	}
+
+	/** Spec O5: o envio em massa só anda para cliente liberado pela equipe (a demonstração não precisa); o teste do cliente B o libera como a equipe faria. */
+	protected static void liberarEnvioEmMassa(long cliente) {
+		try (java.sql.Connection c = br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado().comoDonoNaCamada().getConnection();
+				var s = c.createStatement()) {
+			s.execute("INSERT INTO equipe.funcao_do_cliente (cliente_id, funcao, ligada, motivo, feito_em) VALUES (" + cliente
+					+ ", 'envio_em_massa', true, 'Liberado para o teste', now())");
+		}
+		catch (java.sql.SQLException erro) {
+			throw new IllegalStateException(erro);
+		}
+	}
 }

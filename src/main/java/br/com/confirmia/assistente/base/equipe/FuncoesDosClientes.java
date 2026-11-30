@@ -11,6 +11,7 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.equipe.FuncoesExtras.Funcao;
@@ -32,10 +33,12 @@ public class FuncoesDosClientes {
 
 	private final JdbcClient jdbc;
 	private final Clock relogio;
+	private final TransactionTemplate transacao;
 
-	FuncoesDosClientes(JdbcClient jdbc, Clock relogio) {
+	FuncoesDosClientes(JdbcClient jdbc, Clock relogio, TransactionTemplate transacao) {
 		this.jdbc = jdbc;
 		this.relogio = relogio;
+		this.transacao = transacao;
 	}
 
 	/** O estado de hoje de cada função do catálogo para o cliente, com o último registro (quem, quando, por quê); 404 se o cliente não existe. */
@@ -106,7 +109,9 @@ public class FuncoesDosClientes {
 	 */
 	public Map<String, Object> mudar(long clienteId, String chave, @Nullable Boolean ligada, @Nullable Integer limite, String motivo, long membroId) {
 		Funcao funcao = FuncoesExtras.achar(chave).orElseThrow(() -> new ErroHttp(404, "Função não encontrada"));
-		return ContextoDoCliente.naCamadaDaEquipe(() -> {
+		// Um lock por (cliente, função) e a conferência do estado de hoje na MESMA transação que grava: dois PUT simultâneos nunca gravam duas linhas iguais
+		return ContextoDoCliente.naCamadaDaEquipe(() -> transacao.execute(status -> {
+			jdbc.sql("SELECT pg_advisory_xact_lock(hashtext(?))").param("funcao_do_cliente:" + clienteId + ":" + chave).query().singleRow();
 			exigirCliente(clienteId);
 			boolean doTipoLimite = funcao.tipo() == FuncoesExtras.Tipo.LIMITE;
 			boolean novaLigada = doTipoLimite || Boolean.TRUE.equals(ligada);
@@ -118,7 +123,7 @@ public class FuncoesDosClientes {
 			jdbc.sql("INSERT INTO equipe.funcao_do_cliente (cliente_id, funcao, ligada, limite, motivo, feito_por, feito_em) VALUES (?, ?, ?, ?, ?, ?, ?)")
 					.params(clienteId, chave, novaLigada, novoLimite, motivo, membroId, OffsetDateTime.now(relogio)).update();
 			return listar(clienteId).stream().filter(i -> chave.equals(i.get("funcao"))).findFirst().orElseThrow();
-		});
+		}));
 	}
 
 	private void exigirCliente(long clienteId) {

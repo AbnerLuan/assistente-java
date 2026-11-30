@@ -39,6 +39,7 @@ class LimitesDoEnvioTest extends BaseDoEnvioEmMassa {
 				"INSERT INTO atendimento_envio_item (lote_id, ordem, telefone, jid, estado, reservado_em, atualizado_em) VALUES (201, 0, '" + TEL_B1 + "', '"
 						+ TEL_B1 + "@s.whatsapp.net', 'pendente', null, now())");
 		evo.instancia("atend-cliente-b", "open", "5500000000031@s.whatsapp.net");
+		liberarEnvioEmMassa(2);
 		relogio.definir(LocalDateTime.of(2026, 10, 16, 14, 30, 0));
 	}
 

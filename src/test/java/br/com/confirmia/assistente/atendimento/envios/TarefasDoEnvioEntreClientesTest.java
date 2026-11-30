@@ -59,6 +59,8 @@ class TarefasDoEnvioEntreClientesTest extends BaseDoEnvioEmMassa {
 				"INSERT INTO atendimento_envio_item (lote_id, ordem, telefone, jid, estado, reservado_em, atualizado_em) VALUES (202, 0, '" + TEL_B3 + "', '"
 						+ TEL_B3 + "@s.whatsapp.net', 'pendente', null, now())");
 		evo.instancia("atend-cliente-b", "open", "5500000000031@s.whatsapp.net");
+		// Spec O5: B só envia em massa porque a equipe liberou a função para ele
+		liberarEnvioEmMassa(2);
 	}
 
 	private String doBanco(String sql) {
@@ -136,5 +138,25 @@ class TarefasDoEnvioEntreClientesTest extends BaseDoEnvioEmMassa {
 		cicloSemCliente();
 		assertThat(enviados()).as("sem a falha, A é tratado na volta seguinte").contains(tel(1));
 		assertThat(estados(loteDeA)).containsExactly("enviado");
+	}
+
+	@Test
+	void cao5_2_a_funcao_desligada_pausa_o_lote_do_cliente_sem_enviar_e_ligar_de_novo_deixa_retomar() {
+		relogio.definir(LocalDateTime.of(2026, 10, 16, 14, 30, 0));
+		var banco = PostgresDeTeste.compartilhado();
+		banco.semearComoDono(3, "INSERT INTO cliente (id, nome) VALUES (3, 'C')");
+		banco.semearComoDono(3,
+				"INSERT INTO numero (id, instancia, apelido, principal, ativo, status, criado_em) VALUES (301, 'atend-cliente-c', 'C', false, true, 'conectado', now())",
+				"INSERT INTO atendimento_envio_lote (id, chave, numero_id, texto, intervalo_min_s, intervalo_max_s, janela_inicio, janela_fim, estado, "
+						+ "proximo_envio_em, login, aceite_em, criado_em, atualizado_em) VALUES (301, 'lote-de-c', 301, 't', 30, 200, '00:00', '23:59', 'em_andamento', '"
+						+ ANTIGO + "', 'master', now(), now(), now())",
+				"INSERT INTO atendimento_envio_item (lote_id, ordem, telefone, jid, estado, reservado_em, atualizado_em) VALUES (301, 0, '5511900000081', "
+						+ "'5511900000081@s.whatsapp.net', 'pendente', null, now())");
+		evo.instancia("atend-cliente-c", "open", "5500000000032@s.whatsapp.net");
+		cicloSemCliente();
+		assertThat(doBanco("SELECT estado || ':' || coalesce(pausa_motivo, '-') FROM atendimento_envio_lote WHERE id = 301"))
+				.isEqualTo("pausado:funcao_desligada");
+		assertThat(enviados()).as("nada de C saiu; o B, liberado, enviou").doesNotContain("5511900000081").contains(TEL_B1);
+		assertThat(doBanco("SELECT estado FROM atendimento_envio_item WHERE lote_id = 301")).as("nenhum item é perdido").isEqualTo("pendente");
 	}
 }

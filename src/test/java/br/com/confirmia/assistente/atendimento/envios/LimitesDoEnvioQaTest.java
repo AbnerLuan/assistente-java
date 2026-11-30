@@ -38,6 +38,7 @@ class LimitesDoEnvioQaTest extends BaseDoEnvioEmMassa {
 		}
 		banco.semearComoDono(2, comandos.toArray(String[]::new));
 		evo.instancia("atend-cliente-b", "open", "5500000000031@s.whatsapp.net");
+		liberarEnvioEmMassa(2);
 		relogio.definir(LocalDateTime.of(2026, 10, 16, 14, 30, 0));
 	}
 

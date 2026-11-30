@@ -205,7 +205,7 @@ class AcessosDoClienteTest extends TesteDaEquipe {
 		assertThat(status(pedirFora("PUT", url, tokenDoDonoDaEquipe(), "{\"limite\":0,\"motivo\":\"Limite inválido\"}"))).isEqualTo(422);
 		assertThat(status(pedirFora("PUT", url, tokenDoDonoDaEquipe(), "{\"limite\":101,\"motivo\":\"Limite inválido\"}"))).isEqualTo(422);
 		assertThat(status(pedirFora("PUT", url, tokenDoDonoDaEquipe(), "{\"ligada\":true,\"limite\":3,\"motivo\":\"Campo que não é dela\"}"))).isEqualTo(422);
-		var r = pedirFora("PUT", url, tokenDoDonoDaEquipe(), "{\"limite\":3,\"motivo\":\"Clínica com três recepções\"}");
+		var r = pedirFora("PUT", url, tokenDoDonoDaEquipe(), "{\"limite\":3,\"motivo\":\"Cliente com três recepções\"}");
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 		assertThat(funcao(B, "numeros_whatsapp").get("limite").asInt()).isEqualTo(3);
 		assertThat(funcao(C, "numeros_whatsapp").get("limite").asInt()).as("o outro cliente fica no padrão").isEqualTo(1);
@@ -224,5 +224,30 @@ class AcessosDoClienteTest extends TesteDaEquipe {
 				pedirFora("PUT", "/api/equipe/clientes/999/acessos/envio_em_massa", tokenDoDonoDaEquipe(), "{\"ligada\":true,\"motivo\":\"Qualquer coisa\"}")))
 				.isEqualTo(404);
 		assertThat(status(obterFora("/api/equipe/clientes/999/acessos", tokenDoDonoDaEquipe()))).isEqualTo(404);
+	}
+
+	@Test
+	void cao5_2_o_responsavel_so_com_atendimento_exclusao_editar_recebe_a_funcao_ligada_e_perde_desligada() {
+		PostgresDeTeste.compartilhado().semearComoDono(B,
+				"INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (292, 'rita.b', 'rita.b', 'x', false, now(), now())",
+				"INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (292, 'atendimento_exclusao', 'editar')");
+		String tokenDeRita = tokenDoUsuario(292);
+		assertThat(status(obterFora(ROTA_DO_ENVIO, tokenDeRita))).as("desligada").isEqualTo(403);
+		ligar(B, true, "Liberado para o teste de envio");
+		assertThat(status(obterFora(ROTA_DO_ENVIO, tokenDeRita))).as("ligada: o putIfAbsent a concede").isEqualTo(200);
+		assertThat(status(pedirFora("POST", ROTA_DO_ENVIO + "/previa", tokenDeRita, "{}"))).as("no nível editar passa da permissão (o corpo vazio dá 422)")
+				.isEqualTo(422);
+		ligar(B, false, "Suspenso de novo");
+		assertThat(status(obterFora(ROTA_DO_ENVIO, tokenDeRita))).isEqualTo(403);
+	}
+
+	@Test
+	void cao_t_ligar_o_envio_em_massa_nao_destrava_nenhuma_outra_funcao_tecnica() {
+		ligar(B, true, "Liberado para o teste de envio");
+		assertThat(status(obterFora(ROTA_DO_ENVIO, tokenDeB))).isEqualTo(200);
+		assertThat(status(obterFora("/api/atendimento/sugestoes", tokenDeB))).as("atendimento_sombra").isEqualTo(403);
+		assertThat(status(obterFora("/api/atendimento/numeros/201/config", tokenDeB))).as("atendimento_config").isEqualTo(403);
+		assertThat(status(obterFora("/api/conversas", tokenDeB))).as("conversas").isEqualTo(403);
+		assertThat(status(obterFora("/api/logs", tokenDeB))).as("logs").isEqualTo(403);
 	}
 }

@@ -25,7 +25,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 import br.com.confirmia.assistente.base.cliente.LinhaSemCliente;
 import br.com.confirmia.assistente.atendimento.EnvioNaConversa;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.equipe.FuncoesExtras;
+import br.com.confirmia.assistente.base.equipe.FuncoesLiberadas;
 import br.com.confirmia.assistente.base.limites.PortaoDosLimites;
+import br.com.confirmia.assistente.base.seguranca.Permissoes;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
@@ -74,6 +77,8 @@ public class EnvioEmMassa {
 	private final TelefonesDoEnvio telefones;
 	private final Sorteio sorteio;
 	private @Nullable PortaoDosLimites limites;
+	private @Nullable FuncoesLiberadas liberadas;
+	private @Nullable Permissoes permissoes;
 
 	EnvioEmMassa(JdbcClient jdbc, Clock relogio, TransactionTemplate transacao, RepositorioDeNumeros numeros,
 			TelefonesDoEnvio telefones, Sorteio sorteio) {
@@ -92,6 +97,27 @@ public class EnvioEmMassa {
 	@Autowired
 	void limites(PortaoDosLimites limites) {
 		this.limites = limites;
+	}
+
+	/** Spec O5: a liberação da função por cliente, conferida pelo trabalhador antes de cada envio (também por método, pelo mesmo motivo). */
+	@Autowired
+	void liberacao(FuncoesLiberadas liberadas, Permissoes permissoes) {
+		this.liberadas = liberadas;
+		this.permissoes = permissoes;
+	}
+
+	/**
+	 * Spec O5: o cliente pode enviar em massa? A demonstração (a instalação) sempre; os demais só com Envio em massa ligado em Acessos do cliente. Com a função desligada o lote
+	 * pausa ({@code pausa_motivo = funcao_desligada}; nenhum item é pulado nem perdido) e o trabalhador não envia.
+	 */
+	boolean liberadoOuPausa(long loteId) {
+		if (liberadas == null || permissoes == null || permissoes.daInstalacao() || liberadas.ligada(FuncoesExtras.ENVIO_EM_MASSA)) {
+			return true;
+		}
+		jdbc.sql(
+				"UPDATE atendimento_envio_lote SET estado = 'pausado', pausa_motivo = 'funcao_desligada', atualizado_em = ? WHERE id = ? AND estado = 'em_andamento'")
+				.params(TempoDoEnvio.agora(relogio), loteId).update();
+		return false;
 	}
 
 	/** O cliente já reservou hoje o envio em massa do seu teto do dia (D14): o lote espera a próxima abertura da janela. Registra o aviso do dia. */
