@@ -41,6 +41,8 @@ export class VerComoService {
           this.local.prepareExternalUrl('/acesso') +
           '#acesso=' +
           encodeURIComponent(acesso.token) +
+          '&cliente=' +
+          clienteId +
           (destino ? '&ir=' + destino : '');
       },
       error: (e: unknown) => {

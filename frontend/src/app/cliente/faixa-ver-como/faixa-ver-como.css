@@ -42,22 +42,46 @@
   gap: var(--otz-space-xs);
 }
 
-.faixa__confirmacao {
-  display: flex;
-  flex-direction: column;
-  gap: var(--otz-space-xs);
-  flex: 1 1 100%;
-  padding: var(--otz-space-sm);
-  box-shadow: var(--otz-shadow-card);
-  border-radius: var(--otz-radius-card);
+/* Spec U5 lote 3, U8: "Passar a editar" é uma janela sobreposta (<dialog> nativo com showModal), não um bloco que empurra a página. */
+.faixa__dialogo {
+  width: min(calc(100% - 2 * var(--otz-space-md)), 32rem);
+  max-width: none;
+  /* O reset global (* { margin: 0 }) tira o margin: auto do navegador, que centraliza o modal. */
+  margin: auto;
+  padding: var(--otz-card-padding);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-card-border-color);
+  border-radius: var(--otz-card-radius);
   background-color: var(--otz-color-bg-surface);
   color: var(--otz-color-text-default);
+  font: var(--otz-typography-body);
+  box-shadow: var(--otz-shadow-overlay);
+}
+
+.faixa__dialogo[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-sm);
+}
+
+.faixa__dialogo::backdrop {
+  background-color: var(--otz-color-bg-mask);
+}
+
+.faixa__dialogo p {
+  margin: var(--otz-space-none);
+}
+
+.faixa__acoes--dialogo {
+  justify-content: flex-end;
+  margin-top: var(--otz-space-xs);
 }
 
 .faixa__motivo {
   width: 100%;
-  min-height: 4.5rem;
-  font: inherit;
+  min-height: 6rem;
+  resize: vertical;
 }
 
 .faixa__erro {

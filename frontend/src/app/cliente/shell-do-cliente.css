@@ -356,3 +356,29 @@
     overflow: visible;
   }
 }
+
+/* Spec U5 lote 3, U6: a tela de "Acesso encerrado" do "ver como" (no tema do cliente, com o botão de voltar à ficha) */
+.cliente-encerrado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--otz-space-sm);
+  max-width: 28rem;
+  margin: var(--otz-space-xl) auto;
+  padding: var(--otz-space-lg);
+  text-align: center;
+}
+
+.cliente-encerrado__icone {
+  font-size: var(--otz-font-size-xl);
+  color: var(--otz-color-text-secondary);
+}
+
+.cliente-encerrado__titulo,
+.cliente-encerrado__texto {
+  margin: var(--otz-space-none);
+}
+
+.cliente-encerrado__texto {
+  color: var(--otz-color-text-secondary);
+}
