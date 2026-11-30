@@ -56,10 +56,10 @@ class MigracaoDaV39Test {
 		var banco = PostgresDeTeste.vazio();
 		var dono = banco.comoDonoSemCliente();
 		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "36");
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("só a V39 é nova sobre a V36 (a V37 é da spec M e a V38 de outra entrega)")
-				.isEqualTo(1);
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V37, a V38, a V39 (O5) e a V40 (O6) são novas sobre a V36")
+				.isEqualTo(4);
 		var s = banco.comoSuperusuario();
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("39");
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("40");
 		assertThat(um(s, "SELECT count(*) FROM equipe.funcao_do_cliente")).as("ninguém tem função extra por padrão").isEqualTo("0");
 		assertThat(um(s, "SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid = 'equipe.funcao_do_cliente'::regclass")).isEqualTo("t");
 	}

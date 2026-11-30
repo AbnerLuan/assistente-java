@@ -108,8 +108,8 @@ class RollbackComSchemaAFrente(Troca):
         self.assertIn("Rollback ok", r.stdout)
         self.assertEqual(self.rodando(a), ANTERIOR_V3)
 
-    def test_banco_na_v40_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
-        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="40")
+    def test_banco_na_v41_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
+        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="41")
         envp = a.pasta / ".env"
         envp.write_text(envp.read_text(encoding="utf-8") + "ADMIN_PASSWORD=senha-sintetica-do-env\n", encoding="utf-8", newline="\n")
         r = self.deploy(a)
@@ -249,6 +249,10 @@ class TabelaDeCompatibilidade(unittest.TestCase):
         self.assertEqual(min(tabela.values()), 5, "a cadeia termina na F2a (V5)")
         self.assertEqual(max(tabela), max(versoes), "a maior migracao precisa estar na tabela (ou ser tratada de outro jeito)")
 
+
+    def test_a_cadeia_37_38_39_40_vale_cada_uma_como_a_anterior(self):
+        # V37 (M, memoria do contato), V38 (I2c), V39 (O5, funcoes do cliente) e V40 (O6, cliente de cada registro do log): so acrescentam
+        self.assertEqual([self.tabela()[v] for v in (37, 38, 39, 40)], [36, 37, 38, 39])
 
     def test_a_v15_do_modelo_de_nicho_so_acrescenta_e_vale_como_a_v14(self):
         self.assertEqual(self.tabela()[15], 14)

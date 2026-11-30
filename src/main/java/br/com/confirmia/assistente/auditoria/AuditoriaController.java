@@ -36,16 +36,23 @@ class AuditoriaController {
 	@GetMapping("/api/auditoria")
 	@ExigePermissao(funcao = CatalogoDePermissoes.MASTER)
 	PaginaDeAuditoria listar(HttpServletRequest requisicao) {
-		var erros = new Erros();
+		var filtro = filtros(requisicao, null);
+		return repositorio.listar(filtro.usuario(), filtro.inicio(), filtro.fim(), filtro.antesDe(), filtro.limite());
+	}
+
+	record Filtros(String usuario, LocalDate inicio, LocalDate fim, Long antesDe, long limite) {
+	}
+
+	/** Os filtros de query desta rota e da rota da equipe ({@link AuditoriaDoClienteController}); {@code acumulados} vem de quem já leu o {id} do caminho. */
+	Filtros filtros(HttpServletRequest requisicao, Erros acumulados) {
+		var erros = acumulados == null ? new Erros() : acumulados;
 		String usuario = texto(requisicao, "usuario", erros, null, PADRAO_USUARIO);
 		String desde = texto(requisicao, "desde", erros, 10, null);
 		String ate = texto(requisicao, "ate", erros, 10, null);
 		Long antesDe = inteiro(requisicao, "antes_de", erros, 1, Long.MAX_VALUE);
 		Long limiteLido = inteiro(requisicao, "limite", erros, 1, 200);
 		erros.lancarSeHouver();
-		long limite = limiteLido == null ? 50 : limiteLido;
-
-		return repositorio.listar(usuario, dia(desde, "desde"), dia(ate, "ate"), antesDe, limite);
+		return new Filtros(usuario, dia(desde, "desde"), dia(ate, "ate"), antesDe, limiteLido == null ? 50 : limiteLido);
 	}
 
 	// --- parâmetros de consulta (o último valor vale, como no FastAPI) ---

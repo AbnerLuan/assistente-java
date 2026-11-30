@@ -28,6 +28,8 @@ import ch.qos.logback.classic.LoggerContext;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.base.cliente.IdDoCliente;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 import br.com.confirmia.assistente.base.teste.RelogioDeTeste;
 import br.com.confirmia.assistente.base.teste.Propaga;
@@ -169,6 +171,26 @@ class GravadorDeLogsTest {
 		assertThat(l.get("mensagem")).isEqualTo("ola mundo");
 		assertThat(l.get("traceback")).isNull();
 		assertThat((String) l.get("criado_em")).isEqualTo("2026-10-12T10:00:00.123");
+	}
+
+	@Test
+	void cao6_o_registro_leva_o_cliente_ligado_na_thread_de_quem_logou_e_sem_cliente_fica_nulo() {
+		gravador.liberar();
+		app().info("do sistema");
+		ContextoDoCliente.executar(new IdDoCliente(7), () -> {
+			app().info("do cliente sete");
+			return null;
+		});
+		ContextoDoCliente.executar(new IdDoCliente(8), () -> {
+			app().warn("do cliente oito");
+			return null;
+		});
+		app().info("de novo do sistema");
+		aguardarLinhas(4);
+		var porMensagem = linhas().stream().collect(
+				java.util.stream.Collectors.toMap(l -> (String) l.get("mensagem"), l -> l.get("cliente_id") == null ? "" : l.get("cliente_id").toString()));
+		assertThat(porMensagem).containsEntry("do sistema", "").containsEntry("do cliente sete", "7").containsEntry("do cliente oito", "8")
+				.containsEntry("de novo do sistema", "");
 	}
 
 	@Test

@@ -54,7 +54,7 @@ export interface FiltroLogs {
   // Só no período "intervalo": data e hora como o campo datetime-local entrega (hora do servidor, a das linhas)
   desde: string;
   ate: string;
-  // Spec O, O6: só no Administração › Logs, para a equipe: os registros de um cliente (o servidor ignora o campo na ficha, onde o cliente é o do acesso). Nulo = todos
+  // Spec O, O6: só no Administração › Logs, para a equipe: os registros de um cliente, pela rota da equipe com o cliente no caminho (na ficha o campo não existe: o cliente é o do acesso). Nulo = todos
   clienteId?: number | null;
 }
 
@@ -140,8 +140,9 @@ export class LogsService {
     if (antesDe !== null) params = params.set('antes_de', String(antesDe));
     // Consulta do "Atualizar sozinho": o servidor não a grava na auditoria
     if (automatica) params = params.set('auto', '1');
-    if (filtro.clienteId) params = params.set('cliente_id', String(filtro.clienteId));
-    return this.http.get<PaginaLogs>('/api/logs', { params, ...opcoes });
+    // Spec O, O6: o cliente escolhido vai no caminho da rota da equipe, nunca como parâmetro (o contrato não tem parâmetro de cliente)
+    const url = filtro.clienteId ? `/api/equipe/clientes/${filtro.clienteId}/logs` : '/api/logs';
+    return this.http.get<PaginaLogs>(url, { params, ...opcoes });
   }
 
   origens(opcoes: OpcoesDaLeituraDeLogs = {}): Observable<OrigensLogs> {

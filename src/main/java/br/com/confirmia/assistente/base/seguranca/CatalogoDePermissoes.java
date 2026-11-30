@@ -253,6 +253,8 @@ public final class CatalogoDePermissoes {
 				"POST /api/equipe/clientes/{id}/assinatura/asaas", "POST /api/equipe/clientes/{id}/assinatura/asaas/sincronizar",
 				// Spec O5: Acessos do cliente (as funções extras liberadas por cliente, com motivo)
 				"GET /api/equipe/clientes/{id}/acessos", "PUT /api/equipe/clientes/{id}/acessos/{funcao}",
+				// Spec O6: Administração > Logs e Auditoria "por cliente" (a leitura de um cliente pela equipe, com o cliente no caminho)
+				"GET /api/equipe/clientes/{id}/logs", "GET /api/equipe/clientes/{id}/auditoria",
 				// Spec T2: a paleta do painel da equipe (uma só para a instalação)
 				"GET /api/equipe/tema", "PUT /api/equipe/tema",
 				// Spec I2: Configurações › IA (regras fixas, modelos de segmento e ajustes padrão); gravar e publicar só o administrador, conferido no código

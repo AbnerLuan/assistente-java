@@ -13,7 +13,7 @@ import jakarta.servlet.http.HttpServletRequest;
  * Como no FastAPI, parâmetro repetido vale o último e parâmetro desconhecido é ignorado.
  */
 public record ParametrosDeLogs(String nivel, String origem, String busca, String desde, String ate, Long antesDe,
-		int limite, boolean auto) {
+		int limite, boolean auto, Long clienteId) {
 
 	/** Os parâmetros de consulta que a rota lê (o teste de contrato confere com o OpenAPI do Python). */
 	static final List<String> NOMES = List.of("nivel", "origem", "busca", "desde", "ate", "antes_de", "limite", "auto");
@@ -23,6 +23,11 @@ public record ParametrosDeLogs(String nivel, String origem, String busca, String
 	private static final Set<String> VERDADEIROS = Set.of("1", "on", "t", "true", "y", "yes");
 	private static final Set<String> FALSOS = Set.of("0", "off", "f", "false", "n", "no");
 	private static final Pattern INTEIRO = Pattern.compile("[+-]?[0-9]+");
+
+	/** Os mesmos parâmetros restritos a um cliente (o da sessão de acesso, ou o {id} da rota da equipe); nulo = sem restrição. */
+	ParametrosDeLogs comCliente(Long cliente) {
+		return new ParametrosDeLogs(nivel, origem, busca, desde, ate, antesDe, limite, auto, cliente);
+	}
 
 	static ParametrosDeLogs de(HttpServletRequest request) {
 		String nivel = ultimo(request, "nivel");
@@ -60,7 +65,8 @@ public record ParametrosDeLogs(String nivel, String origem, String busca, String
 				throw invalido();
 			}
 		}
-		return new ParametrosDeLogs(nivel, origem, busca, desde, ate, antesDe, limite, auto);
+		// O cliente nunca vem do pedido (CAF2.19): quem decide é o controlador, pelo cliente do contexto ou pelo {id} da rota da equipe
+		return new ParametrosDeLogs(nivel, origem, busca, desde, ate, antesDe, limite, auto, null);
 	}
 
 	private static String ultimo(HttpServletRequest request, String nome) {

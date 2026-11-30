@@ -1,5 +1,13 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-29 — Aba Técnico e logs por cliente
+- Para: equipe
+- Na ficha de cada cliente há a aba "Técnico": as conversas (visão técnica) e os logs só daquele cliente, com nível e período. Os registros do sistema e os de outros clientes nunca aparecem ali.
+- Em Administração, Logs e Auditoria ganham o filtro "Cliente": em Logs, "Todos" inclui o que é do sistema; em Auditoria, escolher um cliente mostra a auditoria dele.
+- No menu "Deu Retorno (demonstração)", Visão geral, Números, Atendimento, Esperando a equipe, Sugestões da IA e Envio em massa saíram para quem é administrador: agora estão nas abas da ficha. Fica "Conversas (técnico)", até a edição técnica entrar na ficha.
+- Os registros de antes desta atualização não têm cliente e só aparecem em Administração, Logs.
+- O que fazer: nada.
+
 ## 2026-11-29 — Uma página só para o número do WhatsApp
 - Para: clientes e equipe
 - Em "Meu WhatsApp" o cliente continua vendo o estado do número, o código para conectar e o termo; a equipe, na ficha do cliente, abre "WhatsApp e IA" com todas as abas do número, inclusive desconectar, excluir e limites.

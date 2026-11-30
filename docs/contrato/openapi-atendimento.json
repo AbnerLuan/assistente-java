@@ -15028,6 +15028,319 @@
     },
     "summary": "Mudar Acesso Do Cliente"
    }
+  },
+  "/api/equipe/clientes/{id}/logs": {
+   "get": {
+    "description": "Logs de um cliente (spec O, O6): a mesma lista e os mesmos filtros de GET /api/logs, só com os registros do cliente do caminho (nunca os do sistema nem os de outro cliente). Para o filtro \"por cliente\" de Administração > Logs. Só a equipe na instalação dela: 403 master para o usuário do painel e para a sessão de acesso; 404 se o cliente não existe. O cliente nunca vem de parâmetro.",
+    "operationId": "listar_logs_do_cliente_api_equipe_clientes__id__logs_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "nivel",
+      "required": false,
+      "schema": {
+       "default": "INFO",
+       "enum": [
+        "INFO",
+        "WARNING",
+        "ERROR"
+       ],
+       "title": "Nivel",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "origem",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 200,
+         "pattern": "^[A-Za-z0-9_.\\-]+$",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Origem"
+      }
+     },
+     {
+      "in": "query",
+      "name": "busca",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 200,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Busca"
+      }
+     },
+     {
+      "in": "query",
+      "name": "desde",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Desde"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ate",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ate"
+      }
+     },
+     {
+      "in": "query",
+      "name": "antes_de",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Antes De"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limite",
+      "required": false,
+      "schema": {
+       "default": 200,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limite",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "auto",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Auto",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Logs Do Cliente"
+   }
+  },
+  "/api/equipe/clientes/{id}/auditoria": {
+   "get": {
+    "description": "Auditoria de um cliente (spec O, O6): a mesma lista e os mesmos filtros de GET /api/auditoria, lida no banco do cliente do caminho. Para o filtro \"por cliente\" de Administração > Auditoria. Só a equipe na instalação dela: 403 master para o usuário do painel e para a sessão de acesso; 404 se o cliente não existe.",
+    "operationId": "listar_auditoria_do_cliente_api_equipe_clientes__id__auditoria_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "usuario",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "pattern": "^(master|[1-9][0-9]{0,17})$",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Usuario"
+      }
+     },
+     {
+      "in": "query",
+      "name": "desde",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 10,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Desde"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ate",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 10,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ate"
+      }
+     },
+     {
+      "in": "query",
+      "name": "antes_de",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Antes De"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limite",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Limite",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Auditoria Do Cliente"
+   }
   }
  }
 }

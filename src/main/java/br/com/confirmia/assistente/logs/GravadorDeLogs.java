@@ -23,6 +23,9 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.classic.spi.ThrowableProxyUtil;
 import ch.qos.logback.core.AppenderBase;
 
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.base.cliente.IdDoCliente;
+
 /**
  * Grava o log_servidor (registro_logs.py, spec 18b D6): o appender só enfileira (fila limitada, nunca bloqueia, nunca loga) e uma
  * thread própria, com um {@code DataSource} próprio de uma conexão (F1c, D6), grava em lotes. Erro do gravador é contado e vai para o stderr, nunca para o próprio log.
@@ -54,7 +57,8 @@ public class GravadorDeLogs extends AppenderBase<ILoggingEvent> {
 	public record Contadores(long descartadosFila, long descartadosTeto, long errosDeGravacao) {
 	}
 
-	private record Item(String criadoEm, String nivel, String origem, String mensagem, String detalhe) {
+	/** {@code clienteId}: o cliente ligado na thread de quem logou (spec O, O6); nulo é registro do sistema. */
+	private record Item(String criadoEm, String nivel, String origem, String mensagem, String detalhe, Long clienteId) {
 	}
 
 	private final DataSource dados;
@@ -109,11 +113,21 @@ public class GravadorDeLogs extends AppenderBase<ILoggingEvent> {
 				String origem = origemCrua.equals(PACOTE_DA_APLICACAO) || origemCrua.startsWith(PACOTE_DA_APLICACAO + ".")
 						? "assistente" : origemCrua;
 				enfileirar(new Item(criadoEm, nivel(evento), semSurrogate(origem), preparar(mensagem, MAX_MENSAGEM),
-						detalhe == null || detalhe.isEmpty() ? null : preparar(detalhe, MAX_TRACEBACK)));
+						detalhe == null || detalhe.isEmpty() ? null : preparar(detalhe, MAX_TRACEBACK), clienteDoLog()));
 			}
 		}
 		catch (RuntimeException erro) {
 			erroParaStderr("falha ao enfileirar o log", erro);
+		}
+	}
+
+	/** O cliente ligado na thread de quem logou (o contexto da F2), ou nulo (sistema). Nunca falha: o appender não pode derrubar quem loga. */
+	private static Long clienteDoLog() {
+		try {
+			return ContextoDoCliente.atual().map(IdDoCliente::valor).orElse(null);
+		}
+		catch (RuntimeException erro) {
+			return null;
 		}
 	}
 
@@ -185,7 +199,7 @@ public class GravadorDeLogs extends AppenderBase<ILoggingEvent> {
 			avisoDoDia = true;
 		}
 		if (avisar) {
-			enfileirar(new Item(criadoEm, "WARNING", "assistente", AVISO_DO_TETO, null));
+			enfileirar(new Item(criadoEm, "WARNING", "assistente", AVISO_DO_TETO, null, null));
 		}
 		return false;
 	}
@@ -261,13 +275,14 @@ public class GravadorDeLogs extends AppenderBase<ILoggingEvent> {
 
 	private void gravar(Connection conexao, List<Item> itens) throws SQLException {
 		try (PreparedStatement p = conexao.prepareStatement(
-				"INSERT INTO log_servidor (criado_em, nivel, origem, mensagem, traceback) VALUES (?, ?, ?, ?, ?)")) {
+				"INSERT INTO log_servidor (criado_em, nivel, origem, mensagem, traceback, cliente_id) VALUES (?, ?, ?, ?, ?, ?)")) {
 			for (Item item : itens) {
 				p.setString(1, item.criadoEm());
 				p.setString(2, item.nivel());
 				p.setString(3, item.origem());
 				p.setString(4, item.mensagem());
 				p.setString(5, item.detalhe());
+				p.setObject(6, item.clienteId());
 				p.addBatch();
 			}
 			p.executeBatch();

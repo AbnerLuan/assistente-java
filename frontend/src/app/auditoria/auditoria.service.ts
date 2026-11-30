@@ -22,9 +22,10 @@ export class AuditoriaService {
     if (filtro.usuario) params = { ...params, usuario: filtro.usuario };
     if (filtro.desde) params = { ...params, desde: filtro.desde };
     if (filtro.ate) params = { ...params, ate: filtro.ate };
-    if (filtro.clienteId) params = { ...params, cliente_id: String(filtro.clienteId) };
     if (antesDe !== null) params = { ...params, antes_de: String(antesDe) };
-    return this.http.get<PaginaAuditoria>('/api/auditoria', { params });
+    // Spec O, O6: o cliente escolhido vai no caminho da rota da equipe, nunca como parâmetro
+    const url = filtro.clienteId ? `/api/equipe/clientes/${filtro.clienteId}/auditoria` : '/api/auditoria';
+    return this.http.get<PaginaAuditoria>(url, { params });
   }
 }
 

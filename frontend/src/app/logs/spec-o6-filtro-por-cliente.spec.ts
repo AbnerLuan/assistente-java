@@ -1,5 +1,5 @@
 // Spec O, O6: Administração › Logs e Auditoria ganham o filtro "por cliente", só para a equipe (a lista de clientes vem da chave do suporte do /api/status).
-// Sem a chave o campo nem aparece e nenhum pedido a mais sai; escolhido um cliente, o pedido leva `cliente_id`; "Todos" tira o parâmetro. API simulada; dados sintéticos.
+// Sem a chave o campo nem aparece e nenhum pedido a mais sai; escolhido um cliente, o pedido vai para a rota da equipe com o cliente no caminho (nunca parâmetro, CAF2.19); "Todos" volta para a rota de sempre. API simulada; dados sintéticos.
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpRequest, provideHttpClient, withInterceptors } from '@angular/common/http';
@@ -82,7 +82,7 @@ describe('Logs: filtro por cliente (O6)', () => {
     http.expectNone('/api/equipe/suporte/clientes');
   });
 
-  it('com a chave, a lista do suporte vira o select; escolher um cliente manda cliente_id e "Todos" tira', async () => {
+  it('com a chave, a lista do suporte vira o select; escolher um cliente usa a rota da equipe com o cliente no caminho e "Todos" volta para /api/logs', async () => {
     comSuporte(true);
     const f = await abrir();
     http.expectOne('/api/equipe/suporte/clientes').flush(CLIENTES);
@@ -95,9 +95,10 @@ describe('Logs: filtro por cliente (O6)', () => {
     s.value = '2';
     s.dispatchEvent(new Event('change'));
     await estabilizar(f);
-    const um = pedidos('/api/logs');
+    expect(pedidos('/api/logs').length).toBe(0);
+    const um = pedidos('/api/equipe/clientes/2/logs');
     expect(um.length).toBe(1);
-    expect(um[0].request.params.get('cliente_id')).toBe('2');
+    expect(um[0].request.params.has('cliente_id')).toBe(false);
     um[0].flush({ itens: [], proximo: null });
     await estabilizar(f);
     s.value = '';
@@ -105,7 +106,6 @@ describe('Logs: filtro por cliente (O6)', () => {
     await estabilizar(f);
     const dois = pedidos('/api/logs');
     expect(dois.length).toBe(1);
-    expect(dois[0].request.params.has('cliente_id')).toBe(false);
     dois[0].flush({ itens: [], proximo: null });
   });
 
@@ -138,7 +138,7 @@ describe('Auditoria: filtro por cliente (O6)', () => {
     http.expectNone('/api/equipe/suporte/clientes');
   });
 
-  it('escolher um cliente manda cliente_id, desliga "Quem" e zera o usuário; voltar a "Esta instalação" tira o parâmetro', async () => {
+  it('escolher um cliente usa a rota da equipe, desliga "Quem" e zera o usuário; voltar a "Esta instalação" volta para /api/auditoria', async () => {
     comSuporte(true);
     const f = await abrir();
     http.expectOne('/api/equipe/suporte/clientes').flush(CLIENTES);
@@ -155,9 +155,10 @@ describe('Auditoria: filtro por cliente (O6)', () => {
     s.value = '3';
     s.dispatchEvent(new Event('change'));
     await estabilizar(f);
-    const um = pedidos('/api/auditoria');
+    expect(pedidos('/api/auditoria').length).toBe(0);
+    const um = pedidos('/api/equipe/clientes/3/auditoria');
     expect(um.length).toBe(1);
-    expect(um[0].request.params.get('cliente_id')).toBe('3');
+    expect(um[0].request.params.has('cliente_id')).toBe(false);
     expect(um[0].request.params.has('usuario')).toBe(false);
     um[0].flush({ itens: [], proximo: null });
     await estabilizar(f);
@@ -166,7 +167,7 @@ describe('Auditoria: filtro por cliente (O6)', () => {
     s.dispatchEvent(new Event('change'));
     await estabilizar(f);
     const dois = pedidos('/api/auditoria');
-    expect(dois[0].request.params.has('cliente_id')).toBe(false);
+    expect(dois.length).toBe(1);
     dois[0].flush({ itens: [], proximo: null });
   });
 });

@@ -42,7 +42,9 @@
    "classe": "por_id"
   },
   "GET /api/auditoria": {
-   "classe": "lista"
+   "classe": "lista",
+   "coberta_por": "LogsEntreClientesTest",
+   "motivo": "Spec O6: a auditoria de cada cliente é lida no banco dele; a leitura de outro cliente é a rota da equipe GET /api/equipe/clientes/{id}/auditoria; ver LogsEntreClientesTest"
   },
   "POST /api/auth/login": {
    "classe": "sem_sessao",
@@ -136,14 +138,18 @@
    "classe": "global"
   },
   "GET /api/logs": {
-   "classe": "so_instalacao"
+   "classe": "so_instalacao",
+   "coberta_por": "LogsEntreClientesTest",
+   "motivo": "Spec O6 (CAO6.1): na sessão de acesso da ficha só as linhas do cliente do acesso (nunca as do sistema nem as de outro); só a leitura da instalação vê tudo; ver LogsEntreClientesTest"
   },
   "GET /api/logs/": {
    "classe": "global",
    "motivo": "redirect 307 de barra final (@SemSessao): não lê banco nem dado"
   },
   "GET /api/logs/origens": {
-   "classe": "so_instalacao"
+   "classe": "so_instalacao",
+   "coberta_por": "LogsEntreClientesTest",
+   "motivo": "Spec O6: na sessão de acesso da ficha só as origens do cliente do acesso; ver LogsEntreClientesTest"
   },
   "GET /api/logs/origens/": {
    "classe": "global",
@@ -474,7 +480,9 @@
    "classe": "por_id"
   },
   "GET /api/auditoria": {
-   "classe": "lista"
+   "classe": "lista",
+   "coberta_por": "LogsEntreClientesTest",
+   "motivo": "Spec O6: a auditoria de cada cliente é lida no banco dele; a leitura de outro cliente é a rota da equipe GET /api/equipe/clientes/{id}/auditoria; ver LogsEntreClientesTest"
   },
   "POST /api/auth/login": {
    "classe": "sem_sessao",
@@ -661,14 +669,18 @@
    "classe": "global"
   },
   "GET /api/logs": {
-   "classe": "so_instalacao"
+   "classe": "so_instalacao",
+   "coberta_por": "LogsEntreClientesTest",
+   "motivo": "Spec O6 (CAO6.1): na sessão de acesso da ficha só as linhas do cliente do acesso (nunca as do sistema nem as de outro); só a leitura da instalação vê tudo; ver LogsEntreClientesTest"
   },
   "GET /api/logs/": {
    "classe": "global",
    "motivo": "redirect 307 de barra final (@SemSessao): não lê banco nem dado"
   },
   "GET /api/logs/origens": {
-   "classe": "so_instalacao"
+   "classe": "so_instalacao",
+   "coberta_por": "LogsEntreClientesTest",
+   "motivo": "Spec O6: na sessão de acesso da ficha só as origens do cliente do acesso; ver LogsEntreClientesTest"
   },
   "GET /api/logs/origens/": {
    "classe": "global",
@@ -1009,6 +1021,12 @@
    "classe": "equipe"
   },
   "PUT /api/equipe/clientes/{id}/acessos/{funcao}": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/clientes/{id}/logs": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/clientes/{id}/auditoria": {
    "classe": "equipe"
   },
   "POST /api/asaas/webhook": {
