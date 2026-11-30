@@ -90,7 +90,7 @@ public final class CatalogoDePermissoes {
 						"GET /api/numeros/{id}/qr", "POST /api/numeros", "POST /api/numeros/conectar-novo", "PATCH /api/numeros/{id}",
 						"POST /api/numeros/{id}/sincronizar-webhook", "POST /api/numeros/{id}/desconectar",
 						"POST /api/numeros/{id}/reconectar", "DELETE /api/numeros/{id}"));
-		adicionar(funcoes, "conversas", "Conversas", AMBOS, null, Map.of("ATENDIMENTO", "Conversas (todas)"),
+		adicionar(funcoes, "conversas", "Conversas", AMBOS, null, Map.of("ATENDIMENTO", "Conversas (técnico)"),
 				rotas(
 						"GET /api/conversas", "GET /api/conversas/{id}", "GET /api/conversas/{id}/mensagens",
 						"GET /api/conversas/{id}/fatos", "GET /api/conversas/{id}/perfil", "GET /api/conversas/{id}/resumo",
@@ -123,16 +123,22 @@ public final class CatalogoDePermissoes {
 		adicionar(funcoes, "atendimento_indicadores", "Visão geral do atendimento", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
 						"GET /api/atendimento/indicadores", "GET /api/atendimento/indicadores/sem-resposta",
-						"GET /api/atendimento/indicadores.csv", "GET /api/cliente/inicio"),
+						"GET /api/atendimento/indicadores.csv", "GET /api/cliente/inicio", "GET /api/cliente/indicadores", "GET /api/cliente/indicadores.csv",
+						"GET /api/cliente/indicadores/por-atendente"),
 				rotas());
 		adicionar(funcoes, "atendimento_conversas", "Conversas do atendimento", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
 						"GET /api/atendimento/conversas", "GET /api/atendimento/conversas/{conversa_id}",
 						"GET /api/atendimento/conversas/{conversa_id}/mensagens",
-						"GET /api/atendimento/conversas/{conversa_id}/mensagens/{mensagem_id}/imagem"),
+						"GET /api/atendimento/conversas/{conversa_id}/mensagens/{mensagem_id}/imagem",
+						"GET /api/atendimento/conversas/{conversa_id}/memoria"),
 				rotas(
 						"POST /api/atendimento/conversas/{conversa_id}/estado",
-						"PUT /api/atendimento/conversas/{conversa_id}/configuracao"));
+						"PUT /api/atendimento/conversas/{conversa_id}/configuracao",
+						"PUT /api/atendimento/conversas/{conversa_id}/memoria", "DELETE /api/atendimento/conversas/{conversa_id}/memoria",
+						"POST /api/atendimento/conversas/{conversa_id}/memoria/fatos",
+						"PUT /api/atendimento/conversas/{conversa_id}/memoria/fatos/{fato_id}",
+						"DELETE /api/atendimento/conversas/{conversa_id}/memoria/fatos/{fato_id}"));
 		adicionar(funcoes, "atendimento_envio", "Enviar mensagem ao cliente", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(),
 				rotas(
@@ -166,9 +172,9 @@ public final class CatalogoDePermissoes {
 		// Spec P, P2 (D6): o que o cliente configura sozinho (instruções, horário, como a IA responde). Não é o config técnico: o PUT estreito grava só os campos da D6
 		adicionar(funcoes, "cliente_config", "Configurar a IA", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
-						"GET /api/cliente/atendimento/{numero_id}"),
+						"GET /api/cliente/atendimento/{numero_id}", "GET /api/atendimento/numeros/{numero_id}/memoria"),
 				rotas(
-						"PUT /api/cliente/atendimento/{numero_id}", "POST /api/cliente/primeiros-passos"));
+						"PUT /api/cliente/atendimento/{numero_id}", "POST /api/cliente/primeiros-passos", "PUT /api/atendimento/numeros/{numero_id}/memoria"));
 		// Spec P, P4 (D16): a equipe da clínica. Só o responsável da conta recebe (os perfis prontos Recepção e Gestão não têm); o painel mostra "Equipe" só a quem tem
 		adicionar(funcoes, "cliente_equipe", "Equipe do cliente", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
@@ -229,6 +235,8 @@ public final class CatalogoDePermissoes {
 				"POST /api/equipe/clientes/{id}/acesso", "GET /api/equipe/suporte/clientes", "GET /api/equipe/suporte/clientes/{id}",
 				"POST /api/equipe/suporte/clientes/{id}/atendimentos", "GET /api/equipe/cadastros", "GET /api/equipe/cadastros/aprovados",
 				"GET /api/equipe/atualizacoes",
+				// Spec O, O4: a fila única de conversas esperando a equipe, de todos os clientes
+				"GET /api/equipe/esperando",
 				"GET /api/equipe/cadastros/{id}",
 				"POST /api/equipe/cadastros/{id}/aprovar",
 				"POST /api/equipe/cadastros/{id}/recusar",
@@ -264,7 +272,9 @@ public final class CatalogoDePermissoes {
 				"GET /api/equipe/ia/segmentos/{segmento}/versoes/{versao}",
 				"POST /api/equipe/ia/segmentos/{segmento}/versoes/{versao}/voltar",
 				"GET /api/equipe/ia/ajustes-padrao",
-				"PUT /api/equipe/ia/ajustes-padrao");
+				"PUT /api/equipe/ia/ajustes-padrao",
+				// Spec I2, CAI2.5: quem da equipe pode publicar a IA (só o dono liga e desliga, conferido no código)
+				"GET /api/equipe/membros", "PUT /api/equipe/membros/{id}/publicar-ia");
 		SO_EQUIPE_FORA_DA_INSTALACAO = conjunto(
 				"DELETE /api/numeros/{id}", "PATCH /api/numeros/{id}", "POST /api/numeros/{id}/desconectar", "POST /api/numeros/{id}/sincronizar-webhook");
 		SO_MASTER_NO_ATENDIMENTO = conjunto(

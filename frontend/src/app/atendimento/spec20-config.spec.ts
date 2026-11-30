@@ -138,6 +138,7 @@ async function abrir(
   if (c) {
     pedidosConfig(c.numero_id).forEach((r) => r.flush(c));
     pedidosBloqueios(c.numero_id).forEach((r) => r.flush(b));
+    http.match((r) => r.method === 'GET' && r.url.endsWith('/ignorados')).forEach((r) => r.flush([]));
     await bombear(f);
     responderNuvem();
     await bombear(f);
@@ -155,6 +156,8 @@ function responderResto(): void {
   http.match((r) => r.method === 'GET' && r.url === `${BASE}/resumo`).forEach((r) => r.flush([]));
   http.match((r) => r.method === 'GET' && r.url === '/api/atendimento/conversas').forEach((r) => r.flush([]));
   http.match((r) => r.method === 'GET' && r.url.endsWith('/grupos')).forEach((r) => r.flush([]));
+  // Spec O, O3: a aba Contatos traz também a lista "Não é cliente"
+  http.match((r) => r.method === 'GET' && r.url.endsWith('/ignorados')).forEach((r) => r.flush([]));
 }
 
 // c = null deixa a config sem resposta (carregando)
@@ -246,7 +249,7 @@ function responderDialogo(sim: boolean, d = dialogo()): void {
 
 const AJUDAS = new Set(['APP-AJUDA', 'APP-COMO-FUNCIONA', 'APP-APOIO']);
 // Spec 38 (CA38.15): as classes próprias das abas são aba__*, aba-horario e numero__*
-const PREFIXOS = /^(otz-|pi$|pi-|atendimento-lista__|atendimento-conversa__|config-numero__|aba__|aba-|horario__|numero__|bolha-mensagem|dialogo-confirmacao)/;
+const PREFIXOS = /^(otz-|pi$|pi-|cliente-|atendimento-lista__|atendimento-conversa__|config-numero__|aba__|aba-|horario__|numero__|bolha-mensagem|dialogo-confirmacao)/;
 
 function violacoesDoDesignSystem(raiz: Element): string[] {
   const erros: string[] = [];
@@ -393,7 +396,7 @@ describe('CA20.16 config: seções, campos e salvar', () => {
     // "Passagem para o colaborador"; Contatos ganhou "Conversas silenciadas"
     expect(titulosH3(f)).toEqual([
       'Modo',
-      'Contatos bloqueados',
+      'Pediu para não ser atendido',
       'Conversas silenciadas',
       'Quando a IA responde',
       'Limites da IA',
@@ -415,7 +418,7 @@ describe('CA20.16 config: seções, campos e salvar', () => {
     expect(titulosH3(f)).toEqual([
       'Modo',
       'IA na nuvem',
-      'Contatos bloqueados',
+      'Pediu para não ser atendido',
       'Conversas silenciadas',
       'Quando a IA responde',
       'Limites da IA',
@@ -638,7 +641,7 @@ describe('CA20.17 config: estados, vazios e permissões', () => {
     const vazio = el(f).querySelector('section[aria-labelledby="titulo-bloqueios"] .otz-estado')!;
     expect(texto(vazio.querySelector('.otz-estado__titulo'))).toBe('Nenhum contato bloqueado');
     expect(texto(vazio.querySelector('.otz-estado__texto'))).toBe(
-      'Bloqueie colegas e fornecedores para a IA nunca atender esses contatos neste número.',
+      'Quando alguém pedir, o contato aparece aqui e a IA nunca mais responde a ele neste número.',
     );
     expect(vazio.querySelector('img')!.getAttribute('src')).toContain('empty-state.svg');
     expect(texto(el(f).querySelector('[data-contagem]'))).toBe('0 contatos');
@@ -703,7 +706,7 @@ describe('CA20.17 config: estados, vazios e permissões', () => {
     expect(pedidosBloqueios()).toHaveLength(0);
     pedidosConfig().forEach((r) => r.flush(config()));
     await bombear(f);
-    expect(titulosH3(f)).not.toContain('Contatos bloqueados');
+    expect(titulosH3(f)).not.toContain('Pediu para não ser atendido');
     expect(temBotao(f, 'Salvar')).toBe(true);
     f.destroy();
   });
@@ -716,7 +719,7 @@ describe('CA20.17 config: estados, vazios e permissões', () => {
     expect(pedidosConfig()).toHaveLength(0);
     pedidosBloqueios().forEach((r) => r.flush([bloqueio(JID_A)]));
     await bombear(f);
-    expect(titulosH3(f)).toEqual(['Contatos bloqueados']);
+    expect(titulosH3(f)).toEqual(['Pediu para não ser atendido']);
     expect(desbloquear(f, JID_A)).not.toBeNull();
     expect(temBotao(f, 'Salvar')).toBe(false);
     f.destroy();

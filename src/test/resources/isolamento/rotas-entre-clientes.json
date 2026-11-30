@@ -398,6 +398,30 @@
   "DELETE /api/atendimento/numeros/{numero_id}/bloqueios/{jid}": {
    "classe": "por_id"
   },
+  "GET /api/atendimento/conversas/{conversa_id}/memoria": {
+   "classe": "por_id"
+  },
+  "PUT /api/atendimento/conversas/{conversa_id}/memoria": {
+   "classe": "por_id"
+  },
+  "DELETE /api/atendimento/conversas/{conversa_id}/memoria": {
+   "classe": "por_id"
+  },
+  "POST /api/atendimento/conversas/{conversa_id}/memoria/fatos": {
+   "classe": "por_id"
+  },
+  "PUT /api/atendimento/conversas/{conversa_id}/memoria/fatos/{fato_id}": {
+   "classe": "por_id"
+  },
+  "DELETE /api/atendimento/conversas/{conversa_id}/memoria/fatos/{fato_id}": {
+   "classe": "por_id"
+  },
+  "GET /api/atendimento/numeros/{numero_id}/memoria": {
+   "classe": "por_id"
+  },
+  "PUT /api/atendimento/numeros/{numero_id}/memoria": {
+   "classe": "por_id"
+  },
   "GET /api/atendimento/numeros/{numero_id}/ignorados": {
    "classe": "por_id"
   },
@@ -513,6 +537,15 @@
   "GET /api/cliente/inicio": {
    "classe": "global"
   },
+  "GET /api/cliente/indicadores": {
+   "classe": "lista"
+  },
+  "GET /api/cliente/indicadores.csv": {
+   "classe": "lista"
+  },
+  "GET /api/cliente/indicadores/por-atendente": {
+   "classe": "lista"
+  },
   "GET /api/cliente/painel": {
    "classe": "global"
   },
@@ -610,6 +643,9 @@
    "classe": "equipe"
   },
   "POST /api/equipe/suporte/clientes/{id}/atendimentos": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/esperando": {
    "classe": "equipe"
   },
   "GET /api/equipe/acesso-atual": {
@@ -889,6 +925,12 @@
    "classe": "equipe"
   },
   "PUT /api/equipe/ia/ajustes-padrao": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/membros": {
+   "classe": "equipe"
+  },
+  "PUT /api/equipe/membros/{id}/publicar-ia": {
    "classe": "equipe"
   },
   "GET /api/equipe/planos": {

@@ -19,6 +19,7 @@ import {
   LIMITE_MENSAGEM_PAINEL,
 } from '../atendimento/atendimento.service';
 import { BolhaMensagem, ImagemDaBolha } from '../atendimento/bolha/bolha-mensagem';
+import { MemoriaDoContatoSecao } from './memoria-do-contato';
 import { montarLinhaDoTempo } from '../conversas/memoria/linha-do-tempo';
 import {
   ConversaAtendimento,
@@ -83,7 +84,7 @@ function finalDoTelefone(jid: string): string {
 // para o armazenamento do navegador nem para o título da aba; a imagem fica só em blob na memória e é revogada ao sair.
 @Component({
   selector: 'app-conversa-do-cliente',
-  imports: [RouterLink, DatePipe, BolhaMensagem],
+  imports: [RouterLink, DatePipe, BolhaMensagem, MemoriaDoContatoSecao],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:click)': 'fecharMaisOpcoesFora($event)',
@@ -163,7 +164,7 @@ function finalDoTelefone(jid: string): string {
               class="otz-botao otz-botao--secundario cliente-alvo cliente-opcao"
               [attr.aria-checked]="iaResponde()"
               data-ia-sim
-              [disabled]="ocupado() || !podeMudarEstado()"
+              [disabled]="ocupado() || !podeMudarIa()"
               (click)="definirIa(true)"
             >
               @if (iaResponde()) {
@@ -177,7 +178,7 @@ function finalDoTelefone(jid: string): string {
               class="otz-botao otz-botao--secundario cliente-alvo cliente-opcao"
               [attr.aria-checked]="!iaResponde()"
               data-ia-nao
-              [disabled]="ocupado() || !podeMudarEstado()"
+              [disabled]="ocupado() || !podeMudarIa()"
               (click)="definirIa(false)"
             >
               @if (!iaResponde()) {
@@ -190,6 +191,8 @@ function finalDoTelefone(jid: string): string {
             <p class="otz-kpi__referencia" data-ia-nao-texto>{{ textoNao }}</p>
           }
         </div>
+
+        <app-memoria-do-contato [conversaId]="d.conversa_id" />
 
         <div class="cliente-caixa" data-situacao-agora>
           <span class="otz-campo__rotulo">Situação agora</span>
@@ -492,6 +495,10 @@ export class ConversaPage {
   );
   protected readonly podeMudarEstado = computed(() =>
     this.euService.podeEditar('atendimento_conversas'),
+  );
+  // "IA responde" grava na lista "Não é cliente": o servidor pede a função das listas além da das conversas (spec O, O3)
+  protected readonly podeMudarIa = computed(
+    () => this.euService.podeEditar('atendimento_conversas') && this.euService.podeEditar('atendimento_bloqueios'),
   );
   protected readonly podeEnviar = computed(() => this.euService.podeEditar('atendimento_envio'));
   protected readonly podeBloquear = computed(() =>

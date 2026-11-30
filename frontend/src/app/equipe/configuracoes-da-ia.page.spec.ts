@@ -269,3 +269,84 @@ describe('ajustes padrão', () => {
     expect(q(f, '[data-ok]').textContent).toContain('publicados');
   });
 });
+
+describe('CAI2.4: explicação de cada camada (ícone de ajuda)', () => {
+  afterEach(() => http.verify());
+
+  const dica = (f: { nativeElement: HTMLElement }, chave: string) => f.nativeElement.querySelector<HTMLElement>(`app-ajuda[data-ajuda="${chave}"]`);
+  const descricao = (f: { nativeElement: HTMLElement }, chave: string) => {
+    const b = dica(f, chave)!.querySelector('button')!;
+    return document.getElementById(b.getAttribute('aria-describedby')!)!.textContent!.trim();
+  };
+
+  it('aba Regras fixas: ícone com nome acessível e o texto "valem para todos, na hora"', () => {
+    const f = abrir(true);
+    const b = dica(f, 'ia.camada.regras')!.querySelector('button')!;
+    expect(b.getAttribute('aria-label')).toBe('Ajuda: Regras fixas');
+    expect(descricao(f, 'ia.camada.regras')).toBe('Valem para todos os clientes, na hora em que são publicadas.');
+  });
+
+  it('aba Modelos de segmento: dois ícones, regras (na hora) e textos (copiados, só pelo Aplicar)', () => {
+    const f = abrir(true);
+    clicar(f, '[data-aba="segmentos"]');
+    http.expectOne(`${BASE}/segmentos`).flush([]);
+    http.expectOne(`${BASE}/ajustes-padrao`).flush({ publicada: null, valores: {}, campos: [], modelos: [], historico: [], pode_publicar: true });
+    f.detectChanges();
+    expect(descricao(f, 'ia.camada.segmento.regras')).toContain('Valem na hora para todos os números do segmento');
+    const textos = descricao(f, 'ia.camada.segmento.textos');
+    expect(textos).toContain('copiados quando o número nasce');
+    expect(textos).toContain('Aplicar');
+    expect(textos).toContain('que o cliente não mudou');
+  });
+
+  it('aba Ajustes padrão: diz com honestidade que ainda não são aplicados aos números', () => {
+    const f = abrir(true);
+    clicar(f, '[data-aba="ajustes"]');
+    http.expectOne(`${BASE}/ajustes-padrao`).flush({ publicada: null, valores: {}, campos: [], modelos: [], historico: [], pode_publicar: true });
+    f.detectChanges();
+    expect(descricao(f, 'ia.camada.ajustes')).toContain('Ainda não são aplicados aos números');
+  });
+
+  it('abre ao focar o ícone e fecha com Esc (não depende do mouse)', async () => {
+    const f = abrir(true);
+    document.body.appendChild(f.nativeElement);
+    const b = dica(f, 'ia.camada.regras')!.querySelector('button')!;
+    b.focus();
+    await new Promise((r) => setTimeout(r, 500));
+    f.detectChanges();
+    const abertos = () => Array.from(document.querySelectorAll('[role="tooltip"]')).filter((t) => ['open', 'instant-open'].includes(t.getAttribute('data-state') ?? ''));
+    expect(abertos().length).toBe(1);
+    expect(abertos()[0].textContent).toContain('Valem para todos os clientes');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await new Promise((r) => setTimeout(r, 50));
+    f.detectChanges();
+    expect(abertos().length).toBe(0);
+    f.nativeElement.remove();
+  });
+
+  it('o diálogo de publicar o modelo diz o que vale na hora (regras) e o que só chega pelo Aplicar (textos)', () => {
+    const f = abrir(true);
+    clicar(f, '[data-aba="segmentos"]');
+    http.expectOne(`${BASE}/segmentos`).flush([{ segmento: 'estetica', nome: 'Estética', versao: 1, com_rascunho: false, clientes: 2, numeros: 3 }]);
+    http.expectOne(`${BASE}/ajustes-padrao`).flush({ publicada: null, valores: {}, campos: [], modelos: [], historico: [], pode_publicar: true });
+    f.detectChanges();
+    clicar(f, '[data-abrir-segmento]');
+    http.expectOne(`${BASE}/segmentos/estetica`).flush({
+      segmento: 'estetica',
+      publicada: { nome: 'Estética', regras: 'R', instrucoes: 'I', base_secoes: [], retomadas: [], mensagem_transferencia: 'M', ajustes: {}, versao: 1, publicado_em: '2026-11-29T10:00:00Z', publicado_por: null, motivo: 'carga' },
+      rascunho: null,
+      uso: { clientes: 2, numeros: 3 },
+      pode_publicar: true,
+      texto_max: 20000,
+    });
+    http.expectOne(`${BASE}/segmentos/estetica/versoes`).flush([]);
+    f.detectChanges();
+    clicar(f, '[data-publicar]');
+    const t = q(f, '[data-confirmacao]').textContent!;
+    expect(t).toContain('As regras do segmento valem na hora para os 3 número(s) de 2 cliente(s)');
+    expect(t).toContain('não mudam nos números que já existem');
+    expect(t).toContain('Aplicar na ficha dele');
+    expect(t).toContain('só nos campos que ele não mudou');
+  });
+});

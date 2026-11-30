@@ -26,6 +26,7 @@ import br.com.confirmia.assistente.custos.RegistroDeUso;
 import br.com.confirmia.assistente.custos.RegistroDeUso.VersoesDaIa;
 import br.com.confirmia.assistente.atendimento.camadas.ContextoDaIa;
 import br.com.confirmia.assistente.atendimento.camadas.MontagemDoContexto;
+import br.com.confirmia.assistente.atendimento.memoria.MemoriaDoContato;
 import br.com.confirmia.assistente.atendimento.retomada.ContatosDaRetomada;
 import br.com.confirmia.assistente.atendimento.retomada.PropriedadesDaRetomada;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
@@ -153,11 +154,13 @@ public class IaNaNuvem {
 	private final ContatosDaRetomada contatos;
 	private final boolean proximoPasso;
 	private final MontagemDoContexto contexto;
+	private final MemoriaDoContato memoria;
 
 	IaNaNuvem(@Qualifier("clienteDaNuvem") ClienteAnthropic cliente, RegistroDeUso uso, JdbcClient jdbc, Monotonico monotonico,
 			@Value("${assistente.atendimento.prazo-total:300s}") Duration prazoTotal, PropriedadesDaRetomada retomada, ContatosDaRetomada contatos,
-			PropriedadesDoProximoPasso proximoPasso, MontagemDoContexto contexto) {
+			PropriedadesDoProximoPasso proximoPasso, MontagemDoContexto contexto, MemoriaDoContato memoria) {
 		this.contexto = contexto;
+		this.memoria = memoria;
 		this.retomada = retomada;
 		this.proximoPasso = proximoPasso.ativo();
 		this.contatos = contatos;
@@ -384,7 +387,7 @@ public class IaNaNuvem {
 		try {
 			ContextoDaIa montado = contexto.montar(config);
 			versoes = montado.versoes();
-			Map<String, Object> parametros = parametros(pedido, config, montado.system());
+			Map<String, Object> parametros = parametros(pedido, config, comMemoria(montado.system(), conversaId, config.numeroId()));
 			if (retomada.ativo() || proximoPasso) {
 				Map<String, Object> ferramenta = retomada.ativo() ? FERRAMENTA_COM_SEM_INTERESSE : FERRAMENTA;
 				parametros.put("tools", List.of(proximoPasso ? ProximoPasso.naFerramenta(ferramenta) : ferramenta));
@@ -434,6 +437,26 @@ public class IaNaNuvem {
 				resultado.acao() != null ? resultado.acao() : resultado.erro(), n.tokensEntrada(), n.tokensCacheLido(),
 				n.tokensSaida());
 		return resultado;
+	}
+
+	/**
+	 * Spec M, D5: o bloco {@code <memoria_do_contato>} depois da base, sem cache (muda por contato). Sem memória, com a chave geral ou a opção do número desligada, o
+	 * {@code system} é o mesmo, byte a byte. Uma falha da memória nunca derruba a resposta: segue sem o bloco.
+	 */
+	private List<Map<String, Object>> comMemoria(List<Map<String, Object>> system, long conversaId, long numeroId) {
+		try {
+			var bloco = memoria.bloco(conversaId, numeroId);
+			if (bloco.isEmpty()) {
+				return system;
+			}
+			var com = new ArrayList<>(system);
+			com.add(bloco.get());
+			return com;
+		}
+		catch (RuntimeException falha) {
+			log.error("IA na nuvem: falha ao ler a memória do contato da conversa {} ({})", conversaId, falha.getClass().getSimpleName());
+			return system;
+		}
 	}
 
 	private static Resultado interno(String pedidoId, Exception erro) {

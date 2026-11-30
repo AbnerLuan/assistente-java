@@ -261,7 +261,7 @@ describe('Q3, Meu WhatsApp com o termo pendente (400 px)', () => {
     expect(texto(termo)).not.toContain('Versão 1');
     expect(el.querySelector('pre')).toBeNull();
     // nada com rolagem própria dentro da página
-    const dela = (await lerArquivo('src/app/termos/texto-do-termo.ts')) + (await lerArquivo('src/app/cliente/whatsapp.page.ts'));
+    const dela = (await lerArquivo('src/app/termos/texto-do-termo.ts')) + (await lerArquivo('src/app/numeros/numero/aba-conexao.ts'));
     expect(dela).not.toMatch(/overflow(-x|-y)?:\s*(auto|scroll)/);
     const cliente = await lerArquivo('src/app/cliente/cliente.css');
     expect(cliente).not.toContain('cliente-termo');
@@ -273,7 +273,8 @@ describe('Q3, Meu WhatsApp com o termo pendente (400 px)', () => {
     expect(texto(aceite.querySelector('[data-aceitar]'))).toBe('Aceitar e continuar');
     expect(texto(aceite.querySelector('[data-entendi-rotulo]'))).toContain('Li e entendi');
     expect(termo.compareDocumentPosition(aceite) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const whats = await lerArquivo('src/app/cliente/whatsapp.page.ts');
+    // O Meu WhatsApp é a aba Conexão da página do número (spec O, O3): o estilo mora nela
+    const whats = await lerArquivo('src/app/numeros/numero/aba-conexao.ts');
     // no celular a faixa é fixa, acima da barra de baixo, e deixa a vaga no cartão; no computador vem depois do texto
     expect(whats).toMatch(/max-width: 44\.999rem\) \{[^@]*\.wa-aceite \{ position: fixed;[^}]*bottom: calc\(var\(--otz-control-height-lg\)/);
     expect(whats).toContain('.wa-aceite-vaga { min-height:');
@@ -282,10 +283,10 @@ describe('Q3, Meu WhatsApp com o termo pendente (400 px)', () => {
 
   it('CAQ3.1: o texto do painel e o da leitura pública saem do mesmo componente e do mesmo conversor', async () => {
     const publica = await lerArquivo('src/app/termos/termo-publico.page.ts');
-    const painel = await lerArquivo('src/app/cliente/whatsapp.page.ts');
+    const painel = await lerArquivo('src/app/numeros/numero/aba-conexao.ts');
     const conta = await lerArquivo('src/app/cliente/conta.page.ts');
     for (const ts of [publica, painel]) {
-      expect(ts).toContain("from '../termos/texto-do-termo'".replace('../termos', ts === publica ? '.' : '../termos'));
+      expect(ts).toContain("from '../termos/texto-do-termo'".replace('../termos', ts === publica ? '.' : '../../termos'));
       expect(ts).toContain('separarCabecalho');
     }
     // Minha conta (Spec Z, N1): "Ler" leva à leitura pública do documento, em vez de abrir o texto na linha

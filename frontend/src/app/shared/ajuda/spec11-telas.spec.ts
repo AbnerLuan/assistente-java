@@ -266,7 +266,7 @@ const FUNCOES: Record<PerfilInstalacao, FuncaoDoCatalogo[]> = {
   ATENDIMENTO: [
     { funcao: 'numeros', rotulo: 'Números', niveis: ['ver', 'editar'] },
     // Spec 29: a mesma função do PESSOAL, com o rótulo do ATENDIMENTO
-    { funcao: 'conversas', rotulo: 'Conversas (todas)', niveis: ['ver', 'editar'] },
+    { funcao: 'conversas', rotulo: 'Conversas (técnico)', niveis: ['ver', 'editar'] },
     { funcao: 'atendimento_indicadores', rotulo: 'Visão geral do atendimento', niveis: ['ver'] },
     { funcao: 'atendimento_conversas', rotulo: 'Conversas do atendimento', niveis: ['ver', 'editar'] },
     // Spec 25
@@ -484,6 +484,13 @@ function responder(r: TestRequest): void {
   if (u === '/api/atendimento/numeros/1/custos')
     return ok({ provedor: 'nuvem', hoje: 0.3, ultimos_30_dias: 12.5, desde: '2026-09-17' });
   if (u === '/api/atendimento/numeros/1/bloqueios') return ok([]);
+  // Spec I2b: Configurações da IA da equipe (as três abas)
+  if (u === '/api/equipe/ia/regras-fixas')
+    return ok({ publicada: { versao: 1, texto: 'R', publicado_em: AGORA, publicado_por: null, motivo: 'carga' }, rascunho: null, pode_publicar: true, texto_max: 20000 });
+  if (u === '/api/equipe/ia/regras-fixas/versoes') return ok([]);
+  if (u === '/api/equipe/ia/segmentos') return ok([]);
+  if (u === '/api/equipe/ia/ajustes-padrao')
+    return ok({ publicada: null, valores: {}, campos: [], modelos: [], historico: [], pode_publicar: true });
   if (u === '/api/atendimento/aguardando') return ok(AGUARDANDO);
   if (u === '/api/atendimento/sugestoes') return ok([SUGESTAO]);
   if (u === '/api/atendimento/sugestoes/resumo') return ok(RESUMO_SOMBRA);
@@ -737,6 +744,36 @@ const TELAS: Tela[] = [
     perfil: 'ATENDIMENTO',
     url: '/docs',
     esperadas: TOPO_ATENDIMENTO,
+  },
+  {
+    nome: 'Configurações da IA (regras)',
+    perfil: 'ATENDIMENTO',
+    url: '/equipe/ia',
+    esperadas: ['ia.camada.regras'],
+    depois: async (h) => {
+      (document.querySelector('[data-aba="regras"]') as HTMLElement).click();
+      await bombear(h, 6);
+    },
+  },
+  {
+    nome: 'Configurações da IA (segmentos)',
+    perfil: 'ATENDIMENTO',
+    url: '/equipe/ia',
+    esperadas: ['ia.camada.segmento.regras', 'ia.camada.segmento.textos', 'ia.camada.cliente'],
+    depois: async (h) => {
+      (document.querySelector('[data-aba="segmentos"]') as HTMLElement).click();
+      await bombear(h, 6);
+    },
+  },
+  {
+    nome: 'Configurações da IA (ajustes)',
+    perfil: 'ATENDIMENTO',
+    url: '/equipe/ia',
+    esperadas: ['ia.camada.ajustes'],
+    depois: async (h) => {
+      (document.querySelector('[data-aba="ajustes"]') as HTMLElement).click();
+      await bombear(h, 6);
+    },
   },
   {
     nome: 'Agentes',

@@ -102,7 +102,7 @@ public class PainelDoCliente {
 	}
 
 	/** Sem a conta (C1) ainda não há o "responsável": quem pode apagar dados de contato (D17.5) faz o papel dele; na sessão de acesso da equipe no modo "ver" nunca é. */
-	boolean responsavel(Sessao sessao) {
+	public boolean responsavel(Sessao sessao) {
 		Map<String, String> funcoes = sessao.dono() ? permissoes.doMaster() : permissoes.efetivas(sessao.usuarioId());
 		var equipe = sessao.equipe();
 		boolean soVe = equipe != null && equipe.comAcesso() && "ver".equals(equipe.modo().valor());

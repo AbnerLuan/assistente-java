@@ -165,6 +165,35 @@ export const TEXTOS = {
       'usa este agente.',
   },
 
+  // --- IA em camadas (spec I2/I3, CAI2.4) ---
+  'ia.camada.regras': {
+    nivel: 'dica',
+    rotulo: 'Regras fixas',
+    texto: 'Valem para todos os clientes, na hora em que são publicadas.',
+  },
+  'ia.camada.segmento.regras': {
+    nivel: 'dica',
+    rotulo: 'Regras do segmento',
+    texto: 'Valem na hora para todos os números do segmento, se as regras do nicho estiverem ligadas. Usam a versão publicada.',
+  },
+  'ia.camada.segmento.textos': {
+    nivel: 'dica',
+    rotulo: 'Textos do modelo',
+    texto:
+      'Instruções, base, transferência e retomada são copiados quando o número nasce. Versão nova só chega ' +
+      'pelo Aplicar na ficha, nos campos que o cliente não mudou.',
+  },
+  'ia.camada.ajustes': {
+    nivel: 'dica',
+    rotulo: 'Ajustes padrão',
+    texto: 'Ainda não são aplicados aos números: hoje cada um usa o padrão de fábrica ou o ajuste próprio. A publicação fica registrada.',
+  },
+  'ia.camada.cliente': {
+    nivel: 'dica',
+    rotulo: 'O que é do cliente',
+    texto: 'Instruções, o que a IA sabe, horário e mensagens deste número. Valem só para ele.',
+  },
+
   // --- Conversas ---
   'conversas.apelido': {
     nivel: 'dica',

@@ -4,7 +4,6 @@ import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -91,6 +90,7 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 	private final Set<Thread> emCurso = ConcurrentHashMap.newKeySet();
 	private volatile boolean rodando;
 	private volatile Thread laco;
+	private volatile br.com.confirmia.assistente.atendimento.memoria.@Nullable NomeNoTexto nomes;
 
 	TrabalhadorDoEnvioEmMassa(RepositorioDoEnvioEmMassa repositorio, Clock relogio, TransactionTemplate transacao, Sorteio sorteio, PausaDoTrabalhador pausa,
 			Monotonico monotonico, Canais canais, EnvioNaConversa envio, EstadoDaConversa estado, BloqueiosDeContato bloqueios,
@@ -113,6 +113,12 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 		this.evolutionUrl = evolutionUrl;
 		this.semRede = semRede;
 		this.ligado = ligado;
+	}
+
+	/** Por método (o construtor está no store do ArchUnit): o {nome} do texto do lote (spec M, M3). */
+	@org.springframework.beans.factory.annotation.Autowired
+	void nomes(br.com.confirmia.assistente.atendimento.memoria.NomeNoTexto nomes) {
+		this.nomes = nomes;
 	}
 
 	/** A trava absoluta (D4): com {@code assistente.sem-rede} a Evolution só pode ser o loopback. A mensagem nunca leva a URL. */
@@ -179,19 +185,6 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 
 	// --- janela, teto e recuperação ---
 
-	private static boolean naJanela(LoteDoEnvio lote, LocalDateTime momento) {
-		int agora = momento.getHour() * 60 + momento.getMinute();
-		return EnvioEmMassa.minutos(lote.janelaInicio()) <= agora && agora < EnvioEmMassa.minutos(lote.janelaFim());
-	}
-
-	/** A próxima abertura: hoje, se a janela ainda não abriu; senão amanhã. */
-	private static LocalDateTime proximaAbertura(LoteDoEnvio lote, LocalDateTime momento) {
-		int minutos = EnvioEmMassa.minutos(lote.janelaInicio());
-		LocalTime inicio = LocalTime.of(minutos / 60, minutos % 60);
-		var dia = momento.toLocalTime().isBefore(inicio) ? momento.toLocalDate() : momento.toLocalDate().plusDays(1);
-		return LocalDateTime.of(dia, inicio);
-	}
-
 	/** Item 'enviando' há mais que o prazo: o processo caiu depois da reserva. Pode ter saído: 'incerto', nunca reenviado. */
 	public void recuperarVencidos() {
 		String limite = TempoDoEnvio.formatar(LocalDateTime.now(relogio).minusSeconds(PRAZO_DE_UM_ENVIO));
@@ -228,8 +221,9 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 					return false;
 				}
 				LocalDateTime espera = null;
-				if (!naJanela(lote, momento) || regra.enviadosHoje(lote.numeroId()) >= EnvioEmMassa.MAX_POR_NUMERO_POR_DIA || regra.tetoDoClienteNoDia()) {
-					espera = proximaAbertura(lote, momento).plusSeconds(sorteio.randint(0, lote.intervaloMinS()));
+				if (!EnvioEmMassa.naJanela(lote, momento) || regra.enviadosHoje(lote.numeroId()) >= EnvioEmMassa.MAX_POR_NUMERO_POR_DIA
+						|| regra.tetoDoClienteNoDia()) {
+					espera = EnvioEmMassa.proximaAbertura(lote, momento).plusSeconds(sorteio.randint(0, lote.intervaloMinS()));
 				}
 				else {
 					espera = regra.esperaPelasMensagensDaHora(momento);
@@ -328,7 +322,14 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 		if (conversa == null) {
 			return;
 		}
-		String texto = lote.texto();
+		// Spec M, M3: {nome} vira o nome preferido (ou o do WhatsApp); sem a chave da memória o texto é o do lote, byte a byte
+		String aplicado = nomes == null ? lote.texto() : nomes.aplicar(lote.texto(), conversa);
+		if (aplicado == null) {
+			// O texto era só {nome} e o contato não tem nome (nem preferido, nem no WhatsApp): não há o que enviar a ele
+			pular(item, lote, "sem_nome");
+			return;
+		}
+		String texto = aplicado;
 		Runnable reservar = () -> emTransacao(() -> {
 			if (repositorio.reservar(item.id(), loteId) == 0) {
 				throw new NaoReservado();
@@ -414,15 +415,8 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 			});
 		}
 		catch (Exception falha) {
-			log.error("Envio em massa: falha ao recolocar o lote {}", loteId, semMensagem(falha));
+			log.error("Envio em massa: falha ao recolocar o lote {}", loteId, EnvioEmMassa.semMensagem(falha));
 		}
-	}
-
-	/** Só o tipo e a pilha: a mensagem de uma exceção pode trazer o texto do lote, o telefone ou o token. */
-	static Throwable semMensagem(Throwable falha) {
-		var limpa = new RuntimeException(falha.getClass().getName());
-		limpa.setStackTrace(falha.getStackTrace());
-		return limpa;
 	}
 
 	private void processar(long loteId) {
@@ -437,7 +431,7 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 				return;
 			}
 			// O log leva o lote, nunca o texto nem o telefone
-			log.error("Envio em massa: falha inesperada no lote {}", loteId, semMensagem(falha));
+			log.error("Envio em massa: falha inesperada no lote {}", loteId, EnvioEmMassa.semMensagem(falha));
 			Long itemId = null;
 			try {
 				itemId = repositorio.itemEnviando(loteId);
@@ -501,7 +495,7 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 				ciclo();
 			}
 			catch (Exception falha) {
-				log.error("Envio em massa: falha no ciclo do trabalhador", semMensagem(falha));
+				log.error("Envio em massa: falha no ciclo do trabalhador", EnvioEmMassa.semMensagem(falha));
 			}
 			pausa.esperar(CICLO);
 		}

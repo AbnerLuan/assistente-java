@@ -1,0 +1,12 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "chave_ativa" : false,
+    "lembrar" : false,
+    "nome_preferido" : null,
+    "sobre" : "",
+    "resumo" : "",
+    "atualizado_em" : null,
+    "fatos" : [ ]
+  }
+}

@@ -136,6 +136,11 @@ async function abrir(
   await estabilizar(fixture);
   http.expectOne('/api/atendimento/conversas/7').flush(d);
   await estabilizar(fixture);
+  // Spec M: a seção Memória pede a memória da conversa; com a chave desligada e nada guardado ela não aparece
+  http.match('/api/atendimento/conversas/7/memoria').forEach((r) =>
+    r.flush({ chave_ativa: false, lembrar: false, nome_preferido: null, sobre: '', resumo: '', atualizado_em: null, fatos: [] }),
+  );
+  await estabilizar(fixture);
   return fixture.nativeElement as HTMLElement;
 }
 

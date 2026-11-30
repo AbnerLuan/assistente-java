@@ -313,6 +313,31 @@ export interface ContatoIgnorado {
   criado_em: string;
 }
 
+// Spec M: a memória do contato de uma conversa (fatos, nome preferido, sobre a pessoa e resumo) e a opção "Lembrar dos contatos" do número.
+export interface FatoDaMemoria {
+  id: number;
+  texto: string;
+  origem: 'auto' | 'manual';
+  criado_em: string;
+  atualizado_em: string;
+}
+
+export interface MemoriaDoContato {
+  chave_ativa: boolean;
+  lembrar: boolean;
+  nome_preferido: string | null;
+  sobre: string;
+  resumo: string;
+  atualizado_em: string | null;
+  fatos: FatoDaMemoria[];
+}
+
+export interface MemoriaDoNumero {
+  numero_id: number;
+  chave_ativa: boolean;
+  lembrar: boolean;
+}
+
 export interface MensagemAtendimento {
   id: number;
   // Spec 39: id da resposta da IA (PedidoReal.id) que gerou a mensagem. O servidor ainda não manda: sem ele, não há link.

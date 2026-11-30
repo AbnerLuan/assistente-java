@@ -18,8 +18,10 @@ import {
 import { formatarBrl } from '../shared/moeda';
 import { DadosCadastraisDaEquipeComponent } from './dados-cadastrais-da-equipe';
 import { EquipeService } from './equipe.service';
+import { AbasDaFicha } from './abas-da-ficha';
 import { ProximoPassoDaEquipe } from './proximo-passo-da-equipe';
 import { VerComoService } from './ver-como.service';
+import { nomeDoCliente } from '../core/nome-do-cliente';
 
 const CANAIS: { valor: CanalDoSuporte; rotulo: string }[] = [
   { valor: 'whatsapp', rotulo: 'WhatsApp' },
@@ -41,7 +43,7 @@ const RESUMO_MAXIMO = 500;
 // O registro de atendimento (D6) não se edita; o resumo é texto livre e o aviso da D7 fica sempre à vista, junto do campo. As ações de cobrança são as da assinatura (D5).
 @Component({
   selector: 'app-ficha-cliente-page',
-  imports: [RouterLink, ProximoPassoDaEquipe, DadosCadastraisDaEquipeComponent],
+  imports: [RouterLink, AbasDaFicha, ProximoPassoDaEquipe, DadosCadastraisDaEquipeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -90,7 +92,7 @@ const RESUMO_MAXIMO = 500;
   template: `
     <header class="otz-cabecalho-pagina">
       <div>
-        <h1 class="otz-cabecalho-pagina__titulo" data-titulo>{{ ficha()?.cadastro?.clinica || ficha()?.cliente?.nome || 'Ficha do cliente' }}</h1>
+        <h1 class="otz-cabecalho-pagina__titulo" data-titulo>{{ ficha()?.cadastro?.clinica || nome(ficha()?.cliente) || 'Ficha do cliente' }}</h1>
         <p class="otz-cabecalho-pagina__subtitulo">
           @if (ficha(); as f) {
             Situação: {{ f.cliente.situacao }}
@@ -126,6 +128,8 @@ const RESUMO_MAXIMO = 500;
         <a class="otz-botao otz-botao--secundario" routerLink="/equipe/clientes">Voltar à lista</a>
       </div>
     </header>
+
+    <app-abas-da-ficha [clienteId]="clienteId" />
 
     @if (verComo.erro(); as e) {
       <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro-ver-como>
@@ -218,6 +222,17 @@ const RESUMO_MAXIMO = 500;
           } @else {
             <p data-sem-fotografia>A primeira atualização deste cliente ainda não foi feita.</p>
           }
+        </section>
+
+        <section class="otz-card" aria-labelledby="ficha-whatsapp" data-bloco="whatsapp-e-ia">
+          <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ficha-whatsapp">WhatsApp e IA</h2></div>
+          <p>A página do número com todas as abas: resumo, conexão, quem responde, limites, horário, equipe, contatos e comandos, com desconectar, excluir, modo sombra e limites.</p>
+          <div class="otz-secao__acoes">
+            <button type="button" class="otz-botao" data-abrir-whatsapp [disabled]="verComo.abrindo() !== null" (click)="verComo.abrir(clienteId, 'whatsapp')">
+              Abrir WhatsApp e IA
+            </button>
+          </div>
+          <p class="otz-campo__ajuda">Abre o "Ver como" do cliente nesta tela. Para mudar o que for do número, passe a editar na faixa do topo: cada ação fica na auditoria do cliente e as que apagam ou desconectam pedem confirmação.</p>
         </section>
 
         <section class="otz-card" aria-labelledby="ficha-ia" data-bloco="ia-avancada">
@@ -338,6 +353,7 @@ export class FichaClientePage {
   protected readonly clienteId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
 
   protected readonly canais = CANAIS;
+  protected readonly nome = nomeDoCliente;
   protected readonly ficha = signal<FichaDoCliente | null>(null);
   protected readonly erro = signal<string | null>(null);
 

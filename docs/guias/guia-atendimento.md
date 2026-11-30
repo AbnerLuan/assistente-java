@@ -225,7 +225,7 @@ Para cada usuário, o administrador escolhe, função por função, se ele **nã
 | --- | --- | --- |
 | Números | A lista dos números e o estado de cada um | Conectar (com o QR), desconectar, renomear e excluir |
 | Conversas do atendimento | A lista, o histórico e os eventos | Devolver à IA, passar ao atendente e silenciar |
-| Conversas (todas) | A visão técnica das conversas: autorização, mensagens, memória (fatos, perfil e resumo) e gasto | Renomear, autorizar, mudar o limite, limpar o contexto, apagar e editar a memória (cadastrar conversa e trocar o destino ficam com o administrador) |
+| Conversas (técnico) | A visão técnica das conversas: autorização, mensagens, memória (fatos, perfil e resumo) e gasto | Renomear, autorizar, mudar o limite, limpar o contexto, apagar e editar a memória (cadastrar conversa e trocar o destino ficam com o administrador) |
 | Aguardando atendente | A fila | (só ver) |
 | Modo sombra | As sugestões e o resumo | Avaliar as sugestões |
 | Configuração do número | O modo, o horário, os limites e o grupo interno | Salvar a configuração |

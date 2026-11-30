@@ -18,6 +18,7 @@ import { interval } from 'rxjs';
 import { ConversaAtendimento } from '../core/api';
 import { EuService } from '../core/eu.service';
 import { NumerosService } from '../numeros/numeros.service';
+import { CONTEXTO_DA_FICHA } from './contexto-da-ficha';
 import { AtendimentoService, DESCRICAO_ESTADO, FiltroAtendimento, INTERVALO_ATENDIMENTO_MS, ROTULO_ESTADO } from './atendimento.service';
 import { SeloEstado } from './selo-estado';
 import { contatoLegivel } from '../shared/telefone';
@@ -59,6 +60,7 @@ const ILUSTRACOES = 'otz/ilustracoes';
   // Spec U3 (CAU3.5): com a conversa aberta, o corpo ocupa a altura que sobra no conteúdo (a conversa rola o histórico por dentro)
   host: { '[class.atendimento-lista__host--com-detalhe]': 'comDetalhe()' },
   template: `
+    @if (!ficha) {
     <header class="otz-cabecalho-pagina">
       <div>
         <h1 class="otz-cabecalho-pagina__titulo" id="titulo-atendimento">Atendimento</h1>
@@ -75,6 +77,7 @@ const ILUSTRACOES = 'otz/ilustracoes';
         </div>
       }
     </header>
+    }
 
     <div class="atendimento-lista__corpo" [class.atendimento-lista__corpo--com-detalhe]="comDetalhe()">
       <div class="atendimento-lista__lista">
@@ -88,7 +91,7 @@ const ILUSTRACOES = 'otz/ilustracoes';
                 (change)="filtrarNumero($any($event.target).value)"
               >
                 <option value="" [selected]="servico.filtro().numeroId === null">Todos</option>
-                @for (n of numeros.lista(); track n.id) {
+                @for (n of listaDeNumeros(); track n.id) {
                   <option [value]="'' + n.id" [selected]="servico.filtro().numeroId === n.id">{{ n.apelido }}</option>
                 }
               </select>
@@ -272,7 +275,7 @@ const ILUSTRACOES = 'otz/ilustracoes';
                       <td class="atendimento-lista__cliente">
                         <a
                           class="atendimento-lista__link"
-                          [routerLink]="['/atendimento', c.conversa_id]"
+                          [routerLink]="[...baseDasConversas(), c.conversa_id]"
                           routerLinkActive="atendimento-lista__link--ativo"
                           ariaCurrentWhenActive="page"
                         >
@@ -409,8 +412,12 @@ export class AtendimentoListaPage implements OnInit {
   protected readonly numeros = inject(NumerosService);
   protected readonly euService = inject(EuService);
   // Spec 13: a configuração e os bloqueios do número ficam na mesma tela
+  // Spec O, O4: dentro da ficha do cliente (aba Conversas) o contexto vem de quem hospeda a tela: os números e os links são os do cliente, e nada leva à instalação
+  protected readonly ficha = inject(CONTEXTO_DA_FICHA, { optional: true });
+  protected readonly listaDeNumeros = computed(() => (this.ficha ? this.ficha.numeros() : this.numeros.lista()));
+  protected readonly baseDasConversas = computed(() => (this.ficha ? this.ficha.baseDasConversas() : ['/atendimento']));
   protected readonly podeConfigurar = computed(
-    () => this.euService.pode('atendimento_config') || this.euService.pode('atendimento_bloqueios'),
+    () => !this.ficha && (this.euService.pode('atendimento_config') || this.euService.pode('atendimento_bloqueios')),
   );
 
   protected readonly ilustracoes = ILUSTRACOES;
@@ -423,7 +430,7 @@ export class AtendimentoListaPage implements OnInit {
   private readonly rota = inject(ActivatedRoute, { optional: true });
   // Quantos aguardam: o mesmo contador do menu (só existe para quem vê a fila).
   protected readonly fila = computed(() =>
-    this.euService.pode('atendimento_fila') ? (this.aguardandoServico.total() ?? 0) : 0,
+    !this.ficha && this.euService.pode('atendimento_fila') ? (this.aguardandoServico.total() ?? 0) : 0,
   );
   private readonly agora = signal(Date.now());
   private readonly limiarMin = computed(
@@ -450,7 +457,7 @@ export class AtendimentoListaPage implements OnInit {
     { valor: 'ia', rotulo: ROTULO_ESTADO.ia },
     { valor: 'humano', rotulo: ROTULO_ESTADO.humano },
     { valor: 'silenciada', rotulo: ROTULO_ESTADO.silenciada },
-    { valor: 'aguardando', rotulo: 'Aguardando' },
+    { valor: 'aguardando', rotulo: this.ficha ? 'Esperando a equipe' : 'Aguardando' },
   ];
 
   constructor() {
@@ -484,10 +491,13 @@ export class AtendimentoListaPage implements OnInit {
     this.agora.set(Date.now());
     // Spec 39: os atalhos da página do número chegam com ?numero=ID (filtro inicial)
     const pedido = Number(this.rota?.snapshot.queryParamMap.get('numero'));
-    if (Number.isSafeInteger(pedido) && pedido > 0) this.servico.filtrar({ numeroId: pedido });
+    // Spec O, O4: a fila geral e os atalhos da ficha abrem a aba já no filtro "Esperando a equipe" (?estado=aguardando)
+    const esperando = this.ficha && this.rota?.snapshot.queryParamMap.get('estado') === 'aguardando';
+    if (esperando) this.servico.filtrar({ estado: 'aguardando' });
+    else if (Number.isSafeInteger(pedido) && pedido > 0) this.servico.filtrar({ numeroId: pedido });
     else this.servico.carregar();
     // O filtro por número usa a lista de Números: sem essa função, fica só "Todos"
-    if (this.euService.pode('numeros')) this.numeros.carregar(true);
+    if (!this.ficha && this.euService.pode('numeros')) this.numeros.carregar(true);
   }
 
   private pediuMais = false;
@@ -540,7 +550,7 @@ export class AtendimentoListaPage implements OnInit {
   }
 
   protected rotuloConfigurar(numeroId: number): string {
-    const apelido = this.numeros.lista().find((n) => n.id === numeroId)?.apelido;
+    const apelido = this.listaDeNumeros().find((n) => n.id === numeroId)?.apelido;
     return apelido ? `Configurar o número ${apelido}` : 'Configurar o número';
   }
 

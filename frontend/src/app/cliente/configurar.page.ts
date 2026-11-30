@@ -32,6 +32,7 @@ import {
   preenchida,
 } from './base-da-ia';
 import { iaPorConfigurar } from './depois-de-conectar';
+import { LembrarDosContatos } from './lembrar-dos-contatos';
 import { NumerosIgnorados } from './numeros-ignorados';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 import { ROTULO_DO_COMO_RESPONDE } from './rotulos-do-cliente';
@@ -104,7 +105,7 @@ export function erroAmigavel(erro: unknown): string {
 // Configurar a IA (spec P, P2, D6): em passos curtos para o celular. Só os campos da D6; o resto da configuração é da equipe.
 @Component({
   selector: 'app-configurar-do-cliente',
-  imports: [RouterLink, NumerosIgnorados],
+  imports: [RouterLink, NumerosIgnorados, LembrarDosContatos],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:beforeunload)': 'avisarAoFecharAba($event)' },
   styleUrl: './cliente.css',
@@ -246,6 +247,9 @@ export function erroAmigavel(erro: unknown): string {
                     </label>
                   }
                 </div>
+              }
+              @if (numeroId(); as id) {
+                <app-lembrar-dos-contatos [numeroId]="id" />
               }
             </section>
           }

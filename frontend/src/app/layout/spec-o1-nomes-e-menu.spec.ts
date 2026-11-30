@@ -1,0 +1,167 @@
+// Spec O1, CAO1.1: o grupo "Deu Retorno (demonstração)" no menu da equipe, "Conversas (técnico)" no lugar de "Conversas
+// (todas)", Envio em massa fora do menu (a rota continua) e o nome da instalação exibido como a demonstração.
+import { Component, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Router, provideRouter } from '@angular/router';
+import { AguardandoService } from '../atendimento/aguardando.service';
+import { CadastrosAguardandoService } from '../equipe/cadastros-aguardando.service';
+import { CadastrosAguardandoFalso } from '../test/cadastros-aguardando-falso';
+import { authInterceptor } from '../core/auth.interceptor';
+import { NAVEGAR_PARA_FORA } from '../core/auth.service';
+import { Eu, FuncaoPainel, Status } from '../core/api';
+import { EuService } from '../core/eu.service';
+import { StatusService } from '../core/status.service';
+import { TEXTOS } from '../shared/ajuda/textos';
+import { Shell } from './shell';
+import { lerArquivo } from '../test/spec40';
+import { nomeDoCliente } from '../core/nome-do-cliente';
+
+@Component({ template: '<p>tela</p>' })
+class Vazio {}
+
+class StatusFalso {
+  readonly status = signal<Status | null>(null);
+  readonly erro = signal(false);
+  atualizar(): void {}
+}
+
+class AguardandoFalso {
+  readonly total = signal<number | null>(null);
+  readonly temFila = signal(false);
+  readonly acompanhar = vi.fn();
+}
+
+let falso: StatusFalso;
+let http: HttpTestingController;
+
+const TUDO: FuncaoPainel[] = [
+  'atendimento_indicadores',
+  'numeros',
+  'atendimento_conversas',
+  'atendimento_fila',
+  'atendimento_sombra',
+  'atendimento_envio_massa',
+  'conversas',
+];
+
+function status(perfil: string): Status {
+  return {
+    evolution: { estado: 'open' },
+    conversas: { total: 1, autorizadas: 1, pendentes: 0 },
+    ultima_mensagem_em: null,
+    perfil,
+  } as Status;
+}
+
+function master(): Eu {
+  return { tipo: 'master', id: null, login: null, nome: 'Administrador', trocar_senha: false, permissoes: {} };
+}
+
+function usuario(funcoes: FuncaoPainel[]): Eu {
+  return {
+    tipo: 'usuario',
+    id: 7,
+    login: 'gestor.exemplo',
+    nome: 'Gestor Exemplo',
+    trocar_senha: false,
+    permissoes: Object.fromEntries(funcoes.map((f) => [f, 'ver'])),
+  } as unknown as Eu;
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  localStorage.setItem('assistente.token', 'tok');
+  localStorage.setItem('assistente.expira_em', new Date(Date.now() + 3_600_000).toISOString());
+  falso = new StatusFalso();
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([{ path: '**', component: Vazio }]),
+      provideHttpClient(withInterceptors([authInterceptor])),
+      provideHttpClientTesting(),
+      { provide: StatusService, useValue: falso },
+      { provide: AguardandoService, useValue: new AguardandoFalso() },
+      { provide: CadastrosAguardandoService, useValue: new CadastrosAguardandoFalso() },
+      { provide: NAVEGAR_PARA_FORA, useValue: vi.fn() },
+    ],
+  });
+  http = TestBed.inject(HttpTestingController);
+});
+
+afterEach(() => {
+  // Spec T2: a equipe (master) no ATENDIMENTO lê a paleta da instalação; aqui não interessa
+  http.match('/api/equipe/tema');
+  // Spec H: a equipe (master) no ATENDIMENTO consulta as atualizações para o selo do menu
+  http.match('/api/equipe/atualizacoes');
+  http.verify();
+  localStorage.clear();
+});
+
+async function abrir(perfil: string, eu: Eu, url = '/'): Promise<ComponentFixture<Shell>> {
+  TestBed.inject(EuService).eu.set(eu);
+  falso.status.set(status(perfil));
+  await TestBed.inject(Router).navigateByUrl(url);
+  const f = TestBed.createComponent(Shell);
+  f.detectChanges();
+  await f.whenStable();
+  f.detectChanges();
+  return f;
+}
+
+const el = (f: ComponentFixture<unknown>) => f.nativeElement as HTMLElement;
+const links = (f: ComponentFixture<unknown>) => Array.from(el(f).querySelectorAll<HTMLAnchorElement>('aside nav a'));
+const longo = (a: Element) => (a.querySelector('.shell__rotulo--longo')?.textContent ?? '').trim();
+const curto = (a: Element) => (a.querySelector('.shell__rotulo--curto')?.textContent ?? '').trim();
+const grupoAdm = (f: ComponentFixture<unknown>) => el(f).querySelector('aside .shell__administracao');
+
+describe('CAO1.1 menu da equipe', () => {
+  it('o grupo "Deu Retorno (demonstração)" reúne Visão geral, Números, Atendimento, Esperando a equipe, Sugestões da IA e Conversas (técnico); Documentação fica fora', async () => {
+    const f = await abrir('ATENDIMENTO', master());
+    const grupo = el(f).querySelector('aside [data-grupo="demonstracao"]')!;
+    expect(grupo).not.toBeNull();
+    expect((grupo.querySelector('.shell__grupo-titulo')?.textContent ?? '').trim()).toBe('Deu Retorno (demonstração)');
+    expect(Array.from(grupo.querySelectorAll('a')).map(longo)).toEqual([
+      'Visão geral',
+      'Números',
+      'Atendimento',
+      'Esperando a equipe',
+      'Sugestões da IA',
+      'Conversas (técnico)',
+    ]);
+    const fora = links(f).filter((a) => !grupo.contains(a) && !a.closest('[data-grupo="deu-retorno"]') && !a.closest('.shell__administracao'));
+    expect(fora.map(longo)).toEqual(['Documentação']);
+    http.match('/api/equipe/atualizacoes');
+    f.destroy();
+  });
+
+  it('"Conversas (todas)" e Envio em massa não aparecem no menu, nem com a permissão', async () => {
+    const f = await abrir('ATENDIMENTO', usuario(TUDO));
+    const rotulos = links(f).map(longo);
+    expect(rotulos).not.toContain('Conversas (todas)');
+    expect(rotulos).toContain('Conversas (técnico)');
+    expect(rotulos).not.toContain('Envio em massa');
+    expect(links(f).map((a) => a.getAttribute('href'))).not.toContain('/atendimento/envios');
+    f.destroy();
+  });
+
+  it('a rota de Envio em massa continua registrada, com a mesma função', async () => {
+    const fonte = await lerArquivo('src/app/app.routes.ts');
+    expect(fonte).toContain("path: 'atendimento/envios'");
+  });
+
+  it('o grupo da demonstração só tem os itens que a permissão deixa ver', async () => {
+    const f = await abrir('ATENDIMENTO', usuario(['numeros']));
+    const grupo = el(f).querySelector('aside [data-grupo="demonstracao"]')!;
+    expect(Array.from(grupo.querySelectorAll('a')).map(longo)).toEqual(['Números']);
+    f.destroy();
+  });
+
+  it('o cliente da instalação aparece como "Deu Retorno (demonstração)"; os outros ficam como estão', () => {
+    expect(nomeDoCliente({ id: 1, nome: 'Cliente da instalação' })).toBe('Deu Retorno (demonstração)');
+    expect(nomeDoCliente({ id: 1, nome: 'Qualquer texto' })).toBe('Deu Retorno (demonstração)');
+    expect(nomeDoCliente({ id: 2, nome: 'Cliente da instalação' })).toBe('Cliente da instalação');
+    expect(nomeDoCliente({ id: 2, nome: 'Cliente B' })).toBe('Cliente B');
+    expect(nomeDoCliente(undefined)).toBe('');
+  });
+});

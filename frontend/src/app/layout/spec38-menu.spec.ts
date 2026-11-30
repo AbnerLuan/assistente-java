@@ -116,7 +116,7 @@ const curto = (a: Element) => (a.querySelector('.shell__rotulo--curto')?.textCon
 const grupoAdm = (f: ComponentFixture<unknown>) => el(f).querySelector('aside .shell__administracao');
 
 describe('CA38.4 menu: rótulo visível e ordem da D2', () => {
-  it('CA38.4 ATENDIMENTO: Visão geral, Números, Atendimento, Aguardando, Sugestões da IA, Envio em massa, Conversas (todas), Documentação', async () => {
+  it('CA38.4 ATENDIMENTO: Visão geral, Números, Atendimento, Aguardando, Sugestões da IA, Conversas (técnico), Documentação', async () => {
     const f = await abrir('ATENDIMENTO', usuario(TUDO));
     const principal = links(f).filter((a) => !a.closest('.shell__administracao'));
     expect(principal.map(longo)).toEqual([
@@ -125,8 +125,7 @@ describe('CA38.4 menu: rótulo visível e ordem da D2', () => {
       'Atendimento',
       'Esperando a equipe',
       'Sugestões da IA',
-      'Envio em massa',
-      'Conversas (todas)',
+      'Conversas (técnico)',
       'Documentação',
     ]);
     expect(grupoAdm(f)).toBeNull(); // sem logs e sem ser o dono

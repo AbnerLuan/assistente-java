@@ -18,6 +18,18 @@ import {
   ResultadoDoCep,
 } from '../core/api';
 
+// Spec I2, CAI2.5: um membro da equipe e a permissão "pode publicar a IA" de hoje (só o dono lê e muda).
+export interface MembroDaEquipe {
+  id: number;
+  login: string;
+  nome: string;
+  papel: 'dono' | 'equipe';
+  publicar_ia: boolean;
+  motivo: string | null;
+  por: string | null;
+  em: string | null;
+}
+
 // Spec C1: rotas da equipe sobre clientes. Nada daqui guarda a resposta: a senha temporária fica só na tela que a pediu.
 @Injectable({ providedIn: 'root' })
 export class EquipeService {
@@ -106,5 +118,14 @@ export class EquipeService {
 
   gravarTema(tema: string): Observable<{ tema: string }> {
     return this.http.put<{ tema: string }>('/api/equipe/tema', { tema });
+  }
+
+  // Spec I2, CAI2.5: quem da equipe pode publicar a IA
+  membros(): Observable<MembroDaEquipe[]> {
+    return this.http.get<MembroDaEquipe[]>('/api/equipe/membros');
+  }
+
+  publicarIa(id: number, ligada: boolean, motivo: string): Observable<MembroDaEquipe> {
+    return this.http.put<MembroDaEquipe>(`/api/equipe/membros/${id}/publicar-ia`, { ligada, motivo });
   }
 }

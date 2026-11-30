@@ -32,7 +32,8 @@ class IsolamentoNoBancoTest {
 	private static Banco banco;
 	private static List<String> tabelas;
 	/** Chave primária derivada do pai: só uma linha por conversa, número ou usuário. */
-	private static final List<String> UMA_POR_PAI = List.of("perfil", "painel_permissao", "atendimento_config", "atendimento_conversa", "retomada_config",
+	private static final List<String> UMA_POR_PAI = List.of("memoria_numero", "memoria_contato", "perfil", "painel_permissao", "atendimento_config",
+			"atendimento_conversa", "retomada_config",
 			"identidade_do_usuario");
 
 	/** Só inclusão (V28): a aplicação só lê e insere; UPDATE e DELETE são recusados por privilégio (42501), de qualquer cliente, antes do RLS. */
@@ -89,7 +90,7 @@ class IsolamentoNoBancoTest {
 
 	@Test
 	void a_semente_cobre_exatamente_as_tabelas_de_negocio_do_catalogo() {
-		assertThat(tabelas).hasSize(32).containsExactlyInAnyOrderElementsOf(SementeDeTodasAsTabelas.tabelas());
+		assertThat(tabelas).hasSize(35).containsExactlyInAnyOrderElementsOf(SementeDeTodasAsTabelas.tabelas());
 	}
 
 	@ParameterizedTest

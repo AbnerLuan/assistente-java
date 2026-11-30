@@ -19,6 +19,7 @@ import {
   ROTULO_AVALIACAO,
   SombraService,
 } from './sombra.service';
+import { CONTEXTO_DA_SOMBRA } from './contexto-da-sombra';
 import { AtualizacaoComponent } from '../shared/atualizacao';
 import { ROTULO_PROVEDOR } from './atendimento.service';
 import { BolhaMensagem, ItemDeBolha } from './bolha/bolha-mensagem';
@@ -91,20 +92,22 @@ function cartao(s: Sugestao): CartaoSugestao {
   styleUrl: './sombra.page.css',
   host: { '(window:beforeunload)': 'avisarAoFecharAba($event)' },
   template: `
-    <header class="otz-cabecalho-pagina">
-      <div>
-        <h1 class="otz-cabecalho-pagina__titulo">Sugestões da IA</h1>
-        <p class="otz-cabecalho-pagina__subtitulo">
-          O que a empresa ou a IA na nuvem responderia a cada cliente, ao lado do que o colaborador respondeu. Nada
-          disto é enviado ao cliente.
-        </p>
-      </div>
-      <div class="otz-cabecalho-pagina__acoes">
-        <a class="otz-botao otz-botao--secundario" routerLink="/atendimento">
-          <i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar às conversas
-        </a>
-      </div>
-    </header>
+    @if (!contexto) {
+      <header class="otz-cabecalho-pagina">
+        <div>
+          <h1 class="otz-cabecalho-pagina__titulo">Sugestões da IA</h1>
+          <p class="otz-cabecalho-pagina__subtitulo">
+            O que a empresa ou a IA na nuvem responderia a cada cliente, ao lado do que o colaborador respondeu. Nada
+            disto é enviado ao cliente.
+          </p>
+        </div>
+        <div class="otz-cabecalho-pagina__acoes">
+          <a class="otz-botao otz-botao--secundario" routerLink="/atendimento">
+            <i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar às conversas
+          </a>
+        </div>
+      </header>
+    }
 
     <section class="otz-card">
       <app-como-funciona chave="sombra.comoFunciona" />
@@ -186,7 +189,7 @@ function cartao(s: Sugestao): CartaoSugestao {
           <label class="otz-campo__rotulo" for="sombra-numero">Número</label>
           <select class="otz-campo__controle" id="sombra-numero" (change)="filtrarNumero($any($event.target).value)">
             <option value="" [selected]="servico.filtro().numeroId === null">Todos</option>
-            @for (n of numeros.lista(); track n.id) {
+            @for (n of listaDeNumeros(); track n.id) {
               <option [value]="'' + n.id" [selected]="servico.filtro().numeroId === n.id">{{ n.apelido }}</option>
             }
           </select>
@@ -258,7 +261,7 @@ function cartao(s: Sugestao): CartaoSugestao {
             <button class="otz-botao otz-botao--secundario" type="button" (click)="limparFiltros()">
               Limpar filtros
             </button>
-            @if (podeConfigurar() && servico.filtro().numeroId !== null) {
+            @if (!contexto && podeConfigurar() && servico.filtro().numeroId !== null) {
               <!-- Spec 32: com um número no filtro, leva à configuração dele -->
               <a
                 class="otz-botao otz-botao--secundario"
@@ -277,7 +280,7 @@ function cartao(s: Sugestao): CartaoSugestao {
               As sugestões aparecem quando um número em modo sombra recebe mensagens de clientes. Ligue o modo na
               configuração do número.
             </p>
-            @if (podeVerNumeros()) {
+            @if (!contexto && podeVerNumeros()) {
               <a class="otz-botao otz-botao--secundario" data-acao="ver-numeros" routerLink="/numeros">
                 <i class="pi pi-mobile" aria-hidden="true"></i>Ver os números
               </a>
@@ -310,7 +313,9 @@ function cartao(s: Sugestao): CartaoSugestao {
                   <time class="otz-num" [attr.datetime]="c.s.iniciado_em">{{ c.s.iniciado_em | date: 'dd/MM/yyyy HH:mm' }}</time>
                 </div>
                 <div class="otz-secao__acoes">
-                  <a class="otz-botao otz-botao--secundario" [routerLink]="['/atendimento', c.s.conversa_id]">Ver conversa</a>
+                  @if (!contexto) {
+                    <a class="otz-botao otz-botao--secundario" [routerLink]="['/atendimento', c.s.conversa_id]">Ver conversa</a>
+                  }
                 </div>
               </header>
 
@@ -497,8 +502,13 @@ export class SombraPage implements OnInit, ComAlteracoesPendentes {
   private readonly avisos = inject(Avisos);
   private readonly euService = inject(EuService);
   private readonly rota = inject(ActivatedRoute, { optional: true });
+  // Spec O, O2: dentro da ficha do cliente (aba Qualidade da IA) o contexto vem de quem hospeda a tela
+  protected readonly contexto = inject(CONTEXTO_DA_SOMBRA, { optional: true });
+  protected readonly listaDeNumeros = computed(() => (this.contexto ? this.contexto.numeros() : this.numeros.lista()));
   // Spec 13: com só ver, sem os botões de avaliação
-  protected readonly podeAvaliar = computed(() => this.euService.podeEditar('atendimento_sombra'));
+  protected readonly podeAvaliar = computed(() =>
+    this.contexto ? this.contexto.podeEditar() : this.euService.podeEditar('atendimento_sombra'),
+  );
 
   // Spec 32: a rota da configuração exige atendimento_conversas (rota pai) e config ou bloqueios.
   protected readonly podeConfigurar = computed(
@@ -552,11 +562,11 @@ export class SombraPage implements OnInit, ComAlteracoesPendentes {
 
   ngOnInit(): void {
     // Spec 38, D7: o atalho da página do número chega com ?numero=ID
-    const pedido = Number(this.rota?.snapshot.queryParamMap.get('numero'));
+    const pedido = this.contexto ? 0 : Number(this.rota?.snapshot.queryParamMap.get('numero'));
     if (Number.isSafeInteger(pedido) && pedido > 0) this.servico.filtrar({ numeroId: pedido });
     else this.servico.carregar();
     // O filtro por número usa a lista de Números: sem essa função, fica só "Todos"
-    if (this.euService.pode('numeros')) this.numeros.carregar(true);
+    if (!this.contexto && this.euService.pode('numeros')) this.numeros.carregar(true);
   }
 
   protected filtrarNumero(valor: unknown): void {

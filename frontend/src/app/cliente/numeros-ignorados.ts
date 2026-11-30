@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
   untracked,
 } from '@angular/core';
@@ -13,6 +14,7 @@ import { AtendimentoService } from '../atendimento/atendimento.service';
 import { ContatoIgnorado } from '../core/api';
 import { EuService } from '../core/eu.service';
 import { mensagemErro } from '../shared/erro';
+import { BloqueadosDoNumero } from './bloqueados-do-numero';
 import {
   contatoDaLista,
   erroDoNumero,
@@ -36,15 +38,19 @@ function erroDoServidor(e: unknown): string {
   return mensagemErro(e, 'Não foi possível adicionar o número. Tente de novo.');
 }
 
-// Números que a IA não responde (spec G, G3), de um número conectado: a lista, "Adicionar número" (máscara, DDD obrigatório, Brasil por padrão)
-// e "Remover". Grava na mesma regra que "IA responde: Não" da conversa. É a etapa "Números ignorados" de Configurar a IA.
+// A tela "IA não responde" (spec G, G3; spec O, O3), de um número conectado, igual para o cliente e para a equipe, com os dois tipos de contato:
+//  - "Não é cliente" (contato_ignorado): colegas, família, fornecedores. A IA não responde, a conversa fica livre para a equipe e fica fora das métricas. A lista, "Adicionar
+//    número" (máscara, DDD obrigatório, Brasil por padrão) e "Remover"; grava na mesma regra que "IA responde: Não" da conversa. O cliente mexe nesta.
+//  - "Pediu para não ser atendido" (bloqueio_contato): silencia a conversa e é a lista de supressão. O cliente só vê; a equipe (`equipe`) bloqueia e desbloqueia.
+// É a etapa "Números ignorados" de Configurar a IA e a aba Contatos da equipe.
 @Component({
   selector: 'app-numeros-ignorados',
+  imports: [BloqueadosDoNumero],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './cliente.css',
   template: `
     <section class="cliente-caixa" aria-labelledby="ignorados-titulo" data-ignorados>
-      <h2 class="otz-secao__titulo" id="ignorados-titulo">Números ignorados</h2>
+      <h2 class="otz-secao__titulo" id="ignorados-titulo">Não é cliente</h2>
       <p class="otz-kpi__referencia" data-ignorados-texto>{{ texto }}</p>
 
       @if (erroDaLista(); as e) {
@@ -134,11 +140,17 @@ function erroDoServidor(e: unknown): string {
         }
       }
     </section>
+
+    <app-bloqueados-do-numero [numeroId]="numeroId()" [equipe]="equipe()" (mudou)="mudou.emit()" />
   `,
 })
 export class NumerosIgnorados {
   // O número conectado de que é a lista
   readonly numeroId = input.required<number>();
+  // Na equipe a tela também bloqueia e desbloqueia ("Pediu para não ser atendido"); no cliente esse tipo é só leitura
+  readonly equipe = input(false);
+  // Depois de mexer no bloqueio (a aba Contatos recarrega as conversas silenciadas)
+  readonly mudou = output<void>();
 
   private readonly servico = inject(AtendimentoService);
   private readonly eu = inject(EuService);

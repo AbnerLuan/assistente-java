@@ -15,7 +15,7 @@ import { filter, interval, map } from 'rxjs';
 import { idDaRota } from '../../conversas/conversas.service';
 import { EuService } from '../../core/eu.service';
 import { NumerosService, ROTULO_STATUS } from '../numeros.service';
-import { NumeroContexto, MODO_CURTO } from './numero-contexto';
+import { NumeroContexto, MODO_CURTO, RAIZ_DO_NUMERO } from './numero-contexto';
 import { respondeDeVerdade, textoDoMotivo } from './motivo-ia';
 
 const ILUSTRACOES = 'otz/ilustracoes';
@@ -72,7 +72,7 @@ const ABAS: { aba: AbaNumero; rotulo: string }[] = [
             </select>
           </div>
         }
-        <a class="otz-botao otz-botao--secundario" routerLink="/numeros">
+        <a class="otz-botao otz-botao--secundario" [routerLink]="listaDosNumeros">
           <i class="pi pi-arrow-left" aria-hidden="true"></i>Todos os números
         </a>
       </div>
@@ -85,7 +85,7 @@ const ABAS: { aba: AbaNumero; rotulo: string }[] = [
           <p class="otz-estado__titulo">Não conseguimos carregar o número</p>
           <p class="otz-estado__texto">{{ ctx.erro() }}</p>
           @if (ctx.idInvalido()) {
-            <a class="otz-botao otz-botao--secundario" routerLink="/numeros">
+            <a class="otz-botao otz-botao--secundario" [routerLink]="listaDosNumeros">
               <i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar à lista
             </a>
           } @else {
@@ -110,7 +110,7 @@ const ABAS: { aba: AbaNumero; rotulo: string }[] = [
           <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
           <span>
             Sem horário cadastrado: a IA responde a qualquer hora.
-            <a [routerLink]="['/numeros', ctx.numeroId(), 'horario']" data-ir-horario>Configure o horário comercial</a>
+            <a [routerLink]="[raiz, ctx.numeroId(), 'horario']" data-ir-horario>Configure o horário comercial</a>
           </span>
         </div>
       }
@@ -119,11 +119,12 @@ const ABAS: { aba: AbaNumero; rotulo: string }[] = [
           <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
           <span>
             Sem grupo interno: as transferências só aparecem no painel.
-            <a [routerLink]="['/numeros', ctx.numeroId(), 'equipe']" data-ir-equipe>Escolha o grupo da equipe</a>
+            <a [routerLink]="[raiz, ctx.numeroId(), 'equipe']" data-ir-equipe>Escolha o grupo da equipe</a>
           </span>
         </div>
       }
 
+      @if (naInstalacao) {
       <nav class="numero__atalhos" aria-label="Atalhos deste número">
         @if (ctx.podeVerConversas()) {
           <a class="otz-botao otz-botao--secundario" routerLink="/atendimento" [queryParams]="{ numero: ctx.numeroId() }" data-atalho="conversas">
@@ -146,6 +147,7 @@ const ABAS: { aba: AbaNumero; rotulo: string }[] = [
           </a>
         }
       </nav>
+      }
 
       <div class="otz-abas" role="tablist" aria-label="Abas do número" (keydown)="teclaNasAbas($event)">
         @for (a of abasVisiveis(); track a.aba) {
@@ -186,6 +188,11 @@ export class NumeroPage {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
+  // Spec O, O3: a página serve a lista de Números (a instalação) e a ficha do cliente (o "ver como"): a raiz das URLs muda, e os atalhos para as telas da equipe só existem na primeira
+  protected readonly raiz = inject(RAIZ_DO_NUMERO);
+  protected readonly naInstalacao = this.raiz === '/numeros';
+  protected readonly listaDosNumeros = this.naInstalacao ? '/numeros' : '/cliente/whatsapp';
+  private readonly posicaoDaAba = this.raiz.split('/').filter(Boolean).length + 1;
 
   // Parâmetro :numeroId da rota.
   readonly numeroId = input.required<number, unknown>({ transform: idDaRota });
@@ -202,7 +209,7 @@ export class NumeroPage {
   );
   protected readonly abaAtiva = computed<AbaNumero | null>(() => {
     const segmentos = this.router.parseUrl(this.url()).root.children['primary']?.segments ?? [];
-    const depois = segmentos[2]?.path;
+    const depois = segmentos[this.posicaoDaAba]?.path;
     if (depois === undefined) return 'resumo';
     return ABAS.find((a) => a.aba === depois)?.aba ?? null;
   });
@@ -278,7 +285,7 @@ export class NumeroPage {
       const validas = this.abasVisiveis();
       const id = this.ctx.numeroId();
       if (!pronto || aba === null || aba === 'resumo' || !Number.isSafeInteger(id)) return;
-      if (!validas.some((a) => a.aba === aba)) untracked(() => void this.router.navigate(['/numeros', id], { replaceUrl: true }));
+      if (!validas.some((a) => a.aba === aba)) untracked(() => void this.router.navigate([this.raiz, id], { replaceUrl: true }));
     });
     interval(INTERVALO_NUMERO_MS)
       .pipe(takeUntilDestroyed())
@@ -294,7 +301,7 @@ export class NumeroPage {
 
   protected irPara(aba: AbaNumero): void {
     if (aba === this.abaAtiva()) return;
-    const destino = aba === 'resumo' ? ['/numeros', this.ctx.numeroId()] : ['/numeros', this.ctx.numeroId(), aba];
+    const destino = aba === 'resumo' ? [this.raiz, this.ctx.numeroId()] : [this.raiz, this.ctx.numeroId(), aba];
     void this.router.navigate(destino).then((navegou) => {
       // O guard de alterações não salvas pode ter segurado a troca: o foco volta para a aba que ficou.
       if (!navegou && !this.destroyRef.destroyed) this.focarAba(this.abaAtiva());
@@ -306,7 +313,7 @@ export class NumeroPage {
     const id = Number(valor);
     if (!Number.isSafeInteger(id) || id === this.ctx.numeroId()) return;
     const aba = this.abaAtiva();
-    const destino = !aba || aba === 'resumo' ? ['/numeros', id] : ['/numeros', id, aba];
+    const destino = !aba || aba === 'resumo' ? [this.raiz, id] : [this.raiz, id, aba];
     const seletor = evento.target as HTMLSelectElement;
     void this.router.navigate(destino).then((navegou) => {
       if (!navegou) seletor.value = String(this.ctx.numeroId());

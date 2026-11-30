@@ -9,7 +9,7 @@ import { ClientesPage } from './clientes.page';
 
 function cliente(extra: Partial<ClienteDoSuporte>): ClienteDoSuporte {
   return {
-    id: 1,
+    id: 11,
     nome: 'Clínica Sintética A',
     situacao: 'ativo',
     assinatura: 'teste',
@@ -104,7 +104,7 @@ describe('Lista de clientes da equipe (S1)', () => {
     http.expectOne('/api/equipe/suporte/clientes').flush([A, B]);
     f.detectChanges();
     const fichas = Array.from(el().querySelectorAll<HTMLAnchorElement>('[data-tabela] [data-ficha]'));
-    expect(fichas.map((a) => a.getAttribute('href'))).toEqual(['/equipe/clientes/1', '/equipe/clientes/2']);
+    expect(fichas.map((a) => a.getAttribute('href'))).toEqual(['/equipe/clientes/11', '/equipe/clientes/2']);
   });
 
   it('o filtro de situação refaz o pedido com o parâmetro', () => {

@@ -1,5 +1,60 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-29 — Uma página só para o número do WhatsApp
+- Para: clientes e equipe
+- Em "Meu WhatsApp" o cliente continua vendo o estado do número, o código para conectar e o termo; a equipe, na ficha do cliente, abre "WhatsApp e IA" com todas as abas do número, inclusive desconectar, excluir e limites.
+- A lista "IA não responde" ficou igual nos dois lados, com dois tipos: "Não é cliente" (colegas, família, fornecedores; o cliente adiciona e remove) e "Pediu para não ser atendido" (só a equipe bloqueia e desbloqueia).
+- Mudar "IA responde" numa conversa agora exige a permissão das listas, e o contato bloqueado vale com ou sem o nono dígito.
+- O que fazer: nada.
+
+## 2026-11-29 — Quem publica a IA
+- Para: equipe
+- O dono da equipe pode deixar outro membro (por exemplo, a Ju) publicar as Configurações da IA. Na tela "Membros da equipe" ele liga ou desliga "Pode publicar a IA", sempre com um motivo; fica registrado quem mudou e quando.
+- Com a chave ligada, o membro grava, publica e volta versões como o dono, e o histórico de cada publicação mostra quem a fez. Desligada (o padrão), ele só lê.
+- O que fazer: ligar a chave só para quem vai cuidar das regras e modelos.
+
+## 2026-11-29 — Memória do contato
+- Para: clientes e equipe
+- A IA passa a lembrar de cada contato entre conversas: como ele prefere ser chamado, o que já se interessou, preferência de dia e horário. Nunca guarda saúde, documentos, dados financeiros, religião, orientação nem nada de menor de idade.
+- Na conversa, a seção Memória mostra o que foi guardado e deixa corrigir, adicionar, apagar um fato ou apagar tudo. Em Configurar a IA, "Lembrar dos contatos entre conversas" liga ou desliga por número.
+- Nas retomadas e no envio em massa, o texto pode usar `{nome}` (o nome preferido, ou o do WhatsApp); nenhum outro dado da memória vai para mensagem em massa.
+- Começa desligada: só liga depois que os termos de uso e a política de privacidade forem atualizados.
+- O que fazer: atualizar os termos e a política antes de ligar; depois, testar com o número de teste.
+
+## 2026-11-29 — Conversas, Esperando a equipe e Indicadores
+- Para: clientes e equipe
+- Na ficha de cada cliente, a equipe ganhou as abas "Conversas" (com o filtro "Esperando a equipe") e "Indicadores" (a Visão geral daquele cliente, com a saúde do sistema). Elas abrem um acesso só de leitura ao cliente, registrado na auditoria dele.
+- No menu "Deu Retorno" há agora "Esperando a equipe (todos os clientes)": uma fila só, com o nome do cliente em cada linha e o botão "Abrir", que leva à conversa na ficha do cliente certo. Aparecem só o nome do contato e há quanto tempo ele espera.
+- No painel do cliente, "Ver todos os indicadores" (no Início) mostra quando os clientes chamam (dia da semana e hora), as conversas por dia, quanto a IA resolveu sozinha, por que ela passou para a equipe e quanto a equipe demora depois que a IA passa, para hoje, 7 ou 30 dias ou datas à escolha, com download em CSV. O responsável da conta vê também o atendimento de cada pessoa da equipe.
+- O que fazer: nada; a equipe pode usar a fila geral logo cedo para ver quem está esperando em qualquer cliente.
+
+
+## 2026-11-29 — Qualidade da IA na ficha do cliente
+- Para: equipe
+- A ficha de cada cliente ganhou abas. Em "Qualidade da IA" aparecem as sugestões da IA daquele cliente: o que a IA faria, o que a pessoa respondeu, a avaliação (Boa, Aceitável ou Ruim) e a nota, com filtro por número e por período, e o resumo da semana.
+- A aba abre um acesso só de leitura ao cliente, registrado na auditoria dele. Para avaliar sugestões ou ligar e desligar o modo acompanhado de um número, é preciso passar a editar, com um motivo.
+- O que fazer: nada; use a aba "Qualidade da IA" na ficha em vez da tela de Sugestões da IA do menu quando o assunto for um cliente que não é a demonstração.
+
+## 2026-11-29 — Menu da equipe: demonstração e Conversas (técnico)
+- Para: equipe
+- No menu, os itens que operam a conta de demonstração (Visão geral, Números, Atendimento, Esperando a equipe, Sugestões da IA e Conversas) ficam agrupados sob "Deu Retorno (demonstração)", e a lista de Clientes mostra essa conta com esse nome.
+- "Conversas (todas)" passou a se chamar "Conversas (técnico)", porque mostra só as conversas desta conta.
+- O Envio em massa saiu do menu por enquanto: ele passará a ser liberado cliente a cliente.
+- O que fazer: nada; se precisar do Envio em massa agora, fale com quem mantém o sistema.
+
+## 2026-11-29 — Explicação de cada camada da IA
+- Para: equipe
+- Em Configurações da IA e na ficha do cliente (IA avançado) há um ícone "i" em cada camada, explicando o que ela faz: as regras fixas e as regras do segmento valem na hora; os textos do modelo são copiados quando o número nasce e só chegam a um cliente atual pelo "Aplicar" na ficha, nos campos que ele não mudou.
+- Os ajustes padrão ainda não são aplicados aos números; a tela agora avisa isso.
+- O aviso ao publicar o modelo do segmento passou a dizer exatamente o que vale na hora e o que depende do "Aplicar".
+
+## 2026-11-29 — E-mails com a marca do Deu Retorno
+- Para: clientes e equipe
+- Todos os e-mails do sistema (confirmação de cadastro, senha, convites, avisos de teste e de cobrança, aceite dos documentos) saem no mesmo modelo, com o logo, as cores e o rodapé do Deu Retorno.
+- O e-mail "Sua conta está ativa" mostra o próximo passo (conectar o WhatsApp, 2 minutos) e, no teste grátis, que os 30 dias começam hoje.
+- Nenhum e-mail enviado de um endereço que não recebe resposta pede para responder: o e-mail de recusa passa a indicar o contato.
+- O que fazer: depois de publicar, aprovar um cadastro de teste e abrir o e-mail no Gmail do celular e do computador.
+
 ## 2026-11-29 — Número em cada atualização
 - Para: equipe
 - Cada atualização mostra o seu número (#12, por exemplo), para citar numa conversa: "veja a att #12".

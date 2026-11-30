@@ -37,9 +37,15 @@ class GoldenAtendimentoTest extends GoldenBase {
 		m.put(A + "/comandos", A + "/comandos");
 		m.put("/api/cliente/inicio", "/api/cliente/inicio");
 		m.put("/api/cliente/painel", "/api/cliente/painel");
+		// Spec O, O4: os indicadores do painel do cliente, o CSV e o por atendente (o dono do golden é o responsável)
+		m.put("/api/cliente/indicadores", "/api/cliente/indicadores");
+		m.put("/api/cliente/indicadores.csv", "/api/cliente/indicadores.csv");
+		m.put("/api/cliente/indicadores/por-atendente", "/api/cliente/indicadores/por-atendente");
 		m.put(A + "/conversas", A + "/conversas");
 		m.put(A + "/conversas/{conversa_id}", A + "/conversas/1");
 		m.put(A + "/conversas/{conversa_id}/mensagens", A + "/conversas/1/mensagens");
+		m.put(A + "/conversas/{conversa_id}/memoria", A + "/conversas/1/memoria");
+		m.put(A + "/numeros/{numero_id}/memoria", A + "/numeros/1/memoria");
 		m.put(A + "/envios", A + "/envios");
 		m.put(A + "/envios/{id}", A + "/envios/1");
 		m.put(A + "/indicadores", A + "/indicadores");
@@ -99,6 +105,25 @@ class GoldenAtendimentoTest extends GoldenBase {
 		l.add(new Erro("PUT " + A + "/conversas/{conversa_id}/configuracao", "422", "PUT", A + "/conversas/1/configuracao", "{}"));
 		l.add(new Erro("PUT " + A + "/conversas/{conversa_id}/configuracao", "404", "PUT", A + "/conversas/" + INEX + "/configuracao",
 				"{\"ia_responde\":false}"));
+		// Spec M: a memória do contato (a chave assistente.memoria-do-contato.ativo desligada, o padrão: ler e apagar valem; escrever é 404)
+		l.add(new Erro("PUT " + A + "/conversas/{conversa_id}/memoria", "422", "PUT", A + "/conversas/1/memoria", "{}"));
+		l.add(new Erro("PUT " + A + "/conversas/{conversa_id}/memoria", "404", "PUT", A + "/conversas/" + INEX + "/memoria", "{\"sobre\":\"gosta de terça\"}"));
+		l.add(new Erro("PUT " + A + "/conversas/{conversa_id}/memoria", "desligada", "PUT", A + "/conversas/1/memoria", "{\"sobre\":\"gosta de terça\"}"));
+		l.add(new Erro("GET " + A + "/conversas/{conversa_id}/memoria", "404", "GET", A + "/conversas/" + INEX + "/memoria", null));
+		l.add(new Erro("DELETE " + A + "/conversas/{conversa_id}/memoria", "404", "DELETE", A + "/conversas/" + INEX + "/memoria", null));
+		l.add(new Erro("POST " + A + "/conversas/{conversa_id}/memoria/fatos", "422", "POST", A + "/conversas/1/memoria/fatos", "{}"));
+		l.add(new Erro("POST " + A + "/conversas/{conversa_id}/memoria/fatos", "404", "POST", A + "/conversas/" + INEX + "/memoria/fatos",
+				"{\"texto\":\"gosta de terça\"}"));
+		l.add(new Erro("POST " + A + "/conversas/{conversa_id}/memoria/fatos", "desligada", "POST", A + "/conversas/1/memoria/fatos",
+				"{\"texto\":\"gosta de terça\"}"));
+		l.add(new Erro("PUT " + A + "/conversas/{conversa_id}/memoria/fatos/{fato_id}", "422", "PUT", A + "/conversas/1/memoria/fatos/1", "{}"));
+		l.add(new Erro("PUT " + A + "/conversas/{conversa_id}/memoria/fatos/{fato_id}", "404", "PUT", A + "/conversas/" + INEX + "/memoria/fatos/1",
+				"{\"texto\":\"gosta de terça\"}"));
+		l.add(new Erro("DELETE " + A + "/conversas/{conversa_id}/memoria/fatos/{fato_id}", "404", "DELETE", A + "/conversas/1/memoria/fatos/" + INEX, null));
+		l.add(new Erro("GET " + A + "/numeros/{numero_id}/memoria", "404", "GET", A + "/numeros/" + INEX + "/memoria", null));
+		l.add(new Erro("PUT " + A + "/numeros/{numero_id}/memoria", "422", "PUT", A + "/numeros/1/memoria", "{}"));
+		l.add(new Erro("PUT " + A + "/numeros/{numero_id}/memoria", "404", "PUT", A + "/numeros/" + INEX + "/memoria", "{\"lembrar\":false}"));
+		l.add(new Erro("PUT " + A + "/numeros/{numero_id}/memoria", "desligada", "PUT", A + "/numeros/1/memoria", "{\"lembrar\":true}"));
 		l.add(new Erro("DELETE " + A + "/numeros/{numero_id}/bloqueios/{jid}", "404", "DELETE",
 				A + "/numeros/1/bloqueios/5599999999999@s.whatsapp.net", null));
 		l.add(new Erro("GET " + A + "/numeros/{numero_id}/config", "404", "GET", A + "/numeros/" + INEX + "/config", null));
@@ -234,6 +259,10 @@ class GoldenAtendimentoTest extends GoldenBase {
 			m.put(rota,
 					"rota nova da I2 (Configurações › IA), só da equipe, sem comportamento do Python para comparar, com versões e datas geradas: coberta por ConfiguracoesDaIaTest");
 		}
+		for (String rota : new String[]{"GET /api/equipe/membros", "PUT /api/equipe/membros/{id}/publicar-ia"}) {
+			m.put(rota,
+					"rota nova da I2 (CAI2.5: quem da equipe pode publicar a IA), só do dono, sem comportamento do Python para comparar, com ids e datas gerados: coberta por QuemPublicaAIaTest");
+		}
 		m.put("GET /api/conta/cobranca", "rota nova da cobrança (spec A, Asaas), sem comportamento do Python para comparar: coberta por CobrancaDoClienteTest");
 		m.put("POST /api/asaas/webhook",
 				"rota nova da cobrança (spec A, Asaas): recebe o evento do Asaas com o token dele e responde 200 sempre: coberta por ReceptorDoAsaasTest");
@@ -243,6 +272,8 @@ class GoldenAtendimentoTest extends GoldenBase {
 		for (String rota : new String[]{"GET /api/equipe/acesso-atual", "DELETE /api/equipe/acesso-atual", "POST /api/equipe/acesso-atual/editar"}) {
 			m.put(rota, "rota nova do suporte (spec S, S3), só da equipe em acesso ao cliente, com prazo e id gerados: coberta por AcessoAtualTest");
 		}
+		m.put("GET /api/equipe/esperando",
+				"rota nova da O4, só da equipe, lê cada cliente da camada da equipe e não tem comportamento do Python para comparar: coberta por EsperandoEntreClientesTest");
 		return m;
 	}
 }

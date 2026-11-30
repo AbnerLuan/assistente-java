@@ -269,7 +269,6 @@ atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'm.get("envi
 atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'm.get("texto")' where @NonNull is required
 atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'nome' where @NonNull is required
 atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'nome' where @NonNull is required
-atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'pedido.get("cliente")' where @NonNull is required
 atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'pedido.get("contexto")' where @NonNull is required
 atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'pedido.get("enviado_em")' where @NonNull is required
@@ -411,7 +410,7 @@ atendimento/envios/ModelosDoEnvio.java | NullAway | returning @Nullable expressi
 atendimento/envios/ModelosDoEnvio.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/envios/ModelosDoEnvio.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | assigning @Nullable expression to @NonNull field
-atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | initializer method does not guarantee @NonNull field 'laco' (line 93) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | initializer method does not guarantee @NonNull field 'laco' (line 92) is initialized along all control-flow paths (remember to check for exceptions or early returns).
 atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
@@ -1003,7 +1002,6 @@ painel/ClienteAnthropicModelos.java | NullAway | initializer method does not gua
 painel/ClienteAnthropicModelos.java | NullAway | passing @Nullable parameter 'depois' where @NonNull is required
 painel/ClienteAnthropicModelos.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 painel/PainelEstatico.java | DoNotCallSuggester | Methods that always throw an exception should be annotated with @DoNotCall to prevent calls at compilation time vs. at runtime (note that adding @DoNotCall will break any existing callers of this API)
-painel/PainelEstatico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 painel/StatusController.java | NullAway | returning @Nullable expression from method with @NonNull return type
 servicos/EncaminhamentoHttp.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 servicos/EncaminhamentoHttp.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required

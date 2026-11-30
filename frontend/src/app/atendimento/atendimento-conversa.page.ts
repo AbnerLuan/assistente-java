@@ -39,6 +39,7 @@ import {
   ROTULO_ESTADO,
 } from './atendimento.service';
 import { SeloEstado } from './selo-estado';
+import { CONTEXTO_DA_FICHA } from './contexto-da-ficha';
 import { Ajuda } from '../shared/ajuda/ajuda';
 import { Apoio } from '../shared/ajuda/apoio';
 import { AtualizacaoComponent } from '../shared/atualizacao';
@@ -175,7 +176,7 @@ interface SituacaoPedido {
           <img class="otz-estado__ilustracao" [src]="ilustracoes + '/generic-system-error.svg'" alt="" />
           <p class="otz-estado__titulo">Não conseguimos carregar a conversa</p>
           <p class="otz-estado__texto">{{ erro() }}</p>
-          <a class="otz-botao otz-botao--secundario" routerLink="/atendimento">
+          <a class="otz-botao otz-botao--secundario" [routerLink]="baseDaLista()">
             <i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar à lista
           </a>
         </div>
@@ -221,7 +222,7 @@ interface SituacaoPedido {
           <app-atualizacao class="atendimento-conversa__atualizacao" [atualizadoEm]="atualizadoEm()" [falhaDesde]="falhaDesde()" />
         </div>
         <div class="otz-cabecalho-pagina__acoes">
-          <a class="otz-botao otz-botao--secundario atendimento-conversa__voltar" routerLink="/atendimento" data-voltar-lista>
+          <a class="otz-botao otz-botao--secundario atendimento-conversa__voltar" [routerLink]="baseDaLista()" data-voltar-lista>
             <i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar à lista
           </a>
           <button
@@ -468,7 +469,7 @@ interface SituacaoPedido {
           </div>
           <div class="otz-secao__acoes">
             @if (podeVerTecnica()) {
-              <!-- Spec 40, D6: a ponte para Conversas (todas), só para quem tem a permissão -->
+              <!-- Spec 40, D6: a ponte para Conversas (técnico), só para quem tem a permissão -->
               <a
                 class="otz-botao otz-botao--secundario"
                 data-ver-tecnica
@@ -659,13 +660,16 @@ export class AtendimentoConversaPage {
   private focarEnvio = inject(ActivatedRoute, { optional: true })?.snapshot.queryParamMap.get('foco') === 'envio';
   // Spec 13: cada ação desta tela é de uma função; sem editar nela, o botão não aparece
   private readonly euService = inject(EuService);
-  protected readonly podeMudarEstado = computed(() => this.euService.podeEditar('atendimento_conversas'));
-  protected readonly podeBloquear = computed(() => this.euService.podeEditar('atendimento_bloqueios'));
-  protected readonly podeApagar = computed(() => this.euService.podeEditar('atendimento_exclusao'));
-  protected readonly podeVerTecnica = computed(() => this.euService.pode('conversas'));
-  protected readonly podeEnviar = computed(() => this.euService.podeEditar('atendimento_envio'));
+  // Spec O, O4: na ficha do cliente (aba Conversas) a conversa é só de leitura: nenhuma ação que escreve, nenhum link para a instalação; a volta é para a lista da aba
+  private readonly ficha = inject(CONTEXTO_DA_FICHA, { optional: true });
+  protected readonly baseDaLista = computed(() => (this.ficha ? this.ficha.baseDasConversas() : ['/atendimento']));
+  protected readonly podeMudarEstado = computed(() => !this.ficha && this.euService.podeEditar('atendimento_conversas'));
+  protected readonly podeBloquear = computed(() => !this.ficha && this.euService.podeEditar('atendimento_bloqueios'));
+  protected readonly podeApagar = computed(() => !this.ficha && this.euService.podeEditar('atendimento_exclusao'));
+  protected readonly podeVerTecnica = computed(() => !this.ficha && this.euService.pode('conversas'));
+  protected readonly podeEnviar = computed(() => !this.ficha && this.euService.podeEditar('atendimento_envio'));
   protected readonly podeConfigurar = computed(
-    () => this.euService.pode('atendimento_config') || this.euService.pode('atendimento_bloqueios'),
+    () => !this.ficha && (this.euService.pode('atendimento_config') || this.euService.pode('atendimento_bloqueios')),
   );
 
   // Parâmetro :id da rota (conversa.id).
@@ -1193,7 +1197,7 @@ export class AtendimentoConversaPage {
             if (visita === this.visita) this.ocupado.set(false);
             this.servico.carregar(true);
             // A conversa não existe mais: volta para a lista
-            if (this.mostrando(d.conversa_id)) void this.router.navigate(['/atendimento']);
+            if (this.mostrando(d.conversa_id)) void this.router.navigate(this.baseDaLista());
           },
           error: (e: unknown) => this.falhaDaAcao(d, visita, e, 'Não foi possível apagar os dados do cliente.'),
         });

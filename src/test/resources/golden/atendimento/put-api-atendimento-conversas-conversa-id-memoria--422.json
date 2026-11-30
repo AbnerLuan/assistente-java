@@ -1,0 +1,9 @@
+{
+  "status" : 422,
+  "corpo" : {
+    "detail" : [ {
+      "loc" : [ "body" ],
+      "msg" : "Informe nome_preferido, sobre ou resumo"
+    } ]
+  }
+}

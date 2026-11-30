@@ -6,6 +6,8 @@ import { ExigenciaDaRota, permissaoGuard } from './core/permissao.guard';
 import { alteracoesPendentesGuard } from './shared/alteracoes-pendentes.guard';
 import { soNoModoClienteGuard } from './cliente/modo.guard';
 import { pendenteGuard } from './conta/pendente.guard';
+import { ABAS_DO_NUMERO } from './numeros/numero/rotas-do-numero';
+import { RAIZ_DO_NUMERO } from './numeros/numero/numero-contexto';
 
 // Spec 13: o que cada tela pede (core/permissao.guard.ts); o servidor confere de novo na API.
 function exige(exigencia: ExigenciaDaRota): ExigenciaDaRota {
@@ -112,6 +114,14 @@ export const routes: Routes = [
         loadComponent: () => import('./cliente/inicio.page').then((m) => m.InicioPage),
       },
       {
+        // Spec O, O4 (CAO4.2): os indicadores do cliente (fora do menu; abre pelo Início)
+        path: 'indicadores',
+        title: 'Indicadores',
+        data: { funcao: 'atendimento_indicadores' },
+        loadComponent: () =>
+          import('./cliente/indicadores/indicadores-do-cliente.page').then((m) => m.IndicadoresDoClientePage),
+      },
+      {
         path: 'conversas',
         title: 'Conversas',
         data: { funcao: 'atendimento_conversas' },
@@ -165,10 +175,25 @@ export const routes: Routes = [
           import('./cliente/numeros-ignorados.page').then((m) => m.NumerosIgnoradosPage),
       },
       {
+        // Spec O, O3: Meu WhatsApp é a aba Conexão do cliente; a equipe, no "ver como" (ficha › WhatsApp e IA), abre a mesma página do número com todas as abas
         path: 'whatsapp',
-        title: 'Meu WhatsApp',
         data: { funcao: 'numeros' },
-        loadComponent: () => import('./cliente/whatsapp.page').then((m) => m.WhatsappPage),
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            title: 'Meu WhatsApp',
+            loadComponent: () => import('./cliente/whatsapp.page').then((m) => m.WhatsappPage),
+          },
+          {
+            path: 'numero/:numeroId',
+            title: 'WhatsApp e IA',
+            canActivate: [soNoVerComoGuard],
+            providers: [{ provide: RAIZ_DO_NUMERO, useValue: '/cliente/whatsapp/numero' }],
+            loadComponent: () => import('./numeros/numero/numero.page').then((m) => m.NumeroPage),
+            children: ABAS_DO_NUMERO,
+          },
+        ],
       },
       {
         path: 'equipe',
@@ -407,59 +432,7 @@ export const routes: Routes = [
             data: exige({ funcoes: ['numeros', 'atendimento_config', 'atendimento_bloqueios'] }),
             canActivate: [soAtendimentoGuard],
             loadComponent: () => import('./numeros/numero/numero.page').then((m) => m.NumeroPage),
-            children: [
-              {
-                path: '',
-                pathMatch: 'full',
-                loadComponent: () => import('./numeros/numero/aba-resumo').then((m) => m.AbaResumo),
-              },
-              {
-                path: 'conexao',
-                data: exige({ funcoes: ['numeros'] }),
-                loadComponent: () =>
-                  import('./numeros/numero/aba-conexao').then((m) => m.AbaConexao),
-              },
-              {
-                path: 'quem-responde',
-                data: exige({ funcoes: ['atendimento_config'] }),
-                canDeactivate: [alteracoesPendentesGuard],
-                loadComponent: () =>
-                  import('./numeros/numero/aba-quem-responde').then((m) => m.AbaQuemResponde),
-              },
-              {
-                path: 'limites',
-                data: exige({ funcoes: ['atendimento_config'] }),
-                canDeactivate: [alteracoesPendentesGuard],
-                loadComponent: () =>
-                  import('./numeros/numero/aba-limites').then((m) => m.AbaLimites),
-              },
-              {
-                path: 'horario',
-                data: exige({ funcoes: ['atendimento_config'] }),
-                canDeactivate: [alteracoesPendentesGuard],
-                loadComponent: () =>
-                  import('./numeros/numero/aba-horario').then((m) => m.AbaHorario),
-              },
-              {
-                path: 'equipe',
-                data: exige({ funcoes: ['atendimento_config'] }),
-                canDeactivate: [alteracoesPendentesGuard],
-                loadComponent: () => import('./numeros/numero/aba-equipe').then((m) => m.AbaEquipe),
-              },
-              {
-                path: 'contatos',
-                data: exige({ funcoes: ['atendimento_bloqueios', 'atendimento_config'] }),
-                loadComponent: () =>
-                  import('./numeros/numero/aba-contatos').then((m) => m.AbaContatos),
-              },
-              {
-                path: 'comandos',
-                data: exige({ funcoes: ['atendimento_config'] }),
-                canDeactivate: [alteracoesPendentesGuard],
-                loadComponent: () =>
-                  import('./numeros/numero/aba-comandos').then((m) => m.AbaComandos),
-              },
-            ],
+            children: ABAS_DO_NUMERO,
           },
         ],
       },
@@ -525,6 +498,13 @@ export const routes: Routes = [
         loadComponent: () => import('./equipe/cores-da-equipe.page').then((m) => m.CoresDaEquipePage),
       },
       {
+        // Spec I2, CAI2.5: quem da equipe pode publicar a IA (só a equipe; o servidor responde 403 "administrador" a quem não é o dono)
+        path: 'equipe/membros',
+        title: 'Membros da equipe',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/membros-da-equipe.page').then((m) => m.MembrosDaEquipePage),
+      },
+      {
         // Spec I2: Configurações › IA (só a equipe; o servidor responde 403 "master" aos demais e 403 "administrador" a quem não publica)
         path: 'equipe/ia',
         title: 'Configurações da IA',
@@ -556,6 +536,56 @@ export const routes: Routes = [
         title: 'Registrar aceite',
         data: exige({ master: true }),
         loadComponent: () => import('./equipe/aceite-manual.page').then((m) => m.AceiteManualPage),
+      },
+      {
+        // Spec O, O2: a aba Qualidade da IA da ficha (as Sugestões da IA daquele cliente, pelo acesso da equipe da F4)
+        path: 'equipe/clientes/:id/qualidade-da-ia',
+        title: 'Qualidade da IA',
+        canDeactivate: [alteracoesPendentesGuard],
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/qualidade-da-ia/qualidade-da-ia.page').then((m) => m.QualidadeDaIaPage),
+      },
+      {
+        // Spec O, O4: a aba Conversas da ficha (a tela de Atendimento no contexto do cliente, pelo acesso de ver da equipe); a conversa abre na rota filha, dentro da lista
+        path: 'equipe/clientes/:id/conversas',
+        title: 'Conversas do cliente',
+        canDeactivate: [alteracoesPendentesGuard],
+        data: exige({ master: true }),
+        loadComponent: () =>
+          import('./equipe/operacao-na-ficha/conversas-do-cliente.page').then((m) => m.ConversasDoClientePage),
+        children: [
+          {
+            path: ':id',
+            title: 'Conversa do cliente',
+            loadComponent: () =>
+              import('./atendimento/atendimento-conversa.page').then((m) => m.AtendimentoConversaPage),
+          },
+        ],
+      },
+      {
+        // Spec O, O4: a aba Indicadores da ficha (a Visão geral no contexto do cliente, com a "Saúde do sistema", pelo acesso de ver da equipe)
+        path: 'equipe/clientes/:id/indicadores',
+        title: 'Indicadores do cliente',
+        canDeactivate: [alteracoesPendentesGuard],
+        data: exige({ master: true }),
+        loadComponent: () =>
+          import('./equipe/operacao-na-ficha/indicadores-do-cliente.page').then((m) => m.IndicadoresDoClientePage),
+      },
+      {
+        // Spec O, O3 (lote D): a aba WhatsApp e IA da ficha (abre a página do número pelo "ver como" da equipe)
+        path: 'equipe/clientes/:id/whatsapp-e-ia',
+        title: 'WhatsApp e IA do cliente',
+        canDeactivate: [alteracoesPendentesGuard],
+        data: exige({ master: true }),
+        loadComponent: () =>
+          import('./equipe/operacao-na-ficha/whatsapp-e-ia-do-cliente.page').then((m) => m.WhatsappEIaDoClientePage),
+      },
+      {
+        // Spec O, O4 (CAO4.1): a fila única "Esperando a equipe (todos os clientes)"; só a equipe (o servidor responde 403 "master" aos demais)
+        path: 'equipe/esperando',
+        title: 'Esperando a equipe (todos os clientes)',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/esperando-geral.page').then((m) => m.EsperandoGeralPage),
       },
       {
         // Spec Suporte, S2: a ficha do cliente (depois de 'novo' e 'aceite', que são rotas fixas)

@@ -4,6 +4,7 @@ import java.math.BigInteger;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -27,6 +28,7 @@ import br.com.confirmia.assistente.atendimento.EnvioNaConversa;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.limites.PortaoDosLimites;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
+import br.com.confirmia.assistente.atendimento.memoria.NomeNoTexto;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
 
@@ -74,6 +76,7 @@ public class EnvioEmMassa {
 	private final TelefonesDoEnvio telefones;
 	private final Sorteio sorteio;
 	private @Nullable PortaoDosLimites limites;
+	private @Nullable NomeNoTexto nomes;
 
 	EnvioEmMassa(JdbcClient jdbc, Clock relogio, TransactionTemplate transacao, RepositorioDeNumeros numeros,
 			TelefonesDoEnvio telefones, Sorteio sorteio) {
@@ -92,6 +95,17 @@ public class EnvioEmMassa {
 	@Autowired
 	void limites(PortaoDosLimites limites) {
 		this.limites = limites;
+	}
+
+	/** Spec M, M3: o texto do lote só aceita {nome} como variável de memória. Por método, como os limites (o construtor está no store do ArchUnit). */
+	@Autowired
+	void nomes(NomeNoTexto nomes) {
+		this.nomes = nomes;
+	}
+
+	/** O texto do lote tem outra variável de memória além de {nome}? (Só com a chave da memória ligada.) */
+	boolean temVariavelDeMemoria(String texto) {
+		return nomes != null && nomes.temOutraVariavelDeMemoria(texto);
 	}
 
 	/** O cliente já reservou hoje o envio em massa do seu teto do dia (D14): o lote espera a próxima abertura da janela. Registra o aviso do dia. */
@@ -235,6 +249,9 @@ public class EnvioEmMassa {
 		}
 		catch (IllegalArgumentException invalido) {
 			throw new ErroEnvio(invalido.getMessage().contains("chave") ? "chave_invalida" : "texto_invalido", 422);
+		}
+		if (temVariavelDeMemoria(texto)) {
+			throw new ErroEnvio("texto_invalido", 422);
 		}
 		if (!Boolean.TRUE.equals(aceite)) {
 			throw new ErroEnvio("aceite_obrigatorio", 422);
@@ -426,5 +443,25 @@ public class EnvioEmMassa {
 		return jdbc.sql("SELECT count(*) FROM atendimento_envio_item i JOIN atendimento_envio_lote l ON l.id = i.lote_id "
 				+ "WHERE l.numero_id = ? AND i.estado IN ('enviando','enviado','incerto') AND i.reservado_em >= ? AND i.reservado_em < ?")
 				.params(numeroId, hoje.toString(), hoje.plusDays(1).toString()).query(Integer.class).single();
+	}
+
+	static boolean naJanela(LoteDoEnvio lote, LocalDateTime momento) {
+		int agora = momento.getHour() * 60 + momento.getMinute();
+		return EnvioEmMassa.minutos(lote.janelaInicio()) <= agora && agora < EnvioEmMassa.minutos(lote.janelaFim());
+	}
+
+	/** A próxima abertura: hoje, se a janela ainda não abriu; senão amanhã. */
+	static LocalDateTime proximaAbertura(LoteDoEnvio lote, LocalDateTime momento) {
+		int minutos = EnvioEmMassa.minutos(lote.janelaInicio());
+		LocalTime inicio = LocalTime.of(minutos / 60, minutos % 60);
+		var dia = momento.toLocalTime().isBefore(inicio) ? momento.toLocalDate() : momento.toLocalDate().plusDays(1);
+		return LocalDateTime.of(dia, inicio);
+	}
+
+	/** Só o tipo e a pilha: a mensagem de uma exceção pode trazer o texto do lote, o telefone ou o token. */
+	static Throwable semMensagem(Throwable falha) {
+		var limpa = new RuntimeException(falha.getClass().getName());
+		limpa.setStackTrace(falha.getStackTrace());
+		return limpa;
 	}
 }

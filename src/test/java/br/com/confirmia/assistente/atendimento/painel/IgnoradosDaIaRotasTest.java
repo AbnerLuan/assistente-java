@@ -216,4 +216,28 @@ class IgnoradosDaIaRotasTest extends BaseDoPainelDoAtendimento {
 		assertThat(estadoPelo(c, "ia").status()).isEqualTo(200);
 		assertThat(get("/conversas/" + c).json().get("ia_desligada").asBoolean()).as("o estado é IA, mas a IA não responde este contato").isTrue();
 	}
+
+	// CAO3 (spec O, O3, item b): "IA responde" é a lista "Não é cliente": exige atendimento_bloqueios (editar), não só conversas (editar); o apelido segue sendo da conversa
+	@Test
+	void cao3_ia_responde_exige_atendimento_bloqueios_editar_e_o_apelido_so_conversas_editar() {
+		long c = conversaDoAtendimento(numA, CLI, "ia", "Maria");
+		String recepcao = tokenDe("recepcao@example.com", java.util.Map.of("atendimento_conversas", "editar", "atendimento_bloqueios", "ver"));
+		String url = API + "/conversas/" + c + "/configuracao";
+
+		var nao = http("PUT", url, recepcao, "{\"ia_responde\":false}");
+		assertThat(nao.status()).as(nao.corpo()).isEqualTo(403);
+		assertThat(nao.corpo()).contains("atendimento_bloqueios");
+		var junto = http("PUT", url, recepcao, "{\"ia_responde\":false,\"apelido\":\"Trocado\"}");
+		assertThat(junto.status()).isEqualTo(403);
+		assertThat(contar("contato_ignorado", "")).as("nada entrou na lista").isZero();
+		assertThat(jdbc.sql("SELECT apelido FROM conversa WHERE id = ?").param(c).query(String.class).single()).as("nem o apelido mudou").isEqualTo("Maria");
+
+		assertThat(http("PUT", url, recepcao, "{\"apelido\":\"Só o apelido\"}").status()).isEqualTo(200);
+
+		String completa = tokenDe("gerente@example.com", java.util.Map.of("atendimento_conversas", "editar", "atendimento_bloqueios", "editar"));
+		assertThat(http("PUT", url, completa, "{\"ia_responde\":false}").status()).isEqualTo(200);
+		assertThat(contar("contato_ignorado", "")).isEqualTo(1);
+		String semConversas = tokenDe("so.lista@example.com", java.util.Map.of("atendimento_bloqueios", "editar"));
+		assertThat(http("PUT", url, semConversas, "{\"ia_responde\":true}").status()).as("a função da conversa também continua exigida").isEqualTo(403);
+	}
 }

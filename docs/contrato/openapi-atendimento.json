@@ -838,6 +838,79 @@
     "title": "LoteIn",
     "type": "object"
    },
+   "MemoriaDoNumeroIn": {
+    "additionalProperties": false,
+    "properties": {
+     "lembrar": {
+      "title": "Lembrar",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "lembrar"
+    ],
+    "title": "MemoriaDoNumeroIn",
+    "type": "object"
+   },
+   "MemoriaEditarIn": {
+    "additionalProperties": false,
+    "properties": {
+     "nome_preferido": {
+      "anyOf": [
+       {
+        "maxLength": 40,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nome Preferido"
+     },
+     "resumo": {
+      "anyOf": [
+       {
+        "maxLength": 600,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resumo"
+     },
+     "sobre": {
+      "anyOf": [
+       {
+        "maxLength": 600,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sobre"
+     }
+    },
+    "title": "MemoriaEditarIn",
+    "type": "object"
+   },
+   "MemoriaFatoIn": {
+    "additionalProperties": false,
+    "properties": {
+     "texto": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Texto",
+      "type": "string"
+     }
+    },
+    "required": [
+     "texto"
+    ],
+    "title": "MemoriaFatoIn",
+    "type": "object"
+   },
    "MensagemIn": {
     "properties": {
      "chave": {
@@ -2428,6 +2501,373 @@
      }
     },
     "summary": "Configurar Conversa"
+   }
+  },
+  "/api/atendimento/conversas/{conversa_id}/memoria": {
+   "get": {
+    "description": "A memória do contato da conversa (spec M): chave_ativa (a chave geral), lembrar (a opção do número), sobre, resumo, atualizado_em e os fatos (id, texto, origem auto ou manual). Lê mesmo com a chave desligada.",
+    "operationId": "ver_memoria_api_atendimento_conversas__conversa_id__memoria_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "conversa_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Conversa Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ver Memoria"
+   },
+   "put": {
+    "description": "Corrige o sobre a pessoa e/ou o resumo (até 600 caracteres). 422 com loc body.sobre ou body.resumo se o texto tem dado sensível (saúde, documento, dado financeiro etc.); 404 com a chave desligada.",
+    "operationId": "editar_memoria_api_atendimento_conversas__conversa_id__memoria_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "conversa_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Conversa Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MemoriaEditarIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Editar Memoria"
+   },
+   "delete": {
+    "description": "Apaga a memória do contato: fatos, sobre a pessoa e resumo saem do banco. Vale com a chave desligada.",
+    "operationId": "apagar_memoria_api_atendimento_conversas__conversa_id__memoria_delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "conversa_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Conversa Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Apagar Memoria"
+   }
+  },
+  "/api/atendimento/conversas/{conversa_id}/memoria/fatos": {
+   "post": {
+    "description": "Adiciona um fato (até 200 caracteres, origem manual). 201. 422 com loc body.texto se tem dado sensível; 409 se o contato já tem 15 fatos; 404 com a chave desligada.",
+    "operationId": "adicionar_fato_memoria_api_atendimento_conversas__conversa_id__memoria_fatos_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "conversa_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Conversa Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MemoriaFatoIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Adicionar Fato Memoria"
+   }
+  },
+  "/api/atendimento/conversas/{conversa_id}/memoria/fatos/{fato_id}": {
+   "put": {
+    "description": "Corrige o texto de um fato. 404 se o fato não é desta conversa; 422 se tem dado sensível.",
+    "operationId": "corrigir_fato_memoria_api_atendimento_conversas__conversa_id__memoria_fatos__fato_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "conversa_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Conversa Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "fato_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Fato Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MemoriaFatoIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Corrigir Fato Memoria"
+   },
+   "delete": {
+    "description": "Apaga um fato. 404 se o fato não é desta conversa.",
+    "operationId": "apagar_fato_memoria_api_atendimento_conversas__conversa_id__memoria_fatos__fato_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "conversa_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Conversa Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "fato_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Fato Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Apagar Fato Memoria"
    }
   },
   "/api/atendimento/conversas/{conversa_id}/estado": {
@@ -4090,6 +4530,120 @@
     "summary": "Remover Ignorado"
    }
   },
+  "/api/atendimento/numeros/{numero_id}/memoria": {
+   "get": {
+    "description": "A chave geral da memória do contato e o Lembrar dos contatos do número (padrão desligado).",
+    "operationId": "ver_memoria_do_numero_api_atendimento_numeros__numero_id__memoria_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ver Memoria Do Numero"
+   },
+   "put": {
+    "description": "Liga ou desliga Lembrar dos contatos no número. Ligar com a chave geral desligada: 404. Desligar vale sempre e para a extração e o bloco na hora.",
+    "operationId": "definir_memoria_do_numero_api_atendimento_numeros__numero_id__memoria_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MemoriaDoNumeroIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Definir Memoria Do Numero"
+   }
+  },
   "/api/atendimento/numeros/{numero_id}/modelo": {
    "post": {
     "description": "Aplica o modelo do nicho ao número (equipe): copia instruções, base, mensagem ao passar para a equipe e retomada (desligada) e grava nicho, nicho_versao e nicho_aplicado_em. Sem sobrescrever, só os campos vazios; com sobrescrever, os quatro são trocados e a auditoria guarda o antes. 200 {preenchidos, nicho, versao}; 403 sessão que não é da equipe (a clínica não aplica); 404 nicho desconhecido ou com a chave assistente.modelo-de-nicho.ativo desligada; 422 corpo inválido ou, quando um texto a copiar ainda tem marcador [...] a escrever, {\"detail\": \"modelo_incompleto: <campos>\"} (campos: ia_instrucoes, ia_base, mensagem_transferencia, retomada), sem gravar nada.",
@@ -5322,6 +5876,279 @@
      }
     },
     "summary": "Inicio Do Cliente"
+   }
+  },
+  "/api/cliente/indicadores": {
+   "get": {
+    "description": "Os indicadores do painel do cliente (spec O, O4): mapa por dia da semana e hora, conversas por dia, quanto a IA resolveu sozinha, motivos de transferência na língua do dono e espera depois da transferência, no período (sem datas, os últimos 7 dias) e só dos números do cliente. Nunca traz saúde do sistema, p90, falhas nem custo. 404 com a chave assistente.painel-cliente.ativo desligada; 422 para data ou período inválido; 404 para número que não é do cliente.",
+    "operationId": "indicadores_do_cliente_api_cliente_indicadores_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "desde",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Desde"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ate",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ate"
+      }
+     },
+     {
+      "in": "query",
+      "name": "numero_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Numero Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Indicadores Do Cliente"
+   }
+  },
+  "/api/cliente/indicadores.csv": {
+   "get": {
+    "description": "O CSV dos indicadores do painel do cliente (spec O, O4): uma linha por dia e número, com ';' e BOM, só com colunas na língua do dono (sem p90, falha, custo, telefone nem nome de contato).",
+    "operationId": "indicadores_do_cliente_csv_api_cliente_indicadores_csv_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "desde",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Desde"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ate",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ate"
+      }
+     },
+     {
+      "in": "query",
+      "name": "numero_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Numero Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/csv": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Indicadores Do Cliente Csv"
+   }
+  },
+  "/api/cliente/indicadores/por-atendente": {
+   "get": {
+    "description": "Conversas e tempo de resposta de cada pessoa da equipe no período (spec O, O4). Só o responsável da conta: 403 \"responsavel\" para os outros e para a equipe no \"ver como\" só de ver.",
+    "operationId": "indicadores_por_atendente_api_cliente_indicadores_por_atendente_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "desde",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Desde"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ate",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ate"
+      }
+     },
+     {
+      "in": "query",
+      "name": "numero_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Numero Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Indicadores Por Atendente"
    }
   },
   "/api/cliente/painel": {
@@ -9140,6 +9967,35 @@
      }
     },
     "summary": "Registrar Atendimento De Suporte"
+   }
+  },
+  "/api/equipe/esperando": {
+   "get": {
+    "description": "A fila única \"Esperando a equipe\" de todos os clientes (spec O, O4): conversas que a IA passou para a equipe e ainda não foram respondidas, a espera maior primeiro, com o nome do cliente em cada linha. Só contagens e nomes de contato (nunca texto de mensagem, telefone ou jid); fora os contatos ignorados e bloqueados. Só o membro da equipe na instalação dele (403 \"master\" aos demais).",
+    "operationId": "esperando_de_todos_os_clientes_api_equipe_esperando_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Esperando De Todos Os Clientes"
    }
   },
   "/api/eu": {
@@ -13739,6 +14595,127 @@
         },
         "required": [
          "ajustes",
+         "motivo"
+        ]
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/membros": {
+   "get": {
+    "description": "Os membros ativos da equipe com a permissão \"pode publicar a IA\" de hoje (spec I2, CAI2.5). Só o administrador (o dono).",
+    "operationId": "api_equipe_membros_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; só o administrador"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Membros da equipe"
+   }
+  },
+  "/api/equipe/membros/{id}/publicar-ia": {
+   "put": {
+    "description": "Liga ou desliga \"pode publicar a IA\" de um membro, com motivo; cada mudança é uma linha nova do histórico (quem e quando). Só o administrador (o dono).",
+    "operationId": "api_equipe_membros_id_publicar_ia_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; só o administrador"
+     },
+     "404": {
+      "description": "Membro inexistente ou inativo"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Pode publicar a IA",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "PublicarIaIn",
+        "type": "object",
+        "properties": {
+         "ligada": {
+          "type": "boolean"
+         },
+         "motivo": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500
+         }
+        },
+        "required": [
+         "ligada",
          "motivo"
         ]
        }

@@ -190,3 +190,22 @@ describe('IA (avançado) na ficha (I3)', () => {
     expect(fixture.nativeElement.querySelector('[data-sem-numero]')).not.toBeNull();
   });
 });
+
+describe('CAI2.4: explicação das camadas na ficha (IA avançado)', () => {
+  const descricao = (el: HTMLElement, chave: string) => {
+    const b = el.querySelector(`app-ajuda[data-ajuda="${chave}"] button`)!;
+    return document.getElementById(b.getAttribute('aria-describedby')!)!.textContent!.trim();
+  };
+
+  it('tem ícone (botão com aria-label) no modelo do segmento, no que é do cliente e nos ajustes', async () => {
+    const { el } = await abrir();
+    for (const chave of ['ia.camada.segmento.regras', 'ia.camada.segmento.textos', 'ia.camada.cliente', 'ia.camada.ajustes']) {
+      const b = el.querySelector(`app-ajuda[data-ajuda="${chave}"] button`);
+      expect(b, chave).not.toBeNull();
+      expect(b!.getAttribute('aria-label')).toMatch(/^Ajuda: /);
+    }
+    expect(descricao(el, 'ia.camada.segmento.textos')).toContain('Aplicar');
+    expect(descricao(el, 'ia.camada.cliente')).toContain('Valem só para ele');
+    expect(descricao(el, 'ia.camada.ajustes')).toContain('Ainda não são aplicados aos números');
+  });
+});
