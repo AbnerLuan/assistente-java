@@ -457,4 +457,11 @@ public class EnvioEmMassa {
 		var dia = momento.toLocalTime().isBefore(inicio) ? momento.toLocalDate() : momento.toLocalDate().plusDays(1);
 		return LocalDateTime.of(dia, inicio);
 	}
+
+	/** Só o tipo e a pilha: a mensagem de uma exceção pode trazer o texto do lote, o telefone ou o token. */
+	static Throwable semMensagem(Throwable falha) {
+		var limpa = new RuntimeException(falha.getClass().getName());
+		limpa.setStackTrace(falha.getStackTrace());
+		return limpa;
+	}
 }

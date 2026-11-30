@@ -415,15 +415,8 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 			});
 		}
 		catch (Exception falha) {
-			log.error("Envio em massa: falha ao recolocar o lote {}", loteId, semMensagem(falha));
+			log.error("Envio em massa: falha ao recolocar o lote {}", loteId, EnvioEmMassa.semMensagem(falha));
 		}
-	}
-
-	/** Só o tipo e a pilha: a mensagem de uma exceção pode trazer o texto do lote, o telefone ou o token. */
-	static Throwable semMensagem(Throwable falha) {
-		var limpa = new RuntimeException(falha.getClass().getName());
-		limpa.setStackTrace(falha.getStackTrace());
-		return limpa;
 	}
 
 	private void processar(long loteId) {
@@ -438,7 +431,7 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 				return;
 			}
 			// O log leva o lote, nunca o texto nem o telefone
-			log.error("Envio em massa: falha inesperada no lote {}", loteId, semMensagem(falha));
+			log.error("Envio em massa: falha inesperada no lote {}", loteId, EnvioEmMassa.semMensagem(falha));
 			Long itemId = null;
 			try {
 				itemId = repositorio.itemEnviando(loteId);
@@ -502,7 +495,7 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 				ciclo();
 			}
 			catch (Exception falha) {
-				log.error("Envio em massa: falha no ciclo do trabalhador", semMensagem(falha));
+				log.error("Envio em massa: falha no ciclo do trabalhador", EnvioEmMassa.semMensagem(falha));
 			}
 			pausa.esperar(CICLO);
 		}
