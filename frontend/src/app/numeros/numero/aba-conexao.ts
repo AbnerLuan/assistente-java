@@ -230,7 +230,7 @@ const INTERVALO_DA_LISTA_MS = 15_000;
                     @if (conexaoDe(n) !== 'conectado') {
                       <ng-container *ngTemplateOutlet="reconectarBotao; context: { $implicit: n }" />
                     }
-                    @if (n.status === 'conectado' || n.status === 'conectando') {
+                    @if (conexaoDe(n) === 'conectado' || conexaoDe(n) === 'conectando') {
                       <button class="otz-botao otz-botao--secundario" type="button" data-acao="desconectar" (click)="acoes()?.desconectar(n)">
                         <i class="pi pi-sign-out" aria-hidden="true"></i>Desconectar
                       </button>

@@ -102,10 +102,8 @@ export class PainelDoClienteService {
     const pedido = this.http.get<unknown>(URL).pipe(
       map((corpo) => (valido(corpo) ? corpo : PAINEL_DE_OPERACAO)),
       // Relendo com o painel já na tela, uma falha de rede ou do servidor não derruba o modo (só o 404 e a resposta estranha valem "operacao")
-      catchError((e: unknown) => {
-        const status = (e as { status?: number } | null)?.status ?? 0;
-        return of(forcar && atual && (status === 0 || status >= 500) ? atual : PAINEL_DE_OPERACAO);
-      }),
+      // Na releitura forçada, qualquer erro (403, 404, 429, 5xx, rede) mantém o painel atual; só a primeira carga cai em "operacao"
+      catchError(() => of(forcar && atual ? atual : PAINEL_DE_OPERACAO)),
       tap((painel) => {
         this.painel.set(painel);
         this.pedido = null;

@@ -40,14 +40,18 @@ export function situacaoDaConversa(
 // não responde") E o número deixa (a regra única do servidor, `ia_por_numero`); conversa que deixa em número que não deixa diz
 // "IA pausada neste número". Sem a resposta do número (servidor antigo, painel ainda não lido) vale só a conversa.
 export const ROTULO_IA_PAUSADA_NO_NUMERO = 'IA pausada neste número';
+export const ROTULO_IA_FORA_DO_HORARIO = 'IA responde fora do horário';
 
 export function seloDaConversa(
   c: Pick<ConversaAtendimento, 'estado' | 'aguardando_humano_desde' | 'ia_desligada'>,
-  numero: { responde: boolean } | null,
+  numero: { responde: boolean; motivo?: string } | null,
 ): { situacao: SituacaoDaConversa; rotulo: string; tag: string } {
   const situacao = situacaoDaConversa(c);
   if (situacao === 'ia') {
     if (c.ia_desligada) return { situacao: 'silenciada', rotulo: ROTULO_DA_SITUACAO.silenciada, tag: TAG_DA_SITUACAO.silenciada };
+    // Motivo passageiro (dentro do horário, no modo só fora do horário): não é pausa, é a regra do horário
+    if (numero && !numero.responde && numero.motivo === 'dentro_do_horario')
+      return { situacao: 'silenciada', rotulo: ROTULO_IA_FORA_DO_HORARIO, tag: TAG_DA_SITUACAO.silenciada };
     if (numero && !numero.responde)
       return { situacao: 'silenciada', rotulo: ROTULO_IA_PAUSADA_NO_NUMERO, tag: TAG_DA_SITUACAO.silenciada };
   }

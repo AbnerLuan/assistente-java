@@ -302,7 +302,7 @@ const TAG_PADRAO = { classe: '', icone: 'pi-circle' };
                                 <i class="pi pi-refresh" aria-hidden="true"></i>Reconectar
                               </button>
                             }
-                            @if (n.status === 'conectado' || n.status === 'conectando') {
+                            @if (conexaoDe(n) === 'conectado' || conexaoDe(n) === 'conectando') {
                               <button
                                 class="otz-botao otz-botao--secundario"
                                 type="button"

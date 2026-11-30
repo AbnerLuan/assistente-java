@@ -15,7 +15,8 @@ import { estabilizar, texto, usuario } from '../test/spec40';
 import { ConversasPage } from './conversas.page';
 import { InicioPage } from './inicio.page';
 import { IaDoNumero, PAINEL_DE_OPERACAO, PainelDoCliente, PainelDoClienteService } from './painel-do-cliente.service';
-import { ROTULO_IA_PAUSADA_NO_NUMERO, seloDaConversa } from './rotulos-do-cliente';
+import { ROTULO_IA_FORA_DO_HORARIO, ROTULO_IA_PAUSADA_NO_NUMERO, seloDaConversa } from './rotulos-do-cliente';
+import { WhatsappPage } from './whatsapp.page';
 import { ShellDoCliente } from './shell-do-cliente';
 
 @Component({ template: '' })
@@ -261,9 +262,32 @@ describe('CAU5.4.4: o passo "a IA responde" do Início', () => {
     TestBed.resetTestingModule();
     el = await abrirInicio(
       [numero(1, 'Recepção')],
-      painel({ ia_por_numero: [ia(1, { responde: false, motivo: 'limite', frase: 'Não: o limite de uso da IA foi atingido' })] }),
+      painel({ menu: ['inicio', 'conversas', 'configurar', 'whatsapp', 'plano'], ia_por_numero: [ia(1, { responde: false, motivo: 'limite', frase: 'Não: o limite de uso da IA foi atingido' })] }),
     );
     expect(el.querySelector('[data-passo="ia"] [data-acao-do-passo]')!.getAttribute('href')).toBe('/cliente/plano');
+  });
+
+  it('limite do mês sem "plano" no menu e limite por hora: o botão é o "Fale com a gente" (suporte), não o plano', async () => {
+    const semPlano = painel({
+      menu: ['inicio', 'conversas', 'configurar', 'whatsapp'],
+      suporte: { whatsapp: '5500000000000', link: 'https://wa.me/5500000000000' },
+      ia_por_numero: [ia(1, { responde: false, motivo: 'limite', frase: 'Não: o limite de uso da IA foi atingido' })],
+    });
+    let el = await abrirInicio([numero(1, 'Recepção')], semPlano);
+    let botao = el.querySelector('[data-passo="ia"] [data-acao-do-passo]')!;
+    expect(botao.getAttribute('href')).toBe('https://wa.me/5500000000000');
+    expect(texto(botao)).toBe('Fale com a gente');
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    const porHora = painel({
+      menu: ['inicio', 'conversas', 'configurar', 'whatsapp', 'plano'],
+      suporte: { whatsapp: '5500000000000', link: 'https://wa.me/5500000000000' },
+      ia_por_numero: [ia(1, { responde: false, motivo: 'limite_hora', frase: 'Não: o limite de respostas por hora foi atingido' })],
+    });
+    el = await abrirInicio([numero(1, 'Recepção')], porHora);
+    botao = el.querySelector('[data-passo="ia"] [data-acao-do-passo]')!;
+    expect(botao.getAttribute('href')).toBe('https://wa.me/5500000000000');
+    expect(texto(el.querySelector('[data-apoio-do-passo="ia"]'))).toBe('Não: o limite de respostas por hora foi atingido');
   });
 });
 
@@ -276,6 +300,9 @@ describe('CAU5.4.5: o selo da conversa cruza a conversa com o número', () => {
     expect(seloDaConversa(base, { responde: false }).rotulo).toBe(ROTULO_IA_PAUSADA_NO_NUMERO);
     expect(seloDaConversa({ ...base, ia_desligada: true }, { responde: true }).rotulo).toBe('IA pausada');
     // conversa com a equipe ou pausada não muda por causa do número
+    // dentro do horário (modo só fora do horário) não é pausa: o selo diz a regra do horário
+    expect(seloDaConversa(base, { responde: false, motivo: 'dentro_do_horario' }).rotulo).toBe(ROTULO_IA_FORA_DO_HORARIO);
+    expect(seloDaConversa(base, { responde: false, motivo: 'limite_hora' }).rotulo).toBe(ROTULO_IA_PAUSADA_NO_NUMERO);
     expect(seloDaConversa({ ...base, estado: 'humano' }, { responde: false }).rotulo).toBe('Com a equipe');
     expect(seloDaConversa({ ...base, estado: 'silenciada' }, { responde: false }).rotulo).toBe('IA pausada');
   });
@@ -319,5 +346,43 @@ describe('CAU5.5.4: um formatador só para o número', () => {
     expect(contatoDoWhatsapp('123@lid')).toBe('Contato sem telefone');
     expect(contatoDoWhatsapp('120363@g.us')).toBe('Grupo');
     expect(contatoDoWhatsapp('5585984662609@s.whatsapp.net')).not.toContain('@s.whatsapp.net');
+  });
+});
+
+describe('painel do cliente: a releitura forçada mantém o painel em qualquer erro', () => {
+  for (const status of [403, 404, 429, 500, 0]) {
+    it(`releitura com ${status}: o painel atual fica; a primeira carga com 404 cai em "operacao"`, () => {
+      preparar(painel());
+      const servico = TestBed.inject(PainelDoClienteService);
+      servico.carregar(true).subscribe();
+      const r = http.expectOne('/api/cliente/painel');
+      if (status === 0) r.error(new ProgressEvent('error'));
+      else r.flush({ detail: 'x' }, { status, statusText: 'x' });
+      expect(servico.painel()?.modo).toBe('cliente');
+      expect(servico.iaPorNumero()).toHaveLength(1);
+      // sem painel ainda (primeira carga): o erro vale "operacao", como antes
+      servico.limpar();
+      servico.carregar(true).subscribe();
+      http.expectOne('/api/cliente/painel').flush({ detail: 'x' }, { status: 404, statusText: 'x' });
+      expect(servico.painel()?.modo).toBe('operacao');
+    });
+  }
+});
+
+describe('CAU5.4.6: Meu WhatsApp mostra a frase da IA uma vez por número', () => {
+  it('cada cartão tem "A IA responde neste número? <frase>" uma vez, com a frase do servidor', async () => {
+    preparar(painel({ menu: ['inicio', 'whatsapp', 'conta'], ia_por_numero: [ia(1), ia(2, { responde: false, motivo: 'desligado', frase: 'Não: modo Desligado' })] }));
+    fixture = TestBed.createComponent(WhatsappPage);
+    fixture.detectChanges();
+    await estabilizar(fixture, 2);
+    http.expectOne('/api/numeros').flush([numero(1, 'Recepção'), numero(2, 'Dra. Ana')]);
+    http.expectOne('/api/conta').flush({ prefixo_conexao: 'atend-' });
+    http.expectOne('/api/conta/termos').flush([]);
+    http.expectOne('/api/conta/aceites').flush([]);
+    http.match('/api/cliente/painel').forEach((r) => r.flush(painel({ menu: ['inicio', 'whatsapp', 'conta'], ia_por_numero: [ia(1), ia(2, { responde: false, motivo: 'desligado', frase: 'Não: modo Desligado' })] })));
+    await estabilizar(fixture, 2);
+    const el = fixture.nativeElement as HTMLElement;
+    const frases = Array.from(el.querySelectorAll('[data-ia-frase]')).map((f) => texto(f));
+    expect(frases).toEqual(['A IA responde neste número? Sim: IA primeiro', 'A IA responde neste número? Não: modo Desligado']);
   });
 });
