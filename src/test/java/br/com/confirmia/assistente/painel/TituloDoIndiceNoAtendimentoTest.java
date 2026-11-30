@@ -17,7 +17,7 @@ class TituloDoIndiceNoAtendimentoTest extends BaseDoTituloDoIndice {
 
 	@Override
 	String indiceEsperado() {
-		return super.indiceEsperado().replace("<html lang=\"pt-BR\">", "<html lang=\"pt-BR\" data-perfil=\"ATENDIMENTO\">").replace("</head>",
+		return super.indiceEsperado().replace("<html ", "<html data-perfil=\"ATENDIMENTO\" ").replace("</head>",
 				"<script>try{var t=localStorage.getItem('assistente.token'),p=localStorage.getItem('assistente.tema-da-equipe');"
 						+ "if(t&&(p==='deu-retorno'||p==='deu-retorno-escuro'||p==='otimiza'))document.documentElement.setAttribute('data-tema',p)}catch(e){}</script></head>");
 	}
@@ -26,7 +26,7 @@ class TituloDoIndiceNoAtendimentoTest extends BaseDoTituloDoIndice {
 	@Test
 	void cau5_22_1_o_html_leva_o_perfil_e_nenhum_tema_fixo() throws Exception {
 		var corpo = mvc.perform(MockMvcRequestBuilders.get("/admin/login")).andReturn().getResponse().getContentAsString();
-		assertThat(corpo).contains("<html lang=\"pt-BR\" data-perfil=\"ATENDIMENTO\">").doesNotContain("<html lang=\"pt-BR\" data-tema");
+		assertThat(corpo).contains("<html data-perfil=\"ATENDIMENTO\" lang=\"pt-BR\" data-beasties-container>").doesNotContain("data-tema=");
 		assertThat(corpo).contains("localStorage.getItem('assistente.token')");
 	}
 }

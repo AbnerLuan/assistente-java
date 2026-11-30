@@ -23,7 +23,7 @@ import br.com.confirmia.assistente.base.teste.TesteBase;
  */
 abstract class BaseDoTituloDoIndice extends TesteBase {
 
-	static final String INDICE = "<!doctype html><html lang=\"pt-BR\"><head><title>Assistente - Painel</title><base href=\"/\"></head><body><app-root></app-root></body></html>";
+	static final String INDICE = "<!doctype html><html lang=\"pt-BR\" data-beasties-container><head><title>Assistente - Painel</title><base href=\"/\"></head><body><app-root></app-root></body></html>";
 	private static final Path PASTA = criarPasta();
 
 	private static Path criarPasta() {

@@ -34,7 +34,8 @@ final class PainelEstatico {
 
 	private static final Pattern TITULO = Pattern.compile("<title>[^<]*</title>");
 	private static final String TITULO_DA_MARCA = "Deu Retorno";
-	private static final String ABERTURA_HTML = "<html lang=\"pt-BR\">";
+	/** O build do Angular escreve {@code <html lang="pt-BR" data-beasties-container>}: o atributo entra logo depois de {@code <html}, sejam quais forem os outros. */
+	private static final String ABERTURA_HTML = "<html";
 	/**
 	 * Spec U5, U22: o perfil e o tema valem desde o primeiro desenho. O atributo diz o perfil sem esperar o /api/status; o script, que só roda com sessão guardada,
 	 * repõe a paleta da equipe que o painel gravou na última visita (nunca no login nem no cadastro, que não têm token).
@@ -137,7 +138,8 @@ final class PainelEstatico {
 		}
 		String html = new String(resposta.getBody(), StandardCharsets.UTF_8);
 		String trocado = TITULO.matcher(html).replaceFirst("<title>" + TITULO_DA_MARCA + "</title>");
-		trocado = trocado.replace(ABERTURA_HTML, "<html lang=\"pt-BR\" data-perfil=\"ATENDIMENTO\">").replace("</head>", SCRIPT_DO_TEMA + "</head>");
+		trocado = trocado.replaceFirst(ABERTURA_HTML, "<html data-perfil=\"ATENDIMENTO\"").replaceFirst("</head>",
+				java.util.regex.Matcher.quoteReplacement(SCRIPT_DO_TEMA + "</head>"));
 		return ResponseEntity.ok().headers(resposta.getHeaders()).body(trocado.getBytes(StandardCharsets.UTF_8));
 	}
 
