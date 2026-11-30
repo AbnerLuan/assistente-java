@@ -12,7 +12,10 @@ import {
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { LinhaLog } from '../core/api';
+import { ClienteDoSuporte, LinhaLog } from '../core/api';
+import { StatusService } from '../core/status.service';
+import { nomeDoCliente } from '../core/nome-do-cliente';
+import { EquipeService } from '../equipe/equipe.service';
 import { ComoFunciona } from '../shared/ajuda/como-funciona';
 import { mensagemErro } from '../shared/erro';
 import {
@@ -89,6 +92,18 @@ const ILUSTRACOES = 'otz/ilustracoes';
             }
           </select>
         </div>
+        @if (clientes().length) {
+          <!-- Spec O, O6: só a equipe (a lista de clientes vem da área dela); os registros sem cliente (do sistema) aparecem em "Todos" -->
+          <div class="otz-campo">
+            <label class="otz-campo__rotulo" for="logs-cliente">Cliente</label>
+            <select class="otz-campo__controle" id="logs-cliente" name="cliente" data-filtro="cliente" (change)="mudarFiltro({ clienteId: clienteDe($event) })">
+              <option value="" [selected]="!filtro().clienteId">Todos (inclui o sistema)</option>
+              @for (c of clientes(); track c.id) {
+                <option [value]="c.id" [selected]="filtro().clienteId === c.id">{{ nomeDoCliente(c) }}</option>
+              }
+            </select>
+          </div>
+        }
         <div class="otz-campo">
           <label class="otz-campo__rotulo" for="logs-busca">Buscar</label>
           <input
@@ -301,6 +316,8 @@ const ILUSTRACOES = 'otz/ilustracoes';
 })
 export class LogsPage implements OnInit {
   private readonly servico = inject(LogsService);
+  private readonly statusService = inject(StatusService);
+  private readonly equipe = inject(EquipeService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -326,6 +343,9 @@ export class LogsPage implements OnInit {
   protected readonly erroCopia = signal<number | null>(null);
 
   protected readonly rotuloOrigem = rotuloDaOrigem;
+  protected readonly nomeDoCliente = nomeDoCliente;
+  // Spec O, O6: os clientes para o filtro "por cliente" (vazia fora da equipe: o servidor só deixa a equipe listar)
+  protected readonly clientes = signal<ClienteDoSuporte[]>([]);
   private pausaDaBusca: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly opcoesDeOrigem =computed(() => {
@@ -363,7 +383,19 @@ export class LogsPage implements OnInit {
         next: (r) => this.origens.set(Array.isArray(r?.itens) ? r.itens : []),
         error: () => this.origens.set([]),
       });
+    // O filtro por cliente é da equipe com a chave do suporte; sem ela (ou sem permissão) o campo nem aparece
+    if (this.statusService.status()?.recursos?.suporte === true) {
+      this.equipe
+        .clientesDoSuporte()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ next: (lista) => this.clientes.set(Array.isArray(lista) ? lista : []), error: () => this.clientes.set([]) });
+    }
     this.filtrar();
+  }
+
+  protected clienteDe(evento: Event): number | null {
+    const id = Number(this.valorDe(evento));
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
   }
 
   protected tag(nivel: string): string {

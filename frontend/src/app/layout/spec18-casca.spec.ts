@@ -126,6 +126,21 @@ function usuario(permissoes: Eu['permissoes'], extra: Partial<Eu> = {}): Eu {
   return { tipo: 'usuario', id: 7, login: 'maria.s', nome: 'Maria Souza', trocar_senha: false, permissoes, ...extra };
 }
 
+// Spec O, O6 (D8): o administrador não vê mais os itens que têm aba na ficha; quem não é administrador (sem acesso à ficha) segue vendo todos
+const FUNCOES_DO_ATENDIMENTO: FuncaoPainel[] = [
+  'atendimento_indicadores',
+  'atendimento_conversas',
+  'atendimento_fila',
+  'atendimento_sombra',
+  'atendimento_envio_massa',
+  'conversas',
+  'numeros',
+];
+
+function comTodasDoAtendimento(): Eu {
+  return usuario(Object.fromEntries(FUNCOES_DO_ATENDIMENTO.map((x) => [x, 'ver'])));
+}
+
 function comoEu(eu: Eu | null): void {
   TestBed.inject(EuService).eu.set(eu);
 }
@@ -138,7 +153,8 @@ const PRINCIPAL_ATENDIMENTO = [
   ['Atendimento', '/atendimento', 'pi-headphones'],
   ['Esperando a equipe', '/atendimento/aguardando', 'pi-clock'],
   ['Sugestões da IA', '/atendimento/sombra', 'pi-eye'],
-  // Spec 26: Envio em massa (atendimento_envio_massa) saiu do menu na Spec O1, até a O5; a rota continua
+  // Spec 26: Envio em massa (atendimento_envio_massa) saiu do menu na Spec O1 e voltou na O5 (função liberada por cliente)
+  ['Envio em massa', '/atendimento/envios', 'pi-send'],
   // Spec 29: no ATENDIMENTO, o item /conversas é a visão técnica
   ['Conversas (técnico)', '/conversas', 'pi-comments'],
   ['Documentação', '/docs', 'pi-book'],
@@ -154,13 +170,17 @@ const DEU_RETORNO = [
   ['Cores do painel', '/equipe/cores', 'pi-palette'],
   ['Configurações da IA', '/equipe/ia', 'pi-sliders-h'],
   ['Membros da equipe', '/equipe/membros', 'pi-id-card'],
+  // Spec O5: as funções extras de cada cliente
+  ['Acessos do cliente', '/equipe/acessos', 'pi-lock-open'],
 ];
 const ADMINISTRACAO = [
   ['Logs', '/logs', 'pi-list'],
   ['Usuários', '/usuarios', 'pi-users'],
   ['Auditoria', '/auditoria', 'pi-history'],
 ];
-const ATENDIMENTO = [...DEU_RETORNO, ...PRINCIPAL_ATENDIMENTO, ...ADMINISTRACAO];
+// O administrador (a equipe) no ATENDIMENTO: só ficou Conversas (técnico) do grupo da demonstração (Spec O, O6), mais a Documentação
+const PRINCIPAL_DO_ADMINISTRADOR = PRINCIPAL_ATENDIMENTO.filter(([r]) => ['Conversas (técnico)', 'Documentação'].includes(r));
+const ATENDIMENTO = [...DEU_RETORNO, ...PRINCIPAL_DO_ADMINISTRADOR, ...ADMINISTRACAO];
 const PESSOAL = ['Conversas', 'Agentes', 'Serviços', 'Números', 'Custos', 'Documentação'];
 
 beforeEach(() => configurar());
@@ -175,13 +195,17 @@ afterEach(() => {
 
 // ==========================================================================================
 describe('CA18.2 menu só de ícones', () => {
-  it('ATENDIMENTO (administrador): ordem, rota, ícone PrimeIcons, nome no aria-label, no title e no texto oculto', async () => {
-    comoEu(master());
+  for (const [quem, eu, esperados] of [
+    ['administrador', master, ATENDIMENTO],
+    ['usuário com todas as funções do atendimento (sem a ficha)', comTodasDoAtendimento, PRINCIPAL_ATENDIMENTO],
+  ] as const) {
+  it(`ATENDIMENTO (${quem}): ordem, rota, ícone PrimeIcons, nome no aria-label, no title e no texto oculto`, async () => {
+    comoEu(eu());
     const f = await abrir(status('ATENDIMENTO'));
     const as = links(f);
-    expect(as.map((a, i) => [rotulos(f)[i], a.getAttribute('href')])).toEqual(ATENDIMENTO.map(([r, h]) => [r, h]));
+    expect(as.map((a, i) => [rotulos(f)[i], a.getAttribute('href')])).toEqual(esperados.map(([r, h]) => [r, h]));
     as.forEach((a, i) => {
-      const [rotulo, , icone] = ATENDIMENTO[i];
+      const [rotulo, , icone] = esperados[i];
       expect(a.getAttribute('aria-label'), rotulo).toBe(rotulo);
       expect(a.getAttribute('title'), rotulo).toBe(rotulo);
       expect(a.classList.contains('otz-sidebar__item'), rotulo).toBe(true);
@@ -198,6 +222,7 @@ describe('CA18.2 menu só de ícones', () => {
     expect(el(f).classList.contains('otz-app')).toBe(true);
     f.destroy();
   });
+  }
 
   it('PESSOAL: os seis itens, cada um com aria-label, title e ícone escondido do leitor', async () => {
     comoEu(master());
@@ -213,11 +238,13 @@ describe('CA18.2 menu só de ícones', () => {
   });
 
   it('"Sugestões da IA" fica logo depois de "Esperando a equipe" e só no ATENDIMENTO (CA38.14: nunca "Modo sombra")', async () => {
-    comoEu(master());
+    comoEu(comTodasDoAtendimento());
     const f = await abrir(status('ATENDIMENTO'));
     const r = rotulos(f);
     expect(r.indexOf('Sugestões da IA')).toBe(r.indexOf('Esperando a equipe') + 1);
     expect(r).not.toContain('Modo sombra');
+    // O PESSOAL é do administrador
+    comoEu(master());
     falso.status.set(status('PESSOAL'));
     await estabilizar(f);
     expect(rotulos(f)).toEqual(PESSOAL);
@@ -252,7 +279,7 @@ describe('CA18.2 um único aria-current="page"', () => {
     ['/docs/ajuda/atendimento', 'Documentação'],
   ] as const) {
     it(`${url}: só "${esperado}"`, async () => {
-      comoEu(master());
+      comoEu(comTodasDoAtendimento());
       fila.fila(2);
       const f = await abrir(status('ATENDIMENTO'), url);
       const a = ativos(f);
@@ -273,7 +300,7 @@ describe('CA18.2 um único aria-current="page"', () => {
   }
 
   it('/agentes no ATENDIMENTO: a casca manda para /atendimento e só "Atendimento" fica ativo', async () => {
-    comoEu(master());
+    comoEu(comTodasDoAtendimento());
     const f = await abrir(status('ATENDIMENTO'), '/agentes');
     await estabilizar(f);
     await new Promise((r) => setTimeout(r, 0));
@@ -284,7 +311,7 @@ describe('CA18.2 um único aria-current="page"', () => {
   });
 
   it('navegar entre telas troca o item ativo sem deixar o anterior marcado', async () => {
-    comoEu(master());
+    comoEu(comTodasDoAtendimento());
     const f = await abrir(status('ATENDIMENTO'), '/atendimento/12');
     for (const [url, esperado] of [
       ['/atendimento/indicadores', 'Visão geral'],
@@ -310,7 +337,7 @@ describe('CA18.2 um único aria-current="page"', () => {
   });
 
   it('o perfil chegando depois não deixa dois itens ativos (comuns -> ATENDIMENTO)', async () => {
-    comoEu(master());
+    comoEu(comTodasDoAtendimento());
     const f = await abrir(null, '/atendimento/indicadores');
     expect(ativos(f)).toEqual([]);
     falso.status.set(status('ATENDIMENTO'));
@@ -360,7 +387,7 @@ describe('CA18.3 menus por perfil e por função', () => {
     ['atendimento_fila', ['atendimento_fila'], ['Esperando a equipe', 'Documentação']],
     ['atendimento_sombra', ['atendimento_sombra'], ['Sugestões da IA', 'Documentação']],
     // Spec 26
-    ['atendimento_envio_massa (Spec O1: fora do menu)', ['atendimento_envio_massa'], ['Documentação']],
+    ['atendimento_envio_massa (Spec O5: volta ao menu)', ['atendimento_envio_massa'], ['Envio em massa', 'Documentação']],
     ['atendimento_envio (só a 25, sem envio em massa)', ['atendimento_envio'], ['Documentação']],
     ['conversas', ['conversas'], ['Conversas (técnico)', 'Documentação']],
     ['numeros', ['numeros'], ['Números', 'Documentação']],
@@ -445,7 +472,7 @@ describe('CA18.3 menus por perfil e por função', () => {
 describe('CA18.3 contador da fila no item', () => {
   for (const n of [1, 3, 99, 1234]) {
     it(`fila com ${n}: número no aria-label e no title, contador visual aria-hidden`, async () => {
-      comoEu(master());
+      comoEu(comTodasDoAtendimento());
       fila.fila(n);
       const f = await abrir(status('ATENDIMENTO'));
       const c = el(f).querySelector('[data-contador="aguardando"]')!;
@@ -470,7 +497,7 @@ describe('CA18.3 contador da fila no item', () => {
 
   for (const n of [0, null, -2]) {
     it(`fila ${String(n)}: sem contador e rótulo sem número`, async () => {
-      comoEu(master());
+      comoEu(comTodasDoAtendimento());
       fila.fila(n);
       const f = await abrir(status('ATENDIMENTO'));
       expect(el(f).querySelector('[data-contador]')).toBeNull();
@@ -482,7 +509,7 @@ describe('CA18.3 contador da fila no item', () => {
   }
 
   it('o contador atualiza o aria-label quando a fila muda e some quando zera', async () => {
-    comoEu(master());
+    comoEu(comTodasDoAtendimento());
     fila.fila(2);
     const f = await abrir(status('ATENDIMENTO'));
     const a = () => el(f).querySelector('aside a[href="/atendimento/aguardando"]')!;

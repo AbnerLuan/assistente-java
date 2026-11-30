@@ -78,8 +78,8 @@ interface ItemDoMenu {
   recurso?: 'suporte';
   // Spec O1: o item mora no grupo "Deu Retorno (demonstração)" da barra
   demonstracao?: boolean;
-  // Spec O1 (D8): fora do menu até a aba equivalente existir (Envio em massa até a O5); a rota continua
-  oculto?: boolean;
+  // Spec O, O6 (D8): o item tem aba equivalente na ficha do cliente. Some para o administrador (a equipe, a quem a ficha serve); quem não é administrador não alcança a ficha e continua vendo o item
+  naFicha?: boolean;
 }
 
 // Só no perfil ATENDIMENTO (/api/status.perfil), no topo: é a tela principal dessa instalação.
@@ -109,15 +109,14 @@ const ITENS_ATENDIMENTO: ItemDoMenu[] = [
     icone: 'pi-eye',
     funcao: 'atendimento_sombra',
   },
-  // Spec 26: só no ATENDIMENTO, com a função atendimento_envio_massa
+  // Spec 26: só no ATENDIMENTO, com a função atendimento_envio_massa. Spec O5: volta ao menu; para o usuário de um cliente a função só existe se a equipe a liberou (o painel do cliente tem o
+  // próprio item), e a equipe a vê no grupo da demonstração e opera a dos clientes na aba Envio em massa da ficha
   {
     rota: '/atendimento/envios',
     rotulo: 'Envio em massa',
     curto: 'Envios',
     icone: 'pi-send',
     funcao: 'atendimento_envio_massa',
-    // Spec O1: fora do menu até a O5 (a rota /atendimento/envios continua)
-    oculto: true,
   },
 ];
 
@@ -146,6 +145,8 @@ const ITENS_DEU_RETORNO: ItemDoMenu[] = [
   { rota: '/equipe/ia', rotulo: 'Configurações da IA', curto: 'IA', icone: 'pi-sliders-h', master: true },
   // Spec I2, CAI2.5: quem da equipe pode publicar a IA (a tela é do dono; o servidor recusa os demais com 403 "administrador")
   { rota: '/equipe/membros', rotulo: 'Membros da equipe', curto: 'Membros', icone: 'pi-id-card', master: true },
+  // Spec O5: as funções extras de cada cliente (liga/desliga com motivo)
+  { rota: '/equipe/acessos', rotulo: 'Acessos do cliente', curto: 'Acessos', icone: 'pi-lock-open', master: true },
 ];
 
 const ROTULO_PERFIL: Record<PerfilInstalacao, string> = {
@@ -196,7 +197,9 @@ const MENU_ATENDIMENTO: ItemDoMenu[] = [
     ITEM('/numeros'),
     ...ITENS_ATENDIMENTO,
     { ...ITEM('/conversas'), rotulo: 'Conversas (técnico)', curto: 'Técnico' },
-  ].map((item) => ({ ...item, demonstracao: true })),
+    // Spec O, O6 (D8): o que tem aba na ficha (Indicadores, WhatsApp e IA, Conversas, Qualidade da IA, Envio em massa e, no menu geral, a fila de todos os clientes) some para o administrador. Conversas (técnico)
+    // fica: a aba Técnico lê as conversas e os logs do cliente, mas ainda não edita (autorizar, destino, memória)
+  ].map((item) => ({ ...item, demonstracao: true, naFicha: item.rota !== '/conversas' })),
   ITEM('/docs'),
 ];
 
@@ -593,7 +596,8 @@ export class Shell {
     const doPerfil = perfil === 'ATENDIMENTO' ? MENU_ATENDIMENTO : perfil === 'PESSOAL' ? MENU : MENU_COMUM;
     // Spec 13: lido aqui para o computed acompanhar o /api/eu
     this.euService.eu();
-    return doPerfil.filter((item) => !item.oculto && (!item.funcao || this.euService.pode(item.funcao)));
+    const administrador = this.euService.eu()?.tipo === 'master';
+    return doPerfil.filter((item) => !(item.naFicha && administrador) && (!item.funcao || this.euService.pode(item.funcao)));
   });
   protected readonly menuDemonstracao = computed(() => this.menu().filter((item) => item.demonstracao));
   protected readonly menuSolto = computed(() => this.menu().filter((item) => !item.demonstracao));

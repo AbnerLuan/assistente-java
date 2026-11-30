@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { Numero, PreviaEnvio } from '../../core/api';
 import { NumerosService } from '../../numeros/numeros.service';
+import { BASE_DOS_ENVIOS, CONTEXTO_DOS_ENVIOS } from './contexto-dos-envios';
 import { Avisos } from '../../shared/avisos';
 import { PerguntaConfirmacao, Confirmacao } from '../../shared/confirmacao';
 import { mensagemErro } from '../../shared/erro';
@@ -72,7 +73,7 @@ export function textoDoErroEnvio(e: unknown, padrao: string): string {
         <p class="otz-cabecalho-pagina__subtitulo">Escreva a mensagem, carregue os telefones e confira a lista.</p>
       </div>
       <div class="otz-cabecalho-pagina__acoes">
-        <a class="otz-botao otz-botao--secundario" routerLink="/atendimento/envios">
+        <a class="otz-botao otz-botao--secundario" [routerLink]="base">
           <i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar aos envios
         </a>
       </div>
@@ -104,7 +105,7 @@ export function textoDoErroEnvio(e: unknown, padrao: string): string {
                 <option [value]="n.id" [selected]="numeroId() === n.id">{{ n.apelido }}</option>
               }
             </select>
-            @if (!conectados().length && !numeros.carregando()) {
+            @if (!conectados().length && !carregandoNumeros()) {
               <p class="otz-campo__erro" role="status" data-sem-numero>Nenhum número conectado.</p>
             }
           </div>
@@ -337,6 +338,9 @@ export function textoDoErroEnvio(e: unknown, padrao: string): string {
 })
 export class EnvioNovoPage implements OnInit, ComAlteracoesPendentes {
   protected readonly numeros = inject(NumerosService);
+  // Spec O, O5: o painel do cliente e a ficha têm a base própria; na ficha, os números são os do cliente (pelo acesso da equipe)
+  private readonly contexto = inject(CONTEXTO_DOS_ENVIOS, { optional: true });
+  protected readonly base = this.contexto?.base ?? BASE_DOS_ENVIOS;
   private readonly servico = inject(EnviosService);
   private readonly router = inject(Router);
   private readonly confirmacao = inject(Confirmacao);
@@ -366,8 +370,12 @@ export class EnvioNovoPage implements OnInit, ComAlteracoesPendentes {
   private chaveDoConteudo = '';
 
   protected readonly conectados = computed<Numero[]>(() =>
-    this.numeros.lista().filter((n) => n.ativo && n.status === 'conectado'),
+    (this.contexto?.numeros ? this.contexto.numeros() : this.numeros.lista()).filter(
+      (n) => n.ativo && n.status === 'conectado',
+    ),
   );
+  protected readonly carregandoNumeros = () =>
+    this.contexto?.carregandoNumeros ? this.contexto.carregandoNumeros() : this.numeros.carregando();
   private readonly todosOsValores = computed(() => [...valoresDoTexto(this.colado()), ...this.doArquivo()]);
   // Valores maiores que o limite do servidor nem são enviados: já são inválidos
   private readonly longos = computed(() =>
@@ -421,7 +429,8 @@ export class EnvioNovoPage implements OnInit, ComAlteracoesPendentes {
   protected readonly podeIniciar = computed(() => this.faltando() === '' && !this.criando());
 
   ngOnInit(): void {
-    this.numeros.carregar();
+    if (this.contexto?.carregarNumeros) this.contexto.carregarNumeros();
+    else this.numeros.carregar();
   }
 
   alteracoesPendentes(): boolean {
@@ -524,7 +533,7 @@ export class EnvioNovoPage implements OnInit, ComAlteracoesPendentes {
           this.concluido = true;
           if (this.destroyRef.destroyed) return;
           this.avisos.sucesso('Envio iniciado.');
-          void this.router.navigate(['/atendimento/envios', lote.id]);
+          void this.router.navigate([this.base, lote.id]);
         },
         error: (e: unknown) => {
           this.criando.set(false);

@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { NivelLog, OrigensLogs, PaginaLogs } from '../core/api';
 
@@ -54,6 +54,13 @@ export interface FiltroLogs {
   // Só no período "intervalo": data e hora como o campo datetime-local entrega (hora do servidor, a das linhas)
   desde: string;
   ate: string;
+  // Spec O, O6: só no Administração › Logs, para a equipe: os registros de um cliente, pela rota da equipe com o cliente no caminho (na ficha o campo não existe: o cliente é o do acesso). Nulo = todos
+  clienteId?: number | null;
+}
+
+// Spec O, O6: o que muda quando os logs são lidos pela ficha de um cliente: o token do acesso da equipe a ele (F4); o servidor então devolve só as linhas desse cliente
+export interface OpcoesDaLeituraDeLogs {
+  context?: HttpContext;
 }
 
 export const FILTRO_PADRAO: FiltroLogs = {
@@ -118,6 +125,7 @@ export class LogsService {
     antesDe: number | null = null,
     limite: number = LIMITES_LOGS.pagina,
     automatica = false,
+    opcoes: OpcoesDaLeituraDeLogs = {},
   ): Observable<PaginaLogs> {
     let params = new HttpParams().set('nivel', filtro.nivel).set('limite', String(limite));
     if (filtro.origem) params = params.set('origem', filtro.origem);
@@ -132,10 +140,12 @@ export class LogsService {
     if (antesDe !== null) params = params.set('antes_de', String(antesDe));
     // Consulta do "Atualizar sozinho": o servidor não a grava na auditoria
     if (automatica) params = params.set('auto', '1');
-    return this.http.get<PaginaLogs>('/api/logs', { params });
+    // Spec O, O6: o cliente escolhido vai no caminho da rota da equipe, nunca como parâmetro (o contrato não tem parâmetro de cliente)
+    const url = filtro.clienteId ? `/api/equipe/clientes/${filtro.clienteId}/logs` : '/api/logs';
+    return this.http.get<PaginaLogs>(url, { params, ...opcoes });
   }
 
-  origens(): Observable<OrigensLogs> {
-    return this.http.get<OrigensLogs>('/api/logs/origens');
+  origens(opcoes: OpcoesDaLeituraDeLogs = {}): Observable<OrigensLogs> {
+    return this.http.get<OrigensLogs>('/api/logs/origens', opcoes);
   }
 }

@@ -1,5 +1,13 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-29 — Aba Técnico e logs por cliente
+- Para: equipe
+- Na ficha de cada cliente há a aba "Técnico": as conversas (visão técnica) e os logs só daquele cliente, com nível e período. Os registros do sistema e os de outros clientes nunca aparecem ali.
+- Em Administração, Logs e Auditoria ganham o filtro "Cliente": em Logs, "Todos" inclui o que é do sistema; em Auditoria, escolher um cliente mostra a auditoria dele.
+- No menu "Deu Retorno (demonstração)", Visão geral, Números, Atendimento, Esperando a equipe, Sugestões da IA e Envio em massa saíram para quem é administrador: agora estão nas abas da ficha. Fica "Conversas (técnico)", até a edição técnica entrar na ficha.
+- Os registros de antes desta atualização não têm cliente e só aparecem em Administração, Logs.
+- O que fazer: nada.
+
 ## 2026-11-29 — Uma página só para o número do WhatsApp
 - Para: clientes e equipe
 - Em "Meu WhatsApp" o cliente continua vendo o estado do número, o código para conectar e o termo; a equipe, na ficha do cliente, abre "WhatsApp e IA" com todas as abas do número, inclusive desconectar, excluir e limites.
@@ -28,6 +36,13 @@
 - No painel do cliente, "Ver todos os indicadores" (no Início) mostra quando os clientes chamam (dia da semana e hora), as conversas por dia, quanto a IA resolveu sozinha, por que ela passou para a equipe e quanto a equipe demora depois que a IA passa, para hoje, 7 ou 30 dias ou datas à escolha, com download em CSV. O responsável da conta vê também o atendimento de cada pessoa da equipe.
 - O que fazer: nada; a equipe pode usar a fila geral logo cedo para ver quem está esperando em qualquer cliente.
 
+## 2026-11-29 — Acessos do cliente e Envio em massa por cliente
+- Para: equipe e clientes
+- Nova tela "Acessos do cliente", no grupo Deu Retorno: para cada cliente, a equipe liga ou desliga as funções extras, sempre com um motivo, e vê quem mudou e quando. Toda função começa desligada.
+- A primeira função extra é o Envio em massa. Ligada, o item aparece no painel daquele cliente e ele passa a poder mandar a mesma mensagem a uma lista de contatos, com as mesmas travas de proteção do número; desligada, o item some e o acesso é recusado, mesmo pelo endereço.
+- A função "Números de WhatsApp" já tem o limite por cliente (começa em 1); o ajuste também pede motivo. O uso do limite na conexão de números vem numa próxima atualização.
+- Na ficha de cada cliente, a nova aba "Envio em massa" deixa a equipe ver e operar os envios do cliente, mesmo com a função desligada para ele. O item Envio em massa voltou ao menu da demonstração.
+- O que fazer: liberar o Envio em massa só para quem combinou isso com a gente, anotando o motivo.
 
 ## 2026-11-29 — Qualidade da IA na ficha do cliente
 - Para: equipe
