@@ -6,6 +6,7 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
@@ -119,6 +120,56 @@ class AtendimentoDoClienteController {
 			throw new ErroHttp(422, "assistente indisponível; fale com a equipe");
 		}
 		// A primeira vez que o cliente salva, o passo "revisar as instruções" fica feito (D14)
+		painel.instrucoesRevisadas(sessao);
+		return doCliente(saida);
+	}
+
+	/**
+	 * {@code POST /api/cliente/atendimento/{numero_id}/copiar-de/{origem_id}} (spec O, O7, CAO7.2): "Copiar a configuração de outro número". Passa para o número a configuração
+	 * estreita do outro (os campos da D6: instruções, base, horário, fuso, mensagem ao passar e o aviso de sem resposta, e como a IA responde, menos quando um dos dois está
+	 * acompanhado pela equipe). Os dois números são do cliente do pedido: o de outro cliente (ou inexistente) é {@code 404}, sob o RLS. O resto da config (técnica) não muda.
+	 */
+	@PostMapping(ROTA + "/copiar-de/{origem_id}")
+	@SoNoAtendimento
+	@SoComPainelDoCliente(foraDaInstalacao = true)
+	@ExigePermissao(funcao = "cliente_config", nivel = "editar")
+	Map<String, Object> copiar(@PathVariable("numero_id") String destinoBruto, @PathVariable("origem_id") String origemBruto,
+			@RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
+		exigirPainelDoCliente();
+		var erros = new Erros();
+		Long destino = Pydantic.inteiroDoCaminho(erros, "numero_id", destinoBruto, 1, Long.MAX_VALUE);
+		Long origem = Pydantic.inteiroDoCaminho(erros, "origem_id", origemBruto, 1, Long.MAX_VALUE);
+		erros.lancarSeHouver();
+		doPerfil.numeroExistente(destino);
+		doPerfil.numeroExistente(origem);
+		if (destino.equals(origem)) {
+			throw new ErroHttp(422, "escolha outro número para copiar a configuração");
+		}
+		var deOrigem = gravacao.saida(origem);
+		var campos = new LinkedHashMap<String, Object>();
+		campos.put("ia_instrucoes", deOrigem.get("ia_instrucoes"));
+		campos.put("ia_base", deOrigem.get("ia_base"));
+		for (String coluna : java.util.List.of("fuso", "mensagem_transferencia", "alerta_sem_resposta_min")) {
+			if (deOrigem.get(coluna) != null) {
+				campos.put(coluna, deOrigem.get(coluna));
+			}
+		}
+		Object grade = horario(deOrigem.get("horario_json"));
+		if (grade != null) {
+			campos.put("horario_json", grade);
+		}
+		// O número acompanhado pela equipe (sombra) só a equipe muda, e nunca se copia a sombra: o modo só vai entre números sem acompanhamento
+		var modoDeOrigem = deOrigem.get("modo");
+		if (modoDeOrigem != null && !"sombra".equals(modoDeOrigem) && !"sombra".equals(gravacao.saida(destino).get("modo"))) {
+			campos.put("modo", modoDeOrigem);
+		}
+		Map<String, Object> saida;
+		try {
+			saida = gravacao.gravar(destino, campos);
+		}
+		catch (ProvedorNaoConfigurado recusa) {
+			throw new ErroHttp(422, "assistente indisponível; fale com a equipe");
+		}
 		painel.instrucoesRevisadas(sessao);
 		return doCliente(saida);
 	}

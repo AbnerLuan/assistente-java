@@ -108,8 +108,8 @@ class RollbackComSchemaAFrente(Troca):
         self.assertIn("Rollback ok", r.stdout)
         self.assertEqual(self.rodando(a), ANTERIOR_V3)
 
-    def test_banco_na_v40_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
-        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="40")
+    def test_banco_na_v42_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
+        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="42")
         envp = a.pasta / ".env"
         envp.write_text(envp.read_text(encoding="utf-8") + "ADMIN_PASSWORD=senha-sintetica-do-env\n", encoding="utf-8", newline="\n")
         r = self.deploy(a)
@@ -228,7 +228,7 @@ class RollbackComSchemaAFrente(Troca):
 
 
 # Migracoes reservadas a uma frente que ainda nao entrou na main.
-MIGRACOES_RESERVADAS: set[int] = set()  # V37 e V38 entraram (lote D); a V39 e da O5
+MIGRACOES_RESERVADAS: set[int] = {40}  # V37 e V38 entraram (lote D), a V39 e da O5 e a V41 e da O7; a V40 e da O6 (se a O6 nao a usar, tirar o elo 41 -> 40 e ajustar na integracao)
 
 
 class TabelaDeCompatibilidade(unittest.TestCase):
@@ -247,7 +247,8 @@ class TabelaDeCompatibilidade(unittest.TestCase):
         self.assertTrue(tabela, "tabela vazia")
         for versao, anterior in tabela.items():
             self.assertIn(versao, versoes, f"V{versao} nao existe em db/migration")
-            self.assertEqual(anterior, versao - 1)
+            # uma migracao reservada a outra frente (ainda fora da main) pode ficar entre a versao e o elo: 41 -> 39 com a 40 reservada
+            self.assertIn(anterior, {versao - 1, versao - 2} if versao - 1 in MIGRACOES_RESERVADAS else {versao - 1})
             self.assertTrue(anterior in versoes or anterior == 5 or anterior in MIGRACOES_RESERVADAS, f"o elo {versao} -> {anterior} aponta para uma migracao que nao existe em db/migration")
         self.assertEqual(min(tabela.values()), 5, "a cadeia termina na F2a (V5)")
         self.assertEqual(max(tabela), max(versoes), "a maior migracao precisa estar na tabela (ou ser tratada de outro jeito)")

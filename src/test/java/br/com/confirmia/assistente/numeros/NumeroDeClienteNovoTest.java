@@ -18,8 +18,8 @@ import br.com.confirmia.assistente.base.teste.ForaDoContexto;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
- * Spec C, C1, D14, CAC.6: o número de um cliente que não é o da instalação precisa começar por {@code atend-c<id>-} (422), respeitar o limite de números ativos
- * (409 limite_de_numeros) e ter o termo de risco aceito (409 aceite_pendente), tudo antes de tocar a Evolution falsa; com tudo certo, o fluxo de hoje. O teto vale
+ * Spec C, C1, D14, CAC.6: o número de um cliente que não é o da instalação precisa começar por {@code atend-c<id>-} (422), respeitar o limite da função "Números de WhatsApp"
+ * (spec O, O7: 403 limite_de_numeros) e ter o termo de risco aceito (409 aceite_pendente), tudo antes de tocar a Evolution falsa; com tudo certo, o fluxo de hoje. O teto vale
  * também sob concorrência: N pedidos simultâneos com teto T terminam com exatamente T números ativos e o resto em 409 (a conferência e o INSERT ficam na mesma
  * transação, sob um lock por cliente).
  */
@@ -38,7 +38,15 @@ class NumeroDeClienteNovoTest extends NumerosComEvolution {
 		banco.semearComoDono(B,
 				"INSERT INTO painel_permissao (usuario_id, funcao, nivel) SELECT id, 'numeros', 'editar' FROM painel_usuario WHERE login = 'b@exemplo.com.br'");
 		if (limiteDeNumeros != null) {
-			banco.semearComoDono(B, "INSERT INTO limite_do_cliente (tenant_id, numeros) VALUES (" + B + ", " + limiteDeNumeros + ")");
+			// Spec O, O7: o limite de números é o da função "Números de WhatsApp" (Acessos do cliente), gravado pela equipe; o teto antigo da F3b não vale mais
+			try (var c = banco.comoSuperusuario().getConnection(); var s = c.createStatement()) {
+				s.execute("INSERT INTO equipe.funcao_do_cliente (cliente_id, funcao, ligada, limite, motivo, feito_em) VALUES (" + B
+						+ ", 'numeros_whatsapp', true, "
+						+ limiteDeNumeros + ", 'Teste sintético', now())");
+			}
+			catch (java.sql.SQLException erro) {
+				throw new IllegalStateException(erro);
+			}
 		}
 		if (termoAceito) {
 			banco.semearComoDono(B,
@@ -102,7 +110,7 @@ class NumeroDeClienteNovoTest extends NumerosComEvolution {
 	}
 
 	@Test
-	void cac6_com_tudo_certo_conecta_o_primeiro_e_o_segundo_da_409_limite_de_numeros_sem_tocar_a_evolution() {
+	void cac6_com_tudo_certo_conecta_o_primeiro_e_o_segundo_da_403_limite_de_numeros_sem_tocar_a_evolution() {
 		semearClienteB(null, true);
 		var r = comoB("/api/numeros/conectar-novo", "atend-c2-1");
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
@@ -111,7 +119,7 @@ class NumeroDeClienteNovoTest extends NumerosComEvolution {
 		evo.zerar();
 		for (String rota : List.of("/api/numeros/conectar-novo", "/api/numeros")) {
 			var segundo = comoB(rota, "atend-c2-2");
-			assertThat(status(segundo)).as(rota).isEqualTo(409);
+			assertThat(status(segundo)).as(rota).isEqualTo(403);
 			assertThat(corpo(segundo).get("detail").asString()).isEqualTo("limite_de_numeros");
 		}
 		assertThat(evo.pedidos()).isEmpty();
@@ -119,12 +127,11 @@ class NumeroDeClienteNovoTest extends NumerosComEvolution {
 	}
 
 	@Test
-	void linha_de_limite_sem_numeros_vale_o_padrao_e_nao_sem_limite() {
+	void cliente_sem_linha_na_funcao_de_numeros_vale_o_padrao_de_um_e_nao_sem_limite() {
 		semearClienteB(null, true);
-		PostgresDeTeste.compartilhado().semearComoDono(B, "INSERT INTO limite_do_cliente (tenant_id) VALUES (" + B + ")");
 		assertThat(status(comoB("/api/numeros", "atend-c2-1"))).isEqualTo(201);
 		var segundo = comoB("/api/numeros", "atend-c2-2");
-		assertThat(status(segundo)).isEqualTo(409);
+		assertThat(status(segundo)).isEqualTo(403);
 		assertThat(corpo(segundo).get("detail").asString()).isEqualTo("limite_de_numeros");
 		assertThat(ativosDeB()).isEqualTo(1);
 	}
@@ -216,7 +223,7 @@ class NumeroDeClienteNovoTest extends NumerosComEvolution {
 			}
 		}
 		assertThat(status.stream().filter(s -> s == 201).count()).as(status.toString()).isEqualTo(teto);
-		assertThat(status.stream().filter(s -> s == 409).count()).as(status.toString()).isEqualTo(pedidos - teto);
+		assertThat(status.stream().filter(s -> s == 403).count()).as(status.toString()).isEqualTo(pedidos - teto);
 		assertThat(ativosDeB()).isEqualTo(teto);
 	}
 }

@@ -80,19 +80,32 @@ public class NumerosDaPromessa {
 
 	/** Os números dos últimos {@code dias} dias (hoje incluído) e do período anterior de mesmo tamanho. */
 	public Inicio inicio(int dias) {
+		return inicio(dias, null);
+	}
+
+	/**
+	 * Como {@link #inicio(int)}, só de um número quando {@code numeroId} vem (spec O, O7, CAO7.3: o seletor de número do Início; sem ele, a soma de todos). Num número só, as retomadas
+	 * e os próximos passos ficam {@code null} (a tela os esconde): são contados pelo cliente, não por número.
+	 */
+	public Inicio inicio(int dias, @Nullable Long numeroId) {
 		LocalDate hoje = calculo.hoje();
 		var periodo = new Periodo(hoje.minusDays(dias - 1L), hoje);
 		var comHorario = numerosComHorario();
-		var atual = calculo.totais(periodo, comHorario);
-		var anterior = calculo.totais(PeriodoDosIndicadores.anterior(periodo), comHorario);
-		long esperando = jdbc.sql("SELECT count(*) FROM atendimento_conversa WHERE estado = 'humano' AND aguardando_humano_desde IS NOT NULL")
-				.query(Long.class).single();
-		long semResposta = inteiro(this.semResposta.listar(null, 1), "total");
+		if (numeroId != null) {
+			comHorario.removeIf(id -> id != numeroId.longValue());
+		}
+		var atual = calculo.totais(periodo, comHorario, numeroId);
+		var anterior = calculo.totais(PeriodoDosIndicadores.anterior(periodo), comHorario, numeroId);
+		String filtroDoNumero = numeroId == null ? "" : " AND conversa_id IN (SELECT id FROM conversa WHERE numero_id = ?)";
+		var consulta = jdbc.sql("SELECT count(*) FROM atendimento_conversa WHERE estado = 'humano' AND aguardando_humano_desde IS NOT NULL" + filtroDoNumero);
+		long esperando = (numeroId == null ? consulta : consulta.param(numeroId)).query(Long.class).single();
+		long semResposta = inteiro(this.semResposta.listar(numeroId, 1), "total");
 		boolean contaOForaDoHorario = !comHorario.isEmpty();
 		return new Inicio(new Janela(periodo.desde().toString(), periodo.ate().toString()), atendidas(atual), contaOForaDoHorario ? foraDoHorario(atual) : null,
 				mediana(atual), esperando, semResposta, transferencias(atual),
-				new Periodos(atendidas(anterior), contaOForaDoHorario ? foraDoHorario(anterior) : null, mediana(anterior)), retomadas(periodo),
-				proximosPassos());
+				new Periodos(atendidas(anterior), contaOForaDoHorario ? foraDoHorario(anterior) : null, mediana(anterior)),
+				numeroId == null ? retomadas(periodo) : null,
+				numeroId == null ? proximosPassos() : null);
 	}
 
 	private @Nullable Retomadas retomadas(Periodo periodo) {

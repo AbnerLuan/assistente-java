@@ -269,4 +269,22 @@ class PrecosDosPlanosTest extends BaseDaCobranca {
 		liberarDaTrocaDeSenha(c);
 		return tokenDoUsuarioNoCliente(c.usuarioId());
 	}
+
+	@Test
+	void o7_o_preco_do_numero_de_whatsapp_adicional_so_fica_cadastrado_no_plano() {
+		var planos = corpo(obter("/api/equipe/planos", tokenDaEquipe()));
+		assertThat(planos.get(0).has("preco_numero_adicional_centavos")).isTrue();
+		assertThat(planos.get(0).get("preco_numero_adicional_centavos").isNull()).as("sem preço até a equipe cadastrar").isTrue();
+		var r = naEquipe("PATCH", "/api/equipe/planos/estetica-essencial", json("preco_numero_adicional_centavos", 9700, "motivo", "combinado com o cliente"));
+		assertThat(status(r)).as(texto(r)).isEqualTo(200);
+		assertThat(corpo(obter("/api/equipe/planos", tokenDaEquipe())).get(0).get("preco_numero_adicional_centavos").asLong()).isEqualTo(9700);
+		// o resto do plano não muda (nome e ativo seguem), e nada é cobrado por isso: as assinaturas e os preços ficam como estavam
+		assertThat(corpo(obter("/api/equipe/planos", tokenDaEquipe())).get(0).get("ativo").asBoolean()).isTrue();
+		// nulo apaga o preço; negativo é recusado
+		assertThat(status(naEquipe("PATCH", "/api/equipe/planos/estetica-essencial", json("preco_numero_adicional_centavos", null, "motivo", "tirei o preco"))))
+				.isEqualTo(200);
+		assertThat(corpo(obter("/api/equipe/planos", tokenDaEquipe())).get(0).get("preco_numero_adicional_centavos").isNull()).isTrue();
+		assertThat(status(naEquipe("PATCH", "/api/equipe/planos/estetica-essencial", json("preco_numero_adicional_centavos", -1, "motivo", "valor invalido"))))
+				.isEqualTo(422);
+	}
 }

@@ -161,6 +161,7 @@ class GoldenAtendimentoTest extends GoldenBase {
 		String foraDaInstalacao = "só do cliente que não é o da instalação (404 para a sessão do dono deste cenário, que é a da instalação): coberta por ";
 		m.put("GET /api/cliente/atendimento/{numero_id}", foraDaInstalacao + "AtendimentoDoClienteControllerTest");
 		m.put("PUT /api/cliente/atendimento/{numero_id}", foraDaInstalacao + "AtendimentoDoClienteControllerTest");
+		m.put("POST /api/cliente/atendimento/{numero_id}/copiar-de/{origem_id}", foraDaInstalacao + "NumerosDoClienteSeletorTest (spec O, O7)");
 		m.put("POST /api/cliente/primeiros-passos", foraDaInstalacao + "PrimeirosPassosTest");
 		m.put("GET /api/cliente/uso", foraDaInstalacao + "UsoDoClienteTest");
 		m.put("GET /api/cliente/identidade", foraDaInstalacao + "IdentidadeDoClienteTest");

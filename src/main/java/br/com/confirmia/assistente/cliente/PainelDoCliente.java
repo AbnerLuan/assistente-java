@@ -20,6 +20,7 @@ import br.com.confirmia.assistente.base.seguranca.Permissoes;
 import br.com.confirmia.assistente.base.seguranca.Sessao;
 import br.com.confirmia.assistente.base.termos.RegistroDeAceites;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 
@@ -54,9 +55,11 @@ public class PainelDoCliente {
 	public record Suporte(String whatsapp, String link) {
 	}
 
-	@JsonPropertyOrder({"modo", "cliente", "responsavel", "ver_como", "menu", "primeiros_passos", "suporte"})
+	/** {@code numeros_limite} (spec O, O7): quantos números de WhatsApp o cliente pode ter; só no modo {@code cliente} (na operação a chave nem aparece). */
+	@JsonPropertyOrder({"modo", "cliente", "responsavel", "ver_como", "menu", "primeiros_passos", "suporte", "numeros_limite"})
 	public record Painel(String modo, @Nullable DadosDoCliente cliente, boolean responsavel, @JsonProperty("ver_como") @Nullable VerComo verComo,
-			List<String> menu, @JsonProperty("primeiros_passos") @Nullable List<Passo> primeirosPassos, @Nullable Suporte suporte) {
+			List<String> menu, @JsonProperty("primeiros_passos") @Nullable List<Passo> primeirosPassos, @Nullable Suporte suporte,
+			@JsonProperty("numeros_limite") @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Integer numerosLimite) {
 	}
 
 	private final PainelDoClienteProperties propriedades;
@@ -94,7 +97,7 @@ public class PainelDoCliente {
 
 	public Painel painel(Sessao sessao) {
 		if (!modoCliente()) {
-			return new Painel(MODO_OPERACAO, null, false, null, List.of(), null, null);
+			return new Painel(MODO_OPERACAO, null, false, null, List.of(), null, null, null);
 		}
 		Map<String, String> funcoes = sessao.dono() ? permissoes.doMaster() : permissoes.efetivas(sessao.usuarioId());
 		var equipe = sessao.equipe();
@@ -102,7 +105,7 @@ public class PainelDoCliente {
 		var identidade = repositorio.identidade();
 		return new Painel(MODO_CLIENTE, new DadosDoCliente(repositorio.nomeDoCliente(), identidade.nomeExibicao(), identidade.temLogo()), responsavel(sessao),
 				verComo, menu(funcoes),
-				primeirosPassos(), suporte());
+				primeirosPassos(), suporte(), liberadas.limite(FuncoesExtras.NUMEROS_DE_WHATSAPP));
 	}
 
 	/** Sem a conta (C1) ainda não há o "responsável": quem pode apagar dados de contato (D17.5) faz o papel dele; na sessão de acesso da equipe no modo "ver" nunca é. */

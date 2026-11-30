@@ -32,7 +32,8 @@ final class ModelosDaCobranca {
 	record Plano(String codigo, String nome, long mensal, long anual, String motivo) {
 	}
 
-	record AlteracaoDoPlano(@Nullable String nome, @Nullable Boolean ativo, String motivo) {
+	/** {@code precoEnviado}: o corpo trouxe {@code preco_numero_adicional_centavos} (nulo apaga o preço; spec O, O7). */
+	record AlteracaoDoPlano(@Nullable String nome, @Nullable Boolean ativo, boolean precoEnviado, @Nullable Long precoDoNumeroAdicional, String motivo) {
 	}
 
 	record NovoPreco(String periodicidade, long valorCentavos, @Nullable OffsetDateTime vigenteDesde, boolean soAData, String aplicacao, @Nullable Integer dias,
@@ -137,18 +138,22 @@ final class ModelosDaCobranca {
 	}
 
 	static @Nullable AlteracaoDoPlano lerAlteracao(JsonNode corpo, Erros erros) {
-		JsonNode obj = raiz(corpo, erros, Set.of("nome", "ativo", "motivo"));
+		JsonNode obj = raiz(corpo, erros, Set.of("nome", "ativo", "preco_numero_adicional_centavos", "motivo"));
 		if (obj == null) {
 			return null;
 		}
 		var base = Pydantic.loc("body");
+		boolean precoEnviado = obj.has("preco_numero_adicional_centavos");
+		Long preco = precoEnviado && !obj.get("preco_numero_adicional_centavos").isNull()
+				? Pydantic.inteiro(erros, Pydantic.loc(base, "preco_numero_adicional_centavos"), obj.get("preco_numero_adicional_centavos"), 0, Long.MAX_VALUE)
+				: null;
 		String nome = obj.has("nome") ? Pydantic.texto(erros, Pydantic.loc(base, "nome"), obj.get("nome"), true, 1, 100, null) : null;
 		Boolean ativo = obj.has("ativo") ? Pydantic.booleano(erros, Pydantic.loc(base, "ativo"), obj.get("ativo")) : null;
-		if (!obj.has("nome") && !obj.has("ativo")) {
-			erros.adicionar(base, "Informe nome ou ativo");
+		if (!obj.has("nome") && !obj.has("ativo") && !precoEnviado) {
+			erros.adicionar(base, "Informe nome, ativo ou preco_numero_adicional_centavos");
 		}
 		String motivo = motivo(obj, erros, base);
-		return motivo == null ? null : new AlteracaoDoPlano(nome, ativo, motivo);
+		return motivo == null ? null : new AlteracaoDoPlano(nome, ativo, precoEnviado, preco, motivo);
 	}
 
 	static @Nullable NovoPreco lerPreco(JsonNode corpo, Erros erros, ZoneId zona) {

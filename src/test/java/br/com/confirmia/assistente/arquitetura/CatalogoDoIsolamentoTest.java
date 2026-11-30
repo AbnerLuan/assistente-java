@@ -321,7 +321,7 @@ class CatalogoDoIsolamentoTest {
 			assertThat(rs.getString(1))
 					.isEqualTo(
 							"acesso,alerta_da_equipe,assinatura,atendimento_de_suporte,ativacao,cadastro,codigo,condicao_comercial,conta,dados_cadastrais,evento_asaas,evento_da_assinatura,funcao_do_cliente,ia_modelo_segmento_versao,ia_rascunho,ia_regras_fixas_versao,membro,membro_permissao,pagamento,plano,preco_do_plano,registro_de_acesso_do_membro,resumo_do_cliente,tentativa");
-			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 46 de public").hasSize(46).doesNotContain("membro", "acesso", "conta", "plano",
+			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 45 de public").hasSize(45).doesNotContain("membro", "acesso", "conta", "plano",
 					"assinatura", "pagamento", "ativacao", "resumo_do_cliente", "atendimento_de_suporte", "alerta_da_equipe", "registro_de_acesso_do_membro");
 		}
 	}

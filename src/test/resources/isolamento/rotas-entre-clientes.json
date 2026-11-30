@@ -501,6 +501,9 @@
   "PUT /api/cliente/atendimento/{numero_id}": {
    "classe": "por_id"
   },
+  "POST /api/cliente/atendimento/{numero_id}/copiar-de/{origem_id}": {
+   "classe": "por_id"
+  },
   "POST /api/cliente/primeiros-passos": {
    "classe": "global"
   },

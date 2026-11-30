@@ -5656,6 +5656,70 @@
     "summary": "Gravar Atendimento Do Cliente"
    }
   },
+  "/api/cliente/atendimento/{numero_id}/copiar-de/{origem_id}": {
+   "post": {
+    "description": "Copiar a configuração de outro número (spec O, O7, CAO7.2): passa para o número da rota os campos da D6 do número de origem (instruções, base, horário, fuso, mensagem ao passar, aviso de sem resposta e como a IA responde, menos quando um dos dois está acompanhado pela equipe); o resto da config (técnica) não muda. Devolve a configuração do número depois da cópia. 404 para número de outro cliente ou inexistente (o de destino ou o de origem) e com a chave desligada; 422 quando os dois são o mesmo número.",
+    "operationId": "copiar_atendimento_do_cliente_api_cliente_atendimento__numero_id__copiar_de__origem_id__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "origem_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Origem Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Copiar Atendimento Do Cliente"
+   }
+  },
   "/api/cliente/identidade": {
    "get": {
     "description": "O nome, o logo e o tema do cliente (spec P, P3, D15; spec T): nome, nome_exibicao (null = usa o nome), tem_logo e tema (deu-retorno, deu-retorno-escuro ou otimiza; deu-retorno se o cliente nunca escolheu). De qualquer usuário do cliente; 404 para a instalação e com a chave do painel do cliente desligada.",
@@ -5839,6 +5903,25 @@
         }
        ],
        "title": "Dias"
+      }
+     },
+     {
+      "in": "query",
+      "name": "numero_id",
+      "required": false,
+      "description": "Spec O, O7: só este número (sem ele, a soma de todos os números do cliente). Número de outro cliente ou inexistente dá 404.",
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Numero Id"
       }
      },
      {
@@ -6309,6 +6392,25 @@
         }
        ],
        "title": "Ate"
+      }
+     },
+     {
+      "in": "query",
+      "name": "numero_id",
+      "required": false,
+      "description": "Spec O, O7: só este número (sem ele, a soma de todos os números do cliente). Número de outro cliente ou inexistente dá 404.",
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Numero Id"
       }
      },
      {
@@ -10332,6 +10434,24 @@
       },
       "description": "Successful Response"
      },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "detail": {
+           "enum": [
+            "limite_de_numeros"
+           ],
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      },
+      "description": "Cliente que não é o da instalação (spec O, O7, CAO7.1): detail limite_de_numeros (já tem os números ativos que a função \"Números de WhatsApp\" permite; a equipe ajusta em Acessos do cliente, padrão 1)"
+     },
      "409": {
       "content": {
        "application/json": {
@@ -10339,7 +10459,6 @@
          "properties": {
           "detail": {
            "enum": [
-            "limite_de_numeros",
             "aceite_pendente"
            ],
            "type": "string"
@@ -10349,7 +10468,7 @@
         }
        }
       },
-      "description": "Cliente que não é o da instalação (spec C, C1, D14): detail limite_de_numeros (já tem o teto de números ativos) ou aceite_pendente (o termo de risco da conexão vigente não foi aceito); no ATENDIMENTO o 409 também pode ser de conexão já cadastrada ou em criação"
+      "description": "Cliente que não é o da instalação (spec C, C1, D14): detail aceite_pendente (o termo de risco da conexão vigente não foi aceito; aceito uma vez, vale para os números novos); no ATENDIMENTO o 409 também pode ser de conexão já cadastrada ou em criação"
      },
      "422": {
       "content": {
@@ -10400,6 +10519,24 @@
       },
       "description": "Successful Response"
      },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "detail": {
+           "enum": [
+            "limite_de_numeros"
+           ],
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      },
+      "description": "Cliente que não é o da instalação (spec O, O7, CAO7.1): detail limite_de_numeros (já tem os números ativos que a função \"Números de WhatsApp\" permite; a equipe ajusta em Acessos do cliente, padrão 1)"
+     },
      "409": {
       "content": {
        "application/json": {
@@ -10407,7 +10544,6 @@
          "properties": {
           "detail": {
            "enum": [
-            "limite_de_numeros",
             "aceite_pendente"
            ],
            "type": "string"
@@ -10417,7 +10553,7 @@
         }
        }
       },
-      "description": "Cliente que não é o da instalação (spec C, C1, D14): detail limite_de_numeros (já tem o teto de números ativos) ou aceite_pendente (o termo de risco da conexão vigente não foi aceito); no ATENDIMENTO o 409 também pode ser de conexão já cadastrada ou em criação"
+      "description": "Cliente que não é o da instalação (spec C, C1, D14): detail aceite_pendente (o termo de risco da conexão vigente não foi aceito; aceito uma vez, vale para os números novos); no ATENDIMENTO o 409 também pode ser de conexão já cadastrada ou em criação"
      },
      "422": {
       "content": {
@@ -11761,6 +11897,17 @@
          "nome": {
           "minLength": 1,
           "type": "string"
+         },
+         "preco_numero_adicional_centavos": {
+          "anyOf": [
+           {
+            "minimum": 0,
+            "type": "integer"
+           },
+           {
+            "type": "null"
+           }
+          ]
          }
         },
         "required": [

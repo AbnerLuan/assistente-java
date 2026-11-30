@@ -97,7 +97,7 @@ class EnsaioDaPrimeiraClinicaTest extends BaseDoEnsaio {
 		assertThat(evo.instancias()).containsKey(c.instancia);
 		// o segundo numero passa do teto do plano (1)
 		var segundo = http("POST", "/api/numeros/conectar-novo", c.token, mapa("instancia", "atend-c" + c.clienteId + "-2", "apelido", "Outro"));
-		assertThat(status(segundo)).isEqualTo(409);
+		assertThat(status(segundo)).isEqualTo(403);
 		assertThat(detalhe(segundo)).isEqualTo("limite_de_numeros");
 	}
 

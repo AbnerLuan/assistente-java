@@ -45,10 +45,11 @@ class MigracaoDaV35Test {
 		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "32");
 		banco.semearComoDono(1, NUMERO_DE_1);
 
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V33, a V34, a V35, a V36, a V37 , a V38 e a V39 são novas sobre a V32").isEqualTo(7);
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V33, a V34, a V35, a V36, a V37 , a V38, a V39 e a V41 são novas sobre a V32")
+				.isEqualTo(8);
 
 		var s = banco.comoSuperusuario();
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("39");
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("41");
 		assertThat(um(s, "SELECT count(*) FROM numero")).isEqualTo("1");
 		assertThat(um(s, "SELECT count(*) FROM contato_ignorado")).as("nasce vazia: ninguém é ignorado por padrão").isEqualTo("0");
 		assertThat(um(s, "SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid = 'public.contato_ignorado'::regclass")).isEqualTo("t");
