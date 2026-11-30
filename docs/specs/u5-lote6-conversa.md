@@ -17,11 +17,13 @@ Hoje (`/cliente/conversas/:id`) o cartão "Configurar esta conversa" ocupa a pri
 - D9. **Layout de chat sem componente novo de cabeçalho:** a página usa `host: { class: 'conversa-chat' }` e o CSS do casco, `:has(.conversa-chat)`, tira a rolagem do `.cliente-conteudo` e a reserva da Iza no computador (no celular fica a reserva da barra de baixo) e esconde o rodapé "Deu Retorno". A faixa do "ver como" e o topo ficam fora do conteúdo: a altura que sobra é do chat (flex), então ela não estoura. O padrão de rolagem (abre no fim, guarda a posição ao carregar anteriores, só acompanha quem está no fim) é o da conversa da equipe, copiado: o componente da equipe tem coisas demais (abas, pedidos) para extrair sem mexer nela.
 - D10. **Rótulo de autor:** `BolhaMensagem` ganha `agruparAutor` (opcional, padrão falso). Ligado, a etiqueta e o nome do autor só aparecem em `inicioDeSequencia` (quando muda quem fala ou o dia); a hora aparece sempre; a IA mostra "IA" sempre. Equipe, Modo sombra e Memória não ligam: comportamento igual. Na conversa do cliente, `Mensagem.autor` recebe o `autor_nome` para duas pessoas da equipe seguidas serem sequências diferentes.
 - D11. "O que aconteceu" mora dentro de "Opções da conversa" (recolhido, junto do cartão de configuração): abre com os dois últimos eventos e o botão "Ver tudo (N)".
+- D13. **Contato como a pessoa lê:** o nome da conversa e da lista do cliente usa `contatoDoWhatsapp` ("(85) 98466-2609"), o formatador único do Lote 2, em vez de `nomeDoChat`; `shared/telefone.ts` segue na tela da equipe.
+- D14. **Cabeçalho do chat:** voltar, nome, selo e as ações numa faixa só no computador; no celular, em duas ("Mais opções" vira só o ícone e "Opções da conversa" mostra "Opções", com o nome completo para o leitor de tela). "Opções da conversa" também guarda "O que aconteceu" (D11).
 - D12. **Migração V43 e a V42:** a V42 é do Lote 4 (ainda não mergeada); a V43 não depende do conteúdo dela, só da numeração (o Flyway aceita o salto). O elo `43 -> 42` e a contagem de migrações nos testes de cadeia pressupõem a V42 presente: **o merge é na ordem Lote 4 -> Lote 6**, e quem mergear em segundo resolve os testes de cadeia (maior migração, contagens) e o label do `Dockerfile`. Registrado no PR e nas pendências.
 
 ## Escopo
-- Back: `V43__conversa_leitura.sql`; `LeituraDaConversa` (marcar e consultar); `ConversasDoAtendimentoController` (campo `nao_lida` na lista e no detalhe, marca no detalhe, busca com dígitos); contrato (`docs/contrato/openapi-atendimento.json`: descrição de `nao_lida` e da busca) e golden; `Dockerfile` (label 43); `atualizar-java.sh` (elo 43 -> 42).
-- Front: `conversa.page.ts/css`, `conversas.page.ts`, `shell-do-cliente.css`, `bolha-mensagem.ts` (+ `agruparAutor`), `core/api.ts` (`nao_lida`), `atendimento.service.ts` se a busca precisar.
+- Back: `V43__conversa_leitura.sql`; `LeituraDaConversa` (em `painel.infra`, usada por `ConsultaDoPainel`: marcar e consultar); `ConversasDoAtendimentoController` (campo `nao_lida` na lista e no detalhe, marca no detalhe, busca com dígitos); contrato (`docs/contrato/openapi-atendimento.json`: descrição de `nao_lida` e da busca) e golden; `Dockerfile` (label 43); `atualizar-java.sh` (elo 43 -> 42).
+- Front: `conversa.page.ts/css`, `conversas.page.ts` e `conversas.page.css`, `shell-do-cliente.css`, `bolha-mensagem.ts` (+ `agruparAutor`), `core/api.ts` (`nao_lida`), `atendimento.service.ts` se a busca precisar.
 - Entrega: `novidades.md`, `docs/pendencias.md`, capturas de antes e depois.
 
 ## Fora do escopo
@@ -31,7 +33,7 @@ Hoje (`/cliente/conversas/:id`) o cartão "Configurar esta conversa" ocupa a pri
 - Lotes 7 em diante (largura, acabamento).
 
 ## Arquivos e interfaces
-- Novos: `src/main/resources/db/migration/V43__conversa_leitura.sql`, `src/main/java/br/com/confirmia/assistente/atendimento/painel/LeituraDaConversa.java`.
+- Novos: `src/main/resources/db/migration/V43__conversa_leitura.sql`, `src/main/java/br/com/confirmia/assistente/atendimento/painel/infra/LeituraDaConversa.java`.
 - Alterados: ver Escopo. Resposta da lista e do detalhe ganham `nao_lida: boolean` (sempre presente; `false` para quem não é usuário do cliente).
 - Tabela `conversa_leitura` (D5).
 
@@ -49,7 +51,7 @@ Hoje (`/cliente/conversas/:id`) o cartão "Configurar esta conversa" ocupa a pri
 - **CAU5.17.4** A leitura da equipe ("ver como" e conta da equipe) não grava marca nem aparece como lida para o cliente; para a equipe `nao_lida` é `false`.
 - **CAU5.17.5** A marca de um cliente nunca aparece para outro cliente (RLS e consulta por conversa e usuário).
 - **CAU5.17.6** Com o filtro de número em "Todos" cada linha mostra o apelido do número; com um número escolhido, não.
-- **CAU5.17.7** A lista é uma linha por conversa (nome, trecho, hora, selo, marca de não lida), sem rolagem horizontal a 390 px; a marca é ponto mais texto (não só cor), nos três temas.
+- **CAU5.17.7** A lista é uma linha por conversa (nome, trecho, hora, selo, marca de não lida), sem rolagem horizontal a 390 px; a marca é um ponto, o nome em negrito e o texto "Não lida" para o leitor de tela (nunca só a cor), nos três temas.
 - **CAU5.17.8** A migração V43 cria a tabela vazia sobre a V41 sem mexer no que existe, com RLS forçada, chave única, cascata ao apagar conversa ou usuário e isolamento por cliente; a volta para a imagem anterior é o elo `43 -> 42`.
 
 ## Testes exigidos

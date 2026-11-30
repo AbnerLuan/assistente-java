@@ -106,7 +106,7 @@ function finalDoTelefone(jid: string): string {
   template: `
     <div class="conversa-chat__topo">
       <a
-        class="otz-botao otz-botao--secundario cliente-alvo"
+        class="otz-botao otz-botao--secundario cliente-alvo conversa-chat__voltar-link"
         routerLink="/cliente/conversas"
         data-voltar
         aria-label="Voltar para as conversas"
@@ -118,6 +118,108 @@ function finalDoTelefone(jid: string): string {
         @if (d.ia_desligada) {
           <span class="otz-tag otz-tag--neutra" data-ia-desligada>{{ rotuloIaDesligada }}</span>
         }
+        <span class="conversa-chat__quebra" aria-hidden="true"></span>
+        <div class="cliente-acoes conversa-chat__acoes" data-acoes>
+          @if (podeMudarEstado()) {
+            @if (d.estado !== 'humano') {
+              <button
+                type="button"
+                class="otz-botao cliente-alvo"
+                data-acao="assumir"
+                [disabled]="ocupado()"
+                (click)="mudar('humano')"
+              >
+                <i class="pi pi-user" aria-hidden="true"></i>Eu respondo
+              </button>
+            }
+            @if (d.estado !== 'ia') {
+              <button
+                type="button"
+                class="otz-botao otz-botao--secundario cliente-alvo"
+                data-acao="devolver"
+                [disabled]="ocupado()"
+                (click)="mudar('ia')"
+              >
+                <i class="pi pi-sparkles" aria-hidden="true"></i>Devolver à IA
+              </button>
+            }
+          }
+          <button
+            type="button"
+            class="otz-botao otz-botao--secundario cliente-alvo"
+            aria-label="Opções da conversa"
+            aria-controls="conversa-opcoes"
+            [attr.aria-expanded]="opcoesAbertas()"
+            data-opcoes
+            (click)="opcoesAbertas.set(!opcoesAbertas())"
+          >
+            <i class="pi pi-sliders-h" aria-hidden="true"></i><span>Opções<span class="conversa-chat__rotulo-longo"> da conversa</span></span>
+          </button>
+          @if (temMaisOpcoes()) {
+            <div class="cliente-mais-opcoes" data-mais-opcoes-caixa>
+              <button
+                type="button"
+                class="otz-botao otz-botao--secundario cliente-alvo"
+                aria-haspopup="menu"
+                aria-controls="conversa-mais-opcoes"
+                [attr.aria-expanded]="maisOpcoes()"
+                aria-label="Mais opções"
+                data-mais-opcoes
+                (click)="maisOpcoes.set(!maisOpcoes())"
+              >
+                <i class="pi pi-ellipsis-h" aria-hidden="true"></i><span class="conversa-chat__rotulo-mais">Mais opções</span>
+              </button>
+              @if (maisOpcoes()) {
+                <div
+                  class="cliente-mais-opcoes__menu"
+                  id="conversa-mais-opcoes"
+                  role="menu"
+                  data-mais-opcoes-menu
+                >
+                  @if (podeMudarEstado() && d.estado !== 'silenciada') {
+                    <button
+                      type="button"
+                      role="menuitem"
+                      class="cliente-menu-item"
+                      data-acao="pausar"
+                      [disabled]="ocupado()"
+                      (click)="maisOpcoes.set(false); mudar('silenciada')"
+                    >
+                      <i class="pi pi-volume-off" aria-hidden="true"></i>Pausar a IA nesta conversa
+                    </button>
+                  }
+                  @if (podeBloquear()) {
+                    <button
+                      type="button"
+                      role="menuitem"
+                      class="cliente-menu-item"
+                      data-acao="bloquear"
+                      [disabled]="ocupado()"
+                      (click)="maisOpcoes.set(false); alternarBloqueio(d)"
+                    >
+                      <i class="pi pi-ban" aria-hidden="true"></i
+                      >{{ d.bloqueado ? 'Desbloquear contato' : 'Bloquear contato' }}
+                    </button>
+                  }
+                  @if (podeApagar()) {
+                    @if (podeMudarEstado() || podeBloquear()) {
+                      <hr class="cliente-menu-separador" role="separator" data-separador />
+                    }
+                    <button
+                      type="button"
+                      role="menuitem"
+                      class="cliente-menu-item cliente-menu-item--perigo"
+                      data-acao="apagar"
+                      (click)="maisOpcoes.set(false); confirmandoApagar.set(!confirmandoApagar())"
+                    >
+                      <i class="pi pi-trash" aria-hidden="true"></i>Apagar os dados do contato
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
       }
     </div>
     @if (erro(); as e) {
@@ -126,106 +228,6 @@ function finalDoTelefone(jid: string): string {
       </div>
     }
     @if (detalhe(); as d) {
-      <div class="cliente-acoes conversa-chat__acoes" data-acoes>
-        @if (podeMudarEstado()) {
-          @if (d.estado !== 'humano') {
-            <button
-              type="button"
-              class="otz-botao cliente-alvo"
-              data-acao="assumir"
-              [disabled]="ocupado()"
-              (click)="mudar('humano')"
-            >
-              <i class="pi pi-user" aria-hidden="true"></i>Eu respondo
-            </button>
-          }
-          @if (d.estado !== 'ia') {
-            <button
-              type="button"
-              class="otz-botao otz-botao--secundario cliente-alvo"
-              data-acao="devolver"
-              [disabled]="ocupado()"
-              (click)="mudar('ia')"
-            >
-              <i class="pi pi-sparkles" aria-hidden="true"></i>Devolver à IA
-            </button>
-          }
-        }
-        <button
-          type="button"
-          class="otz-botao otz-botao--secundario cliente-alvo"
-          aria-controls="conversa-opcoes"
-          [attr.aria-expanded]="opcoesAbertas()"
-          data-opcoes
-          (click)="opcoesAbertas.set(!opcoesAbertas())"
-        >
-          <i class="pi pi-sliders-h" aria-hidden="true"></i>Opções da conversa
-        </button>
-        @if (temMaisOpcoes()) {
-          <div class="cliente-mais-opcoes" data-mais-opcoes-caixa>
-            <button
-              type="button"
-              class="otz-botao otz-botao--secundario cliente-alvo"
-              aria-haspopup="menu"
-              aria-controls="conversa-mais-opcoes"
-              [attr.aria-expanded]="maisOpcoes()"
-              data-mais-opcoes
-              (click)="maisOpcoes.set(!maisOpcoes())"
-            >
-              <i class="pi pi-ellipsis-h" aria-hidden="true"></i>Mais opções
-            </button>
-            @if (maisOpcoes()) {
-              <div
-                class="cliente-mais-opcoes__menu"
-                id="conversa-mais-opcoes"
-                role="menu"
-                data-mais-opcoes-menu
-              >
-                @if (podeMudarEstado() && d.estado !== 'silenciada') {
-                  <button
-                    type="button"
-                    role="menuitem"
-                    class="cliente-menu-item"
-                    data-acao="pausar"
-                    [disabled]="ocupado()"
-                    (click)="maisOpcoes.set(false); mudar('silenciada')"
-                  >
-                    <i class="pi pi-volume-off" aria-hidden="true"></i>Pausar a IA nesta conversa
-                  </button>
-                }
-                @if (podeBloquear()) {
-                  <button
-                    type="button"
-                    role="menuitem"
-                    class="cliente-menu-item"
-                    data-acao="bloquear"
-                    [disabled]="ocupado()"
-                    (click)="maisOpcoes.set(false); alternarBloqueio(d)"
-                  >
-                    <i class="pi pi-ban" aria-hidden="true"></i
-                    >{{ d.bloqueado ? 'Desbloquear contato' : 'Bloquear contato' }}
-                  </button>
-                }
-                @if (podeApagar()) {
-                  @if (podeMudarEstado() || podeBloquear()) {
-                    <hr class="cliente-menu-separador" role="separator" data-separador />
-                  }
-                  <button
-                    type="button"
-                    role="menuitem"
-                    class="cliente-menu-item cliente-menu-item--perigo"
-                    data-acao="apagar"
-                    (click)="maisOpcoes.set(false); confirmandoApagar.set(!confirmandoApagar())"
-                  >
-                    <i class="pi pi-trash" aria-hidden="true"></i>Apagar os dados do contato
-                  </button>
-                }
-              </div>
-            }
-          </div>
-        }
-      </div>
-
       @if (d.estado === 'humano' && d.aguardando_humano_desde) {
         <div class="otz-mensagem otz-mensagem--alerta" role="status" data-espera>
           <i class="pi pi-clock" aria-hidden="true"></i>
