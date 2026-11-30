@@ -57,11 +57,15 @@ function dataDoAceite(iso: string): string {
                 id="conta-nome"
                 type="text"
                 autocomplete="name"
-                [maxLength]="limiteDoNome"
                 [value]="nomeNoCampo()"
                 (input)="nomeEditado.set(valorDe($event)); nomeSalvo.set(false)"
               />
             </div>
+            @if (nomeLongo()) {
+              <p class="otz-campo__erro" data-erro-nome-longo>
+                <i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>O nome pode ter no máximo {{ limiteDoNome }} caracteres.</span>
+              </p>
+            }
             <div class="otz-secao__acoes">
               <button
                 type="submit"
@@ -286,9 +290,11 @@ export class ContaPage {
   protected readonly nomeSalvo = signal(false);
   protected readonly erroDoNome = signal<string | null>(null);
   protected readonly nomeNoCampo = computed(() => this.nomeEditado() ?? this.euService.eu()?.nome ?? '');
+  // O servidor conta pontos de código, não unidades UTF-16 (um emoji vale 1): por isso não há maxLength rígido no campo
+  protected readonly nomeLongo = computed(() => [...this.nomeNoCampo().trim()].length > this.limiteDoNome);
   protected readonly podeSalvarNome = computed(() => {
     const aparado = this.nomeNoCampo().trim();
-    return aparado.length > 0 && aparado !== (this.euService.eu()?.nome ?? '');
+    return aparado.length > 0 && !this.nomeLongo() && aparado !== (this.euService.eu()?.nome ?? '');
   });
 
   protected readonly limites = LIMITES_SENHA;

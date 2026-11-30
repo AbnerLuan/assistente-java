@@ -17,8 +17,8 @@ dele. (2) Cada usuário do cliente troca o próprio nome em "Minha conta". (3) "
 - **D3:** quem pode é o **responsável** (a mesma regra de `PainelDoCliente.responsavel`); a equipe em sessão de acesso no modo **editar** vale como ele, no modo **ver** a escrita já é barrada antes do
   controller (`403 somente_leitura`). Cliente pendente: `403 cliente_pendente` (como a identidade).
 - **D4:** a rota nova é do painel do cliente (`DELETE /api/cliente/numeros/{id}`, só ATENDIMENTO, só fora da instalação, rota livre no catálogo com o responsável conferido no código, como
-  `PUT /api/cliente/identidade`). Reaproveita a exclusão (Evolution, memória, banco); a exclusão no banco é um `DELETE` condicional (não principal, não conectado, sem telefone nem LID) feito sob o
-  mesmo `pg_advisory_xact_lock` por cliente do `PortaoDoNumeroNovo` (O7), para não correr com a criação de outro número nem com uma conexão que acabou de acontecer. A auditoria é a de toda
+  `PUT /api/cliente/identidade`). Reaproveita a exclusão (Evolution, memória, banco); a exclusão no banco é um `DELETE` condicional (não principal, não conectado, sem telefone nem LID) feito PRIMEIRO, sob o
+  mesmo `pg_advisory_xact_lock` por cliente do `PortaoDoNumeroNovo` (O7) e na mesma transação da exclusão da instância na Evolution: o lock de linha vale até o commit (o `connection.update` espera e depois não acha a linha), a falha da Evolution desfaz tudo (502) e depois do commit a exclusão da instância se repete (idempotente) contra um Reconectar simultâneo. A auditoria é a de toda
   escrita (`painel_auditoria`: método, rota `/api/cliente/numeros/{id}`, alvo `{"id": n}`, status; as recusas também ficam).
 - **D5:** erros em código (o painel mostra o texto): `403 responsavel`, `403 somente_leitura`, `404` (número que não é do cliente: o RLS esconde), `409 numero_principal`, `409 numero_ja_conectou`,
   `409 numero_com_conversas`.

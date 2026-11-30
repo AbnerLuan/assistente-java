@@ -42,6 +42,13 @@ class NomeDaContaController {
 	@ExigePermissao(funcao = CatalogoDePermissoes.LIVRE)
 	@ComCorpoJson
 	Map<String, String> trocar(HttpServletRequest requisicao, @RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
+		if (sessao.equipe() != null && sessao.equipe().comAcesso()) {
+			throw new ErroHttp(403, "somente_leitura");
+		}
+		Long id = sessao.usuarioId();
+		if (id == null) {
+			throw new ErroHttp(403, "usuario_do_cliente");
+		}
 		var erros = new Erros();
 		var corpo = Pydantic.corpoJson(requisicao, erros);
 		String nome = null;
@@ -55,20 +62,16 @@ class NomeDaContaController {
 					Pydantic.faltando(erros, loc);
 				}
 				else {
-					nome = Pydantic.texto(erros, loc, no, true, 1, ModelosDeSessao.LIMITE_NOME, null);
+					nome = Pydantic.texto(erros, loc, no, true, 1, null, null);
+					if (nome != null && nome.codePointCount(0, nome.length()) > ModelosDeSessao.LIMITE_NOME) {
+						erros.adicionar(loc, "String should have at most " + ModelosDeSessao.LIMITE_NOME + " characters");
+					}
 				}
 				Pydantic.extraProibido(erros, base, objeto, CAMPOS);
 			}
 		}
 		erros.lancarSeHouver();
 		String nomeValido = java.util.Objects.requireNonNull(nome);
-		if (sessao.equipe() != null && sessao.equipe().comAcesso()) {
-			throw new ErroHttp(403, "somente_leitura");
-		}
-		Long id = sessao.usuarioId();
-		if (id == null) {
-			throw new ErroHttp(403, "usuario_do_cliente");
-		}
 		if (PythonTexto.temSurrogateSolto(nomeValido) || nomeValido.codePoints().anyMatch(Character::isISOControl)) {
 			throw new ErroHttp(422, "texto com caractere inválido");
 		}

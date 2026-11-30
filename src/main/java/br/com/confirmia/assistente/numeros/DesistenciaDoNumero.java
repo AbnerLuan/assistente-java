@@ -52,19 +52,36 @@ class DesistenciaDoNumero {
 		if (naEvolution.isPresent() && pareada(naEvolution.get())) {
 			throw new ErroHttp(409, JA_CONECTOU);
 		}
-		evolution.excluir(numero.instancia());
-		estado.removerPareamento(numero.id());
-		estado.esquecer(numero);
 		boolean apagou;
 		try {
-			apagou = portao.sobOLockDosNumeros(() -> repositorio.excluirSeNuncaConectou(numero.id()));
+			// Primeiro o DELETE condicional, sob o lock do cliente e na mesma transação da exclusão da instância: a linha fica travada até o commit, então o connection.update que grava status e
+			// telefone espera e, depois, não acha mais a linha; se a conexão ganhou antes, o DELETE não casa e nada é destruído. Se a Evolution falhar, a transação desfaz e a linha volta (502).
+			apagou = portao.sobOLockDosNumeros(() -> {
+				boolean saiu = repositorio.excluirSeNuncaConectou(numero.id());
+				if (saiu) {
+					evolution.excluir(numero.instancia());
+				}
+				return saiu;
+			});
 		}
 		catch (NumeroComConversas conversas) {
 			throw new ErroHttp(409, COM_CONVERSAS);
 		}
 		if (!apagou) {
-			// Conectou (ou virou principal) entre a conferência e a exclusão: a conexão já saiu do serviço de WhatsApp, o painel pede o QR de novo
+			// Clique duplo ou a equipe já apagou: a linha não existe mais; senão conectou (ou virou principal) entre a conferência e o DELETE
+			if (repositorio.achar(numero.id()).isEmpty()) {
+				throw new ErroHttp(404, "Número não encontrado");
+			}
 			throw new ErroHttp(409, JA_CONECTOU);
+		}
+		estado.removerPareamento(numero.id());
+		estado.esquecer(numero);
+		// Um Reconectar/QR que correu junto pode ter recriado a instância depois do primeiro excluir: a segunda passada é idempotente (404 = nada a apagar) e não deixa órfã na Evolution
+		try {
+			evolution.excluir(numero.instancia());
+		}
+		catch (RuntimeException falha) {
+			log.error("Instância {} pode ter ficado na Evolution depois da desistência: {}", numero.instancia(), falha.getClass().getSimpleName());
 		}
 		log.info("Número {} (instância {}) apagado por desistência do cliente", numero.id(), numero.instancia());
 	}

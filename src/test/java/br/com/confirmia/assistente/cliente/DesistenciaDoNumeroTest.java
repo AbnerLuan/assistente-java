@@ -177,6 +177,38 @@ class DesistenciaDoNumeroTest extends BaseDoPainelDoCliente {
 	}
 
 	@Test
+	void cap1_2_a_conexao_que_ganha_no_meio_nao_destroi_a_instancia() {
+		numero(2, 280, META, "conectando", false);
+		evo.instancia(META, "connecting", null);
+		// entre a leitura do número e o DELETE (durante o fetchInstances) a conexão acontece e grava o telefone
+		evo.aoReceber("fetch", p -> PostgresDeTeste.compartilhado().semearComoDono(2, "UPDATE numero SET status = 'conectado', telefone = '5500000000280' WHERE id = 280"));
+		var r = desistir(responsavel, 280);
+		assertThat(status(r)).as(texto(r)).isEqualTo(409);
+		assertThat(texto(r)).isEqualTo("{\"detail\":\"numero_ja_conectou\"}");
+		assertThat(existe(280)).isEqualTo(1);
+		assertThat(evo.instancias()).as("a conexão não é destruída").containsKey(META);
+		assertThat(evo.chamadas("delete")).isEmpty();
+	}
+
+	@Test
+	void cap1_2_se_a_evolution_falha_ao_excluir_a_linha_volta() {
+		numero(2, 281, META, "conectando", false);
+		evo.instancia(META, "connecting", null);
+		evo.falhar("delete", "500");
+		var r = desistir(responsavel, 281);
+		assertThat(status(r)).as(texto(r)).isEqualTo(502);
+		assertThat(existe(281)).as("rollback: a linha volta").isEqualTo(1);
+	}
+
+	@Test
+	void cap1_2_numero_que_ja_nao_existe_e_404_no_clique_duplo() {
+		numero(2, 282, META, "conectando", false);
+		evo.instancia(META, "connecting", null);
+		assertThat(status(desistir(responsavel, 282))).isEqualTo(200);
+		assertThat(status(desistir(responsavel, 282))).isEqualTo(404);
+	}
+
+	@Test
 	void cap1_4_cada_tentativa_fica_na_auditoria_do_cliente_com_o_id_do_numero() {
 		numero(2, 270, META, "conectando", false);
 		numero(2, 271, "atend-c2-ativo", "conectado", false);

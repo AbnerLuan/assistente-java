@@ -57,7 +57,6 @@ describe('Minha conta: trocar o próprio nome (P1)', () => {
   it('mostra "Seu nome" com o nome de hoje e o e-mail só como texto', async () => {
     const { el } = await abrir();
     expect(el.querySelector<HTMLInputElement>('#conta-nome')!.value).toBe('Ana Exemplo');
-    expect(el.querySelector<HTMLInputElement>('#conta-nome')!.maxLength).toBe(100);
     expect(texto(el.querySelector('[data-quem]'))).toContain('E-mail de acesso: ana@example.com');
     expect(el.querySelector('input[type="email"], #conta-email')).toBeNull();
   });
@@ -81,6 +80,18 @@ describe('Minha conta: trocar o próprio nome (P1)', () => {
     expect(TestBed.inject(EuService).eu()?.nome).toBe('Ana Paula Souza');
     expect(texto(el.querySelector('[data-quem] h3'))).toBe('Ana Paula Souza');
     expect(texto(el.querySelector('[data-ok-nome]'))).toContain('Nome salvo');
+  });
+
+  it('o limite conta caracteres (pontos de código), não unidades UTF-16', async () => {
+    const { fixture, el } = await abrir();
+    const salvar = () => el.querySelector<HTMLButtonElement>('[data-salvar-nome]')!;
+    digitar(el, '😀'.repeat(100));
+    await estabilizar(fixture, 1);
+    expect(salvar().disabled).toBe(false);
+    digitar(el, '😀'.repeat(101));
+    await estabilizar(fixture, 1);
+    expect(salvar().disabled).toBe(true);
+    expect(el.querySelector('[data-erro-nome-longo]')).not.toBeNull();
   });
 
   it('a recusa do servidor aparece e o nome da tela não muda', async () => {

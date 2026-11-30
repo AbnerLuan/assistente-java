@@ -66,6 +66,21 @@ class NomeDaContaTest extends BaseDoPainelDoCliente {
 	}
 
 	@Test
+	void cap2_2_em_ver_como_o_403_vem_antes_de_validar_o_corpo() {
+		String acesso = tokenDaResposta(abrirAcesso(tokenDoDonoDaEquipe(), 2, "ver", null));
+		var r = pedirFora("PUT", "/api/conta/nome", acesso, "{\"nome\":\"\"}");
+		assertThat(status(r)).isEqualTo(403);
+		assertThat(texto(r)).isEqualTo("{\"detail\":\"somente_leitura\"}");
+	}
+
+	@Test
+	void cap2_1_o_limite_conta_pontos_de_codigo_e_nao_unidades_utf16() {
+		String cem = "😀".repeat(100);
+		assertThat(status(pedirFora("PUT", "/api/conta/nome", tokenDeAna, "{\"nome\":\"" + cem + "\"}"))).isEqualTo(200);
+		assertThat(status(pedirFora("PUT", "/api/conta/nome", tokenDeAna, "{\"nome\":\"" + cem + "😀\"}"))).isEqualTo(422);
+	}
+
+	@Test
 	void cap2_2_cada_usuario_troca_so_o_proprio_nome_e_a_equipe_fora_de_acesso_nao_tem_nome_de_cliente() {
 		assertThat(status(pedirFora("PUT", "/api/conta/nome", tokenDeBia, "{\"nome\":\"Bia Lima\"}"))).isEqualTo(200);
 		assertThat(status(pedirFora("PUT", "/api/conta/nome", tokenDeCida, "{\"nome\":\"Cida Reis\"}"))).isEqualTo(200);
