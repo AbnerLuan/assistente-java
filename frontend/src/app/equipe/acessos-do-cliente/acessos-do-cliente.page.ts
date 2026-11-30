@@ -82,7 +82,7 @@ interface Pendente {
         <select class="otz-campo__controle" id="acessos-cliente" data-cliente (change)="escolher($any($event.target).value)">
           <option value="" [selected]="clienteId() === null">Escolha o cliente</option>
           @for (c of clientes(); track c.id) {
-            <option [value]="c.id" [selected]="clienteId() === c.id">{{ nomeDoCliente(c.nome) }}</option>
+            <option [value]="c.id" [selected]="clienteId() === c.id">{{ nomeDoCliente(c) }}</option>
           }
         </select>
       </div>

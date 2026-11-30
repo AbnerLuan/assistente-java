@@ -615,6 +615,14 @@ export const routes: Routes = [
         ],
       },
       {
+        // Spec O, O6: a aba Técnico da ficha (Conversas (técnico) e Logs só do cliente, pelo acesso de ver da equipe)
+        path: 'equipe/clientes/:id/tecnico',
+        title: 'Técnico do cliente',
+        canDeactivate: [alteracoesPendentesGuard],
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/tecnico/tecnico-do-cliente.page').then((m) => m.TecnicoDoClientePage),
+      },
+      {
         // Spec O, O4: a aba Indicadores da ficha (a Visão geral no contexto do cliente, com a "Saúde do sistema", pelo acesso de ver da equipe)
         path: 'equipe/clientes/:id/indicadores',
         title: 'Indicadores do cliente',

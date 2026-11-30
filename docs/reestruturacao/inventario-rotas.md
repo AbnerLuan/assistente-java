@@ -138,6 +138,7 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | `/equipe/clientes/:id/envio-em-massa` | nenhum | `suporte.ativo` | `master` | Aba "Envio em massa" da ficha do cliente (spec O5; opera pelo acesso da F4, mesmo com a função desligada). |
 | `/equipe/clientes/:id/envio-em-massa/novo` | nenhum | `suporte.ativo` | `master` | Botão "Novo envio" da aba Envio em massa da ficha. |
 | `/equipe/clientes/:id/envio-em-massa/:id` | nenhum | `suporte.ativo` | `master` | Linha da lista da aba Envio em massa da ficha. |
+| `/equipe/clientes/:id/tecnico` | nenhum | `suporte.ativo` | `master` | Aba "Técnico" da ficha do cliente (spec O6): Conversas (técnico) e Logs só daquele cliente, pelo acesso de ver da F4. |
 | `/equipe/clientes/:id/cobranca` | nenhum | — | `master` | Link "Cobrança do cliente" da ficha do cliente. |
 | `/equipe/cadastros/:id` | nenhum | — | `master` | Botão "Abrir ficha" da fila de Cadastros. |
 

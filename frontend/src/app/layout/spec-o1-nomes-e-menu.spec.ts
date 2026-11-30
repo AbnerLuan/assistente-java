@@ -116,25 +116,24 @@ const curto = (a: Element) => (a.querySelector('.shell__rotulo--curto')?.textCon
 const grupoAdm = (f: ComponentFixture<unknown>) => el(f).querySelector('aside .shell__administracao');
 
 describe('CAO1.1 menu da equipe', () => {
-  it('o grupo "Deu Retorno (demonstração)" reúne Visão geral, Números, Atendimento, Esperando a equipe, Sugestões da IA e Conversas (técnico); Documentação fica fora', async () => {
-    const f = await abrir('ATENDIMENTO', master());
-    const grupo = el(f).querySelector('aside [data-grupo="demonstracao"]')!;
-    expect(grupo).not.toBeNull();
-    expect((grupo.querySelector('.shell__grupo-titulo')?.textContent ?? '').trim()).toBe('Deu Retorno (demonstração)');
-    expect(Array.from(grupo.querySelectorAll('a')).map(longo)).toEqual([
-      'Visão geral',
-      'Números',
-      'Atendimento',
-      'Esperando a equipe',
-      'Sugestões da IA',
-      'Envio em massa',
-      'Conversas (técnico)',
-    ]);
-    const fora = links(f).filter((a) => !grupo.contains(a) && !a.closest('[data-grupo="deu-retorno"]') && !a.closest('.shell__administracao'));
-    expect(fora.map(longo)).toEqual(['Documentação']);
-    http.match('/api/equipe/atualizacoes');
-    f.destroy();
-  });
+  for (const [quem, criar, esperados] of [
+    // Spec O, O6 (D8): o administrador (a equipe) opera os outros itens pelas abas da ficha; só ficou Conversas (técnico)
+    ['o administrador', () => master(), ['Conversas (técnico)']],
+    // Quem não é administrador não alcança a ficha: continua com todos os itens que a permissão deixa ver
+    ['quem não é administrador', () => usuario(TUDO), ['Visão geral', 'Números', 'Atendimento', 'Esperando a equipe', 'Sugestões da IA', 'Envio em massa', 'Conversas (técnico)']],
+  ] as const) {
+    it(`o grupo "Deu Retorno (demonstração)" de ${quem}: ${esperados.join(', ')}; Documentação fica fora`, async () => {
+      const f = await abrir('ATENDIMENTO', criar());
+      const grupo = el(f).querySelector('aside [data-grupo="demonstracao"]')!;
+      expect(grupo).not.toBeNull();
+      expect((grupo.querySelector('.shell__grupo-titulo')?.textContent ?? '').trim()).toBe('Deu Retorno (demonstração)');
+      expect(Array.from(grupo.querySelectorAll('a')).map(longo)).toEqual(esperados);
+      const fora = links(f).filter((a) => !grupo.contains(a) && !a.closest('[data-grupo="deu-retorno"]') && !a.closest('.shell__administracao'));
+      expect(fora.map(longo)).toEqual(['Documentação']);
+      http.match('/api/equipe/atualizacoes');
+      f.destroy();
+    });
+  }
 
   it('"Conversas (todas)" não aparece no menu; Envio em massa volta (O5) só para quem tem a função', async () => {
     const f = await abrir('ATENDIMENTO', usuario(TUDO));

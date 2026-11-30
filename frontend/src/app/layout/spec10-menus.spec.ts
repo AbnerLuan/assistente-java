@@ -44,6 +44,8 @@ const MENU_ATENDIMENTO_PRINCIPAL = [
 ];
 // Estas sessões não são do dono nem têm a função logs: sem o grupo Administração (CA38.4 cobre o grupo)
 const MENU_ATENDIMENTO = MENU_ATENDIMENTO_PRINCIPAL;
+// Spec O, O6 (D8): o administrador (a equipe) não vê mais o que tem aba na ficha; ficam Conversas (técnico) e a Documentação
+const MENU_ATENDIMENTO_DO_ADMINISTRADOR = ['Conversas (técnico)', 'Documentação'];
 const HREF_ATENDIMENTO = [
   '/atendimento/indicadores',
   '/numeros',
@@ -409,18 +411,17 @@ describe('Spec 10: troca de perfil na mesma aba', () => {
     responderStatus(status('ATENDIMENTO'));
     await bombear(f);
     // Sessão do dono: o grupo "Deu Retorno" abre a barra (spec U3, D12 e K3; Clientes só com a chave do suporte; Cores do painel junto) e o grupo Administração (Spec 38, D2) fecha
-    expect(rotulos(f)).toEqual(['Esperando a equipe (todos os clientes)', 'Cadastros', 'Planos e preços', 'Prévia dos avisos de cobrança', 'Atualizações', 'Cores do painel', 'Configurações da IA', 'Membros da equipe', 'Acessos do cliente', ...MENU_ATENDIMENTO, 'Logs', 'Usuários', 'Auditoria']);
+    expect(rotulos(f)).toEqual(['Esperando a equipe (todos os clientes)', 'Cadastros', 'Planos e preços', 'Prévia dos avisos de cobrança', 'Atualizações', 'Cores do painel', 'Configurações da IA', 'Membros da equipe', 'Acessos do cliente', ...MENU_ATENDIMENTO_DO_ADMINISTRADOR, 'Logs', 'Usuários', 'Auditoria']);
     // Spec U3, CAU3.2: a equipe no ATENDIMENTO acompanha a fila de cadastros
     http.expectOne('/api/equipe/cadastros').flush({ aprovados_na_semana: 0, cadastros: [] });
     // Spec H: e as atualizações, para o selo do menu
     http.expectOne('/api/equipe/atualizacoes').flush({ atualizacoes: [] });
     http.expectOne(URL_AGUARDANDO).flush([{ conversa_id: 5 }]);
     await bombear(f);
-    // Spec 18: o número vai no aria-label e no title do item; o contador visual é aria-hidden
-    const item = contador(f)!.closest('a')!;
-    expect(item.getAttribute('aria-label')).toBe('Esperando a equipe: 1');
-    expect(item.getAttribute('title')).toBe('Esperando a equipe: 1');
-    expect(contador(f)!.getAttribute('aria-hidden')).toBe('true');
+    // Spec O, O6 (D8): para o administrador a fila saiu do grupo da demonstração (ela é a aba Conversas da ficha e o item "Esperando a equipe (todos os clientes)"): nenhum contador no menu.
+    // O número no aria-label e no title (Spec 18) segue coberto para quem não é administrador, nos testes de contador deste arquivo e do spec18-casca
+    expect(contador(f)).toBeNull();
+    expect(rotulos(f)).not.toContain('Esperando a equipe');
     f.destroy();
   });
 

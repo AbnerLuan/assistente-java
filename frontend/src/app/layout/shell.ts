@@ -78,6 +78,8 @@ interface ItemDoMenu {
   recurso?: 'suporte';
   // Spec O1: o item mora no grupo "Deu Retorno (demonstração)" da barra
   demonstracao?: boolean;
+  // Spec O, O6 (D8): o item tem aba equivalente na ficha do cliente. Some para o administrador (a equipe, a quem a ficha serve); quem não é administrador não alcança a ficha e continua vendo o item
+  naFicha?: boolean;
 }
 
 // Só no perfil ATENDIMENTO (/api/status.perfil), no topo: é a tela principal dessa instalação.
@@ -195,7 +197,9 @@ const MENU_ATENDIMENTO: ItemDoMenu[] = [
     ITEM('/numeros'),
     ...ITENS_ATENDIMENTO,
     { ...ITEM('/conversas'), rotulo: 'Conversas (técnico)', curto: 'Técnico' },
-  ].map((item) => ({ ...item, demonstracao: true })),
+    // Spec O, O6 (D8): o que tem aba na ficha (Indicadores, WhatsApp e IA, Conversas, Qualidade da IA, Envio em massa e, no menu geral, a fila de todos os clientes) some para o administrador. Conversas (técnico)
+    // fica: a aba Técnico lê as conversas e os logs do cliente, mas ainda não edita (autorizar, destino, memória)
+  ].map((item) => ({ ...item, demonstracao: true, naFicha: item.rota !== '/conversas' })),
   ITEM('/docs'),
 ];
 
@@ -592,7 +596,8 @@ export class Shell {
     const doPerfil = perfil === 'ATENDIMENTO' ? MENU_ATENDIMENTO : perfil === 'PESSOAL' ? MENU : MENU_COMUM;
     // Spec 13: lido aqui para o computed acompanhar o /api/eu
     this.euService.eu();
-    return doPerfil.filter((item) => !item.funcao || this.euService.pode(item.funcao));
+    const administrador = this.euService.eu()?.tipo === 'master';
+    return doPerfil.filter((item) => !(item.naFicha && administrador) && (!item.funcao || this.euService.pode(item.funcao)));
   });
   protected readonly menuDemonstracao = computed(() => this.menu().filter((item) => item.demonstracao));
   protected readonly menuSolto = computed(() => this.menu().filter((item) => !item.demonstracao));

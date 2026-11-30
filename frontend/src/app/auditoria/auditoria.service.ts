@@ -9,6 +9,8 @@ export interface FiltroAuditoria {
   usuario: string;
   desde: string;
   ate: string;
+  // Spec O, O6: só para a equipe: a auditoria de um cliente (o servidor recusa a quem não é membro da equipe). Nulo/ausente = a da instalação
+  clienteId?: number | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -20,6 +22,7 @@ export class AuditoriaService {
     if (filtro.usuario) params = { ...params, usuario: filtro.usuario };
     if (filtro.desde) params = { ...params, desde: filtro.desde };
     if (filtro.ate) params = { ...params, ate: filtro.ate };
+    if (filtro.clienteId) params = { ...params, cliente_id: String(filtro.clienteId) };
     if (antesDe !== null) params = { ...params, antes_de: String(antesDe) };
     return this.http.get<PaginaAuditoria>('/api/auditoria', { params });
   }

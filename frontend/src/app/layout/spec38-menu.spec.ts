@@ -234,8 +234,13 @@ describe('CA38.14 "Modo sombra" saiu de menu e títulos; fica "Sugestões da IA"
       expect(a.getAttribute('aria-label') ?? '').not.toMatch(/modo sombra/i);
       expect(a.getAttribute('title') ?? '').not.toMatch(/modo sombra/i);
     }
-    expect(links(f).map(longo)).toContain('Sugestões da IA');
+    expect(links(f).map(longo)).not.toContain('Sugestões da IA');
     f.destroy();
+    // Spec O, O6 (D8): para o administrador "Sugestões da IA" é a aba Qualidade da IA da ficha; o item segue para quem não é administrador
+    const g = await abrir('ATENDIMENTO', usuario(TUDO));
+    expect(el(g).querySelector('aside')!.textContent).not.toMatch(/modo sombra/i);
+    expect(links(g).map(longo)).toContain('Sugestões da IA');
+    g.destroy();
   });
 
   it('CA38.14 o título da rota de Sugestões da IA e nenhum outro título de rota diz "Modo sombra"', () => {

@@ -81,7 +81,7 @@ export class NumerosDoClienteDaFicha {
     <header class="otz-cabecalho-pagina">
       <div>
         <h1 class="otz-cabecalho-pagina__titulo" data-titulo>Envio em massa</h1>
-        <p class="otz-cabecalho-pagina__subtitulo" data-cliente>{{ nomeDoCliente(nome()) }}</p>
+        <p class="otz-cabecalho-pagina__subtitulo" data-cliente>{{ nomeDoCliente(cliente()) }}</p>
       </div>
       <div class="otz-cabecalho-pagina__acoes">
         <a class="otz-botao otz-botao--secundario" [routerLink]="['/equipe/acessos', clienteId()]" data-acessos>Acessos do cliente</a>
@@ -111,12 +111,12 @@ export class EnvioEmMassaDoCliente implements OnInit {
   readonly clienteId = input.required<number>();
 
   protected readonly nomeDoCliente = nomeDoCliente;
-  protected readonly nome = signal<string | null>(null);
+  protected readonly cliente = signal<{ id: number; nome: string } | null>(null);
   // Se a equipe liberou a função para o cliente (só para avisar; o acesso da equipe não depende disso). Nulo até a resposta.
   protected readonly ligada = signal<boolean | null>(null);
 
   ngOnInit(): void {
-    this.equipe.ficha(this.clienteId()).subscribe({ next: (f) => this.nome.set(f.cliente.nome), error: () => undefined });
+    this.equipe.ficha(this.clienteId()).subscribe({ next: (f) => this.cliente.set(f.cliente), error: () => undefined });
     this.acessos.acessos(this.clienteId()).subscribe({
       next: (d) => this.ligada.set(d.funcoes.find((f) => f.funcao === 'envio_em_massa')?.ligada ?? false),
       error: () => undefined,
