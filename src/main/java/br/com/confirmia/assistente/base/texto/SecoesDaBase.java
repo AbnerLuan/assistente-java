@@ -34,7 +34,8 @@ public final class SecoesDaBase {
 	}
 
 	/** Os títulos do modelo do nicho (e de antes) que valem como a seção. */
-	private static final Map<String, Secao> APELIDOS = Map.of("servicos e precos (a partir de)", Secao.SERVICOS, "endereco e horario", Secao.ENDERECO, "servicos",
+	private static final Map<String, Secao> APELIDOS = Map.of("servicos e precos (a partir de)", Secao.SERVICOS, "endereco e horario", Secao.ENDERECO,
+			"servicos",
 			Secao.SERVICOS, "perguntas", Secao.PERGUNTAS, "endereco", Secao.ENDERECO, "pagamento", Secao.PAGAMENTO);
 	/** Um texto a escrever, como {@code [A JU ESCREVE]} (o mesmo que a aplicação do modelo recusa): a seção com ele ainda não foi preenchida. */
 	private static final Pattern MARCADOR = Pattern.compile("\\[[^\\[\\]]{1,80}\\]");

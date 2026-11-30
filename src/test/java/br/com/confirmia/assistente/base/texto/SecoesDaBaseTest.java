@@ -57,7 +57,8 @@ class SecoesDaBaseTest {
 
 	@Test
 	void cau14a1_titulo_com_marcas_caixa_e_acento_diferentes_vale_como_a_secao() {
-		for (String titulo : new String[] {"## Serviços e preços", "### Serviços", "# Serviços", "#### Serviços e preços", "Serviços:", "**Serviços e preços**", "**Serviços:**",
+		for (String titulo : new String[]{"## Serviços e preços", "### Serviços", "# Serviços", "#### Serviços e preços", "Serviços:", "**Serviços e preços**",
+				"**Serviços:**",
 				"**Serviços**:", "SERVIÇOS E PREÇOS", "servicos e precos", "  ###   Servicos  e   Precos  :  ", "Serviços e preços (a partir de)"}) {
 			var secoes = SecoesDaBase.ler("Bem-vindo\n" + titulo + "\nLimpeza de pele: R$ 150\nOutro: R$ 90");
 			assertThat(secoes.get(Secao.SERVICOS)).as(titulo).isEqualTo("Limpeza de pele: R$ 150\nOutro: R$ 90");
@@ -86,7 +87,8 @@ class SecoesDaBaseTest {
 
 	@Test
 	void cau14a3_linha_comum_que_so_comeca_com_o_titulo_nao_e_titulo() {
-		for (String linha : new String[] {"Serviços de manutenção estão inclusos no plano.", "Serviços: limpeza de pele", "##### Serviços", "Nossos serviços", "- Serviços", "Pagamento em até 6 vezes", "",
+		for (String linha : new String[]{"Serviços de manutenção estão inclusos no plano.", "Serviços: limpeza de pele", "##### Serviços", "Nossos serviços",
+				"- Serviços", "Pagamento em até 6 vezes", "",
 				"###", "**", ":"}) {
 			assertThat(SecoesDaBase.tituloDe(linha)).as(linha).isNull();
 		}
