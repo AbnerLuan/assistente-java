@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Ajuda } from '../shared/ajuda/ajuda';
 import { mensagemErro } from '../shared/erro';
+import { dataHoraSp } from '../shared/formatos-da-equipe';
 import { ConfirmacaoComMotivo } from './confirmacao-com-motivo';
 import {
   AjustesPadrao,
@@ -180,9 +181,9 @@ function copiar(m: ModeloEmEdicao): ModeloEmEdicao {
         <section class="otz-card" aria-labelledby="ia-regras" data-aba-regras>
           <h2 class="otz-secao__titulo" id="ia-regras">Regras fixas (versão {{ r.publicada.versao }})</h2>
           <p class="otz-kpi__referencia"><app-ajuda chave="ia.camada.regras" [comRotulo]="true" /></p>
-          <p class="otz-kpi__referencia">Valem para todos os clientes. Publicada em {{ r.publicada.publicado_em }}@if (r.publicada.publicado_por) { por {{ r.publicada.publicado_por }} } · {{ r.publicada.motivo }}</p>
+          <p class="otz-kpi__referencia">Valem para todos os clientes. Publicada em {{ data(r.publicada.publicado_em) }}@if (r.publicada.publicado_por) { por {{ r.publicada.publicado_por }} } · {{ r.publicada.motivo }}</p>
           @if (r.rascunho) {
-            <p class="otz-kpi__referencia" data-tem-rascunho>Rascunho salvo em {{ r.rascunho.atualizado_em }}@if (r.rascunho.atualizado_por) { por {{ r.rascunho.atualizado_por }} }.</p>
+            <p class="otz-kpi__referencia" data-tem-rascunho>Rascunho salvo em {{ data(r.rascunho.atualizado_em) }}@if (r.rascunho.atualizado_por) { por {{ r.rascunho.atualizado_por }} }.</p>
           }
           <div class="otz-campo">
             <label class="otz-campo__rotulo" for="ia-regras-texto">Texto das regras fixas</label>
@@ -215,7 +216,7 @@ function copiar(m: ModeloEmEdicao): ModeloEmEdicao {
           <ul class="ia__lista">
             @for (v of historico(); track v.versao) {
               <li class="ia__linha" [attr.data-versao]="v.versao">
-                <span>v{{ v.versao }} · {{ v.publicado_em }}@if (v.publicado_por) { · {{ v.publicado_por }} } · {{ v.motivo }}</span>
+                <span>v{{ v.versao }} · {{ data(v.publicado_em) }}@if (v.publicado_por) { · {{ v.publicado_por }} } · {{ v.motivo }}</span>
                 @if (v.versao !== r.publicada.versao) {
                   <button type="button" class="otz-botao otz-botao--secundario" data-comparar (click)="compararRegras(v.versao)">Comparar com a publicada</button>
                   @if (r.pode_publicar) {
@@ -267,7 +268,7 @@ function copiar(m: ModeloEmEdicao): ModeloEmEdicao {
           <h2 class="otz-secao__titulo">{{ modelo().nome || s.segmento }}@if (s.publicada) { (versão {{ s.publicada.versao }}) }</h2>
           <p class="otz-kpi__referencia" data-uso>Usado por {{ s.uso.clientes }} cliente(s), em {{ s.uso.numeros }} número(s).</p>
           @if (s.rascunho) {
-            <p class="otz-kpi__referencia" data-tem-rascunho>Rascunho salvo em {{ s.rascunho.atualizado_em }}@if (s.rascunho.atualizado_por) { por {{ s.rascunho.atualizado_por }} }.</p>
+            <p class="otz-kpi__referencia" data-tem-rascunho>Rascunho salvo em {{ data(s.rascunho.atualizado_em) }}@if (s.rascunho.atualizado_por) { por {{ s.rascunho.atualizado_por }} }.</p>
           }
           <fieldset class="ia__secao" [disabled]="!s.pode_publicar">
             <div class="otz-campo">
@@ -344,7 +345,7 @@ function copiar(m: ModeloEmEdicao): ModeloEmEdicao {
           <ul class="ia__lista">
             @for (v of historico(); track v.versao) {
               <li class="ia__linha" [attr.data-versao]="v.versao">
-                <span>v{{ v.versao }} · {{ v.publicado_em }}@if (v.publicado_por) { · {{ v.publicado_por }} } · {{ v.motivo }}</span>
+                <span>v{{ v.versao }} · {{ data(v.publicado_em) }}@if (v.publicado_por) { · {{ v.publicado_por }} } · {{ v.motivo }}</span>
                 @if (v.versao !== s.publicada?.versao) {
                   <button type="button" class="otz-botao otz-botao--secundario" data-comparar (click)="compararModelo(v.versao)">Comparar com a publicada</button>
                   @if (s.pode_publicar) {
@@ -399,7 +400,7 @@ function copiar(m: ModeloEmEdicao): ModeloEmEdicao {
           <h2 class="otz-secao__titulo">Histórico de versões</h2>
           <ul class="ia__lista">
             @for (v of aj.historico; track v.versao) {
-              <li [attr.data-versao]="v.versao">v{{ v.versao }} · {{ v.publicado_em }}@if (v.publicado_por) { · {{ v.publicado_por }} } · {{ v.motivo }}</li>
+              <li [attr.data-versao]="v.versao">v{{ v.versao }} · {{ data(v.publicado_em) }}@if (v.publicado_por) { · {{ v.publicado_por }} } · {{ v.motivo }}</li>
             }
           </ul>
         </section>
@@ -409,6 +410,8 @@ function copiar(m: ModeloEmEdicao): ModeloEmEdicao {
 })
 export class ConfiguracoesDaIaPage {
   private readonly servico = inject(ConfiguracoesDaIaService);
+  // Spec U5, U27 (CAU5.27.3): as datas no fuso de Brasília, "29/11/2026 14:58"
+  protected readonly data = dataHoraSp;
 
   protected readonly abas: { id: Aba; rotulo: string }[] = [
     { id: 'regras', rotulo: 'Regras fixas' },

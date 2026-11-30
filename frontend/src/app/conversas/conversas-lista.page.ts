@@ -67,7 +67,7 @@ const ILUSTRACOES = 'otz/ilustracoes';
   template: `
     <header class="otz-cabecalho-pagina">
       <div>
-        <h1 class="otz-cabecalho-pagina__titulo" id="titulo-conversas">Conversas</h1>
+        <h1 class="otz-cabecalho-pagina__titulo" id="titulo-conversas">{{ titulo() }}</h1>
         <p class="otz-cabecalho-pagina__subtitulo">
           Conversas do WhatsApp autorizadas e pendentes. Escolha uma para ver o destino, a autorização e
           a memória.
@@ -363,6 +363,11 @@ export class ConversasListaPage implements OnInit {
   protected readonly podeCadastrar = computed(
     () =>
       this.podeEditar() && perfilDaTela(this.euService.eu(), this.status.status()) === 'PESSOAL',
+  );
+
+  // Spec U5, U27 (CAU5.27.5): no ATENDIMENTO o item do menu é "Conversas (técnico)" e o título da página diz o mesmo; no PESSOAL segue "Conversas"
+  protected readonly titulo = computed(() =>
+    perfilDaTela(this.euService.eu(), this.status.status()) === 'ATENDIMENTO' ? 'Conversas (técnico)' : 'Conversas',
   );
 
   protected readonly ilustracoes = ILUSTRACOES;

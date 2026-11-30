@@ -23,6 +23,19 @@ import { centavosDeReais, reaisDeCentavos } from './dinheiro';
       gap: var(--otz-space-sm);
       align-items: center;
     }
+    .planos__codigo {
+      margin: 0;
+      color: var(--otz-color-text-secondary);
+      font: var(--otz-typography-caption);
+    }
+    .planos__tabela {
+      margin-top: var(--otz-space-sm);
+    }
+    .planos__fim {
+      margin-top: var(--otz-space-md);
+      padding-top: var(--otz-space-md);
+      border-top: var(--otz-border-width-thin) solid var(--otz-color-border-subtle);
+    }
     .planos__form {
       display: flex;
       flex-direction: column;
@@ -42,19 +55,38 @@ import { centavosDeReais, reaisDeCentavos } from './dinheiro';
     }
     @for (p of planos(); track p.codigo) {
       <section class="otz-card" [attr.data-plano]="p.codigo">
-        <h2 class="otz-secao__titulo">{{ p.nome }} ({{ p.codigo }}) · {{ p.ativo ? 'ativo' : 'inativo' }}</h2>
-        <p data-vigentes>Vigente: mensal {{ reais(p.vigentes.mensal) }} · anual {{ reais(p.vigentes.anual) }}</p>
+        <!-- Spec U5, U27 (CAU5.27.1): o nome e a situação no título; o identificador em texto pequeno, fora dele -->
         <div class="planos__linha">
-          <button class="otz-botao" [class.otz-botao--secundario]="!p.ativo" type="button" data-ligar [class.otz-botao--perigo]="p.ativo" (click)="pedirLigar(p)">{{ p.ativo ? 'Desligar o plano' : 'Ligar o plano' }}</button>
+          <h2 class="otz-secao__titulo">{{ p.nome }}</h2>
+          <span class="otz-tag otz-tag--pequena" [class]="p.ativo ? 'otz-tag--concluido' : 'otz-tag--neutra'" data-situacao-plano>{{ p.ativo ? 'Ativo' : 'Inativo' }}</span>
         </div>
-        <ul>
-          @for (v of p.precos; track v.id) {
-            <li>
-              {{ v.periodicidade }} · {{ reais(v.valor_centavos) }} · desde {{ dia(v.vigente_desde) }} · {{ v.aplicacao }}@if (v.dias_para_existentes) { ({{ v.dias_para_existentes }} dias) }
-              · {{ v.motivo }}@if (v.criado_por) { · {{ v.criado_por }} }
-            </li>
-          }
-        </ul>
+        <p class="planos__codigo" data-codigo>{{ p.codigo }}</p>
+        <p data-vigentes>Vigente: mensal {{ reais(p.vigentes.mensal) }} · anual {{ reais(p.vigentes.anual) }}</p>
+        <div class="otz-tabela-rolagem planos__tabela">
+          <table class="otz-tabela" data-historico>
+            <caption class="otz-sr-only">Histórico de preços de {{ p.nome }}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Periodicidade</th>
+                <th scope="col" class="otz-num">Valor</th>
+                <th scope="col">Desde</th>
+                <th scope="col">Vale para</th>
+                <th scope="col">Motivo</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (v of p.precos; track v.id) {
+                <tr data-versao>
+                  <td>{{ v.periodicidade }}</td>
+                  <td class="otz-num">{{ reais(v.valor_centavos) }}</td>
+                  <td>{{ dia(v.vigente_desde) }}</td>
+                  <td>{{ valeParaDe(v.aplicacao, v.dias_para_existentes) }}</td>
+                  <td>{{ v.motivo }}@if (v.criado_por) { · {{ v.criado_por }} }</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
         <h3 class="otz-secao__titulo">Número de WhatsApp adicional</h3>
         <p class="otz-campo__ajuda" data-adicional-ajuda>Quanto custa cada número além do primeiro. Só fica cadastrado: a cobrança deste valor ainda é combinada à parte.</p>
         <div class="planos__form">
@@ -66,8 +98,11 @@ import { centavosDeReais, reaisDeCentavos } from './dinheiro';
             <button class="otz-botao" type="button" data-salvar-adicional (click)="pedirAdicional(p)">Salvar o preço do número adicional</button>
           </div>
         </div>
-        <h3 class="otz-secao__titulo">Preço novo</h3>
-        <div class="planos__form">
+        <div class="planos__linha">
+          <button class="otz-botao otz-botao--secundario" type="button" data-abrir-preco-novo [attr.aria-expanded]="novoAberto(p.codigo)" (click)="alternarNovo(p.codigo)"><i class="pi pi-plus" aria-hidden="true"></i>Preço novo</button>
+        </div>
+        @if (novoAberto(p.codigo)) {
+        <div class="planos__form" data-preco-novo>
           <div class="otz-campo">
             <label class="otz-campo__rotulo" for="preco-periodicidade-{{ p.codigo }}">Periodicidade</label>
             <select class="otz-campo__controle" id="preco-periodicidade-{{ p.codigo }}" (change)="mudar(p.codigo, 'periodicidade', valorDe($event))">
@@ -101,6 +136,11 @@ import { centavosDeReais, reaisDeCentavos } from './dinheiro';
             <button class="otz-botao" type="button" data-novo-preco (click)="pedirPreco(p)">Criar a versão</button>
           </div>
         </div>
+        }
+        <!-- Spec U5, U27: desligar (ou ligar) o plano fica no fim do cartão; a confirmação com motivo é a de sempre -->
+        <div class="planos__linha planos__fim">
+          <button class="otz-botao" [class.otz-botao--secundario]="!p.ativo" type="button" data-ligar [class.otz-botao--perigo]="p.ativo" (click)="pedirLigar(p)">{{ p.ativo ? 'Desligar o plano' : 'Ligar o plano' }}</button>
+        </div>
         @if (pendente(); as c) {
           @if (c.plano === p.codigo) {
             @for (x of [c]; track x.id) {
@@ -122,11 +162,29 @@ export class PlanosPage {
   private readonly formularios = signal<Record<string, FormularioDePreco>>({});
   // O preço do número adicional digitado em cada plano (o que ainda não foi tocado vem do servidor)
   private readonly adicionais = signal<Record<string, string>>({});
+  // Spec U5, U27: o formulário "Preço novo" fica atrás de um botão (um por plano)
+  private readonly abertos = signal<Record<string, boolean>>({});
   protected readonly dia = dia;
   protected readonly reais = reais;
 
   constructor() {
     this.carregar();
+  }
+
+  protected novoAberto(codigo: string): boolean {
+    return this.abertos()[codigo] === true;
+  }
+
+  protected alternarNovo(codigo: string): void {
+    this.abertos.update((a) => ({ ...a, [codigo]: !a[codigo] }));
+  }
+
+  // "Vale para" da versão de preço: quem recebe o valor novo
+  protected valeParaDe(aplicacao: string, dias: number | null | undefined): string {
+    if (aplicacao === 'novas') return 'Só as assinaturas novas';
+    if (aplicacao === 'todas_agora') return 'Todas, no próximo vencimento';
+    if (aplicacao === 'todas_em_dias') return dias ? `Todas, daqui a ${dias} dias` : 'Todas, com aviso';
+    return aplicacao;
   }
 
   protected valorDe(evento: Event): string {

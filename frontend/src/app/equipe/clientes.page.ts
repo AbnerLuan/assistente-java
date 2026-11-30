@@ -38,7 +38,7 @@ const STATUS_DO_NUMERO: Record<string, string> = {
 const SITUACOES = ['ativo', 'pendente', 'suspenso', 'encerrado'];
 
 // Spec K3: a situação vira etiqueta colorida (a cor nunca vai sozinha: o texto diz a situação).
-const ETIQUETA_DA_SITUACAO: Record<string, string> = {
+export const ETIQUETA_DA_SITUACAO: Record<string, string> = {
   ativo: 'otz-tag--concluido',
   pendente: 'otz-tag--andamento',
   suspenso: 'otz-tag--erro',
@@ -82,10 +82,20 @@ function simples(t: string): string {
       gap: var(--otz-space-md);
       justify-content: space-between;
     }
+    /* Spec U5, U25: os selos ficam numa linha só (a coluna cresce, o selo não quebra) */
     .clientes__selos {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      align-items: center;
       gap: var(--otz-space-xs);
+      white-space: nowrap;
+    }
+    /* Spec U5, U25: "Sem assinatura" é o que pede ação da equipe: etiqueta de alerta (o texto diz; a cor ajuda) */
+    .clientes__assinatura--alerta {
+      margin: 0;
+      font: var(--otz-typography-dense);
+      font-weight: 700;
+      white-space: nowrap;
     }
     .clientes__selo {
       padding: 0 var(--otz-space-sm);
@@ -124,10 +134,31 @@ function simples(t: string): string {
       font-weight: 600;
       white-space: nowrap;
     }
+    /* Spec U5, U25: "Ficha" e "Ver como" lado a lado, alinhados, sem aumentar a altura da linha */
     .clientes__acoes {
       display: flex;
-      flex-wrap: wrap;
-      gap: var(--otz-space-sm);
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: var(--otz-space-xs);
+    }
+    .clientes__acoes .otz-botao {
+      min-height: var(--otz-control-height);
+      padding: var(--otz-space-none) var(--otz-space-sm);
+      font-size: var(--otz-font-size-sm, var(--otz-font-size-md));
+      white-space: nowrap;
+    }
+    /* Spec U5, U25: "Registrar aceite" com contorno na cor da marca (a coral da ação principal), fundo da superfície e texto padrão */
+    .clientes__aceite {
+      border-width: var(--otz-border-width-medium, 2px);
+      border-color: var(--otz-color-action-primary-bg);
+      background-color: var(--otz-color-bg-surface);
+      color: var(--otz-color-text-default);
+    }
+    .clientes__aceite:hover,
+    .clientes__aceite:active {
+      border-color: var(--otz-color-action-primary-bg-hover);
+      background-color: var(--otz-color-bg-tint);
+      color: var(--otz-color-text-default);
     }
     .clientes__cartoes {
       display: grid;
@@ -176,7 +207,7 @@ function simples(t: string): string {
         <a class="otz-botao" routerLink="/equipe/clientes/novo" data-novo-cliente>
           <i class="pi pi-user-plus" aria-hidden="true"></i>Novo cliente
         </a>
-        <a class="otz-botao otz-botao--secundario" routerLink="/equipe/clientes/aceite" data-registrar-aceite>
+        <a class="otz-botao clientes__aceite" routerLink="/equipe/clientes/aceite" data-registrar-aceite>
           <i class="pi pi-file-edit" aria-hidden="true"></i>Registrar aceite
         </a>
       </div>
@@ -185,15 +216,6 @@ function simples(t: string): string {
     <section class="otz-card" aria-labelledby="clientes-lista">
       <div class="otz-secao__cabecalho clientes__barra">
         <h2 class="otz-secao__titulo" id="clientes-lista">Lista de clientes</h2>
-        <div class="otz-campo">
-          <label class="otz-campo__rotulo" for="clientes-situacao">Situação</label>
-          <select class="otz-campo__controle" id="clientes-situacao" (change)="filtrar($event)">
-            <option value="">Todas</option>
-            @for (s of situacoes; track s) {
-              <option [value]="s" [selected]="situacao() === s">{{ s }}</option>
-            }
-          </select>
-        </div>
       </div>
 
       <div class="clientes__filtros">
@@ -208,6 +230,16 @@ function simples(t: string): string {
             [value]="busca()"
             (input)="busca.set($any($event.target).value)"
           />
+        </div>
+        <!-- Spec U5, U25: "Situação" junto de Buscar e Ordenar -->
+        <div class="otz-campo">
+          <label class="otz-campo__rotulo" for="clientes-situacao">Situação</label>
+          <select class="otz-campo__controle" id="clientes-situacao" (change)="filtrar($event)">
+            <option value="">Todas</option>
+            @for (s of situacoes; track s) {
+              <option [value]="s" [selected]="situacao() === s">{{ s }}</option>
+            }
+          </select>
         </div>
         <div class="otz-campo">
           <label class="otz-campo__rotulo" for="clientes-ordem">Ordenar por</label>
@@ -275,7 +307,13 @@ function simples(t: string): string {
                       </span>
                     </td>
                   }
-                  <td>{{ assinatura(c) }}</td>
+                  <td>
+                    @if (c.assinatura === 'sem_assinatura') {
+                      <span class="otz-tag otz-tag--erro clientes__assinatura--alerta" data-sem-assinatura><i class="pi pi-exclamation-triangle" aria-hidden="true"></i>{{ assinatura(c) }}</span>
+                    } @else {
+                      {{ assinatura(c) }}
+                    }
+                  </td>
                   <td>{{ numeros(c) }}</td>
                   <td>{{ data(c.ultima_recebida_em) }}</td>
                   <td class="otz-num">{{ inteiro(c.falhas_24h) }}</td>
@@ -320,7 +358,13 @@ function simples(t: string): string {
               }
               <dl>
                 <dt>Assinatura</dt>
-                <dd>{{ assinatura(c) }}</dd>
+                <dd>
+                  @if (c.assinatura === 'sem_assinatura') {
+                    <span class="otz-tag otz-tag--erro clientes__assinatura--alerta" data-sem-assinatura><i class="pi pi-exclamation-triangle" aria-hidden="true"></i>{{ assinatura(c) }}</span>
+                  } @else {
+                    {{ assinatura(c) }}
+                  }
+                </dd>
                 <dt>Números</dt>
                 <dd>{{ numeros(c) }}</dd>
                 <dt>Última recebida</dt>

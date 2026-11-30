@@ -28,7 +28,9 @@ const ILUSTRACOES = 'otz/ilustracoes';
   template: `
     <header class="otz-cabecalho-pagina">
       <div>
-        <h1 class="otz-cabecalho-pagina__titulo">Envio em massa</h1>
+        @if (!contexto?.semTituloNaLista) {
+          <h1 class="otz-cabecalho-pagina__titulo">Envio em massa</h1>
+        }
         <p class="otz-cabecalho-pagina__subtitulo">
           A mesma mensagem para uma lista de telefones, um de cada vez, com intervalo aleatório e só dentro do horário
           escolhido.
@@ -139,7 +141,7 @@ export class EnviosListaPage implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly eu = inject(EuService);
   // Spec O, O5: o painel do cliente e a ficha têm a base e as permissões próprias
-  private readonly contexto = inject(CONTEXTO_DOS_ENVIOS, { optional: true });
+  protected readonly contexto = inject(CONTEXTO_DOS_ENVIOS, { optional: true });
   protected readonly base = this.contexto?.base ?? BASE_DOS_ENVIOS;
 
   protected readonly ilustracoes = ILUSTRACOES;

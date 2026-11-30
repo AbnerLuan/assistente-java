@@ -8,6 +8,8 @@ import { Numero } from '../../core/api';
 export interface ContextoDosEnvios {
   readonly base: string;
   readonly conversas: string | null;
+  // Spec U5, U26: na ficha o título da página é o da aba ("Envio em massa"); a lista não repete o h1
+  readonly semTituloNaLista?: boolean;
   // O contexto HTTP com o token do acesso vigente (só na ficha: muda quando a equipe passa a editar)
   httpContext?(): HttpContext;
   readonly podeEditar?: Signal<boolean>;
