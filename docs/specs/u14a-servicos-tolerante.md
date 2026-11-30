@@ -13,6 +13,10 @@ serviços no texto. Passa a reconhecer essas variações.
   como um), é igual a um título conhecido ou apelido. Frase que só começa com a palavra ("Serviços de manutenção estão inclusos no plano.") não é título. Linha sem marca nenhuma (`SERVIÇOS E PREÇOS`) vale.
 - **Apelidos:** os de antes ("Serviços e preços (a partir de)", "Endereço e horário") e os curtos "Serviços", "Perguntas", "Endereço", "Pagamento".
 - **Gravação:** ao salvar no Configurar a IA a base continua sendo composta com `## Título` canônico (nada muda no formato gravado).
+- **Achados do revisor (sessão):** espaço não separável (texto colado) conta como espaço nos dois lados; `* item` (lista em
+  markdown) não é título. Risco aceito: uma linha sozinha igual a um título ou apelido (`Pagamento:`, `**Endereço**`) dentro
+  de outra seção passa a abrir aquela seção; ao salvar no Configurar, o texto seguinte muda de caixa (nada se perde além da
+  própria palavra do subtítulo). O prompt usa a base gravada, então o efeito só aparece depois de salvar pelo Configurar.
 
 ## Escopo
 - `SecoesDaBase` (servidor) e `base-da-ia.ts` (espelho do front): a mesma regra e os mesmos casos de teste, para todas as seções conhecidas, na trava (`temServicos`) e na separação em seções do Configurar a IA.
