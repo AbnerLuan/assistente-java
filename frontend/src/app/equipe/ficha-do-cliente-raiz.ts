@@ -27,7 +27,10 @@ export class FichaDoClienteRaiz {
     const roteador = inject(Router);
     const sincronizar = (): void => {
       const id = Number(rota.firstChild?.snapshot.paramMap.get('id'));
-      if (Number.isSafeInteger(id) && id > 0) acesso.clienteDaRota(id);
+      // A ficha em si e a aba WhatsApp e IA não usam o acesso: só as demais abas reabrem o de leitura
+      const caminho = rota.firstChild?.snapshot.routeConfig?.path ?? '';
+      const usa = caminho !== '' && caminho !== 'equipe/clientes/:id' && !caminho.endsWith('/whatsapp-e-ia');
+      if (Number.isSafeInteger(id) && id > 0) acesso.clienteDaRota(id, usa);
     };
     const inscricao = roteador.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(sincronizar);
     inject(DestroyRef).onDestroy(() => inscricao.unsubscribe());

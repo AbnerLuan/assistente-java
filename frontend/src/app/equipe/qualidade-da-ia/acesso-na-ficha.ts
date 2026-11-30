@@ -47,7 +47,8 @@ export class AcessoNaFicha implements OnDestroy {
     this.erro.set(null);
     const mesmoCliente = this.clienteId() === clienteId;
     if (mesmoCliente && this.abrindoCliente === clienteId) return;
-    if (mesmoCliente && this.token && this.modo() === 'ver' && this.vigente()) return;
+    // Com um "Passar a editar" em voo o de leitura já está sendo encerrado pelo servidor: não se reaproveita
+    if (mesmoCliente && this.token && this.modo() === 'ver' && this.vigente() && !this.passando()) return;
     if (this.token) this.largarOAcesso();
     this.clienteId.set(clienteId);
     this.encerrado.set(false);
@@ -69,7 +70,8 @@ export class AcessoNaFicha implements OnDestroy {
   }
 
   // O pai da ficha avisa o cliente da rota: se mudou (a ficha de outro cliente, sem passar por uma aba), o acesso do anterior se encerra
-  clienteDaRota(clienteId: number): void {
+  // `reabrir`: a rota nova é uma aba que usa o acesso (o componente da aba é reaproveitado e não roda o ngOnInit de novo), então já abre o de leitura do cliente novo
+  clienteDaRota(clienteId: number, reabrir: boolean): void {
     const atual = this.clienteId();
     if (this.destruido || atual === null || atual === clienteId) return;
     this.pedido++;
@@ -77,6 +79,7 @@ export class AcessoNaFicha implements OnDestroy {
     this.largarOAcesso();
     this.clienteId.set(null);
     this.encerrado.set(false);
+    if (reabrir) this.abrir(clienteId);
   }
 
   private vigente(): boolean {
@@ -93,10 +96,15 @@ export class AcessoNaFicha implements OnDestroy {
     if (this.passando() || !this.token) return;
     this.passando.set(true);
     this.erroAoEditar.set(null);
+    // O que valia quando o pedido saiu: se o pedido de abertura, o token ou o cliente mudaram até a resposta (trocou de aba ou de cliente), o editar que chega não é deste acesso
+    const [pedido, token, cliente] = [this.pedido, this.token, this.clienteId()];
     this.http.post<AcessoAberto>('/api/equipe/acesso-atual/editar', { motivo }, { context: this.httpContext() }).subscribe({
       next: (a) => {
         // Saiu da aba com o pedido em voo: o acesso de editar recém-aberto não pode ficar órfão
-        if (this.destruido) return this.encerrarAcesso(a.token);
+        if (this.destruido || pedido !== this.pedido || token !== this.token || cliente !== this.clienteId()) {
+          this.passando.set(false);
+          return this.encerrarAcesso(a.token);
+        }
         this.passando.set(false);
         // O servidor já encerrou o acesso de leitura ao abrir o de editar: não há o que encerrar de novo
         this.guardar(a, false);

@@ -48,6 +48,7 @@ beforeEach(() => {
         children: [
           { path: 'equipe/clientes/:id/um', component: AbaUm },
           { path: 'equipe/clientes/:id/dois', component: AbaDois },
+          { path: 'equipe/clientes/:id', component: Fora },
         ],
       },
       { path: 'fora', component: Fora },
@@ -190,13 +191,56 @@ describe('CAU5.7.11 pedido velho, troca de cliente pela rota e acesso vencido co
     http.expectNone('/api/equipe/clientes/5/acesso');
   });
 
-  it('trocar de /equipe/clientes/2 para /equipe/clientes/3 (a mesma rota) encerra o acesso do cliente 2', async () => {
+  it('trocar de /equipe/clientes/2 para /3 na mesma aba (componente reaproveitado) encerra o do 2 e REABRE o de leitura do 3, com a aba usável', async () => {
     const h = await abrirNaAbaUm();
     await h.navigateByUrl('/equipe/clientes/3/um');
-    await bombear(h.fixture);
     const fim = http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/equipe/acesso-atual');
     expect(auth(fim)).toBe(`Bearer ${TOKEN_VER}`);
+    http.expectOne('/api/equipe/clientes/3/acesso').flush({ token: 'ACESSO.3', expira_em: EXPIRA(60), cliente_id: 3, modo: 'ver' });
+    const acesso = acessoDoPai(h);
+    expect(acesso.clienteId()).toBe(3);
+    expect(acesso.modo()).toBe('ver');
+    expect(acesso.httpContext().get(TOKEN_DO_CONTEXTO)).toBe('ACESSO.3');
+  });
+
+  it('da aba para a ficha de outro cliente (que não usa o acesso) só encerra, sem abrir acesso à toa', async () => {
+    const h = await abrirNaAbaUm();
+    await h.navigateByUrl('/equipe/clientes/3');
+    http.expectOne((r) => r.method === 'DELETE');
+    http.expectNone('/api/equipe/clientes/3/acesso');
     expect(acessoDoPai(h).clienteId()).toBeNull();
+  });
+
+  it('passar a editar com o POST em voo e trocar de aba: o editar que chega é encerrado, não guardado, e a aba nova abre outro de leitura', async () => {
+    const h = await abrirNaAbaUm();
+    const acesso = acessoDoPai(h);
+    acesso.passarParaEditar('ajustar o modelo');
+    const editar = http.expectOne('/api/equipe/acesso-atual/editar');
+    await h.navigateByUrl('/equipe/clientes/2/dois');
+    // com o editar em voo o de leitura não é reaproveitado
+    http.expectOne((r) => r.method === 'DELETE');
+    http.expectOne('/api/equipe/clientes/2/acesso').flush({ token: 'ACESSO.VER.2', expira_em: EXPIRA(60), cliente_id: 2, modo: 'ver' });
+    editar.flush({ token: TOKEN_EDITAR, expira_em: EXPIRA(60), cliente_id: 2, modo: 'editar' });
+    const orfao = http.expectOne((r) => r.method === 'DELETE');
+    expect(auth(orfao)).toBe(`Bearer ${TOKEN_EDITAR}`);
+    expect(acesso.modo()).toBe('ver');
+    expect(acesso.passando()).toBe(false);
+    expect(acesso.httpContext().get(TOKEN_DO_CONTEXTO)).toBe('ACESSO.VER.2');
+  });
+
+  it('passar a editar com o POST em voo e trocar de cliente: o editar do 2 não é guardado no 3 e não deixa órfão o de leitura do 3', async () => {
+    const h = await abrirNaAbaUm();
+    const acesso = acessoDoPai(h);
+    acesso.passarParaEditar('ajustar o modelo');
+    const editar = http.expectOne('/api/equipe/acesso-atual/editar');
+    await h.navigateByUrl('/equipe/clientes/3/um');
+    http.expectOne((r) => r.method === 'DELETE');
+    http.expectOne('/api/equipe/clientes/3/acesso').flush({ token: 'ACESSO.3', expira_em: EXPIRA(60), cliente_id: 3, modo: 'ver' });
+    editar.flush({ token: TOKEN_EDITAR, expira_em: EXPIRA(60), cliente_id: 2, modo: 'editar' });
+    expect(auth(http.expectOne((r) => r.method === 'DELETE'))).toBe(`Bearer ${TOKEN_EDITAR}`);
+    expect(acesso.clienteId()).toBe(3);
+    expect(acesso.modo()).toBe('ver');
+    expect(acesso.httpContext().get(TOKEN_DO_CONTEXTO)).toBe('ACESSO.3');
   });
 
   it('reaproveitar confere o expira_em na hora: com o relógio já além dele (o PC dormiu), abre outro', async () => {
