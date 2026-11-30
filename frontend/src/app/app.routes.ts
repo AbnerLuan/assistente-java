@@ -525,6 +525,14 @@ export const routes: Routes = [
         loadComponent: () => import('./equipe/cores-da-equipe.page').then((m) => m.CoresDaEquipePage),
       },
       {
+        // Spec U5, U24: Pessoas (a equipe do Deu Retorno e os usuários da conta da instalação); o servidor responde 403 "administrador" a quem não é o dono
+        path: 'equipe/pessoas',
+        title: 'Pessoas',
+        canDeactivate: [alteracoesPendentesGuard],
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/pessoas.page').then((m) => m.PessoasPage),
+      },
+      {
         // Spec I2, CAI2.5: quem da equipe pode publicar a IA (só a equipe; o servidor responde 403 "administrador" a quem não é o dono)
         path: 'equipe/membros',
         title: 'Membros da equipe',

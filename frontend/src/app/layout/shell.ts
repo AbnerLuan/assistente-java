@@ -20,6 +20,7 @@ import { filter, map } from 'rxjs';
 import { AguardandoService } from '../atendimento/aguardando.service';
 import { AtualizacoesService } from '../equipe/atualizacoes.service';
 import { CadastrosAguardandoService } from '../equipe/cadastros-aguardando.service';
+import { EsperandoContadorService } from '../equipe/esperando-contador.service';
 import { AuthService, MOTIVO_RENOVAR, NAVEGAR_PARA_FORA, voltaInterna } from '../core/auth.service';
 import { ROTAS_SO_PESSOAL } from '../core/perfil.guard';
 import { MarcaService, nomeDaMarca } from '../core/marca.service';
@@ -72,6 +73,8 @@ interface ItemDoMenu {
   master?: boolean;
   // Spec U3 (CAU3.2): mostra quantos cadastros aguardam a aprovação da equipe.
   contadorCadastros?: boolean;
+  // Spec U5 (CAU5.24.1): mostra quantas conversas esperam a equipe, em todos os clientes.
+  contadorEsperando?: boolean;
   // Spec H: o selo "Novo" com quantas atualizações o membro ainda não viu.
   seloAtualizacoes?: boolean;
   // Spec U3 (CAU3.1): o item só aparece com esta chave ligada em /api/status.recursos; desligada, a tela daria 404 na API.
@@ -120,10 +123,12 @@ const ITENS_ATENDIMENTO: ItemDoMenu[] = [
   },
 ];
 
-// Spec 38, D2: o grupo Administração, no fim da barra, cada item com a permissão de sempre.
-const ITENS_ADMINISTRACAO: ItemDoMenu[] = [
+// Spec U5, U24 (CAU5.24.7): o grupo "Sistema" (recolhido), no fim da barra do ATENDIMENTO. Usuários saiu: vive em Pessoas (/equipe/pessoas). "Conversas (técnico)" fica no grupo,
+// com a função que a tela pede; Documentação é de todos; Logs, com a função; Auditoria, só do administrador.
+const ITENS_SISTEMA: ItemDoMenu[] = [
+  { rota: '/conversas', rotulo: 'Conversas (técnico)', curto: 'Técnico', icone: 'pi-comments', funcao: 'conversas' },
+  { rota: '/docs', rotulo: 'Documentação', curto: 'Docs', icone: 'pi-book' },
   { rota: '/logs', rotulo: 'Logs', curto: 'Logs', icone: 'pi-list', funcao: 'logs' },
-  { rota: '/usuarios', rotulo: 'Usuários', curto: 'Usuários', icone: 'pi-users', master: true },
   { rota: '/auditoria', rotulo: 'Auditoria', curto: 'Auditoria', icone: 'pi-history', master: true },
 ];
 
@@ -133,7 +138,7 @@ const ITENS_ADMINISTRACAO: ItemDoMenu[] = [
 const ITENS_DEU_RETORNO: ItemDoMenu[] = [
   { rota: '/equipe/clientes', rotulo: 'Clientes', curto: 'Clientes', icone: 'pi-building', master: true, recurso: 'suporte' },
   // Spec O, O4 (CAO4.1): a fila única de conversas esperando a equipe, de todos os clientes
-  { rota: '/equipe/esperando', rotulo: 'Esperando a equipe (todos os clientes)', curto: 'Fila geral', icone: 'pi-clock', master: true },
+  { rota: '/equipe/esperando', rotulo: 'Esperando a equipe', curto: 'Fila geral', icone: 'pi-clock', master: true, contadorEsperando: true },
   { rota: '/equipe/cadastros', rotulo: 'Cadastros', curto: 'Cadastros', icone: 'pi-inbox', master: true, contadorCadastros: true },
   { rota: '/equipe/planos', rotulo: 'Planos e preços', curto: 'Planos', icone: 'pi-tag', master: true },
   { rota: '/equipe/cobranca/previa', rotulo: 'Prévia dos avisos de cobrança', curto: 'Avisos', icone: 'pi-calendar', master: true },
@@ -143,8 +148,8 @@ const ITENS_DEU_RETORNO: ItemDoMenu[] = [
   { rota: '/equipe/cores', rotulo: 'Cores do painel', curto: 'Cores', icone: 'pi-palette', master: true },
   // Spec I2: Configurações › IA (regras fixas, modelos de segmento e ajustes padrão)
   { rota: '/equipe/ia', rotulo: 'Configurações da IA', curto: 'IA', icone: 'pi-sliders-h', master: true },
-  // Spec I2, CAI2.5: quem da equipe pode publicar a IA (a tela é do dono; o servidor recusa os demais com 403 "administrador")
-  { rota: '/equipe/membros', rotulo: 'Membros da equipe', curto: 'Membros', icone: 'pi-id-card', master: true },
+  // Spec U5, U24: Pessoas (a equipe do Deu Retorno e os usuários da conta da instalação); "Quem pode publicar a IA" (I2) abre de dentro dela. O servidor recusa quem não é o dono com 403 "administrador"
+  { rota: '/equipe/pessoas', rotulo: 'Pessoas', curto: 'Pessoas', icone: 'pi-users', master: true },
   // Spec O5: as funções extras de cada cliente (liga/desliga com motivo)
   { rota: '/equipe/acessos', rotulo: 'Acessos do cliente', curto: 'Acessos', icone: 'pi-lock-open', master: true },
 ];
@@ -196,11 +201,9 @@ const MENU_ATENDIMENTO: ItemDoMenu[] = [
     ITEM_VISAO_GERAL,
     ITEM('/numeros'),
     ...ITENS_ATENDIMENTO,
-    { ...ITEM('/conversas'), rotulo: 'Conversas (técnico)', curto: 'Técnico' },
-    // Spec O, O6 (D8): o que tem aba na ficha (Indicadores, WhatsApp e IA, Conversas, Qualidade da IA, Envio em massa e, no menu geral, a fila de todos os clientes) some para o administrador. Conversas (técnico)
-    // fica: a aba Técnico lê as conversas e os logs do cliente, mas ainda não edita (autorizar, destino, memória)
-  ].map((item) => ({ ...item, demonstracao: true, naFicha: item.rota !== '/conversas' })),
-  ITEM('/docs'),
+    // Spec O, O6 (D8): o que tem aba na ficha (Indicadores, WhatsApp e IA, Conversas, Qualidade da IA, Envio em massa e, no menu geral, a fila de todos os clientes) some para o administrador; sem eles
+    // o grupo some inteiro (spec U5, U24: "Conversas (técnico)" e Documentação foram para o grupo Sistema)
+  ].map((item) => ({ ...item, demonstracao: true, naFicha: true })),
 ];
 
 // Spec 18: telas já no design system do Otimiza. As outras continuam com o próprio espaçamento e a
@@ -519,12 +522,28 @@ export function itemAtivo(rotas: string[], caminho: string[]): string | null {
         @for (item of menuSolto(); track item.rota) {
           <ng-container *ngTemplateOutlet="itemMenu; context: { $implicit: item }" />
         }
-        @if (administracao().length) {
-          <!-- Spec 38, D2: Logs, Usuários e Auditoria, no fim da barra -->
-          <div class="shell__administracao" role="group" aria-labelledby="shell-administracao">
-            <span class="shell__grupo-titulo" id="shell-administracao">Administração</span>
-            @for (item of administracao(); track item.rota) {
-              <ng-container *ngTemplateOutlet="itemMenu; context: { $implicit: item }" />
+        @if (sistema().length) {
+          <!-- Spec U5, U24: Documentação, Conversas (técnico), Logs e Auditoria, recolhidos, no fim da barra -->
+          <div class="shell__administracao" role="group" aria-label="Sistema" data-grupo="sistema">
+            <button
+              type="button"
+              class="otz-sidebar__item shell__item shell__grupo-botao"
+              data-sistema-botao
+              aria-controls="shell-sistema"
+              [attr.aria-expanded]="sistemaAberto()"
+              (click)="alternarSistema()"
+            >
+              <i class="pi pi-cog" aria-hidden="true"></i>
+              <span class="shell__rotulo shell__rotulo--longo">Sistema</span>
+              <span class="shell__rotulo shell__rotulo--curto">Sistema</span>
+              <i class="pi shell__seta" [class]="sistemaAberto() ? 'pi-chevron-up' : 'pi-chevron-down'" aria-hidden="true"></i>
+            </button>
+            @if (sistemaAberto()) {
+              <div class="shell__administracao" id="shell-sistema">
+                @for (item of sistema(); track item.rota) {
+                  <ng-container *ngTemplateOutlet="itemMenu; context: { $implicit: item }" />
+                }
+              </div>
             }
           </div>
         }
@@ -546,6 +565,11 @@ export function itemAtivo(rotas: string[], caminho: string[]): string | null {
         @if (item.contadorCadastros && cadastros.temFila()) {
           <span class="otz-tag otz-tag--erro otz-tag--pequena shell__contador" data-contador="cadastros" aria-hidden="true">
             {{ cadastros.total() }}
+          </span>
+        }
+        @if (item.contadorEsperando && esperando.temFila()) {
+          <span class="otz-tag otz-tag--erro otz-tag--pequena shell__contador" data-contador="esperando" aria-hidden="true">
+            {{ esperando.total() }}
           </span>
         }
         @if (item.seloAtualizacoes && atualizacoes.novas() > 0) {
@@ -583,6 +607,7 @@ export class Shell {
   protected readonly euService = inject(EuService);
   protected readonly aguardando = inject(AguardandoService);
   protected readonly cadastros = inject(CadastrosAguardandoService);
+  protected readonly esperando = inject(EsperandoContadorService);
   protected readonly atualizacoes = inject(AtualizacoesService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
@@ -609,16 +634,18 @@ export class Shell {
   });
   protected readonly menuDemonstracao = computed(() => this.menu().filter((item) => item.demonstracao));
   protected readonly menuSolto = computed(() => this.menu().filter((item) => !item.demonstracao));
-  // Spec 38, D2: só no ATENDIMENTO; Usuários e Auditoria só para o administrador, Logs para quem tem a função.
-  protected readonly administracao = computed(() => {
-    if (this.perfil() !== 'ATENDIMENTO') return [];
+  // Spec U5, U24: o grupo "Sistema", só no ATENDIMENTO e depois de saber quem entrou; Auditoria só para o administrador, os demais com a função de sempre.
+  protected readonly sistema = computed(() => {
+    if (this.perfil() !== 'ATENDIMENTO' || this.carregandoOPapel()) return [];
     this.euService.eu();
-    return ITENS_ADMINISTRACAO.filter((item) =>
+    return ITENS_SISTEMA.filter((item) =>
       item.master
         ? this.euService.eu()?.tipo === 'master'
-        : this.euService.eu() !== null && (!item.funcao || this.euService.pode(item.funcao)),
+        : (item.funcao !== 'logs' || this.euService.eu() !== null) && (!item.funcao || this.euService.pode(item.funcao)),
     );
   });
+  // A escolha de quem clicou no grupo; sem escolha vale a regra: aberto se a rota ativa é de um item dele. Navegar volta à regra.
+  private readonly escolhaDoSistema = signal<boolean | null>(null);
 
   // Spec U3, D12: o grupo "Deu Retorno" (a equipe), no ATENDIMENTO e só para o administrador; cada item com a chave dele ligada.
   protected readonly deuRetorno = computed(() => {
@@ -637,9 +664,12 @@ export class Shell {
   );
   protected readonly ativo = computed(() =>
     itemAtivo(
-      [...this.menu(), ...this.deuRetorno(), ...this.administracao()].map((item) => item.rota),
+      [...this.menu(), ...this.deuRetorno(), ...this.sistema()].map((item) => item.rota),
       this.caminho(),
     ),
+  );
+  protected readonly sistemaAberto = computed(
+    () => this.escolhaDoSistema() ?? this.sistema().some((item) => item.rota === this.ativo()),
   );
   protected readonly telaNoDesignSystem = computed(() => itemAtivo(TELAS_NO_DESIGN_SYSTEM, this.caminho()) !== null);
 
@@ -667,7 +697,10 @@ export class Shell {
         filter((e) => e instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
-      .subscribe(() => this.contaAberta.set(false));
+      .subscribe(() => {
+        this.contaAberta.set(false);
+        this.escolhaDoSistema.set(null);
+      });
     // O contador da fila só existe no ATENDIMENTO com sessão; ao sair, para de consultar.
     effect(() => {
       // Spec 13: sem a função da fila, o contador nem consulta (o servidor responderia 403)
@@ -678,6 +711,11 @@ export class Shell {
     effect(() => {
       const ativo = this.noAtendimento() && this.euService.eu()?.tipo === 'master';
       untracked(() => this.cadastros.acompanhar(ativo));
+    });
+    // Spec U5, U24: o contador de "Esperando a equipe" (todos os clientes) só existe para a equipe no ATENDIMENTO; ao sair, para de consultar.
+    effect(() => {
+      const ativo = this.noAtendimento() && this.euService.eu()?.tipo === 'master';
+      untracked(() => this.esperando.acompanhar(ativo));
     });
     // Spec H: o selo "Novo" de Atualizações só existe para a equipe no ATENDIMENTO; ao sair, para.
     effect(() => {
@@ -703,6 +741,10 @@ export class Shell {
         }
       });
     });
+  }
+
+  protected alternarSistema(): void {
+    this.escolhaDoSistema.set(!this.sistemaAberto());
   }
 
   protected alternarConta(): void {
@@ -800,6 +842,7 @@ export class Shell {
   // O nome vai no aria-label e no title; o da fila leva o número junto.
   protected rotuloDoItem(item: ItemDoMenu): string {
     if (item.contadorCadastros && this.cadastros.temFila()) return `${item.rotulo}: ${this.cadastros.total()}`;
+    if (item.contadorEsperando && this.esperando.temFila()) return `${item.rotulo}: ${this.esperando.total()}`;
     if (item.seloAtualizacoes && this.atualizacoes.novas() > 0) return `${item.rotulo}: ${this.atualizacoes.novas()} nova(s)`;
     return item.contador && this.aguardando.temFila() ? `${item.rotulo}: ${this.aguardando.total()}` : item.rotulo;
   }

@@ -71,6 +71,8 @@ afterEach(() => {
   http.match('/api/equipe/tema');
   // Spec H: a equipe (master) no ATENDIMENTO consulta as atualizações para o selo do menu
   http.match('/api/equipe/atualizacoes');
+  // Spec U5, U24: o contador de "Esperando a equipe" (todos os clientes) também consulta
+  http.match('/api/equipe/esperando');
   http.verify();
   localStorage.clear();
 });
@@ -108,14 +110,14 @@ function existeNoApp(href: string): boolean {
 }
 
 describe('CAU3.1 grupo "Deu Retorno" no menu lateral da equipe', () => {
-  it('o administrador no ATENDIMENTO, com a chave do suporte ligada, vê Clientes, Esperando a equipe (todos os clientes), Cadastros, Planos e preços, Prévia dos avisos de cobrança, Atualizações, Cores do painel, Configurações da IA, Membros da equipe e Acessos do cliente, nessa ordem', async () => {
+  it('o administrador no ATENDIMENTO, com a chave do suporte ligada, vê Clientes, Esperando a equipe, Cadastros, Planos e preços, Prévia dos avisos de cobrança, Atualizações, Cores do painel, Configurações da IA, Pessoas e Acessos do cliente, nessa ordem', async () => {
     const f = await abrir(status('ATENDIMENTO', { suporte: true }), master());
     const g = grupo(f)!;
     expect(g).not.toBeNull();
     expect(g.getAttribute('role')).toBe('group');
     expect(titulo(g)).toBe('Deu Retorno');
     expect(document.getElementById(g.getAttribute('aria-labelledby')!)).toBe(g.querySelector('.shell__grupo-titulo'));
-    expect(hrefs(g)).toEqual(['/equipe/clientes', '/equipe/esperando', '/equipe/cadastros', '/equipe/planos', '/equipe/cobranca/previa', '/equipe/atualizacoes', '/equipe/cores', '/equipe/ia', '/equipe/membros', '/equipe/acessos']);
+    expect(hrefs(g)).toEqual(['/equipe/clientes', '/equipe/esperando', '/equipe/cadastros', '/equipe/planos', '/equipe/cobranca/previa', '/equipe/atualizacoes', '/equipe/cores', '/equipe/ia', '/equipe/pessoas', '/equipe/acessos']);
     http.expectOne(URL_CADASTROS).flush(cadastros(0));
     f.destroy();
   });
@@ -123,7 +125,7 @@ describe('CAU3.1 grupo "Deu Retorno" no menu lateral da equipe', () => {
   it('com a chave do suporte desligada (ou sem o campo, de um servidor anterior), o item Clientes some e o resto fica', async () => {
     for (const recursos of [{ suporte: false }, undefined]) {
       const f = await abrir(status('ATENDIMENTO', recursos), master());
-      expect(hrefs(grupo(f))).toEqual(['/equipe/esperando', '/equipe/cadastros', '/equipe/planos', '/equipe/cobranca/previa', '/equipe/atualizacoes', '/equipe/cores', '/equipe/ia', '/equipe/membros', '/equipe/acessos']);
+      expect(hrefs(grupo(f))).toEqual(['/equipe/esperando', '/equipe/cadastros', '/equipe/planos', '/equipe/cobranca/previa', '/equipe/atualizacoes', '/equipe/cores', '/equipe/ia', '/equipe/pessoas', '/equipe/acessos']);
       http.expectOne(URL_CADASTROS).flush(cadastros(0));
       f.destroy();
       TestBed.resetTestingModule();
