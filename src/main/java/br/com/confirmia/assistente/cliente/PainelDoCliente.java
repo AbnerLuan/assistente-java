@@ -121,6 +121,8 @@ public class PainelDoCliente {
 		var menu = new ArrayList<String>();
 		if (funcoes.containsKey("atendimento_indicadores")) {
 			menu.add("inicio");
+			// Spec P1 (P1.3): os indicadores têm item no menu, logo abaixo de Início, pela mesma função que a rota exige
+			menu.add("indicadores");
 		}
 		if (funcoes.containsKey("atendimento_conversas")) {
 			menu.add("conversas");

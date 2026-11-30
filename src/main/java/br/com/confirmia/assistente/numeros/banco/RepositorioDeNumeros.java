@@ -162,6 +162,22 @@ public class RepositorioDeNumeros {
 		}
 	}
 
+	/**
+	 * Spec P1: o DELETE de quem desiste do número, só se ele continua sem nenhum sinal de ter conectado (não é o principal, não está conectado, sem telefone nem LID): se a conexão
+	 * aconteceu entre a conferência e aqui, a condição não casa e nada é apagado. {@code false} = nenhuma linha saiu. A FK de conversa recusando vira NumeroComConversas.
+	 */
+	public boolean excluirSeNuncaConectou(long id) {
+		try {
+			return jdbc.sql("DELETE FROM numero WHERE id = ? AND NOT principal AND status <> 'conectado' AND telefone IS NULL AND bot_lid IS NULL").param(id).update() > 0;
+		}
+		catch (DataAccessException e) {
+			if (violaConstraint(e)) {
+				throw new NumeroComConversas(e);
+			}
+			throw e;
+		}
+	}
+
 	private static boolean violaConstraint(DataAccessException e) {
 		if (e instanceof DataIntegrityViolationException) {
 			return true;

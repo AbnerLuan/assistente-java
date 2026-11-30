@@ -223,6 +223,8 @@ public final class CatalogoDePermissoes {
 				"GET /api/conta/situacao", "GET /api/conta/ativacao", "PUT /api/conta/ativacao", "POST /api/conta/ativacao/enviar",
 				// Spec P, P3: o uso, o nome e o logo do cliente (qualquer usuário dele; o PUT confere o responsável no código)
 				"GET /api/cliente/uso", "GET /api/cliente/identidade", "PUT /api/cliente/identidade", "GET /api/cliente/identidade/logo",
+				// Spec P1: desistir de um número que nunca conectou (o responsável, conferido no código) e trocar o próprio nome
+				"DELETE /api/cliente/numeros/{id}", "PUT /api/conta/nome",
 				// Spec A (cobrança), D19: a faixa de cobrança de qualquer usuário; só o responsável recebe o resto (conferido no código)
 				"GET /api/conta/cobranca",
 				// Spec D (dados cadastrais): qualquer usuário lê (o responsável recebe a ficha toda) e busca o CEP; o PUT confere o responsável e o "ver como" no código

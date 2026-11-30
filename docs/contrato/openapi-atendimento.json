@@ -6234,6 +6234,68 @@
     "summary": "Indicadores Por Atendente"
    }
   },
+  "/api/cliente/numeros/{id}": {
+   "delete": {
+    "description": "Desiste de um número que o cliente começou a conectar e nunca terminou (spec P1). Só o responsável (403 responsavel; a sessão de acesso da equipe no modo ver: 403 somente_leitura) e só se o número nunca conectou e não tem conversa; nunca o principal. 409 numero_principal, numero_ja_conectou (conectado, telefone ou LID gravados, ou a Evolution informa a instância pareada) e numero_com_conversas; 404 para número de outro cliente, para a instalação e com a chave do painel do cliente desligada; 502 se a Evolution não responder (nada é apagado). Responde {\"ok\": true}. Desconectar, desligar e excluir com histórico seguem em /api/numeros, só da equipe.",
+    "operationId": "desistir_numero_api_cliente_numeros__id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     },
+     "502": {
+      "description": "Bad Gateway"
+     }
+    },
+    "summary": "Desistir Numero"
+   }
+  },
   "/api/cliente/painel": {
    "get": {
     "description": "O modo do painel, decidido no servidor (spec P, D3): cliente (chave assistente.painel-cliente.ativo ligada e sessão de cliente que não é o da instalação, ou acesso da equipe a ele) ou operacao. Com o menu (inclui envio-em-massa só se a equipe liberou a função para o cliente, spec O5), os primeiros passos e o link do suporte (WhatsApp da empresa, só link).",
@@ -7832,6 +7894,58 @@
      }
     },
     "summary": "Aceitar O Convite"
+   }
+  },
+  "/api/conta/nome": {
+   "put": {
+    "description": "Troca o próprio nome do usuário logado (spec P1). Corpo {\"nome\": ...}: aparado, de 1 a 100 caracteres, sem controles; campo extra, 422. Devolve {\"nome\": ...}. O e-mail/login não muda. Na sessão de acesso da equipe (\"ver como\", qualquer modo): 403 somente_leitura.",
+    "operationId": "trocar_nome_api_conta_nome_put",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Trocar Nome"
    }
   },
   "/api/conta/situacao": {
