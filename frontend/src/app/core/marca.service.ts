@@ -40,21 +40,27 @@ export class MarcaService {
   private readonly documento = inject(DOCUMENT);
   private readonly existe = inject(ARQUIVO_EXISTE);
 
-  readonly perfil = signal<PerfilInstalacao | null>(null);
+  // Spec U5, U22: o servidor escreve data-perfil no <html> do ATENDIMENTO; o perfil já vale no primeiro desenho, antes do /api/status e do /api/conta/config. O PESSOAL não tem o atributo.
+  readonly perfil = signal<PerfilInstalacao | null>(
+    this.documento.documentElement.getAttribute('data-perfil') === 'ATENDIMENTO' ? 'ATENDIMENTO' : null,
+  );
+  private iconesTrocados = false;
   readonly nome = computed(() => nomeDaMarca(this.perfil()));
 
   // Consulta o perfil uma vez, ao abrir o app (não bloqueia a primeira tela)
   iniciar(): void {
     this.conta.config().subscribe({
       next: (c) => this.definir(c && typeof c === 'object' ? 'ATENDIMENTO' : 'PESSOAL'),
-      error: () => this.definir('PESSOAL'),
+      // Com o atributo do servidor o perfil já é conhecido: uma falha desta consulta não o desfaz
+      error: () => (this.perfil() === null ? this.definir('PESSOAL') : undefined),
     });
   }
 
   definir(perfil: PerfilInstalacao): void {
-    if (this.perfil() === perfil) return;
+    if (this.perfil() === perfil && (perfil !== 'ATENDIMENTO' || this.iconesTrocados)) return;
     this.perfil.set(perfil);
     if (perfil !== 'ATENDIMENTO') return;
+    this.iconesTrocados = true;
     // O título da aba ("<Tela> · Deu Retorno") é do TituloDaPagina (W1, D12), que reage a esta troca de perfil
     for (const icone of ICONES_DA_MARCA) {
       const link = this.documento.querySelector<HTMLLinkElement>(icone.seletor);

@@ -23,7 +23,7 @@ import br.com.confirmia.assistente.base.teste.TesteBase;
  */
 abstract class BaseDoTituloDoIndice extends TesteBase {
 
-	static final String INDICE = "<!doctype html><html><head><title>Assistente - Painel</title><base href=\"/\"></head><body><app-root></app-root></body></html>";
+	static final String INDICE = "<!doctype html><html lang=\"pt-BR\"><head><title>Assistente - Painel</title><base href=\"/\"></head><body><app-root></app-root></body></html>";
 	private static final Path PASTA = criarPasta();
 
 	private static Path criarPasta() {
@@ -48,12 +48,17 @@ abstract class BaseDoTituloDoIndice extends TesteBase {
 	/** O título que o servidor entrega nas rotas do app (a raiz do painel e um deep link). */
 	abstract String tituloEsperado();
 
+	/** O que o servidor acrescenta ao arquivo além do título (spec U5, U22): nada no PESSOAL; no ATENDIMENTO, o perfil no html e o script do tema. */
+	String indiceEsperado() {
+		return INDICE.replace("<title>Assistente - Painel</title>", "<title>" + tituloEsperado() + "</title>");
+	}
+
 	@Test
 	void ca_z_9_o_deep_link_e_a_raiz_do_painel_levam_o_titulo_do_perfil_e_o_resto_do_arquivo_intacto() throws Exception {
 		for (String uri : new String[]{"/admin/", "/admin/login", "/admin/termos/privacidade/2", "/admin/index.html"}) {
 			MvcResult r = mvc.perform(MockMvcRequestBuilders.get(uri)).andReturn();
 			assertThat(status(r)).as(uri).isEqualTo(200);
-			assertThat(texto(r)).as(uri).isEqualTo(INDICE.replace("<title>Assistente - Painel</title>", "<title>" + tituloEsperado() + "</title>"));
+			assertThat(texto(r)).as(uri).isEqualTo(indiceEsperado());
 			assertThat(r.getResponse().getHeader("Cache-Control")).as(uri).isEqualTo("no-cache");
 		}
 	}

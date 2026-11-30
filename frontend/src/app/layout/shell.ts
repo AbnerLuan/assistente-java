@@ -22,7 +22,7 @@ import { AtualizacoesService } from '../equipe/atualizacoes.service';
 import { CadastrosAguardandoService } from '../equipe/cadastros-aguardando.service';
 import { AuthService, MOTIVO_RENOVAR, NAVEGAR_PARA_FORA, voltaInterna } from '../core/auth.service';
 import { ROTAS_SO_PESSOAL } from '../core/perfil.guard';
-import { nomeDaMarca } from '../core/marca.service';
+import { MarcaService, nomeDaMarca } from '../core/marca.service';
 import { StatusService, perfilDoStatus } from '../core/status.service';
 import { EstadoEvolution, FuncaoPainel, PerfilInstalacao } from '../core/api';
 import { EuService } from '../core/eu.service';
@@ -323,7 +323,8 @@ export function itemAtivo(rotas: string[], caminho: string[]): string | null {
             <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
             Status indisponível: o servidor não respondeu, nova tentativa em 30 segundos
           </span>
-        } @else {
+        } @else if (!noAtendimento()) {
+          <!-- Spec U5, U22: no ATENDIMENTO (perfil já sabido pelo <html>) a barra não mostra texto de carregamento -->
           <span class="otz-kpi__referencia">Consultando status…</span>
         }
         @if (outroPainel()) {
@@ -586,13 +587,20 @@ export class Shell {
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly tema = inject(TemaService);
+  private readonly marca = inject(MarcaService);
+  // Spec U5, U22: o perfil vem do status e, enquanto ele não chega, do que o servidor escreveu no <html> (ATENDIMENTO); sem sessão, nenhum
   private readonly perfil = computed(() =>
-    this.auth.autenticado() ? perfilDoStatus(this.statusService.status()) : null,
+    this.auth.autenticado() ? (perfilDoStatus(this.statusService.status()) ?? (this.marca.perfil() === 'ATENDIMENTO' ? 'ATENDIMENTO' : null)) : null,
+  );
+  // Só o ATENDIMENTO conhecido pelo atributo, sem status e sem /api/eu: a barra fica neutra (sem marca nem itens) até o papel chegar
+  protected readonly carregandoOPapel = computed(
+    () => this.auth.autenticado() && this.statusService.status() === null && this.marca.perfil() === 'ATENDIMENTO' && this.euService.eu() === null,
   );
   protected readonly noAtendimento = computed(() => this.perfil() === 'ATENDIMENTO');
-  protected readonly nomeDaMarca = computed(() => nomeDaMarca(this.perfil()));
+  protected readonly nomeDaMarca = computed(() => (this.carregandoOPapel() ? '' : nomeDaMarca(this.perfil())));
   protected readonly menu = computed(() => {
     const perfil = this.perfil();
+    if (this.carregandoOPapel()) return [];
     const doPerfil = perfil === 'ATENDIMENTO' ? MENU_ATENDIMENTO : perfil === 'PESSOAL' ? MENU : MENU_COMUM;
     // Spec 13: lido aqui para o computed acompanhar o /api/eu
     this.euService.eu();

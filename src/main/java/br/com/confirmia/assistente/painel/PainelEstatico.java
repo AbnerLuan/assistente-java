@@ -34,6 +34,13 @@ final class PainelEstatico {
 
 	private static final Pattern TITULO = Pattern.compile("<title>[^<]*</title>");
 	private static final String TITULO_DA_MARCA = "Deu Retorno";
+	private static final String ABERTURA_HTML = "<html lang=\"pt-BR\">";
+	/**
+	 * Spec U5, U22: o perfil e o tema valem desde o primeiro desenho. O atributo diz o perfil sem esperar o /api/status; o script, que só roda com sessão guardada,
+	 * repõe a paleta da equipe que o painel gravou na última visita (nunca no login nem no cadastro, que não têm token).
+	 */
+	private static final String SCRIPT_DO_TEMA = "<script>try{var t=localStorage.getItem('assistente.token'),p=localStorage.getItem('assistente.tema-da-equipe');"
+			+ "if(t&&(p==='deu-retorno'||p==='deu-retorno-escuro'||p==='otimiza'))document.documentElement.setAttribute('data-tema',p)}catch(e){}</script>";
 	private static final String SEM_BUILD = "painel não buildado: rode npm run build em frontend/";
 	/**
 	 * A tabela embutida do mimetypes do Python 3.13 (a imagem do Python não tem o mime.types do sistema); o que não está nela sai
@@ -130,6 +137,7 @@ final class PainelEstatico {
 		}
 		String html = new String(resposta.getBody(), StandardCharsets.UTF_8);
 		String trocado = TITULO.matcher(html).replaceFirst("<title>" + TITULO_DA_MARCA + "</title>");
+		trocado = trocado.replace(ABERTURA_HTML, "<html lang=\"pt-BR\" data-perfil=\"ATENDIMENTO\">").replace("</head>", SCRIPT_DO_TEMA + "</head>");
 		return ResponseEntity.ok().headers(resposta.getHeaders()).body(trocado.getBytes(StandardCharsets.UTF_8));
 	}
 
