@@ -69,7 +69,19 @@ class EquipeDaClinica {
 
 	java.util.List<Pessoa> listar() {
 		var pendentes = convites.pendentes();
-		return repositorio.listar().stream().map(u -> pessoa(u, pendentes)).toList();
+		var usuarios = repositorio.listar();
+		// O perfil de cada pessoa e a contagem de responsáveis ativos saem uma vez por listagem (nada de consulta por linha)
+		var perfis = new java.util.HashMap<Long, String>();
+		int responsaveisAtivos = 0;
+		for (var u : usuarios) {
+			String perfil = PerfisDaEquipe.perfilDe(permissoes.efetivas(u.id()));
+			perfis.put(u.id(), perfil);
+			if (u.ativo() && PerfisDaEquipe.RESPONSAVEL.equals(perfil)) {
+				responsaveisAtivos++;
+			}
+		}
+		int total = responsaveisAtivos;
+		return usuarios.stream().map(u -> pessoa(u, pendentes, perfis.get(u.id()), total)).toList();
 	}
 
 	/** O que a transação do convite criou: o usuário e o código do convite. */
@@ -262,7 +274,10 @@ class EquipeDaClinica {
 				repositorio.gravarGrade(id, novaGrade);
 			}
 		});
-		return pessoa(repositorio.obter(id).orElseThrow(() -> new ErroHttp(404, NAO_ENCONTRADO)), convites.pendentes());
+		var atual = repositorio.obter(id).orElseThrow(() -> new ErroHttp(404, NAO_ENCONTRADO));
+		String perfilAtual = PerfisDaEquipe.perfilDe(permissoes.efetivas(id));
+		int responsaveisAtivos = repositorio.responsaveisAtivosAlemDe(id) + (atual.ativo() && PerfisDaEquipe.RESPONSAVEL.equals(perfilAtual) ? 1 : 0);
+		return pessoa(atual, convites.pendentes(), perfilAtual, responsaveisAtivos);
 	}
 
 	/** Senha temporária nova (troca obrigatória e sessões derrubadas), mostrada só na resposta. A própria senha troca-se por {@code /api/auth/senha}. */
@@ -292,18 +307,13 @@ class EquipeDaClinica {
 
 	// --- apoio ---
 
-	private Pessoa pessoa(RepositorioDaEquipeDaClinica.Usuario u, Map<Long, OffsetDateTime> pendentes) {
+	private Pessoa pessoa(RepositorioDaEquipeDaClinica.Usuario u, Map<Long, OffsetDateTime> pendentes, String perfil, int responsaveisAtivos) {
 		var expira = pendentes.get(u.id());
-		return new Pessoa(u.id(), u.nome(), u.login(), PerfisDaEquipe.perfilDe(permissoes.efetivas(u.id())), u.ativo(), u.ultimoLoginEm(), expira != null,
-				expira == null ? null : expira.toInstant().toString(), podeDesativar(u));
-	}
-
-	private boolean podeDesativar(RepositorioDaEquipeDaClinica.Usuario u) {
-		if (!u.ativo()) {
-			return false;
-		}
-		boolean responsavel = PerfisDaEquipe.RESPONSAVEL.equals(PerfisDaEquipe.perfilDe(permissoes.efetivas(u.id())));
-		return !responsavel || repositorio.responsaveisAtivosAlemDe(u.id()) > 0;
+		// Não se desativa quem já está desativado nem a única pessoa responsável ativa
+		boolean podeDesativar = u.ativo() && (!PerfisDaEquipe.RESPONSAVEL.equals(perfil) || responsaveisAtivos > 1);
+		return new Pessoa(u.id(), u.nome(), u.login(), perfil, u.ativo(), u.ultimoLoginEm(), expira != null,
+				expira == null ? null : expira.toInstant().toString(),
+				podeDesativar);
 	}
 
 	/** O que o ator tem: o responsável e os outros, pelas permissões gravadas; a equipe da operação ("ver como" em editar), tudo. */

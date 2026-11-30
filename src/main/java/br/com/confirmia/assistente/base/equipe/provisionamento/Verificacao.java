@@ -87,7 +87,13 @@ public class Verificacao {
 					v -> ContextoDoCliente.executar(new IdDoCliente(v.clienteId()), () -> {
 						acessos.registrar(v.usuarioId(), email.get(), ip == null ? "" : ip);
 						// Quem verificou o e-mail e já entra com a sessão emitida entrou (spec U5, lote 7, U21d)
-						repositorio.registrarEntrada(v.usuarioId(), agora);
+						try {
+							repositorio.registrarEntrada(v.usuarioId(), agora);
+						}
+						catch (RuntimeException falha) {
+							// A data da última entrada é informativa: a falha nunca cancela a verificação já feita
+							LOG.warn("Último login do usuário {} não gravado ({})", v.usuarioId(), falha.getClass().getSimpleName());
+						}
 					}));
 			feito.ifPresent(v -> confirmarOsAceites(v.clienteId(), v.usuarioId()));
 			return feito.map(v -> new ClienteVerificado(v.clienteId(), v.usuarioId()));
