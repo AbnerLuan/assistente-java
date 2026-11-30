@@ -22,7 +22,8 @@ primeira configuração e ao trocar de página). Os demais lotes têm a lista de
 - **D6 (Lote 1, U2, causa):** nenhum código zerava a rolagem do `<main>` nos dois cascos (`cliente/shell-do-cliente.ts`, `layout/shell.ts`): a janela não rola, o `<main>` rola, e o
   Router só cuida da janela. Um utilitário único, `core/rolagem-ao-navegar.ts`, usado pelos dois cascos: no `NavigationEnd` com **caminho diferente** (query e fragmento ignorados) o
   `scrollTop` do main vai a 0; em navegação de `popstate` (`restoredState`) a posição que o main tinha ao sair daquela entrada, guardada por `navigationId`, é restaurada. No casco da equipe,
-  a navegação entre `/atendimento` e `/atendimento/:id` (numérico) fica de fora: a lista de conversas guarda e restaura a própria rolagem (`atendimento-lista.page.ts`).
+  a navegação entre `/atendimento` e `/atendimento/:id` (numérico) fica de fora: a lista de conversas guarda e restaura a própria rolagem (`atendimento-lista.page.ts`). Voltar para uma tela que ainda carrega os dados insiste na posição por até 2 s (o navegador limita a
+  rolagem à altura que a tela já tem) e desiste se a pessoa rolar antes.
 - **D7 (Lote 1, U3, causa e altera a D5 da spec G):** na primeira configuração o tablist era o mesmo das abas livres, com as futuras `disabled`: parecia aba que não responde. No modo guiado passa a
   ser um indicador de passos (`<ol>`, `aria-current="step"` no atual, número e nome de cada passo); os feitos são botões, o atual e os futuros são texto sem cursor de aba, sem papel de aba e
   sem efeito. O "Passo N de 4" repetido sai (o leitor de tela anuncia "passo atual, N de 4" no passo atual). Depois do primeiro salvar completo, as abas livres voltam como estão. Isto
