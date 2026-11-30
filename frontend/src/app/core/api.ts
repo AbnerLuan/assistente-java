@@ -1177,12 +1177,19 @@ export interface FichaConta {
   criado_em: string | null;
 }
 
+// Spec U5 lote 3, U7: uma linha é um grupo de aberturas seguidas (mesma pessoa, modo e motivo, até 15 min entre elas): aberto_em é a primeira abertura, fim o último encerramento ou vencimento
+// (nulo enquanto algum acesso do grupo ainda vale), aberturas quantas foram e situacao o estado agora.
+export type SituacaoDoAcesso = 'aberto' | 'encerrado' | 'vencido';
+
 export interface FichaAcesso {
   membro: string;
   modo: 'ver' | 'editar';
   motivo: string | null;
   aberto_em: string;
   encerrado_em: string | null;
+  fim: string | null;
+  aberturas: number;
+  situacao: SituacaoDoAcesso;
 }
 
 export interface AtendimentoDeSuporte {

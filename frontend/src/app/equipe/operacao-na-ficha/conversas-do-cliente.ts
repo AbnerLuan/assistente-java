@@ -17,8 +17,8 @@ import { NumerosDoCliente } from './numeros-do-cliente';
   selector: 'app-conversas-do-cliente',
   imports: [RouterLink, AbasDaFicha, AvisoDoAcesso, AtendimentoListaPage],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // O AcessoNaFicha vem do pai da ficha (FichaDoClienteRaiz): um acesso por visita, não por aba (spec U5 lote 3, U7)
   providers: [
-    AcessoNaFicha,
     NumerosDoCliente,
     // Uma instância só desta aba: o serviço da tela leva o token do acesso (o do menu continua sem contexto)
     AtendimentoService,

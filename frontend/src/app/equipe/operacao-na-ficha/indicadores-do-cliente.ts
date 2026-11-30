@@ -15,8 +15,8 @@ import { AvisoDoAcesso } from './aviso-do-acesso';
   selector: 'app-indicadores-do-cliente',
   imports: [RouterLink, AbasDaFicha, AvisoDoAcesso, IndicadoresPage],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // O AcessoNaFicha vem do pai da ficha (FichaDoClienteRaiz): um acesso por visita, não por aba (spec U5 lote 3, U7)
   providers: [
-    AcessoNaFicha,
     // Uma instância só desta aba: o serviço da Visão geral leva o token do acesso (o do menu continua sem contexto)
     IndicadoresService,
     {

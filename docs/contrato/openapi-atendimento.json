@@ -10041,7 +10041,7 @@
   },
   "/api/equipe/suporte/clientes/{id}": {
    "get": {
-    "description": "A ficha do cliente para a equipe (spec Suporte, S2): conta, assinatura com as cobranças, a fotografia (números, limites), os avisos de limite do mês, os acessos da equipe e o suporte (minutos do mês e últimos atendimentos), mais o cadastro (clínica, responsável com nome, e-mail e WhatsApp do formulário, quem aprovou) e o proximo_passo da equipe (spec K1). Tudo da camada da equipe: abrir a ficha não é acesso ao cliente. Só a sessão da equipe, sem acesso a um cliente; 404 com assistente.suporte.ativo desligado.",
+    "description": "A ficha do cliente para a equipe (spec Suporte, S2): conta, assinatura com as cobranças, a fotografia (números, limites), os avisos de limite do mês, os acessos da equipe (as aberturas seguidas da mesma pessoa, no mesmo modo e com o mesmo motivo, a até 15 minutos uma da outra, vêm numa linha só: membro, modo, motivo, aberto_em, fim, aberturas e situacao aberto, encerrado ou vencido; spec U5, U7) e o suporte (minutos do mês e últimos atendimentos), mais o cadastro (clínica, responsável com nome, e-mail e WhatsApp do formulário, quem aprovou) e o proximo_passo da equipe (spec K1). Tudo da camada da equipe: abrir a ficha não é acesso ao cliente. Só a sessão da equipe, sem acesso a um cliente; 404 com assistente.suporte.ativo desligado.",
     "operationId": "ficha_do_cliente_api_equipe_suporte_clientes__id__get",
     "parameters": [
      {

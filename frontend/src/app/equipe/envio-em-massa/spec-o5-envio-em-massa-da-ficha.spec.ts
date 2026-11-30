@@ -6,6 +6,7 @@ import { HttpTestingController, TestRequest } from '@angular/common/http/testing
 import { RouterTestingHarness } from '@angular/router/testing';
 import { LoteEnvio } from '../../core/api';
 import { bombear, el, limparBed, prepararBed, texto } from '../../test/spec39';
+import { FichaDoClienteRaiz } from '../ficha-do-cliente-raiz';
 import { EnvioEmMassaPage } from './envio-em-massa.page';
 
 const TOKEN_EQUIPE = 'tok';
@@ -18,14 +19,21 @@ let http: HttpTestingController;
 beforeEach(() => {
   http = prepararBed({
     relogio: false,
+    // Spec U5 lote 3, U7: o acesso vem do pai da ficha, como nas rotas de verdade
     rotas: [
       {
-        path: 'equipe/clientes/:id/envio-em-massa',
-        component: EnvioEmMassaPage,
+        path: '',
+        component: FichaDoClienteRaiz,
         children: [
-          { path: '', pathMatch: 'full', loadComponent: () => import('../../atendimento/envios/envios-lista.page').then((m) => m.EnviosListaPage) },
-          { path: 'novo', loadComponent: () => import('../../atendimento/envios/envio-novo.page').then((m) => m.EnvioNovoPage) },
-          { path: ':id', loadComponent: () => import('../../atendimento/envios/envio-detalhe.page').then((m) => m.EnvioDetalhePage) },
+          {
+            path: 'equipe/clientes/:id/envio-em-massa',
+            component: EnvioEmMassaPage,
+            children: [
+              { path: '', pathMatch: 'full', loadComponent: () => import('../../atendimento/envios/envios-lista.page').then((m) => m.EnviosListaPage) },
+              { path: 'novo', loadComponent: () => import('../../atendimento/envios/envio-novo.page').then((m) => m.EnvioNovoPage) },
+              { path: ':id', loadComponent: () => import('../../atendimento/envios/envio-detalhe.page').then((m) => m.EnvioDetalhePage) },
+            ],
+          },
         ],
       },
     ],
