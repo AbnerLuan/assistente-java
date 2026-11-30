@@ -530,7 +530,7 @@ export function itemAtivo(rotas: string[], caminho: string[]): string | null {
               type="button"
               class="otz-sidebar__item shell__item shell__grupo-botao"
               data-sistema-botao
-              aria-controls="shell-sistema"
+              [attr.aria-controls]="sistemaAberto() ? 'shell-sistema' : null"
               [attr.aria-expanded]="sistemaAberto()"
               (click)="alternarSistema()"
             >
