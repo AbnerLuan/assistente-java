@@ -207,7 +207,7 @@ describe('CAU5.27.3 a CAU5.27.7: datas, abas, título, gráfico e prévia', () =
   it('as séries do gráfico: IA fora do vermelho de erro e sem resposta fora do verde de sucesso, nos temas da marca', async () => {
     for (const arq of ['deu-retorno', 'deu-retorno-escuro']) {
       const css = await lerArquivo(`src/styles/temas/${arq}.css`);
-      const serie = (n: number) => new RegExp('--otz-color-chart-' + n + ':\s*([^;]+);').exec(css)![1];
+      const serie = (n: number) => css.split(`--otz-color-chart-${n}:`)[1].split(';')[0];
       expect(serie(1), arq).not.toMatch(/coral|erro/);
       expect(serie(3), arq).not.toMatch(/sucesso|3fc08f/);
     }

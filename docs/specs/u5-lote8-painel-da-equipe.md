@@ -31,7 +31,7 @@ O painel da equipe (ATENDIMENTO) abre já com marca, tema e menu certos, sem rol
 - Fusão real das tabelas (U24 b), "o que mudou" na auditoria se exigir migração, qualquer mudança no PESSOAL, na tela Ajuda e no contrato do PESSOAL.
 
 ## Arquivos e interfaces
-- Back: `painel/PainelEstatico.java`, `atendimento/camadas/PessoasDaEquipeController.java` (novo), `base/equipe/RepositorioDaEquipe.java` (`listar`, `mudarAtivo`, `redefinirSenhaProvisoria`), `base/equipe/LoginDeMembro.java` (novo), `EquipeCli`, `CatalogoDePermissoes`, `docs/contrato/openapi-atendimento.json`, `isolamento/rotas-entre-clientes.json`. Sem migração.
+- Back: `painel/PainelEstatico.java`, `atendimento/camadas/PessoasDaEquipeController.java` (novo), `base/equipe/RepositorioDaEquipe.java` (`listar`, `mudarAtivo`, `redefinirSenhaProvisoria`), `base/equipe/PessoasDaEquipe.java` (porta para fora de `base.equipe`: a regra de arquitetura só deixa `base.equipe`, `base.cliente`, `base.seguranca` e `sessao` usarem o repositório), `base/equipe/LoginDeMembro.java` (novo), `EquipeCli`, `CatalogoDePermissoes`, `docs/contrato/openapi-atendimento.json`, `isolamento/rotas-entre-clientes.json`. Sem migração.
 - Front: `layout/shell.ts|css`, `core/marca.service.ts`, `cliente/tema.service.ts`, `cliente/shell-do-cliente.css`, `equipe/pessoas.page.ts` (novo) e demais telas citadas nos CAs.
 
 ## Critérios de aceite

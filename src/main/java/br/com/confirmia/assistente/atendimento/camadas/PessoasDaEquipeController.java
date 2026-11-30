@@ -21,7 +21,8 @@ import br.com.confirmia.assistente.base.cliente.PapelDaEquipe;
 import br.com.confirmia.assistente.base.cliente.SessaoDaEquipe;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.equipe.LoginDeMembro;
-import br.com.confirmia.assistente.base.equipe.RepositorioDaEquipe;
+import br.com.confirmia.assistente.base.equipe.PessoasDaEquipe;
+import br.com.confirmia.assistente.base.equipe.PessoasDaEquipe.Pessoa;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.erro.Erros;
 import br.com.confirmia.assistente.base.erro.Pydantic;
@@ -48,9 +49,9 @@ class PessoasDaEquipeController {
 	private static final int MAX_NOME = 80;
 	private static final SecureRandom ALEATORIO = new SecureRandom();
 
-	private final RepositorioDaEquipe equipe;
+	private final PessoasDaEquipe equipe;
 
-	PessoasDaEquipeController(RepositorioDaEquipe equipe) {
+	PessoasDaEquipeController(PessoasDaEquipe equipe) {
 		this.equipe = equipe;
 	}
 
@@ -64,7 +65,7 @@ class PessoasDaEquipeController {
 		throw new ErroHttp(403, CatalogoDePermissoes.MASTER);
 	}
 
-	private static Map<String, Object> saida(RepositorioDaEquipe.LinhaDeMembro m) {
+	private static Map<String, Object> saida(Pessoa m) {
 		var s = new LinkedHashMap<String, Object>();
 		s.put("id", m.id());
 		s.put("login", m.login());
@@ -92,11 +93,11 @@ class PessoasDaEquipeController {
 		return alvo;
 	}
 
-	private RepositorioDaEquipe.LinhaDeMembro existente(long id) {
-		return equipe.listar().stream().filter(m -> m.id() == id).findFirst().orElseThrow(() -> new ErroHttp(404, "membro_nao_encontrado"));
+	private Pessoa existente(long id) {
+		return equipe.todas().stream().filter(m -> m.id() == id).findFirst().orElseThrow(() -> new ErroHttp(404, "membro_nao_encontrado"));
 	}
 
-	private RepositorioDaEquipe.LinhaDeMembro doTipoEquipe(long id) {
+	private Pessoa doTipoEquipe(long id) {
 		var membro = existente(id);
 		if (PapelDaEquipe.deValor(membro.papel()) == PapelDaEquipe.DONO) {
 			throw new ErroHttp(422, "dono_nao_se_altera");
@@ -122,13 +123,13 @@ class PessoasDaEquipeController {
 		if (nome.isEmpty() || nome.length() > MAX_NOME || nome.indexOf('\0') >= 0) {
 			throw new ErroHttp(422, "nome_invalido");
 		}
-		if (equipe.porLogin(login).isPresent()) {
+		if (equipe.loginJaUsado(login)) {
 			throw new ErroHttp(409, "login_ja_usado");
 		}
 		String provisoria = gerarSenhaProvisoria();
 		long id;
 		try {
-			id = equipe.criarMembro(login, nome, SenhaScrypt.gerarHash(provisoria));
+			id = equipe.criar(login, nome, SenhaScrypt.gerarHash(provisoria));
 		}
 		catch (DuplicateKeyException repetido) {
 			// O login é de um usuário de painel (gatilho da V10) ou foi criado no meio do pedido
@@ -181,7 +182,7 @@ class PessoasDaEquipeController {
 	@ExigePermissao(funcao = CatalogoDePermissoes.EQUIPE)
 	List<Map<String, Object>> todos(HttpServletRequest requisicao) {
 		dono(requisicao);
-		return equipe.listar().stream().map(PessoasDaEquipeController::saida).toList();
+		return equipe.todas().stream().map(PessoasDaEquipeController::saida).toList();
 	}
 
 	/** 16 caracteres de [A-Za-z0-9_-], com pelo menos uma maiúscula: nunca igual a um login (que é minúsculo). */

@@ -149,6 +149,9 @@ function simples(t: string): string {
       background-color: var(--otz-color-bg-surface);
       box-shadow: calc(var(--otz-border-width-thin) * -1) 0 0 var(--otz-color-border-subtle);
     }
+    .clientes__tabela th:last-child {
+      background-color: var(--otz-table-header-bg);
+    }
     .clientes__acoes .otz-botao {
       min-height: var(--otz-control-height);
       padding: var(--otz-space-none) var(--otz-space-sm);
