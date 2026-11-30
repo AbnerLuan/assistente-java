@@ -140,6 +140,36 @@ describe('CAU5.6.7 a tela de acesso encerrado usa o tema do cliente e leva de vo
   });
 });
 
+describe('CAU5.6.8 o tema guardado só muda com o tema que veio da identidade', () => {
+  const guardar = () => JSON.parse(sessionStorage.getItem(CHAVE_ACESSO) ?? '{}') as Record<string, unknown>;
+  function recarregadoComAcesso(): void {
+    preparar();
+    sessionStorage.setItem(CHAVE_ACESSO, JSON.stringify({ token: jwt(), cliente_id: 7, modo: 'ver', expira_em: new Date(FIM * 1000).toISOString(), tema: 'deu-retorno-escuro' }));
+    TestBed.inject(PainelDoClienteService).painel.set(PAINEL);
+  }
+
+  it('a leitura da identidade falha (401): o tema na tela e o guardado continuam os do cliente, nunca o padrão', async () => {
+    recarregadoComAcesso();
+    const { f } = await abrirShell();
+    expect(document.documentElement.getAttribute('data-tema')).toBe('deu-retorno-escuro');
+    http.expectOne('/api/cliente/identidade').flush({ detail: 'Token inválido ou expirado' }, { status: 401, statusText: 'Unauthorized' });
+    for (const r of http.match((x) => x.url.startsWith('/api/'))) r.flush({});
+    await estabilizar(f);
+    expect(document.documentElement.getAttribute('data-tema')).toBe('deu-retorno-escuro');
+    expect(guardar()['tema']).toBe('deu-retorno-escuro');
+  });
+
+  it('a identidade responde com o tema do cliente: ele é aplicado e guardado', async () => {
+    recarregadoComAcesso();
+    const { f } = await abrirShell();
+    http.expectOne('/api/cliente/identidade').flush({ nome: 'x', nome_exibicao: null, tem_logo: false, tema: 'otimiza' });
+    for (const r of http.match((x) => x.url.startsWith('/api/'))) r.flush({});
+    await estabilizar(f);
+    expect(document.documentElement.getAttribute('data-tema')).toBe('otimiza');
+    expect(guardar()['tema']).toBe('otimiza');
+  });
+});
+
 describe('CAU5.8.2 o menu do nome, dentro do "ver como", não tem "Sair"', () => {
   async function comAcesso(pixels: number): Promise<HTMLElement> {
     preparar(pixels);

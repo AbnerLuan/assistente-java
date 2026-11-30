@@ -150,23 +150,65 @@ describe('CAU5.7.2 sair da ficha encerra o acesso (e só então)', () => {
   });
 });
 
-describe('CAU5.7.3 "Passar a editar" vale para a visita inteira', () => {
-  it('depois de passar a editar, a outra aba segue em editar, sem abrir acesso de leitura de novo', async () => {
+describe('CAU5.7.3 "Passar a editar" vale só na aba em que foi pedido (decisão: pela segurança)', () => {
+  it('ao trocar de aba com o acesso em editar, o editar se encerra e abre-se um acesso de leitura novo', async () => {
     const h = await abrirNaAbaUm();
     const acesso = acessoDoPai(h);
     acesso.passarParaEditar('ajustar o modelo');
     const editar = http.expectOne('/api/equipe/acesso-atual/editar');
     expect(auth(editar)).toBe(`Bearer ${TOKEN_VER}`);
     editar.flush({ token: TOKEN_EDITAR, expira_em: EXPIRA(60), cliente_id: 2, modo: 'editar' });
-    await h.navigateByUrl('/equipe/clientes/2/dois');
-    await bombear(h.fixture);
-    http.expectNone('/api/equipe/clientes/2/acesso');
     expect(acesso.modo()).toBe('editar');
-    expect(acesso.httpContext().get(TOKEN_DO_CONTEXTO)).toBe(TOKEN_EDITAR);
-    // e o que se encerra ao sair é o de editar
-    await h.navigateByUrl('/fora');
+    // o servidor já encerrou o de leitura ao abrir o de editar: nenhum DELETE com o token antigo
+    http.expectNone((r) => r.method === 'DELETE');
+    await h.navigateByUrl('/equipe/clientes/2/dois');
+    const fim = http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/equipe/acesso-atual');
+    expect(auth(fim)).toBe(`Bearer ${TOKEN_EDITAR}`);
+    http.expectOne('/api/equipe/clientes/2/acesso').flush({ token: 'ACESSO.VER.2', expira_em: EXPIRA(60), cliente_id: 2, modo: 'ver' });
     await bombear(h.fixture);
-    expect(auth(http.expectOne((r) => r.method === 'DELETE'))).toBe(`Bearer ${TOKEN_EDITAR}`);
+    expect(acesso.modo()).toBe('ver');
+    expect(acesso.httpContext().get(TOKEN_DO_CONTEXTO)).toBe('ACESSO.VER.2');
+  });
+});
+
+describe('CAU5.7.11 pedido velho, troca de cliente pela rota e acesso vencido com o computador dormindo', () => {
+  it('a resposta de um pedido velho (outro cliente) é encerrada e não toca o pedido novo nem o token atual', async () => {
+    const h = await RouterTestingHarness.create();
+    await h.navigateByUrl('/equipe/clientes/2/um');
+    const velho = http.expectOne('/api/equipe/clientes/2/acesso');
+    const acesso = acessoDoPai(h);
+    acesso.abrir(5);
+    const novo = http.expectOne('/api/equipe/clientes/5/acesso');
+    // o pedido do cliente 5 chega primeiro; depois o do 2, que não pode limpar nem sobrescrever nada
+    novo.flush({ token: 'ACESSO.5', expira_em: EXPIRA(60), cliente_id: 5, modo: 'ver' });
+    velho.flush({ token: 'ACESSO.2', expira_em: EXPIRA(60), cliente_id: 2, modo: 'ver' });
+    const fim = http.expectOne((r) => r.method === 'DELETE');
+    expect(auth(fim)).toBe('Bearer ACESSO.2');
+    expect(acesso.httpContext().get(TOKEN_DO_CONTEXTO)).toBe('ACESSO.5');
+    // e com o pedido do 5 já respondido, uma terceira chamada para o 5 reaproveita (a resposta velha não limpou nada)
+    acesso.abrir(5);
+    http.expectNone('/api/equipe/clientes/5/acesso');
+  });
+
+  it('trocar de /equipe/clientes/2 para /equipe/clientes/3 (a mesma rota) encerra o acesso do cliente 2', async () => {
+    const h = await abrirNaAbaUm();
+    await h.navigateByUrl('/equipe/clientes/3/um');
+    await bombear(h.fixture);
+    const fim = http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/equipe/acesso-atual');
+    expect(auth(fim)).toBe(`Bearer ${TOKEN_VER}`);
+    expect(acessoDoPai(h).clienteId()).toBeNull();
+  });
+
+  it('reaproveitar confere o expira_em na hora: com o relógio já além dele (o PC dormiu), abre outro', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const h = await RouterTestingHarness.create();
+    await h.navigateByUrl('/equipe/clientes/2/um');
+    http.expectOne('/api/equipe/clientes/2/acesso').flush({ token: TOKEN_VER, expira_em: EXPIRA(60), cliente_id: 2, modo: 'ver' });
+    vi.setSystemTime(Date.now() + 61 * 60_000);
+    await h.navigateByUrl('/equipe/clientes/2/dois');
+    http.expectOne((r) => r.method === 'DELETE');
+    http.expectOne('/api/equipe/clientes/2/acesso').flush({ token: TOKEN_EDITAR, expira_em: EXPIRA(60), cliente_id: 2, modo: 'ver' });
+    expect(acessoDoPai(h).httpContext().get(TOKEN_DO_CONTEXTO)).toBe(TOKEN_EDITAR);
   });
 });
 

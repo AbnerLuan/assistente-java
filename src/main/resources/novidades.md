@@ -4,7 +4,7 @@
 - Para: equipe
 - Recarregar a página dentro do "Ver como" (leitura ou edição) não derruba mais o acesso: ele vale até a hora de encerrar ou até clicar em "Encerrar". Acabado o acesso, a tela de "Acesso encerrado" usa as cores do cliente e tem o botão "Voltar à ficha do cliente". Outra aba do navegador não herda o acesso.
 - Na ficha do cliente, passar pelas abas (Qualidade da IA, Conversas, Indicadores, Envio em massa, Técnico) usa um acesso só por visita, encerrado ao sair da ficha. Em "Acessos da equipe" as aberturas seguidas da mesma pessoa viram uma linha ("30/11, 07:29 a 07:42 · só ver · 12 aberturas"), e o que passou da validade sem ser encerrado aparece como "venceu sem encerrar", não mais como "aberto".
-- "Passar a editar" abre uma janela com o campo do motivo e vale até o fim da visita. No "Ver como" o "Sair" saiu do menu do nome (a saída é "Encerrar") e Minha conta mostra o responsável da conta; a edição dos dados cadastrais continua só pela ficha do cliente.
+- "Passar a editar" abre uma janela com o campo do motivo; na ficha, o modo edição vale só na aba em que foi pedido (ao trocar de aba volta a leitura). No "Ver como" o "Sair" saiu do menu do nome (a saída é "Encerrar") e Minha conta mostra o responsável da conta; a edição dos dados cadastrais continua só pela ficha do cliente.
 - O que fazer: nada.
 
 ## 2026-11-29 — Mais de um WhatsApp por cliente

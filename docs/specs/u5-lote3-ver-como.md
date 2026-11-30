@@ -31,8 +31,13 @@ formulário do motivo empurrando a página, o menu do nome oferece "Sair" (que n
 - **D5 (U7).** Um acesso de leitura **por visita à ficha**. O pai das rotas da ficha (`FichaDoClienteRaiz`, rota sem caminho próprio, filhas com o caminho completo de sempre) provê o
   `AcessoNaFicha` **no componente, não na rota** (o injetor de uma rota não é destruído ao sair dela). A primeira aba que precisa abre o acesso; as outras o reaproveitam enquanto vale (abertura em
   voo conta); acesso vencido ou outro cliente abre outro. Sair da ficha destrói o pai e encerra o acesso; fechar ou recarregar a página (`pagehide`) encerra por `fetch` com `keepalive` e o `Authorization` (o `sendBeacon` não leva cabeçalho).
-- **D6 (U7, registrada).** "Passar a editar" **vale para a visita inteira** até expirar ou encerrar: o acesso `editar` passa a ser o da visita, e as outras abas o usam sem abrir nada. Não volta
-  para `ver` ao trocar de aba.
+- **D6 (U7, decisão da sessão principal, pela segurança; substitui a versão anterior).** O `editar` pedido numa aba da ficha **vale só nessa aba**: ao trocar de aba com um acesso em `editar`,
+  ele se encerra e abre-se um de leitura (fica registrado como outro acesso). Na aba separada do "Ver como" (faixa) o `editar` continua valendo até expirar ou encerrar.
+- **D6b (U7).** Só a resposta do pedido de abertura **atual** vale (cada abertura tem um número): a de um pedido velho é encerrada na hora; nenhum token é sobrescrito sem ser encerrado; o
+  reaproveitamento confere o `expira_em` no momento (o `setTimeout` atrasa com o computador dormindo); a raiz da ficha observa o `:id` da rota e encerra o acesso do cliente anterior quando ele muda.
+- **D3b (U6).** Recarregar × duplicar: `performance.getEntriesByType('navigation')[0].type === 'reload'` é a mesma aba, e a espera pela trava é de 10 s; nos outros casos, 3 s. Enquanto a
+  aba não sabe se é a dona do acesso, o interceptor não deixa sair pedido nenhum com o token (a cópia nunca chega a usá-lo).
+- **D4b (U6).** Só o tema que veio da identidade do cliente é guardado; o padrão de abertura e o de uma leitura que falhou (401 de acesso encerrado) nunca o sobrescrevem.
 - **D7 (U7).** Lista de acessos da ficha agrupada no servidor (gaps-and-islands em SQL): mesma pessoa, mesmo modo **e mesmo motivo** (acessos `editar` com motivos diferentes não se juntam: o
   motivo é o que a equipe procura), cada abertura a até 15 minutos da anterior. Cada linha: `membro, modo, motivo, aberto_em` (primeira abertura), `fim` (último encerramento ou vencimento; nulo
   enquanto algum acesso do grupo vale), `aberturas` e `situacao` (`aberto` se algum ainda vale agora; `vencido` se nenhum vale e algum passou da validade sem ser encerrado; senão `encerrado`). O
@@ -75,7 +80,9 @@ formulário do motivo empurrando a página, o menu do nome oferece "Sair" (que n
 **U7**
 - **CAU5.7.1** Percorrer as abas da ficha abre um acesso só (um `POST`, o mesmo token em todas; abertura em voo não duplica); as rotas da ficha são filhas de um pai que provê o acesso no componente.
 - **CAU5.7.2** Trocar de aba não encerra nada; sair da ficha manda um `DELETE` com o token do acesso (nunca o da equipe); `pagehide` encerra por `fetch` com `keepalive` e `Authorization`, uma vez só; abertura em voo que chega depois da saída é encerrada.
-- **CAU5.7.3** "Passar a editar" vale para a visita inteira: as outras abas seguem em `editar` sem abrir acesso, e é o de `editar` que se encerra ao sair.
+- **CAU5.7.3** "Passar a editar" vale só na aba em que foi pedido: ao trocar de aba o `editar` se encerra (DELETE com o token dele) e abre-se um acesso de leitura novo.
+- **CAU5.7.11** Resposta de pedido velho é encerrada sem tocar o atual; trocar de `/equipe/clientes/:id` de um cliente para outro encerra o acesso do anterior; acesso vencido (relógio) não é reaproveitado.
+- **CAU5.6.8** O tema guardado só muda com o que veio da identidade; a leitura que falha mantém o tema do cliente. **CAU5.6.9** Recarregar espera a trava por 10 s sem se derrubar, a cópia nunca faz pedido com o token.
 - **CAU5.7.4** Acesso vencido: a aba seguinte abre outro; outro cliente na mesma visita encerra o anterior e abre o novo.
 - **CAU5.7.5** Cinco aberturas seguidas (até 15 min entre elas) da mesma pessoa e modo viram uma linha com `aberturas = 5`, `aberto_em` da primeira e `fim` do último encerramento.
 - **CAU5.7.6** Intervalo maior que 15 min, outra pessoa, outro modo ou outro motivo separam as linhas.
@@ -98,7 +105,7 @@ formulário do motivo empurrando a página, o menu do nome oferece "Sair" (que n
 - **CAU5.6.2 a CAU5.6.5** → `faixa-ver-como.spec.ts` ("CAU5.6.2 a 5.6.6 F5"): recarga válida, vencida, depois de Encerrar, duplicada (trava falsa ocupada, relógio falso), trava livre, chave ilegível e `limpar`.
 - **CAU5.6.6** → `AcessosDaEquipeTest` e `AcessoAtualTest` (sem mudança).
 - **CAU5.6.7** → `cliente/spec-u5-lote3-ver-como.spec.ts` (tema guardado, botão, destino com e sem cliente, nada pedido ao servidor).
-- **CAU5.7.1 a CAU5.7.4** → `equipe/spec-u5-um-acesso-por-visita.spec.ts` (rotas de teste com o pai de verdade; mais a conferência da árvore de `app.routes.ts` e de que as abas não provêem o acesso).
+- **CAU5.7.1 a CAU5.7.4, CAU5.7.11** → `equipe/spec-u5-um-acesso-por-visita.spec.ts` (rotas de teste com o pai de verdade; mais a conferência da árvore de `app.routes.ts` e de que as abas não provêem o acesso).
 - **CAU5.7.5 a CAU5.7.8** → `suporte/AcessosAgrupadosNaFichaTest` (PostgreSQL, relógio injetado, dois clientes). `FichaDoClienteTest` e `CadastrosEFichaK1Test` seguem verdes.
 - **CAU5.7.9** → `equipe/spec-suporte-ficha.spec.ts`.
 - **CAU5.7.10** → `VerComoEAuditoriaQaTest`, `ContratoDasRotas*Test` e o golden.

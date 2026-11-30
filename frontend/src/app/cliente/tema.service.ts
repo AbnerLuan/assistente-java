@@ -42,15 +42,24 @@ export class TemaService {
   private readonly http = inject(HttpClient);
 
   readonly tema = signal<TemaDoPainel | null>(null);
+  // Verdadeiro quando o tema na tela é o que o servidor devolveu (e não o padrão da abertura ou o de uma leitura que falhou): só esse vale ser guardado
+  readonly daIdentidade = signal(false);
   private leitura: Subscription | null = null;
 
   // O casco do cliente abriu: o padrão já, o tema do cliente assim que a identidade responder.
   iniciar(): void {
     this.leitura?.unsubscribe();
     if (this.tema() === null) this.aplicar(TEMA_PADRAO);
+    this.daIdentidade.set(false);
     this.leitura = this.identidade.ler().subscribe({
-      next: (i) => this.aplicar(temaValido(i.tema) ? i.tema : TEMA_PADRAO),
-      error: () => this.aplicar(TEMA_PADRAO),
+      next: (i) => {
+        this.aplicar(temaValido(i.tema) ? i.tema : TEMA_PADRAO);
+        this.daIdentidade.set(true);
+      },
+      // Leitura que falha (o 401 de um acesso encerrado, por exemplo) mantém o tema que já está na tela
+      error: () => {
+        if (this.tema() === null) this.aplicar(TEMA_PADRAO);
+      },
     });
   }
 
@@ -83,5 +92,6 @@ export class TemaService {
     this.leitura = null;
     this.documento.documentElement.removeAttribute(ATRIBUTO);
     this.tema.set(null);
+    this.daIdentidade.set(false);
   }
 }

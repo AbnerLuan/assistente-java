@@ -1,7 +1,7 @@
 import { DOCUMENT, Injectable, InjectionToken, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, finalize, map, share, tap, throwError } from 'rxjs';
+import { Observable, ReplaySubject, finalize, map, of, share, tap, throwError } from 'rxjs';
 import { LoginResposta, ModoDoAcesso, PasseResposta } from './api';
 import { EuService } from './eu.service';
 
@@ -11,8 +11,11 @@ const CHAVE_EXPIRA = 'assistente.expira_em';
 // É o que deixa o F5 e um endereço direto continuarem no acesso; o servidor segue conferindo validade e expiração a cada pedido. Acabado o acesso (Encerrar, 401 ou expiração) o token
 // é apagado e fica só { encerrado, cliente_id, tema } (nada secreto), que a aba recarregada usa para mostrar "Acesso encerrado" no tema do cliente e o botão "Voltar à ficha".
 const CHAVE_ACESSO = 'assistente.acesso';
-// Espera, em ms, antes da segunda tentativa de pegar a trava da aba (o F5 solta a trava da página antiga um instante depois).
-const ESPERA_DA_TRAVA_MS = 300;
+// Quanto a aba espera a trava do acesso (tentativas de 500 ms). Se a navegação foi um "recarregar" a aba é a mesma e a trava antiga só está demorando a soltar: janela de 10 s. Nos outros casos
+// (endereço aberto, "Duplicar aba") a janela é de 3 s. Nesse tempo a aba não faz pedido nenhum com o token (o interceptor espera o veredito)
+const ESPERA_DA_TRAVA_MS = 500;
+const TENTATIVAS_APOS_RECARREGAR = 20;
+const TENTATIVAS_NORMAIS = 6;
 
 // Sem Bearer e com o 401 tratado pela própria tela, como o login (auth.interceptor.ts).
 export const URL_TROCAR_PASSE = '/api/auth/passe/trocar';
@@ -183,7 +186,15 @@ export class AuthService {
 
   // Spec Suporte, S3 (D8) e spec U5 lote 3, U6: a aba do "ver como" guarda o acesso só na sessionStorage dela (CHAVE_ACESSO) e não mexe na sessão da equipe guardada pelas outras abas
   // na localStorage. Quando o acesso acaba (o tempo, o 401 ou "Encerrar"), o painel dela para de pedir dados.
-  private emAcesso = this.guardado !== null;
+  // Signal, para o que depende de "estou no ver como" (topo, menu) reagir
+  private readonly _emAcesso = signal(this.guardado !== null);
+  private get emAcesso(): boolean {
+    return this._emAcesso();
+  }
+  private set emAcesso(v: boolean) {
+    this._emAcesso.set(v);
+  }
+  private conferencia: ReplaySubject<void> | null = null;
   // A aba que nasceu como acesso e não tem mais token (encerrado, vencido ou duplicada) mostra "Acesso encerrado"
   readonly acessoEncerrado = signal(this.guardado !== null && this._sessao() === null);
   // O que a aba sabe do acesso além do token (a tela de encerrado e o "Voltar à ficha" usam)
@@ -199,7 +210,12 @@ export class AuthService {
   private soltarTrava: (() => void) | null = null;
 
   emModoAcesso(): boolean {
-    return this.emAcesso;
+    return this._emAcesso();
+  }
+
+  // Enquanto a aba não sabe se é a dona do acesso (trava), o interceptor segura os pedidos; sem conferência em curso responde na hora
+  aguardarConferencia(): Observable<void> {
+    return this.conferencia ? this.conferencia.asObservable() : of(undefined);
   }
 
   // O token vem do fragmento da URL (a página /acesso o apaga do endereço antes de chamar isto). Nunca vai para a URL nem para a localStorage; fica na memória e na sessionStorage desta aba.
@@ -283,24 +299,35 @@ export class AuthService {
     const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
     if (!locks || typeof locks.request !== 'function') return;
     const nome = 'acesso-' + idDoAcesso(token);
+    const conf = new ReplaySubject<void>(1);
+    this.conferencia = conf;
+    const concluir = (): void => {
+      conf.next();
+      conf.complete();
+      if (this.conferencia === conf) this.conferencia = null;
+    };
     const tentar = (restantes: number): void => {
       let soltar: () => void = () => undefined;
       const segurando = new Promise<void>((r) => (soltar = r));
       locks
         .request(nome, { ifAvailable: true }, async (trava) => {
           // O acesso mudou ou acabou enquanto se esperava a trava: não há o que segurar
-          if (this._sessao()?.token !== token) return;
+          if (this._sessao()?.token !== token) return concluir();
           if (!trava) {
             if (restantes > 0) setTimeout(() => tentar(restantes - 1), ESPERA_DA_TRAVA_MS);
-            else this.descartarHerdado(token);
+            else {
+              this.descartarHerdado(token);
+              concluir();
+            }
             return;
           }
           this.soltarTrava = soltar;
+          concluir();
           await segurando;
         })
-        .catch(() => undefined);
+        .catch(() => concluir());
     };
-    tentar(1);
+    tentar(recarregou() ? TENTATIVAS_APOS_RECARREGAR : TENTATIVAS_NORMAIS);
   }
 
   private soltarDaAba(): void {
@@ -494,6 +521,16 @@ function sessaoDoAcesso(g: AcessoGuardado): Sessao | null {
 }
 
 // O id do acesso (claim acs do JWT) nomeia a trava da aba; sem ele (token ilegível), o fim do token.
+// A navegação que criou esta página foi um "recarregar" (F5): a aba é a mesma de antes. "Duplicar aba" e endereço aberto não são.
+function recarregou(): boolean {
+  try {
+    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    return nav?.type === 'reload';
+  } catch {
+    return false;
+  }
+}
+
 function idDoAcesso(token: string): string {
   const meio = token.split('.')[1];
   try {

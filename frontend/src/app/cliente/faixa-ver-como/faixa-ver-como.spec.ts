@@ -1,5 +1,5 @@
 // Spec Suporte, S3 (CAS.12 a CAS.14) e spec U5 lote 3 (CAU5.6.x, CAU5.8.x): a aba do "ver como" e a faixa fixa. API simulada (HttpTestingController); relógio falso; só dados sintéticos.
-import { Component } from '@angular/core';
+import { Component, computed } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -253,7 +253,7 @@ describe('CAU5.6.2 a 5.6.6 F5 na aba do "ver como"', () => {
     const auth = TestBed.inject(AuthService);
     // até a trava responder a aba é a que recarregou (o F5 solta a trava velha um instante depois)
     expect(auth.acessoEncerrado()).toBe(false);
-    await vi.advanceTimersByTimeAsync(1000);
+    await vi.advanceTimersByTimeAsync(6000);
     expect(auth.acessoEncerrado()).toBe(true);
     expect(auth.token()).toBeNull();
     expect(JSON.stringify(guardado())).not.toContain('"token"');
@@ -267,7 +267,7 @@ describe('CAU5.6.2 a 5.6.6 F5 na aba do "ver como"', () => {
     const { presas } = travasFalsas();
     gravar();
     const auth = TestBed.inject(AuthService);
-    await vi.advanceTimersByTimeAsync(1000);
+    await vi.advanceTimersByTimeAsync(6000);
     expect(auth.acessoEncerrado()).toBe(false);
     expect(auth.token()).toBe(jwt(FIM));
     expect(presas.has('acesso-7')).toBe(true);
@@ -290,6 +290,101 @@ describe('CAU5.6.2 a 5.6.6 F5 na aba do "ver como"', () => {
     auth.limpar();
     expect(sessionStorage.getItem(CHAVE_ACESSO)).toBeNull();
     expect(localStorage.getItem(CHAVE_TOKEN)).toBe('sessao-da-equipe');
+  });
+});
+
+describe('CAU5.6.4 a janela da trava e o silêncio da cópia', () => {
+  const FIM = Math.floor(Date.now() / 1000) + 3600;
+  const gravar = () =>
+    sessionStorage.setItem(CHAVE_ACESSO, JSON.stringify({ token: jwt(FIM), cliente_id: 7, modo: 'ver', expira_em: new Date(FIM * 1000).toISOString(), tema: null }));
+
+  it('recarregar (F5) a mesma aba: a trava velha demora a soltar, e a aba espera a janela maior sem se derrubar', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    configurar();
+    vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type: 'reload' }] as unknown as PerformanceEntryList);
+    const { presas } = travasFalsas(['acesso-7']);
+    gravar();
+    const auth = TestBed.inject(AuthService);
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(auth.acessoEncerrado()).toBe(false);
+    // a trava velha soltou depois de 6 s: a aba a pega e segue no acesso
+    presas.delete('acesso-7');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(auth.acessoEncerrado()).toBe(false);
+    expect(presas.has('acesso-7')).toBe(true);
+    expect(auth.token()).toBe(jwt(FIM));
+  });
+
+  it('sem soltar nunca, até a janela maior de um recarregar acaba descartando a cópia', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    configurar();
+    vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type: 'reload' }] as unknown as PerformanceEntryList);
+    travasFalsas(['acesso-7']);
+    gravar();
+    const auth = TestBed.inject(AuthService);
+    await vi.advanceTimersByTimeAsync(11_000);
+    expect(auth.acessoEncerrado()).toBe(true);
+  });
+
+  it('enquanto a aba não sabe se é cópia, nenhum pedido sai com o token; sendo cópia, o pedido nunca sai', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    configurar();
+    travasFalsas(['acesso-7']);
+    gravar();
+    const auth = TestBed.inject(AuthService);
+    let resultado: unknown = 'pendente';
+    TestBed.inject(HttpClient)
+      .get('/api/cliente/painel')
+      .subscribe({ next: () => (resultado = 'ok'), error: (e: unknown) => (resultado = e) });
+    await vi.advanceTimersByTimeAsync(1000);
+    http.expectNone('/api/cliente/painel');
+    expect(resultado).toBe('pendente');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(auth.acessoEncerrado()).toBe(true);
+    http.expectNone('/api/cliente/painel');
+    expect(resultado).toMatchObject({ status: 0 });
+  });
+
+  it('sendo a dona (trava livre), o pedido segurado sai logo, com o token', async () => {
+    configurar();
+    travasFalsas();
+    gravar();
+    TestBed.inject(AuthService);
+    TestBed.inject(HttpClient).get('/api/cliente/painel').subscribe({ error: () => undefined });
+    await new Promise((r) => setTimeout(r, 0));
+    const pedido = http.expectOne('/api/cliente/painel');
+    expect(pedido.request.headers.get('Authorization')).toBe(`Bearer ${jwt(FIM)}`);
+  });
+});
+
+describe('U8 o signal do modo acesso e o Esc durante o envio', () => {
+  it('emModoAcesso() é reativo (um computed passa a vê-lo ao entrar e ao esquecer o acesso)', () => {
+    configurar();
+    const auth = TestBed.inject(AuthService);
+    const visto = TestBed.runInInjectionContext(() => computed(() => auth.emModoAcesso()));
+    expect(visto()).toBe(false);
+    auth.entrarComAcesso(jwt(Math.floor(Date.now() / 1000) + 600));
+    expect(visto()).toBe(true);
+    auth.esquecerAcesso();
+    expect(visto()).toBe(false);
+  });
+
+  it('com o pedido de "Passar a editar" em voo, o Esc (cancel) não fecha a janela nem limpa o motivo', async () => {
+    configurar();
+    const f = await faixa();
+    el(f).querySelector<HTMLButtonElement>('[data-acao="editar"]')!.click();
+    await estabilizar(f);
+    const campo = el(f).querySelector<HTMLTextAreaElement>('[data-motivo]')!;
+    campo.value = 'ajustar o modelo';
+    campo.dispatchEvent(new Event('input'));
+    await estabilizar(f);
+    el(f).querySelector<HTMLButtonElement>('[data-acao="confirmar-edicao"]')!.click();
+    const pedido = http.expectOne('/api/equipe/acesso-atual/editar');
+    el(f).querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true }));
+    await estabilizar(f);
+    expect(el(f).querySelector('dialog')!.hasAttribute('open')).toBe(true);
+    expect(el(f).querySelector<HTMLTextAreaElement>('[data-motivo]')!.value).toBe('ajustar o modelo');
+    pedido.flush({ token: jwt(Math.floor(Date.parse(EXPIRA) / 1000), 8), expira_em: EXPIRA, cliente_id: 1, modo: 'editar' });
   });
 });
 

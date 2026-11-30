@@ -209,6 +209,8 @@ export class FaixaVerComo {
   }
 
   protected cancelar(): void {
+    // Com o pedido de "Passar a editar" em voo, Esc e Cancelar não fazem nada (o pedido seguiria e o diálogo já teria sumido)
+    if (this.enviando()) return;
     this.fecharJanela();
     this.confirmando.set(false);
     this.motivo.set('');

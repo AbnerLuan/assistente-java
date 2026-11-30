@@ -47,7 +47,7 @@ cliente vive na ficha dele, para qualquer cliente (a demonstração vira um clie
 Ficha › aba **Qualidade da IA**: as Sugestões da IA daquele cliente (o que a IA faria, o que a pessoa respondeu, avaliação Boa/Aceitável/Ruim e nota), com filtro por número e
 período. A equipe liga e desliga o modo acompanhado e o modo sombra de cada número. Resumo no topo: avaliações da semana (boas, aceitáveis, ruins).
 
-**Emenda (U5 lote 3, U7):** o acesso `ver` é por visita à ficha, não por aba: o pai das rotas da ficha (`FichaDoClienteRaiz`) provê o `AcessoNaFicha`, as abas o reaproveitam, "Passar a editar" vale para a visita e sair da ficha o encerra (`docs/specs/u5-lote3-ver-como.md`).
+**Emenda (U5 lote 3, U7):** o acesso `ver` é por visita à ficha, não por aba: o pai das rotas da ficha (`FichaDoClienteRaiz`) provê o `AcessoNaFicha`, as abas o reaproveitam, "Passar a editar" vale só na aba em que foi pedido (ao trocar de aba volta a leitura) e sair da ficha o encerra (`docs/specs/u5-lote3-ver-como.md`).
 
 **Implementação (O2):** sem rota nem migração nova. A ficha ganha abas (`equipe/abas-da-ficha.ts`); a aba `equipe/clientes/:id/qualidade-da-ia` (`equipe/qualidade-da-ia/`) abre o acesso `ver` da F4 e compõe a `SombraPage` com um contexto (`atendimento/contexto-da-sombra.ts`); o token do acesso vai no contexto HTTP (`core/token-do-contexto.ts`, `auth.interceptor.ts`). Avaliar e mudar o modo pedem o acesso de editar (rota `acesso-atual/editar`, com motivo). Testes: `QualidadeDaIaEntreClientesTest` (CAO2.1, CAO2.2, CAO.T) e `spec-o2-qualidade-da-ia.spec.ts`. Decisões em `docs/pendencias.md` ("Spec O2").
 

@@ -593,7 +593,8 @@ export class ShellDoCliente {
       if (!this.auth.acessoEncerrado()) this.tema.iniciar();
       effect(() => {
         const atual = this.tema.tema();
-        if (atual) untracked(() => this.auth.guardarTemaDoAcesso(atual));
+        // Só o tema que veio da identidade do cliente: nunca o padrão de abertura nem o de uma leitura que falhou
+        if (atual && this.tema.daIdentidade()) untracked(() => this.auth.guardarTemaDoAcesso(atual));
       });
       return;
     }

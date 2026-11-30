@@ -28,8 +28,11 @@ export class AcessoNaFicha implements OnDestroy {
 
   private destruido = false;
   private vence: ReturnType<typeof setTimeout> | null = null;
-  // Um pedido de abertura em voo (para duas abas seguidas não abrirem dois acessos)
-  private abrindo = false;
+  // Quando o acesso vence (ms); conferido na hora de reaproveitar, porque o setTimeout atrasa com o computador dormindo
+  private expiraEm = Number.NaN;
+  // O pedido de abertura em voo: o número do pedido (cada abertura ganha um) e o cliente dele. Só a resposta do pedido atual vale; a de um pedido velho é encerrada na hora
+  private pedido = 0;
+  private abrindoCliente: number | null = null;
 
   constructor() {
     // Fechou ou recarregou a página: o acesso se encerra (a auditoria registra o encerramento). Voltando pelo histórico (cache de páginas) o acesso já não vale
@@ -37,26 +40,47 @@ export class AcessoNaFicha implements OnDestroy {
     this.janela?.addEventListener('pageshow', this.aoVoltarParaAPagina);
   }
 
-  // Abre o acesso ao cliente, ou reaproveita o que já vale (da mesma visita). Outro cliente na mesma visita encerra o anterior; um acesso vencido abre outro.
+  // Abre o acesso de leitura ao cliente, ou reaproveita o de leitura que ainda vale (da mesma visita, conferindo o expira_em agora). Outro cliente, acesso vencido ou um acesso de EDITAR
+  // (o editar pedido numa aba não vale para as outras: ele se encerra e abre-se um de leitura) abrem outro, encerrando o anterior.
   abrir(clienteId: number): void {
     if (this.destruido) return;
     this.erro.set(null);
-    if (this.clienteId() === clienteId && (this.abrindo || (this.token && !this.encerrado()))) return;
+    const mesmoCliente = this.clienteId() === clienteId;
+    if (mesmoCliente && this.abrindoCliente === clienteId) return;
+    if (mesmoCliente && this.token && this.modo() === 'ver' && this.vigente()) return;
     if (this.token) this.largarOAcesso();
     this.clienteId.set(clienteId);
     this.encerrado.set(false);
-    this.abrindo = true;
+    const meu = ++this.pedido;
+    this.abrindoCliente = clienteId;
     this.equipe.abrirAcessoParaVer(clienteId).subscribe({
       next: (a) => {
-        this.abrindo = false;
-        if (this.destruido || this.clienteId() !== clienteId) this.encerrarAcesso(a.token);
-        else this.guardar(a);
+        // Pedido velho (outro cliente, ou a ficha já saiu): este acesso nunca vai ser usado, então se encerra
+        if (this.destruido || meu !== this.pedido) return this.encerrarAcesso(a.token);
+        this.abrindoCliente = null;
+        this.guardar(a, true);
       },
       error: (e: unknown) => {
-        this.abrindo = false;
+        if (meu !== this.pedido) return;
+        this.abrindoCliente = null;
         this.erro.set(mensagemErro(e, 'Não foi possível abrir o acesso a este cliente.'));
       },
     });
+  }
+
+  // O pai da ficha avisa o cliente da rota: se mudou (a ficha de outro cliente, sem passar por uma aba), o acesso do anterior se encerra
+  clienteDaRota(clienteId: number): void {
+    const atual = this.clienteId();
+    if (this.destruido || atual === null || atual === clienteId) return;
+    this.pedido++;
+    this.abrindoCliente = null;
+    this.largarOAcesso();
+    this.clienteId.set(null);
+    this.encerrado.set(false);
+  }
+
+  private vigente(): boolean {
+    return Number.isNaN(this.expiraEm) || Date.now() < this.expiraEm;
   }
 
   // Fail-closed: sem acesso aberto nenhum pedido sai com o token da equipe (que operaria a instalação, não este cliente)
@@ -74,7 +98,8 @@ export class AcessoNaFicha implements OnDestroy {
         // Saiu da aba com o pedido em voo: o acesso de editar recém-aberto não pode ficar órfão
         if (this.destruido) return this.encerrarAcesso(a.token);
         this.passando.set(false);
-        this.guardar(a);
+        // O servidor já encerrou o acesso de leitura ao abrir o de editar: não há o que encerrar de novo
+        this.guardar(a, false);
         depois?.();
       },
       error: (e: unknown) => {
@@ -84,8 +109,11 @@ export class AcessoNaFicha implements OnDestroy {
     });
   }
 
-  private guardar(a: AcessoAberto): void {
+  private guardar(a: AcessoAberto, encerrarOAnterior: boolean): void {
+    // Nenhum token é sobrescrito sem ser encerrado (a não ser o de leitura que o servidor mesmo encerrou ao abrir o de editar)
+    if (encerrarOAnterior && this.token && this.token !== a.token) this.encerrarAcesso(this.token);
     this.token = a.token;
+    this.expiraEm = Date.parse(a.expira_em);
     this.modo.set(a.modo);
     this.agendarVencimento(a.expira_em);
   }
@@ -96,6 +124,7 @@ export class AcessoNaFicha implements OnDestroy {
     if (!Number.isFinite(ms)) return;
     this.vence = setTimeout(
       () => {
+        this.expiraEm = Number.NaN;
         this.token = null;
         this.modo.set(null);
         this.encerrado.set(true);
@@ -123,6 +152,7 @@ export class AcessoNaFicha implements OnDestroy {
     this.vence = null;
     const token = this.token;
     this.token = null;
+    this.expiraEm = Number.NaN;
     this.modo.set(null);
     if (token) this.encerrarAcesso(token);
   }
