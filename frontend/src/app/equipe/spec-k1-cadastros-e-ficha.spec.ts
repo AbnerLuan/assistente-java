@@ -361,7 +361,9 @@ describe('Ficha do cliente (K1)', () => {
     const abrirComo = vi.spyOn(TestBed.inject(VerComoService), 'abrir').mockImplementation(() => undefined);
     el.querySelector<HTMLButtonElement>('[data-abrir-configuracao]')!.click();
     expect(abrirComo).toHaveBeenCalledWith(7, 'configurar');
-    expect(el.querySelector('[data-ver-respostas]')?.getAttribute('href')).toBe('/equipe/cadastros/7');
+    // Spec U5, U26: "Respostas do cadastro" uma vez só na ficha (o botão do cabeçalho); o cartão do próximo passo não o repete
+    expect(el.querySelector('[data-ver-respostas]')).toBeNull();
+    expect(el.querySelector('[data-respostas-do-cadastro]')?.getAttribute('href')).toBe('/equipe/cadastros/7');
     TestBed.resetTestingModule();
     const feito = abrir({ ...FICHA_DO_CLIENTE, proximo_passo: null });
     expect(feito.querySelector('[data-proximo-passo]')).toBeNull();

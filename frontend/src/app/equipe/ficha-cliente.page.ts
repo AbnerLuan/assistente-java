@@ -23,6 +23,7 @@ import { AbasDaFicha } from './abas-da-ficha';
 import { ProximoPassoDaEquipe } from './proximo-passo-da-equipe';
 import { VerComoService } from './ver-como.service';
 import { nomeDoCliente } from '../core/nome-do-cliente';
+import { ETIQUETA_DA_SITUACAO } from './clientes.page';
 
 const CANAIS: { valor: CanalDoSuporte; rotulo: string }[] = [
   { valor: 'whatsapp', rotulo: 'WhatsApp' },
@@ -79,6 +80,10 @@ const RESUMO_MAXIMO = 500;
       margin: 0;
       overflow-wrap: anywhere;
     }
+    /* Spec U5, U26: o cartão Conta ocupa a largura dos outros e os rótulos não quebram ("Razão social", "Aprovado em") */
+    .ficha__dl dt {
+      white-space: nowrap;
+    }
     .ficha__dl dd.ficha__email {
       overflow-wrap: break-word;
     }
@@ -96,7 +101,9 @@ const RESUMO_MAXIMO = 500;
         <h1 class="otz-cabecalho-pagina__titulo" data-titulo>{{ ficha()?.cadastro?.clinica || nome(ficha()?.cliente) || 'Ficha do cliente' }}</h1>
         <p class="otz-cabecalho-pagina__subtitulo">
           @if (ficha(); as f) {
-            Situação: {{ f.cliente.situacao }}
+            Situação:
+            <!-- Spec U5, U26: em etiqueta, como na lista de clientes -->
+            <span class="otz-tag" [class]="etiquetaDaSituacao(f.cliente.situacao)" data-situacao>{{ rotuloDaSituacao(f.cliente.situacao) }}</span>
           } @else {
             O que a equipe precisa para atender um chamado.
           }
@@ -144,7 +151,7 @@ const RESUMO_MAXIMO = 500;
       </div>
     } @else if (ficha(); as f) {
       @if (f.proximo_passo === 'aplicar_modelo') {
-        <app-proximo-passo-da-equipe [clienteId]="clienteId" [nicho]="f.conta?.nicho ?? null" [comLinkDasRespostas]="!!f.cadastro" />
+        <app-proximo-passo-da-equipe [clienteId]="clienteId" [nicho]="f.conta?.nicho ?? null" [comLinkDasRespostas]="false" />
       }
       <div class="ficha__grade">
         <section class="otz-card" aria-labelledby="ficha-conta" data-bloco="conta">
@@ -348,6 +355,14 @@ const RESUMO_MAXIMO = 500;
 export class FichaClientePage {
   private readonly equipe = inject(EquipeService);
   private readonly destruida = inject(DestroyRef);
+  protected etiquetaDaSituacao(situacao: string): string {
+    return ETIQUETA_DA_SITUACAO[situacao] ?? 'otz-tag--neutra';
+  }
+
+  protected rotuloDaSituacao(situacao: string): string {
+    return situacao ? situacao.charAt(0).toUpperCase() + situacao.slice(1) : '—';
+  }
+
   protected readonly verComo = inject(VerComoService);
   protected readonly clienteId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
 

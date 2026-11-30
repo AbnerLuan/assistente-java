@@ -60,6 +60,7 @@ export class NumerosDoClienteDaFicha {
             return `/equipe/clientes/${acesso.clienteId()}/envio-em-massa`;
           },
           conversas: null,
+          semTituloNaLista: true,
           httpContext: () => acesso.httpContext(),
           podeEditar: computed(() => acesso.modo() === 'editar'),
           numeros: numeros.lista,

@@ -74,6 +74,8 @@
 
 .cliente-conteudo {
   flex: 1 1 auto;
+  /* Spec U5, U23: os .otz-sr-only (absolutos) ficam dentro do conteúdo */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--otz-space-md);

@@ -2,8 +2,10 @@ package br.com.confirmia.assistente.base.equipe;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -94,6 +96,33 @@ public class RepositorioDaEquipe {
 	public boolean reativar(String login) {
 		return ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql("UPDATE equipe.membro SET ativo = TRUE, versao_sessao = versao_sessao + 1, atualizado_em = ? "
 				+ "WHERE login = ?").params(agora(), login).update() > 0);
+	}
+
+	/** Uma linha da tela Pessoas: nunca o hash da senha. */
+	public record LinhaDeMembro(long id, String login, String nome, String papel, boolean ativo, boolean trocarSenha, @Nullable String ultimoLoginEm) {
+	}
+
+	/** Todos os membros, ativos ou não, o dono primeiro (spec U5, U24). */
+	public List<LinhaDeMembro> listar() {
+		return ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql("SELECT id, login, nome, papel, ativo, trocar_senha, "
+				+ "to_char(ultimo_login_em AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS ultimo FROM equipe.membro ORDER BY (papel = 'dono') DESC, ativo DESC, nome, id")
+				.query((rs, i) -> new LinhaDeMembro(rs.getLong("id"), rs.getString("login"), rs.getString("nome"), rs.getString("papel"),
+						rs.getBoolean("ativo"),
+						rs.getBoolean("trocar_senha"), rs.getString("ultimo")))
+				.list());
+	}
+
+	/** Liga ou desliga um membro {@code equipe} (nunca o dono) e derruba as sessões que ele tinha. Falso se não existe, é o dono ou já está assim. */
+	public boolean mudarAtivo(long id, boolean ativo) {
+		return ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql("UPDATE equipe.membro SET ativo = ?, versao_sessao = versao_sessao + 1, atualizado_em = ? "
+				+ "WHERE id = ? AND papel = 'equipe' AND ativo <> ?").params(ativo, agora(), id, ativo).update() > 0);
+	}
+
+	/** A senha provisória de um membro {@code equipe} ativo: troca no próximo acesso e derruba as sessões abertas. */
+	public boolean redefinirSenhaProvisoria(long id, String senhaHash) {
+		return ContextoDoCliente
+				.naCamadaDaEquipe(() -> jdbc.sql("UPDATE equipe.membro SET senha_hash = ?, trocar_senha = TRUE, versao_sessao = versao_sessao + 1, "
+						+ "atualizado_em = ? WHERE id = ? AND papel = 'equipe' AND ativo").params(senhaHash, agora(), id).update() > 0);
 	}
 
 	private OffsetDateTime agora() {

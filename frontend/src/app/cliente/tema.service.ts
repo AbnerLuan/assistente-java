@@ -32,6 +32,27 @@ export function temaValido(valor: unknown): valor is TemaDoPainel {
 
 const ATRIBUTO = 'data-tema';
 export const URL_DO_TEMA_DA_EQUIPE = '/api/equipe/tema';
+// Spec U5, U22: a última paleta da equipe fica guardada neste navegador (só a paleta, nunca dado do cliente); o index.html a repõe antes do app subir (o servidor escreve o script) e o app
+// parte dela em vez de partir do claro. O que vale é sempre o que o servidor responde.
+export const CHAVE_DO_TEMA_DA_EQUIPE = 'assistente.tema-da-equipe';
+
+function temaGuardado(): TemaDoPainel | null {
+  try {
+    const valor = localStorage.getItem(CHAVE_DO_TEMA_DA_EQUIPE);
+    return temaValido(valor) ? valor : null;
+  } catch {
+    return null;
+  }
+}
+
+function guardarTema(tema: TemaDoPainel | null): void {
+  try {
+    if (tema) localStorage.setItem(CHAVE_DO_TEMA_DA_EQUIPE, tema);
+    else localStorage.removeItem(CHAVE_DO_TEMA_DA_EQUIPE);
+  } catch {
+    // sem armazenamento: só perde a antecipação
+  }
+}
 
 // Spec T, D5 e D10: aplica o tema como atributo data-tema no <html>. Só o casco do cliente (ATENDIMENTO, depois do login) liga; o PESSOAL, o painel da operação, o login e o
 // cadastro nunca têm o atributo e seguem como sempre. Abre em deu-retorno e troca para o tema do cliente quando a identidade carregar; se a leitura falhar, fica em deu-retorno.
@@ -68,11 +89,18 @@ export class TemaService {
   iniciarDaEquipe(consulta: boolean): void {
     this.leitura?.unsubscribe();
     this.leitura = null;
-    if (this.tema() === null) this.aplicar(TEMA_PADRAO);
-    if (!consulta) return;
+    if (this.tema() === null) this.aplicar((consulta ? temaGuardado() : null) ?? TEMA_PADRAO);
+    if (!consulta) {
+      guardarTema(null);
+      return;
+    }
     this.leitura = this.http.get<{ tema: string }>(URL_DO_TEMA_DA_EQUIPE).subscribe({
-      next: (r) => this.aplicar(temaValido(r?.tema) ? r.tema : TEMA_PADRAO),
-      error: () => this.aplicar(TEMA_PADRAO),
+      next: (r) => {
+        const tema = temaValido(r?.tema) ? r.tema : TEMA_PADRAO;
+        this.aplicar(tema);
+        guardarTema(tema);
+      },
+      error: () => this.aplicar(temaGuardado() ?? TEMA_PADRAO),
     });
   }
 
@@ -84,6 +112,11 @@ export class TemaService {
   // Depois de salvar: troca na hora, mas só se o casco do cliente está aberto (fora dele o atributo nunca existe).
   aplicarSeAtivo(tema: TemaDoPainel): void {
     if (this.tema() !== null) this.aplicar(tema);
+  }
+
+  // A equipe trocou a paleta na tela de cores: a próxima abertura já parte dela
+  guardarDaEquipe(tema: TemaDoPainel): void {
+    guardarTema(tema);
   }
 
   // Saiu do casco do cliente (sair, trocar de modo, ver as telas da equipe): o atributo some e vale o otz.

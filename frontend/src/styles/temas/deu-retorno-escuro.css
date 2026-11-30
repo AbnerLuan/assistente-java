@@ -60,10 +60,11 @@
   --otz-color-status-externo-text: #ffb4ab;
   --otz-color-status-novo-bg: #14344f;
   --otz-color-status-novo-text: #a9d4ff;
-  --otz-color-chart-1: var(--dr-coral);
+  /* Spec U5, U27: igual ao claro: IA no tom claro da marca, colaborador em azul, sem resposta em âmbar; nem coral de erro na IA nem verde de sucesso no "sem resposta" */
+  --otz-color-chart-1: var(--dr-apoio-escuro);
   --otz-color-chart-2: #5aa7e8;
-  --otz-color-chart-3: #3fc08f;
-  --otz-color-chart-4: #e0a93b;
+  --otz-color-chart-3: #e0a93b;
+  --otz-color-chart-4: var(--dr-coral);
   --otz-color-brand-green: var(--dr-coral);
   --otz-color-brand-green-dark: var(--dr-apoio-escuro);
   --otz-shadow-card: 0 2px 2px 0 rgba(0, 0, 0, 0.35);

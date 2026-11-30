@@ -432,6 +432,8 @@ export class AuthService {
     try {
       localStorage.removeItem(CHAVE_TOKEN);
       localStorage.removeItem(CHAVE_EXPIRA);
+      // Spec U5, U22: a paleta guardada da equipe sai junto com a sessão
+      localStorage.removeItem('assistente.tema-da-equipe');
     } catch {
       // Sem armazenamento: a sessão some só desta aba.
     }
