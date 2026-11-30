@@ -1,5 +1,11 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-30 — Configurar a IA e troca de página mais claras
+- Para: clientes e equipe
+- Na primeira configuração, o botão Continuar/Voltar fica sempre encostado no pé da tela, com fundo sólido, e não passa mais por cima dos campos. Os quatro passos aparecem como uma lista numerada (o passo atual destacado): só os passos já feitos se clicam, e o "Passo N de 4" repetido saiu.
+- Ao abrir outra página pelo menu, ela começa no topo (antes abria no meio quando a anterior estava rolada), no painel do cliente e no da equipe; ao voltar pelo navegador, a página volta onde estava.
+- O que fazer: nada.
+
 ## 2026-11-29 — Mais de um WhatsApp por cliente
 - Para: equipe e clientes
 - O limite de "Números de WhatsApp" de cada cliente (começa em 1; a equipe ajusta em Acessos do cliente, com motivo) agora vale: no limite, o botão "Conectar outro número" não aparece e o servidor recusa mais um, mesmo pelo endereço. Em Meu WhatsApp, o cliente vê cada número com o estado e o apelido (Recepção, Dra. Ana); abaixo do limite, "Conectar outro número" pede só o apelido e leva ao QR; no limite, aparece "Fale com a gente para liberar mais números".
