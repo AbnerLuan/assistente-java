@@ -54,4 +54,51 @@ class SecoesDaBaseTest {
 		assertThat(SecoesDaBase.semear(null, null, null, "Seg a sex", true)).isNull();
 		assertThat(SecoesDaBase.semear("## Outras informações\nJá escrito", null, null, "Seg a sex", false)).isEqualTo("## Outras informações\nJá escrito");
 	}
+
+	@Test
+	void cau14a1_titulo_com_marcas_caixa_e_acento_diferentes_vale_como_a_secao() {
+		for (String titulo : new String[]{"## Serviços e preços", "### Serviços", "# Serviços", "#### Serviços e preços", "Serviços:", "**Serviços e preços**",
+				"**Serviços:**",
+				"**Serviços**:", "SERVIÇOS E PREÇOS", "servicos e precos", "  ###   Servicos  e   Precos  :  ", "Serviços e preços (a partir de)"}) {
+			var secoes = SecoesDaBase.ler("Bem-vindo\n" + titulo + "\nLimpeza de pele: R$ 150\nOutro: R$ 90");
+			assertThat(secoes.get(Secao.SERVICOS)).as(titulo).isEqualTo("Limpeza de pele: R$ 150\nOutro: R$ 90");
+			assertThat(secoes.get(Secao.OUTRAS)).as(titulo).isEqualTo("Bem-vindo");
+			assertThat(SecoesDaBase.temServicos("Bem-vindo\n" + titulo + "\nLimpeza de pele: R$ 150")).as(titulo).isTrue();
+		}
+	}
+
+	@Test
+	void cau14a2_a_mesma_tolerancia_vale_para_todas_as_secoes_e_apelidos() {
+		var esperado = new java.util.LinkedHashMap<String, Secao>();
+		esperado.put("### Perguntas frequentes", Secao.PERGUNTAS);
+		esperado.put("PERGUNTAS:", Secao.PERGUNTAS);
+		esperado.put("**Endereço e como chegar**", Secao.ENDERECO);
+		esperado.put("endereco:", Secao.ENDERECO);
+		esperado.put("# Endereço e horário", Secao.ENDERECO);
+		esperado.put("## Formas de Pagamento", Secao.PAGAMENTO);
+		esperado.put("**PAGAMENTO**", Secao.PAGAMENTO);
+		esperado.put("### Outras informações", Secao.OUTRAS);
+		esperado.put("OUTRAS INFORMACOES:", Secao.OUTRAS);
+		for (var e : esperado.entrySet()) {
+			assertThat(SecoesDaBase.tituloDe(e.getKey())).as(e.getKey()).isEqualTo(e.getValue());
+			assertThat(SecoesDaBase.ler("Antes\n" + e.getKey() + "\nTexto da seção").get(e.getValue()).endsWith("Texto da seção")).as(e.getKey()).isTrue();
+		}
+	}
+
+	@Test
+	void cau14a3_linha_comum_que_so_comeca_com_o_titulo_nao_e_titulo() {
+		for (String linha : new String[]{"Serviços de manutenção estão inclusos no plano.", "Serviços: limpeza de pele", "##### Serviços", "Nossos serviços",
+				"- Serviços", "Pagamento em até 6 vezes", "",
+				"###", "**", ":", "* Pagamento", "* Serviços"}) {
+			assertThat(SecoesDaBase.tituloDe(linha)).as(linha).isNull();
+		}
+		// espaço não separável (texto colado) vale como espaço, igual ao front
+		assertThat(SecoesDaBase.tituloDe("Serviços e preços ")).isEqualTo(Secao.SERVICOS);
+		assertThat(SecoesDaBase.temServicos("Serviços \nLimpeza de pele R$ 150")).isTrue();
+		var secoes = SecoesDaBase.ler("Serviços de manutenção estão inclusos no plano.\nPagamento em até 6 vezes");
+		assertThat(secoes.get(Secao.OUTRAS)).isEqualTo("Serviços de manutenção estão inclusos no plano.\nPagamento em até 6 vezes");
+		assertThat(SecoesDaBase.temServicos("Serviços de manutenção estão inclusos no plano.")).isFalse();
+		// compor continua gravando o título canônico
+		assertThat(SecoesDaBase.compor(SecoesDaBase.ler("### Serviços\nA"))).isEqualTo("## Serviços e preços\nA");
+	}
 }

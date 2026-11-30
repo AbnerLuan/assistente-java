@@ -6,6 +6,12 @@
 - Ao abrir outra página pelo menu, ela começa no topo (antes abria no meio quando a anterior estava rolada), no painel do cliente e no da equipe; ao voltar pelo navegador, a página volta onde estava.
 - O que fazer: nada.
 
+## 2026-11-30 — A IA entende melhor os títulos da base
+- Para: clientes e equipe
+- Se a base foi escrita à mão com o título de um jeito um pouco diferente ("### Serviços", "Serviços:", "**Serviços e preços**", em maiúsculas ou sem acento), a IA agora reconhece a seção e responde. Antes ela ficava calada porque achava que não havia serviços.
+- Em Configurar a IA, esse texto aparece na caixa certa de cada seção; ao salvar, o título é gravado no formato de sempre.
+- O que fazer: nada.
+
 ## 2026-11-29 — Mais de um WhatsApp por cliente
 - Para: equipe e clientes
 - O limite de "Números de WhatsApp" de cada cliente (começa em 1; a equipe ajusta em Acessos do cliente, com motivo) agora vale: no limite, o botão "Conectar outro número" não aparece e o servidor recusa mais um, mesmo pelo endereço. Em Meu WhatsApp, o cliente vê cada número com o estado e o apelido (Recepção, Dra. Ana); abaixo do limite, "Conectar outro número" pede só o apelido e leva ao QR; no limite, aparece "Fale com a gente para liberar mais números".
