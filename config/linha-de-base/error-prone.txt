@@ -410,7 +410,7 @@ atendimento/envios/ModelosDoEnvio.java | NullAway | returning @Nullable expressi
 atendimento/envios/ModelosDoEnvio.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/envios/ModelosDoEnvio.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | assigning @Nullable expression to @NonNull field
-atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | initializer method does not guarantee @NonNull field 'laco' (line 93) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | initializer method does not guarantee @NonNull field 'laco' (line 92) is initialized along all control-flow paths (remember to check for exceptions or early returns).
 atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
