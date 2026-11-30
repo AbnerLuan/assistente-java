@@ -7,6 +7,9 @@ import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Rout
 // - voltar/avançar do navegador (popstate) restaura a posição que o <main> tinha ao sair daquela entrada, guardada pelo navigationId.
 // `ignorar` deixa de fora a navegação que a própria tela já trata (a lista de conversas guarda e restaura a rolagem dela).
 
+// Quanto tempo a restauração insiste (ms depois da navegação) enquanto a tela carrega
+const ESPERAS_DA_RESTAURACAO_MS = [100, 250, 500, 1000, 2000];
+
 export type OpcoesDaRolagem = { ignorar?: (de: string, para: string) => boolean };
 
 export function caminhoDaUrl(url: string): string {
@@ -22,16 +25,46 @@ export function rolarAoNavegar(principal: () => HTMLElement | null, opcoes: Opco
   let caminhoAtual = caminhoDaUrl(router.url);
   let restaurar: number | undefined;
 
+  const temporizadores = new Set<ReturnType<typeof setTimeout>>();
+  const cancelarInsistencia = (): void => {
+    temporizadores.forEach(clearTimeout);
+    temporizadores.clear();
+  };
+
+  // Voltar do navegador para uma tela que ainda carrega os dados: a altura só existe depois e o navegador limita a rolagem. Tenta de novo por um instante
+  // e desiste se a pessoa já rolou (a posição deixou de ser a que o utilitário pôs) ou se a posição já foi alcançada.
+  const insistir = (main: HTMLElement, topo: number, posta: { valor: number }): void => {
+    for (const espera of ESPERAS_DA_RESTAURACAO_MS) {
+      const t = setTimeout(() => {
+        temporizadores.delete(t);
+        if (main.scrollTop !== posta.valor || main.scrollTop >= topo) return;
+        main.scrollTop = topo;
+        posta.valor = main.scrollTop;
+      }, espera);
+      temporizadores.add(t);
+    }
+  };
+
   const aplicar = (topo: number): void => {
     const main = principal();
     if (!main) return;
+    cancelarInsistencia();
     main.scrollTop = topo;
+    const posta = { valor: main.scrollTop };
     // A tela nova ainda não desenhou: repete depois do desenho, para a altura já existir
-    afterNextRender(() => (main.scrollTop = topo), { injector });
+    afterNextRender(
+      () => {
+        main.scrollTop = topo;
+        posta.valor = main.scrollTop;
+      },
+      { injector },
+    );
+    if (topo > 0) insistir(main, topo, posta);
   };
 
   const assinatura = router.events.subscribe((e) => {
     if (e instanceof NavigationStart) {
+      cancelarInsistencia();
       posicoes.set(idAtual, principal()?.scrollTop ?? 0);
       restaurar = e.navigationTrigger === 'popstate' ? e.restoredState?.navigationId : undefined;
     } else if (e instanceof NavigationEnd) {
@@ -47,5 +80,8 @@ export function rolarAoNavegar(principal: () => HTMLElement | null, opcoes: Opco
       restaurar = undefined;
     }
   });
-  inject(DestroyRef).onDestroy(() => assinatura.unsubscribe());
+  inject(DestroyRef).onDestroy(() => {
+    assinatura.unsubscribe();
+    cancelarInsistencia();
+  });
 }

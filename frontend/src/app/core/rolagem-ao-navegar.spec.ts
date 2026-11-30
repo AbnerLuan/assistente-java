@@ -82,6 +82,49 @@ describe('Rolagem ao trocar de página (spec U5, U2)', () => {
     expect(main.scrollTop).toBe(0);
   });
 
+  // O navegador limita a rolagem à altura que a tela tem; a tela que ainda carrega os dados só ganha altura depois
+  function limitarA(altura: { max: number }): void {
+    let valor = 0;
+    Object.defineProperty(main, 'scrollTop', {
+      configurable: true,
+      get: () => valor,
+      set: (v: number) => (valor = Math.min(Math.max(v, 0), altura.max)),
+    });
+  }
+  const esperar = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+  it('CAU5.2.3: voltar para uma tela que ainda carrega insiste até a altura existir', async () => {
+    montar();
+    const altura = { max: 10_000 };
+    limitarA(altura);
+    await ir('/inicio');
+    main.scrollTop = 450;
+    await ir('/conta');
+    altura.max = 100;
+    TestBed.inject(Location).back();
+    await estabilizar();
+    expect(main.scrollTop).toBe(100);
+    altura.max = 10_000;
+    await esperar(300);
+    expect(main.scrollTop).toBe(450);
+  });
+
+  it('CAU5.2.3: se a pessoa rolou enquanto a tela carregava, a restauração desiste', async () => {
+    montar();
+    const altura = { max: 10_000 };
+    limitarA(altura);
+    await ir('/inicio');
+    main.scrollTop = 450;
+    await ir('/conta');
+    altura.max = 100;
+    TestBed.inject(Location).back();
+    await estabilizar();
+    main.scrollTop = 20;
+    altura.max = 10_000;
+    await esperar(300);
+    expect(main.scrollTop).toBe(20);
+  });
+
   it('CAU5.2.4: a navegação que a tela já trata (ignorar) não é tocada; as outras do mesmo bloco seguem', async () => {
     montar({ ignorar: (de, para) => /^\/atendimento(\/\d+)?$/.test(de) && /^\/atendimento(\/\d+)?$/.test(para) });
     await ir('/atendimento');
