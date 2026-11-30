@@ -251,7 +251,12 @@ export interface Numero {
   proxima_tentativa?: string | null;
   // Celular conectado também em outra instância ("Este celular também está conectado na instância X").
   aviso?: string | null;
+  // U5 lote 2 (U5): o estado que a pessoa vê, calculado no servidor. `conectando` só enquanto o QR está em leitura.
+  // Ausente em respostas antigas: a tela cai no `status` (ver conexaoDoNumero).
+  conexao?: ConexaoDoNumero;
 }
+
+export type ConexaoDoNumero = 'conectado' | 'conectando' | 'desconectado';
 
 export interface NumeroNovo {
   instancia: string;
@@ -546,7 +551,9 @@ export type MotivoIa =
   | 'comandos'
   | 'desligado'
   | 'sombra'
+  | 'sem_servicos'
   | 'sem_provedor'
+  | 'limite'
   | 'dentro_do_horario'
   | 'ia_primeiro'
   | 'humano_primeiro'
@@ -563,6 +570,8 @@ export interface ResumoDoNumero {
   sugestoes_sem_avaliacao: number;
   ia_responde: boolean;
   motivo: MotivoIa;
+  // U5 lote 2 (U4): a frase da regra única do servidor; ausente em respostas antigas (a tela usa o texto do motivo).
+  frase?: string;
 }
 
 export interface NumeroDeComandos {

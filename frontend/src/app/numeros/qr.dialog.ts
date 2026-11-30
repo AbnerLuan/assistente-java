@@ -6,6 +6,7 @@ import { Numero, QrCode, RespostaQr } from '../core/api';
 import { Avisos } from '../shared/avisos';
 import { EuService } from '../core/eu.service';
 import { StatusService, perfilDoStatus } from '../core/status.service';
+import { whatsappLegivel } from '../shared/formatos-da-equipe';
 import { NumerosService, mensagemNumeros } from './numeros.service';
 import { CONTEXTO_JANELA, JanelaRef } from '../atendimento/dialogo/janela-modal';
 
@@ -250,7 +251,7 @@ export class QrDialog {
     this.fase.set('conectado');
     const fechar = (telefone: string | null) => {
       this.avisos.sucesso(
-        telefone ? `${this.numero.apelido} conectado: ${telefone}.` : `${this.numero.apelido} conectado.`,
+        telefone ? `${this.numero.apelido} conectado: ${whatsappLegivel(telefone)}.` : `${this.numero.apelido} conectado.`,
       );
       if (this.proximoPasso()) return;
       this.ref.fechar('conectado');

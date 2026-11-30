@@ -54,6 +54,13 @@ const TEXTO_DOS_PASSOS: Record<PassoDoInicio['passo'], TextoDoPasso> = {
     apoio: 'Serviços, preços e horário. Já deixamos um modelo pronto',
     botao: 'Revisar',
   },
+  // U5 lote 2 (U4): só fica feito quando a regra única do servidor diz que a IA responde no número principal; senão o apoio é o motivo
+  ia: {
+    titulo: 'Deixar a IA respondendo no seu WhatsApp',
+    tituloFeito: 'A IA está respondendo no seu WhatsApp',
+    apoio: null,
+    botao: 'Resolver',
+  },
   teste: {
     titulo: 'Fazer uma conversa de teste',
     tituloFeito: 'Conversa de teste feita',
@@ -68,6 +75,7 @@ const DESTINO_DOS_PASSOS: Record<PassoDoInicio['passo'], string | null> = {
   conectar: '/cliente/whatsapp',
   base: '/cliente/configurar',
   instrucoes: '/cliente/configurar',
+  ia: '/cliente/configurar',
   teste: null,
 };
 
@@ -198,8 +206,8 @@ export function fraseDoDestaque(n: number): string {
                 <span class="inicio-passo__titulo">{{
                   p.feito === true ? texto(p.passo).tituloFeito : texto(p.passo).titulo
                 }}</span>
-                @if (p.feito !== true && texto(p.passo).apoio; as apoio) {
-                  <span class="otz-kpi__referencia">{{ apoio }}</span>
+                @if (p.feito !== true && apoioDoPasso(p.passo); as apoio) {
+                  <span class="otz-kpi__referencia" [attr.data-apoio-do-passo]="p.passo">{{ apoio }}</span>
                 }
                 @if (p.passo === 'teste' && p.feito !== true && comoTestar()) {
                   <span class="otz-mensagem" data-como-testar role="note">
@@ -413,9 +421,22 @@ export class InicioPage {
   }
 
   protected temNoMenuDe(passo: PassoDoInicio['passo']): boolean {
-    const destino = DESTINO_DOS_PASSOS[passo];
+    const destino = this.destino(passo);
+    if (destino === '/cliente/plano') return true;
     return !destino || this.painel.temNoMenu(destino === '/cliente/whatsapp' ? 'whatsapp' : 'configurar');
   }
+
+  // U4: a IA no número principal (sem principal marcado, o primeiro): a frase do servidor é o apoio do passo e o motivo escolhe o botão
+  private readonly iaDoPrincipal = computed(() => {
+    const lista = this.painel.iaPorNumero();
+    return lista.find((n) => n.principal) ?? lista[0] ?? null;
+  });
+
+  protected apoioDoPasso(passo: PassoDoInicio['passo']): string | null {
+    if (passo === 'ia') return this.iaDoPrincipal()?.frase ?? null;
+    return this.texto(passo).apoio;
+  }
+
   protected readonly textoComoTestar = COMO_TESTAR;
   protected readonly comparacaoComAnterior = comparacaoComAnterior;
   protected readonly comparacaoDoTempo = comparacaoDoTempo;
@@ -450,7 +471,15 @@ export class InicioPage {
     );
   });
   // Cada passo leva à tela onde ele se faz (P2); o teste é só conversar com o número da clínica
-  protected readonly destino = (passo: PassoDoInicio['passo']): string | null => DESTINO_DOS_PASSOS[passo];
+  // O passo "ia" leva ao que resolve o motivo: reconectar em Meu WhatsApp, o limite no plano, o resto em Configurar a IA
+  protected destino(passo: PassoDoInicio['passo']): string | null {
+    if (passo === 'ia') {
+      const motivo = this.iaDoPrincipal()?.motivo;
+      if (motivo === 'desconectado' || motivo === 'inativo') return '/cliente/whatsapp';
+      if (motivo === 'limite') return '/cliente/plano';
+    }
+    return DESTINO_DOS_PASSOS[passo];
+  }
 
   constructor() {
     // A ficha só se lê para quem a recebe inteira; o painel pode chegar depois da tela

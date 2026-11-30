@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, Subscription, catchError, exhaustMap, interval } from 'rxjs';
 import { RespostaQr } from '../core/api';
+import { whatsappLegivel } from '../shared/formatos-da-equipe';
 import { NumerosService, mensagemNumeros } from '../numeros/numeros.service';
 import {
   ROTA_INICIO,
@@ -62,7 +63,7 @@ type Fase = 'aguardando' | 'esgotado' | 'conectado';
             <i class="pi pi-check-circle" aria-hidden="true"></i>
             <h3 class="otz-secao__titulo" data-conectado>WhatsApp conectado!</h3>
             @if (telefone(); as numero) {
-              <p class="otz-num" data-telefone-conectado>{{ numero }}</p>
+              <p class="otz-num" data-telefone-conectado>{{ legivel(numero) }}</p>
             }
             <p class="otz-kpi__referencia" data-proximo-passo>{{ porConfigurar() ? textoPorConfigurar : textoConfigurada }}</p>
           </div>
@@ -115,6 +116,7 @@ export class QrTelaCheia {
   });
   // O número conectado vem da lista de Meu WhatsApp (que se relê sozinha); some se ainda não chegou
   protected readonly telefone = computed(() => this.servico.lista().find((n) => n.id === this.numeroId())?.telefone ?? null);
+  protected readonly legivel = whatsappLegivel;
 
   private polling: Subscription | null = null;
   private iniciado = false;

@@ -15,7 +15,7 @@ import { filter, interval, map, startWith } from 'rxjs';
 import { AguardandoService } from '../atendimento/aguardando.service';
 import { AuthService } from '../core/auth.service';
 import { EuService } from '../core/eu.service';
-import { NumerosService } from '../numeros/numeros.service';
+import { NumerosService, conexaoDoNumero } from '../numeros/numeros.service';
 import { FaixaDaCobrancaService } from './faixa-de-cobranca.service';
 import { FaixaVerComo } from './faixa-ver-como/faixa-ver-como';
 import { IdentidadeService } from './identidade.service';
@@ -192,7 +192,8 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
             [attr.aria-label]="s.texto"
             data-whatsapp-situacao
           >
-            <span class="cliente-whatsapp__ponto" aria-hidden="true"></span>{{ s.curto }}
+            <span class="cliente-whatsapp__ponto" aria-hidden="true"></span
+            ><span class="cliente-whatsapp__texto">{{ s.curto }}</span>
           </a>
         }
       } @else {
@@ -261,7 +262,7 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
     @if (whatsappDesconectado()) {
       <div class="otz-mensagem otz-mensagem--erro cliente-faixa" role="alert" data-faixa="whatsapp">
         <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-        <span>Seu WhatsApp está desconectado: a IA não está respondendo.</span>
+        <span>{{ textoDaFaixa() }}</span>
         @if (painelService.temNoMenu('whatsapp')) {
           <a class="otz-botao cliente-faixa__acao" routerLink="/cliente/whatsapp" data-reconectar
             >Reconectar</a
@@ -477,12 +478,20 @@ export class ShellDoCliente {
     if (!this.painelService.temNoMenu('whatsapp') || !this.numeros.atualizadoEm()) return null;
     const ativos = this.numeros.lista().filter((n) => n.ativo);
     if (!ativos.length) return { id: 'nenhum', texto: 'WhatsApp: não conectado', curto: 'Não conectado' };
-    if (ativos.some((n) => n.status === 'desconectado'))
-      return { id: 'desconectado', texto: 'WhatsApp: Desconectado', curto: 'Desconectado' };
-    if (ativos.some((n) => n.status === 'conectando'))
-      return { id: 'conectando', texto: 'WhatsApp: Conectando…', curto: 'Conectando…' };
-    if (ativos.every((n) => n.status === 'conectado'))
-      return { id: 'conectado', texto: 'WhatsApp: Conectado', curto: 'Conectado' };
+    // U5 lote 2: só o `conexao` do servidor. Quem caiu aparece pelo nome; o selo leva a Meu WhatsApp
+    const caidos = ativos.filter((n) => conexaoDoNumero(n) === 'desconectado');
+    if (caidos.length === 1) {
+      const texto = `${caidos[0].apelido || 'Número'} desconectado`;
+      return { id: 'desconectado', texto, curto: texto };
+    }
+    if (caidos.length > 1) {
+      const texto = `${caidos.length} números desconectados`;
+      return { id: 'desconectado', texto, curto: texto };
+    }
+    if (ativos.some((n) => conexaoDoNumero(n) === 'conectando'))
+      return { id: 'conectando', texto: 'WhatsApp conectando…', curto: 'Conectando…' };
+    if (ativos.every((n) => conexaoDoNumero(n) === 'conectado'))
+      return { id: 'conectado', texto: 'WhatsApp conectado', curto: 'Conectado' };
     return null;
   });
   // Os blocos do menu lateral: só o que o servidor manda (e o que vale para todos), sem bloco vazio
@@ -532,9 +541,19 @@ export class ShellDoCliente {
   );
 
   // Algum número ativo do cliente desconectado: a IA não responde (D8). Sem número ainda, ou sem leitura, nada a avisar
-  protected readonly whatsappDesconectado = computed(() =>
-    this.numeros.lista().some((n) => n.ativo && n.status === 'desconectado'),
+  protected readonly numerosCaidos = computed(() =>
+    this.numeros.lista().filter((n) => n.ativo && conexaoDoNumero(n) === 'desconectado'),
   );
+  protected readonly whatsappDesconectado = computed(() => this.numerosCaidos().length > 0);
+  // A faixa diz quem caiu: com um número, o nome dele; com vários, quantos
+  protected readonly textoDaFaixa = computed(() => {
+    const caidos = this.numerosCaidos();
+    if (caidos.length > 1) return `${caidos.length} números estão desconectados: a IA não responde por eles.`;
+    const n = caidos[0];
+    return n?.principal || this.numeros.lista().filter((x) => x.ativo).length < 2
+      ? 'Seu WhatsApp está desconectado: a IA não está respondendo.'
+      : `${n?.apelido || 'Um número'} está desconectado: a IA não responde por ele.`;
+  });
 
   constructor() {
     this.acompanharALargura();

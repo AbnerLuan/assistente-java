@@ -34,13 +34,12 @@ import { mensagemErro } from '../shared/erro';
 import { nomeDoChat } from '../shared/telefone';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 import {
-  ROTULO_DA_SITUACAO,
   ROTULO_IA_DESLIGADA,
-  TAG_DA_SITUACAO,
+  ROTULO_IA_PAUSADA_NO_NUMERO,
   TEXTO_IA_NAO_RESPONDE,
   eventoDoCliente,
   motivoDaTransferencia,
-  situacaoDoDetalhe,
+  seloDaConversa,
 } from './rotulos-do-cliente';
 
 // O detalhe vem sem o conteúdo cru: vira a Mensagem da linha do tempo.
@@ -189,6 +188,8 @@ function finalDoTelefone(jid: string): string {
           </div>
           @if (!iaResponde()) {
             <p class="otz-kpi__referencia" data-ia-nao-texto>{{ textoNao }}</p>
+          } @else if (fraseDoNumero(); as frase) {
+            <p class="otz-kpi__referencia" data-ia-numero-nao>{{ frase }}</p>
           }
         </div>
 
@@ -466,19 +467,28 @@ export class ConversaPage {
     const d = this.detalhe();
     return d ? nomeDoChat(d.jid, d.nome) : '';
   });
-  protected readonly rotulo = computed(() =>
-    this.detalhe() ? ROTULO_DA_SITUACAO[situacaoDoDetalhe(this.detalhe()!)] : '',
-  );
-  protected readonly tag = computed(() =>
-    this.detalhe() ? TAG_DA_SITUACAO[situacaoDoDetalhe(this.detalhe()!)] : '',
-  );
+  // U4: o selo cruza a conversa com a resposta da IA no número dela
+  private readonly selo = computed(() => {
+    const d = this.detalhe();
+    return d ? seloDaConversa(d, this.painel.iaDoNumero(d.numero_id)) : null;
+  });
+  protected readonly rotulo = computed(() => this.selo()?.rotulo ?? '');
+  protected readonly tag = computed(() => this.selo()?.tag ?? '');
+  // A frase do número, quando ele não deixa a IA responder (a mesma de Meu WhatsApp e de WhatsApp e IA)
+  protected readonly fraseDoNumero = computed(() => {
+    const ia = this.painel.iaDoNumero(this.detalhe()?.numero_id);
+    return ia && !ia.responde ? ia.frase : null;
+  });
   protected readonly motivo = computed(() =>
     this.detalhe() ? motivoDaTransferencia(this.detalhe()!) : '',
   );
   protected readonly iaResponde = computed(() => !this.detalhe()?.ia_desligada);
   protected readonly situacaoAgora = computed(() => {
     const d = this.detalhe();
-    return d ? SITUACAO_AGORA[d.estado] : '';
+    const d2 = d;
+    if (!d2) return '';
+    // "Situação agora" e o selo do topo contam a mesma história (U4)
+    return this.selo()?.rotulo === ROTULO_IA_PAUSADA_NO_NUMERO ? 'Pausada neste número' : SITUACAO_AGORA[d2.estado];
   });
   protected readonly apelidoMudou = computed(
     () => this.apelido().trim() !== (this.detalhe()?.nome ?? '').trim(),
@@ -523,6 +533,8 @@ export class ConversaPage {
   });
 
   constructor() {
+    // U4: a resposta da IA no número muda fora da tela (conexão, modo, limite): relê ao abrir a conversa
+    this.painel.carregar(true).subscribe();
     effect(() => {
       this.id();
       untracked(() => {

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, viewChild } from '@angular/core';
+import { PainelDoClienteService } from './painel-do-cliente.service';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { AbaConexao } from '../numeros/numero/aba-conexao';
@@ -38,6 +39,11 @@ export class WhatsappPage {
   private readonly auth = inject(AuthService);
   private readonly numeros = inject(NumerosService);
   protected readonly conexao = viewChild(AbaConexao);
+
+  constructor() {
+    // U4: a frase da IA em cada número vem do painel, que muda fora da tela (conexão, modo, limite): relê ao abrir
+    inject(PainelDoClienteService).carregar(true).subscribe();
+  }
 
   // Só na aba do "ver como": a página completa de cada número (o servidor também barra o usuário do cliente nas rotas dela). Spec O, O7: a equipe opera todos os números
   protected readonly abasDaEquipe = computed(() =>

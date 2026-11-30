@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
+  ConexaoDoNumero,
   MotivoNumero,
   Numero,
   NumeroCriado,
@@ -20,6 +21,25 @@ export const ROTULO_STATUS: Record<StatusNumero, string> = {
   desconectado: 'Desconectado',
   desconhecido: 'Sem verificação ainda',
 };
+
+// U5 lote 2: o estado do WhatsApp que a pessoa vê vem do servidor (`conexao`); só um servidor antigo, sem o campo, cai no `status`.
+// O servidor atual sempre manda `conexao`; sem ele (servidor antigo) o `status` vale, e um valor fora do contrato fica "desconhecido".
+export function conexaoDoNumero(n: Pick<Numero, 'status' | 'conexao'>): ConexaoDoNumero | 'desconhecido' {
+  if (n.conexao) return n.conexao;
+  return n.status === 'conectado' || n.status === 'conectando' || n.status === 'desconectado' ? n.status : 'desconhecido';
+}
+
+export const ROTULO_CONEXAO: Record<ConexaoDoNumero, string> = {
+  conectado: 'Conectado',
+  conectando: 'Conectando',
+  desconectado: 'Desconectado',
+};
+
+// O texto da etiqueta: o do `conexao`; sem ele, o do `status` (inclusive o valor fora do contrato, cru)
+export function rotuloDaConexao(n: Pick<Numero, 'status' | 'conexao'>): string {
+  if (n.conexao) return ROTULO_CONEXAO[n.conexao];
+  return Object.hasOwn(ROTULO_STATUS, n.status) ? ROTULO_STATUS[n.status] : n.status;
+}
 
 // Spec 35: o que está acontecendo e o que fazer, por motivo. O horário só entra com a próxima tentativa.
 export function dicaDoMotivo(n: Pick<Numero, 'motivo' | 'proxima_tentativa'>): string | null {

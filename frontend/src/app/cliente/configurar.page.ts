@@ -609,8 +609,9 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
   protected readonly textos = signal<TextosDaBase>(lerBase(''));
   protected readonly informacoes = computed(() => comporBase(this.textos()));
   // O aviso segue o que está salvo no servidor (o passo "base" do painel), não o que está digitado na tela
+  // U5 lote 2 (U4): é do número que se configura, não do cliente inteiro (o passo "base" olha o principal)
   protected readonly servidorSemServicos = computed(
-    () => this.painel.painel()?.primeiros_passos?.find((p) => p.passo === 'base')?.feito === false,
+    () => this.painel.iaDoNumero(this.numeroId())?.com_servicos === false,
   );
   // A base da tela veio com respostas do cadastro ainda não salvas: a etapa conta como alterada até salvar
   protected readonly sugerida = signal(false);

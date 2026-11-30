@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, map, of, shareReplay, tap } from 'rxjs';
 import { AuthService } from '../core/auth.service';
+import { ConexaoDoNumero, MotivoIa } from '../core/api';
 
 // Spec P, D3: o modo do painel é do servidor (GET /api/cliente/painel); o front só obedece.
 export type ModoDoPainel = 'cliente' | 'operacao';
@@ -22,9 +23,22 @@ export type ItemDoMenuDoCliente =
   | 'conta';
 
 export interface PassoDoInicio {
-  passo: 'termo' | 'conectar' | 'base' | 'instrucoes' | 'teste';
+  passo: 'termo' | 'conectar' | 'base' | 'instrucoes' | 'ia' | 'teste';
   // null: o servidor não sabe conferir o passo: a tela mostra como link. Os quatro são conferidos nos fatos (D14).
   feito: boolean | null;
+}
+
+// U5 lote 2 (U4): "a IA responde neste número agora?", da regra única do servidor (a mesma do resumo do número).
+export interface IaDoNumero {
+  numero_id: number;
+  apelido: string | null;
+  principal: boolean;
+  conexao: ConexaoDoNumero;
+  // A base deste número tem "Serviços e preços" (o aviso de Configurar a IA é por número, não do cliente inteiro).
+  com_servicos: boolean;
+  responde: boolean;
+  motivo: MotivoIa;
+  frase: string;
 }
 
 export interface PainelDoCliente {
@@ -39,6 +53,8 @@ export interface PainelDoCliente {
   suporte: { whatsapp: string; link: string } | null;
   // Spec O, O7: quantos números de WhatsApp o cliente pode ter (a equipe ajusta em Acessos do cliente; o padrão é 1). Ausente na operação.
   numeros_limite?: number | null;
+  // Só no modo cliente; ausente em servidor anterior (a tela não decide nada sem ele).
+  ia_por_numero?: IaDoNumero[];
 }
 
 export const PAINEL_DE_OPERACAO: PainelDoCliente = {
@@ -69,6 +85,8 @@ export class PainelDoClienteService {
   readonly modo = computed<ModoDoPainel>(() => this.painel()?.modo ?? 'operacao');
   // D18: a equipe que olha o painel do cliente pode abrir as telas dela no mesmo cliente.
   readonly telasDaEquipe = signal(false);
+  // U5 lote 2 (U4): a resposta da IA por número, para o selo da conversa e da lista
+  readonly iaPorNumero = computed(() => this.painel()?.ia_por_numero ?? []);
 
   private pedido: Observable<PainelDoCliente> | null = null;
   private doToken: string | null = null;
@@ -110,6 +128,10 @@ export class PainelDoClienteService {
     this.pedido = null;
     this.doToken = null;
     this.telasDaEquipe.set(false);
+  }
+
+  iaDoNumero(numeroId: number | null | undefined): IaDoNumero | null {
+    return this.iaPorNumero().find((n) => n.numero_id === numeroId) ?? null;
   }
 
   temNoMenu(item: ItemDoMenuDoCliente): boolean {
