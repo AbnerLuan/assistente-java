@@ -168,7 +168,8 @@ public class RepositorioDeNumeros {
 	 */
 	public boolean excluirSeNuncaConectou(long id) {
 		try {
-			return jdbc.sql("DELETE FROM numero WHERE id = ? AND NOT principal AND status <> 'conectado' AND telefone IS NULL AND bot_lid IS NULL").param(id).update() > 0;
+			return jdbc.sql("DELETE FROM numero WHERE id = ? AND NOT principal AND status <> 'conectado' AND telefone IS NULL AND bot_lid IS NULL").param(id)
+					.update() > 0;
 		}
 		catch (DataAccessException e) {
 			if (violaConstraint(e)) {

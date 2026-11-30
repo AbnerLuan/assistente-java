@@ -168,7 +168,8 @@ class GoldenAtendimentoTest extends GoldenBase {
 		m.put("POST /api/cliente/primeiros-passos", foraDaInstalacao + "PrimeirosPassosTest");
 		m.put("GET /api/cliente/uso", foraDaInstalacao + "UsoDoClienteTest");
 		m.put("DELETE /api/cliente/numeros/{id}", foraDaInstalacao + "DesistenciaDoNumeroTest (spec P1)");
-		m.put("PUT /api/conta/nome", "troca o nome do usuário logado e a sessão do dono deste cenário não tem usuário de cliente; coberta por NomeDaContaTest (spec P1)");
+		m.put("PUT /api/conta/nome",
+				"troca o nome do usuário logado e a sessão do dono deste cenário não tem usuário de cliente; coberta por NomeDaContaTest (spec P1)");
 		m.put("GET /api/cliente/identidade", foraDaInstalacao + "IdentidadeDoClienteTest");
 		m.put("PUT /api/cliente/identidade", foraDaInstalacao + "IdentidadeDoClienteTest");
 		m.put("GET /api/cliente/identidade/logo", foraDaInstalacao + "IdentidadeDoClienteTest (devolve a imagem)");

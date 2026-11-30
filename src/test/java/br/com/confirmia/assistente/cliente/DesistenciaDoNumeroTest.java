@@ -56,8 +56,9 @@ class DesistenciaDoNumeroTest extends BaseDoPainelDoCliente {
 
 	/** Um número do cliente sem telefone (o que ficou pela metade); {@code principal} marca o principal do cliente. */
 	private static void numero(long cliente, long id, String instancia, String status, boolean principal) {
-		PostgresDeTeste.compartilhado().semearComoDono(cliente, "INSERT INTO numero (id, instancia, apelido, status, principal, criado_em) VALUES (" + id + ", '"
-				+ instancia + "', 'Recepcao " + id + "', '" + status + "', " + principal + ", now())");
+		PostgresDeTeste.compartilhado().semearComoDono(cliente,
+				"INSERT INTO numero (id, instancia, apelido, status, principal, criado_em) VALUES (" + id + ", '"
+						+ instancia + "', 'Recepcao " + id + "', '" + status + "', " + principal + ", now())");
 	}
 
 	private String linha(long id) {
@@ -73,7 +74,9 @@ class DesistenciaDoNumeroTest extends BaseDoPainelDoCliente {
 	}
 
 	private String auditoria(int status) {
-		return comoSuperusuario("SELECT count(*) FROM painel_auditoria WHERE tenant_id = 2 AND metodo = 'DELETE' AND rota = '/api/cliente/numeros/{id}' AND status = " + status);
+		return comoSuperusuario(
+				"SELECT count(*) FROM painel_auditoria WHERE tenant_id = 2 AND metodo = 'DELETE' AND rota = '/api/cliente/numeros/{id}' AND status = "
+						+ status);
 	}
 
 	@Test
@@ -181,7 +184,8 @@ class DesistenciaDoNumeroTest extends BaseDoPainelDoCliente {
 		numero(2, 280, META, "conectando", false);
 		evo.instancia(META, "connecting", null);
 		// entre a leitura do número e o DELETE (durante o fetchInstances) a conexão acontece e grava o telefone
-		evo.aoReceber("fetch", p -> PostgresDeTeste.compartilhado().semearComoDono(2, "UPDATE numero SET status = 'conectado', telefone = '5500000000280' WHERE id = 280"));
+		evo.aoReceber("fetch",
+				p -> PostgresDeTeste.compartilhado().semearComoDono(2, "UPDATE numero SET status = 'conectado', telefone = '5500000000280' WHERE id = 280"));
 		var r = desistir(responsavel, 280);
 		assertThat(status(r)).as(texto(r)).isEqualTo(409);
 		assertThat(texto(r)).isEqualTo("{\"detail\":\"numero_ja_conectou\"}");
@@ -217,7 +221,8 @@ class DesistenciaDoNumeroTest extends BaseDoPainelDoCliente {
 		desistir(responsavel, 270);
 		assertThat(auditoria(409)).isEqualTo("1");
 		assertThat(auditoria(200)).isEqualTo("1");
-		assertThat(comoSuperusuario("SELECT count(*) FROM painel_auditoria WHERE tenant_id = 2 AND rota = '/api/cliente/numeros/{id}' AND alvo::text LIKE '%270%'")).isEqualTo("1");
+		assertThat(comoSuperusuario(
+				"SELECT count(*) FROM painel_auditoria WHERE tenant_id = 2 AND rota = '/api/cliente/numeros/{id}' AND alvo::text LIKE '%270%'")).isEqualTo("1");
 		assertThat(comoSuperusuario("SELECT count(*) FROM painel_auditoria WHERE tenant_id = 3 AND rota = '/api/cliente/numeros/{id}'")).isEqualTo("0");
 	}
 }
