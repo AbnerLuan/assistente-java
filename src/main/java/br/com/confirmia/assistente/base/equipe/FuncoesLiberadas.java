@@ -33,11 +33,10 @@ public class FuncoesLiberadas {
 	public Map<String, Estado> doClienteAtual() {
 		var gravado = new LinkedHashMap<String, Estado>();
 		jdbc.sql("SELECT r_funcao, r_ligada, r_limite FROM equipe.funcoes_do_cliente_atual()")
-				.query((rs, i) -> {
+				.query(rs -> {
 					int limite = rs.getInt("r_limite");
 					gravado.put(rs.getString("r_funcao"), new Estado(rs.getBoolean("r_ligada"), rs.wasNull() ? null : limite));
-					return null;
-				}).list();
+				});
 		var estados = new LinkedHashMap<String, Estado>();
 		for (Funcao f : FuncoesExtras.CATALOGO) {
 			estados.put(f.chave(), gravado.getOrDefault(f.chave(), padrao(f)));

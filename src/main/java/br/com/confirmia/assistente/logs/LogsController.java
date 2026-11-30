@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -74,7 +75,7 @@ class LogsController {
 	 * cliente) vê tudo. Na sessão de acesso da equipe a um cliente (a aba Técnico da ficha), e em qualquer sessão que não seja a da instalação (mesmo com a função liberada), o cliente é SEMPRE o
 	 * do contexto: o registro do sistema (sem cliente) e o de outro cliente nunca saem, e nada que a tela mande muda isso (o pedido não tem parâmetro de cliente).
 	 */
-	private Long clienteDaLeitura(Sessao sessao) {
+	private @Nullable Long clienteDaLeitura(Sessao sessao) {
 		boolean comAcesso = sessao.equipe() != null && sessao.equipe().comAcesso();
 		if (comAcesso || !permissoes.daInstalacao()) {
 			return ContextoDoCliente.atual().map(IdDoCliente::valor).orElseThrow(() -> new ErroHttp(403, CatalogoDePermissoes.MASTER));

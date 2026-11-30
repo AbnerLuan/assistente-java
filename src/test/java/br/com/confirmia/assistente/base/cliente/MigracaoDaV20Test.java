@@ -231,7 +231,7 @@ class MigracaoDaV20Test {
 		var banco = PostgresDeTeste.vazio();
 		var dono = banco.comoDonoSemCliente();
 		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "19");
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(21);
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(22);
 		assertThat(um(banco.comoSuperusuario(), "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("41");
 	}
 

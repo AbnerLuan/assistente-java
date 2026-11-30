@@ -2,6 +2,7 @@ package br.com.confirmia.assistente.auditoria;
 
 import java.time.LocalDate;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -44,7 +45,7 @@ class AuditoriaController {
 	}
 
 	/** Os filtros de query desta rota e da rota da equipe ({@link AuditoriaDoClienteController}); {@code acumulados} vem de quem já leu o {id} do caminho. */
-	Filtros filtros(HttpServletRequest requisicao, Erros acumulados) {
+	Filtros filtros(HttpServletRequest requisicao, @Nullable Erros acumulados) {
 		var erros = acumulados == null ? new Erros() : acumulados;
 		String usuario = texto(requisicao, "usuario", erros, null, PADRAO_USUARIO);
 		String desde = texto(requisicao, "desde", erros, 10, null);
@@ -66,7 +67,7 @@ class AuditoriaController {
 		return JSON.getNodeFactory().stringNode(valor);
 	}
 
-	private static String texto(HttpServletRequest requisicao, String nome, Erros erros, Integer maximo, String padrao) {
+	private static String texto(HttpServletRequest requisicao, String nome, Erros erros, @Nullable Integer maximo, @Nullable String padrao) {
 		String valor = ultimo(requisicao, nome);
 		return valor == null ? null
 				: Pydantic.texto(erros, Pydantic.loc("query", nome), comoTexto(valor), false, null, maximo, padrao);

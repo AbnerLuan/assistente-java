@@ -45,7 +45,8 @@ class MigracaoDaV35Test {
 		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "32");
 		banco.semearComoDono(1, NUMERO_DE_1);
 
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V33, a V34, a V35, a V36, a V37, a V38, a V39, a V40 e a V41 são novas sobre a V32")
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP))
+				.as("a V33, a V34, a V35, a V36, a V37, a V38, a V39, a V40 e a V41 são novas sobre a V32")
 				.isEqualTo(9);
 
 		var s = banco.comoSuperusuario();

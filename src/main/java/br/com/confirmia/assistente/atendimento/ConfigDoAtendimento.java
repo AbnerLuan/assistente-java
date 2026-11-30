@@ -101,7 +101,7 @@ public class ConfigDoAtendimento {
 	}
 
 	/** As linhas de {@code atendimento_config} (as de um número, ou todas), por número, sem criar nenhuma (os indicadores, spec 15). */
-	public Map<Long, Config> configs(Long numeroId) {
+	public Map<Long, Config> configs(@Nullable Long numeroId) {
 		var saida = new java.util.LinkedHashMap<Long, Config>();
 		var consulta = numeroId == null ? jdbc.sql("SELECT * FROM atendimento_config")
 				: jdbc.sql("SELECT * FROM atendimento_config WHERE numero_id = ?").param(numeroId);

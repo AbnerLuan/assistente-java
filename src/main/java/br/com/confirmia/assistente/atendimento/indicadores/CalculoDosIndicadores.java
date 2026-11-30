@@ -210,7 +210,7 @@ public class CalculoDosIndicadores {
 
 		final LocalDate inicio;
 		final LocalDate fim;
-		final Long numeroId;
+		final @Nullable Long numeroId;
 		private final String de;
 		private final String ate;
 		private final String cargaAte;
@@ -225,7 +225,7 @@ public class CalculoDosIndicadores {
 		private boolean iaLigada;
 		private Map<Long, String> anterioresAoPeriodo = Map.of();
 
-		Calculo(Periodo periodo, Long numeroId) {
+		Calculo(Periodo periodo, @Nullable Long numeroId) {
 			this.inicio = periodo.desde();
 			this.fim = periodo.ate();
 			this.numeroId = numeroId;

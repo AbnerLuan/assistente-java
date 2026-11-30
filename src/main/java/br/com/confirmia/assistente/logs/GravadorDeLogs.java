@@ -22,6 +22,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.classic.spi.ThrowableProxyUtil;
 import ch.qos.logback.core.AppenderBase;
+import org.jspecify.annotations.Nullable;
 
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.cliente.IdDoCliente;
@@ -58,7 +59,7 @@ public class GravadorDeLogs extends AppenderBase<ILoggingEvent> {
 	}
 
 	/** {@code clienteId}: o cliente ligado na thread de quem logou (spec O, O6); nulo é registro do sistema. */
-	private record Item(String criadoEm, String nivel, String origem, String mensagem, String detalhe, Long clienteId) {
+	private record Item(String criadoEm, String nivel, String origem, String mensagem, @Nullable String detalhe, @Nullable Long clienteId) {
 	}
 
 	private final DataSource dados;
@@ -122,7 +123,7 @@ public class GravadorDeLogs extends AppenderBase<ILoggingEvent> {
 	}
 
 	/** O cliente ligado na thread de quem logou (o contexto da F2), ou nulo (sistema). Nunca falha: o appender não pode derrubar quem loga. */
-	private static Long clienteDoLog() {
+	private static @Nullable Long clienteDoLog() {
 		try {
 			return ContextoDoCliente.atual().map(IdDoCliente::valor).orElse(null);
 		}

@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -135,7 +136,7 @@ public class ConsultaDeLogs {
 	}
 
 	/** As origens dos registros de um cliente (spec O, O6); {@code null} = todos, inclusive os do sistema. */
-	public List<String> origens(Long clienteId) {
+	public List<String> origens(@Nullable Long clienteId) {
 		String desde = LocalDateTime.now(relogio).minusDays(DIAS_RETENCAO).truncatedTo(ChronoUnit.MILLIS)
 				.format(MILISSEGUNDOS);
 		if (clienteId != null) {

@@ -45,7 +45,7 @@ public class FuncoesDosClientes {
 			var ultimas = new LinkedHashMap<String, Map<String, Object>>();
 			jdbc.sql("SELECT DISTINCT ON (f.funcao) f.funcao, f.ligada, f.limite, f.motivo, " + EM + ", m.nome AS por FROM equipe.funcao_do_cliente f "
 					+ "LEFT JOIN equipe.membro m ON m.id = f.feito_por WHERE f.cliente_id = ? ORDER BY f.funcao, f.id DESC").param(clienteId)
-					.query((rs, i) -> {
+					.query(rs -> {
 						var linha = new LinkedHashMap<String, Object>();
 						linha.put("ligada", rs.getBoolean("ligada"));
 						int limite = rs.getInt("limite");
@@ -54,8 +54,7 @@ public class FuncoesDosClientes {
 						linha.put("por", rs.getString("por"));
 						linha.put("em", Instant.ofEpochMilli(rs.getLong("em_ms")).toString());
 						ultimas.put(rs.getString("funcao"), linha);
-						return null;
-					}).list();
+					});
 			var saida = new ArrayList<Map<String, Object>>();
 			for (Funcao f : FuncoesExtras.CATALOGO) {
 				var item = new LinkedHashMap<String, Object>();
@@ -116,7 +115,7 @@ public class FuncoesDosClientes {
 				throw new ErroHttp(409, "sem_mudanca");
 			}
 			jdbc.sql("INSERT INTO equipe.funcao_do_cliente (cliente_id, funcao, ligada, limite, motivo, feito_por, feito_em) VALUES (?, ?, ?, ?, ?, ?, ?)")
-					.params(clienteId, chave, novaLigada, novoLimite, motivo, membroId, OffsetDateTime.now(relogio)).update();
+					.params(java.util.Arrays.asList(clienteId, chave, novaLigada, novoLimite, motivo, membroId, OffsetDateTime.now(relogio))).update();
 			return listar(clienteId).stream().filter(i -> chave.equals(i.get("funcao"))).findFirst().orElseThrow();
 		});
 	}
