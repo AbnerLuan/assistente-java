@@ -10662,6 +10662,25 @@
       },
       "description": "Successful Response"
      },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "detail": {
+           "enum": [
+            "limite_de_numeros",
+            "master"
+           ],
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      },
+      "description": "Reativar (ativo: true) acima do limite da função \"Números de WhatsApp\" do cliente (spec O, O7): detail limite_de_numeros; fora disso o 403 é da equipe (master)"
+     },
      "409": {
       "content": {
        "application/json": {

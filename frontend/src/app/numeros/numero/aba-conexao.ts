@@ -418,11 +418,11 @@ export class AbaConexao {
   protected readonly limite = computed(() => this.painel?.painel()?.numeros_limite ?? null);
   protected readonly limiteAtingido = computed(() => {
     const limite = this.limite();
-    return limite !== null && this.numeros.lista().length >= limite;
+    return limite !== null && this.numeros.lista().filter((n) => n.ativo).length >= limite;
   });
   protected readonly podeConectarOutro = computed(() => {
     const limite = this.limite();
-    return limite !== null && this.numeros.lista().length < limite && this.painel?.painel()?.ver_como?.modo !== 'ver';
+    return limite !== null && this.numeros.lista().filter((n) => n.ativo).length < limite && this.painel?.painel()?.ver_como?.modo !== 'ver';
   });
   protected readonly apelidoNovo = signal('');
   protected readonly erro = signal<string | null>(null);

@@ -160,7 +160,7 @@ export function erroAmigavel(erro: unknown): string {
       <app-seletor-de-numero
         [numeros]="listaDeNumeros()"
         [valor]="numeroId()"
-        [desativado]="alteracoesPendentes()"
+        [desativado]="alteracoesPendentes() || copiando()"
         idDoCampo="configurar-numero"
         (escolher)="escolherNumero($event)"
       />
@@ -706,7 +706,7 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
   }
 
   protected escolherNumero(id: number | null): void {
-    if (id === null || id === this.numeroId() || this.alteracoesPendentes()) return;
+    if (id === null || id === this.numeroId() || this.alteracoesPendentes() || this.copiando()) return;
     this.confirmandoCopia.set(false);
     this.salvo.set(false);
     this.erro.set(null);
@@ -723,6 +723,8 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
     this.servico.copiar(destino, origem).subscribe({
       next: (c) => {
         this.copiando.set(false);
+        // A resposta de um número que já não é o da tela não entra nele
+        if (this.numeroId() !== destino) return;
         this.confirmandoCopia.set(false);
         this.aplicar(c);
         this.textoSalvo.set('Configuração copiada.');

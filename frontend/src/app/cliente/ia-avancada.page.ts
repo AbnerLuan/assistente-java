@@ -50,6 +50,7 @@ const ROTULOS_DOS_AJUSTES: Record<string, string> = {
       [numeros]="numeros.lista()"
       [valor]="numeroId()"
       idDoCampo="ia-avancada-numero"
+      [desativado]="suja()"
       (escolher)="trocarDeNumero($event)"
     />
 
@@ -309,19 +310,30 @@ export class IaAvancadaPage {
     return (e.target as HTMLTextAreaElement).value;
   }
 
+  // O que veio do servidor para o número da tela: a diferença é alteração não salva (trocar de número fica bloqueado)
+  protected readonly suja = computed(() => this.instrucoes() !== this.salvoInstr() || this.base() !== this.salvoBaseSig());
+  private readonly salvoInstr = signal('');
+  private readonly salvoBaseSig = signal('');
+  // Só a resposta da carga mais recente vale (a de outro número que chega atrasada é ignorada)
+  private carga = 0;
+
   protected trocarDeNumero(id: number | null): void {
-    if (id === null || id === this.numeroId()) return;
+    if (id === null || id === this.numeroId() || this.suja()) return;
     this.escolhido.set(id);
     this.erroDeCarga.set(null);
+    this.agente.set(null);
     this.carregar(id);
   }
 
   private carregar(id: number): void {
+    const carga = ++this.carga;
     this.servico
       .agente(id)
       .pipe(takeUntilDestroyed(this.destruida))
       .subscribe({
-        next: (a) => this.agente.set(a),
+        next: (a) => {
+          if (carga === this.carga) this.agente.set(a);
+        },
         error: (e: unknown) =>
           this.erroDeCarga.set(mensagemErro(e, 'Não foi possível carregar o agente do cliente.')),
       });
@@ -330,8 +342,11 @@ export class IaAvancadaPage {
       .pipe(takeUntilDestroyed(this.destruida))
       .subscribe({
         next: (c) => {
+          if (carga !== this.carga) return;
           this.instrucoes.set(c.ia_instrucoes ?? '');
           this.base.set(c.ia_base ?? '');
+          this.salvoInstr.set(c.ia_instrucoes ?? '');
+          this.salvoBaseSig.set(c.ia_base ?? '');
         },
         error: (e: unknown) =>
           this.erroDeCarga.set(mensagemErro(e, 'Não foi possível carregar a configuração.')),
@@ -368,6 +383,8 @@ export class IaAvancadaPage {
         next: () => {
           this.ocupado.set(false);
           this.mensagem.set('Instruções e base salvas.');
+          this.salvoInstr.set(this.instrucoes());
+          this.salvoBaseSig.set(this.base());
           this.previa.set(null);
           this.carregar(id);
         },

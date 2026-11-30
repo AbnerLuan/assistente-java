@@ -123,6 +123,25 @@ class NumerosDoClienteSeletorTest extends BaseDoPainelDoCliente {
 	}
 
 	@Test
+	void cao7_2_copiar_nunca_copia_nem_tira_a_sombra() throws Exception {
+		gravar(201, "{\"instrucoes\":\"Texto do acompanhado\"}");
+		gravar(202, "{\"instrucoes\":\"Texto do normal\"}");
+		br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado().semearComoDono(2,
+				"UPDATE atendimento_config SET modo = 'sombra' WHERE numero_id = 201");
+		// de um número acompanhado para um normal: o texto vai, o modo do destino fica
+		var r = pedirFora("POST", "/api/cliente/atendimento/202/copiar-de/201", tokenDeB, "{}");
+		assertThat(status(r)).as(texto(r)).isEqualTo(200);
+		assertThat(corpo(r).get("instrucoes").asString()).isEqualTo("Texto do acompanhado");
+		assertThat(corpo(r).get("como_responde").asString()).isEqualTo("ia_primeiro");
+		// de um normal para o acompanhado: o texto vai, o destino segue acompanhado
+		br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado().semearComoDono(2,
+				"UPDATE atendimento_config SET modo = 'ia_primeiro' WHERE numero_id = 202");
+		var volta = pedirFora("POST", "/api/cliente/atendimento/201/copiar-de/202", tokenDeB, "{}");
+		assertThat(status(volta)).as(texto(volta)).isEqualTo(200);
+		assertThat(corpo(volta).get("como_responde").asString()).isEqualTo("acompanhado");
+	}
+
+	@Test
 	void cao7_2_copiar_para_o_mesmo_numero_e_422() {
 		var r = pedirFora("POST", "/api/cliente/atendimento/201/copiar-de/201", tokenDeB, "{}");
 		assertThat(status(r)).isEqualTo(422);
