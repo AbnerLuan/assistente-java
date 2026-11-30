@@ -34,6 +34,7 @@ import {
 import { iaPorConfigurar } from './depois-de-conectar';
 import { LembrarDosContatos } from './lembrar-dos-contatos';
 import { NumerosIgnorados } from './numeros-ignorados';
+import { SeletorDeNumero } from './seletor-de-numero';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 import { ROTULO_DO_COMO_RESPONDE } from './rotulos-do-cliente';
 
@@ -105,7 +106,7 @@ export function erroAmigavel(erro: unknown): string {
 // Configurar a IA (spec P, P2, D6): em passos curtos para o celular. Só os campos da D6; o resto da configuração é da equipe.
 @Component({
   selector: 'app-configurar-do-cliente',
-  imports: [RouterLink, NumerosIgnorados, LembrarDosContatos],
+  imports: [RouterLink, NumerosIgnorados, LembrarDosContatos, SeletorDeNumero],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:beforeunload)': 'avisarAoFecharAba($event)' },
   styleUrl: './cliente.css',
@@ -156,6 +157,66 @@ export function erroAmigavel(erro: unknown): string {
     } @else if (carregando()) {
       <div class="otz-estado" aria-busy="true"><p class="otz-estado__texto">Carregando…</p></div>
     } @else {
+      <app-seletor-de-numero
+        [numeros]="listaDeNumeros()"
+        [valor]="numeroId()"
+        [desativado]="alteracoesPendentes()"
+        idDoCampo="configurar-numero"
+        (escolher)="escolherNumero($event)"
+      />
+      @if (listaDeNumeros().length > 1 && alteracoesPendentes()) {
+        <p class="otz-kpi__referencia" data-numero-bloqueado>
+          Salve ou descarte as alterações para trocar de número.
+        </p>
+      }
+      @if (outrosNumeros().length > 0 && !acompanhado()) {
+        <div class="cliente-troca" data-copiar>
+          @if (!confirmandoCopia()) {
+            <button
+              type="button"
+              class="otz-botao otz-botao--secundario cliente-alvo"
+              data-copiar-abrir
+              [disabled]="alteracoesPendentes()"
+              (click)="confirmandoCopia.set(true)"
+            >
+              Copiar a configuração de outro número
+            </button>
+          } @else {
+            <label class="otz-campo">
+              <span class="otz-campo__rotulo">Copiar de</span>
+              <select
+                class="otz-campo__controle"
+                data-copiar-origem
+                (change)="origemEscolhida.set(+$any($event.target).value)"
+              >
+                @for (n of outrosNumeros(); track n.id) {
+                  <option [value]="n.id" [selected]="origemDaCopia() === n.id">{{ n.apelido }}</option>
+                }
+              </select>
+            </label>
+            <span class="otz-kpi__referencia">A configuração deste número será substituída pela do número escolhido.</span>
+            <span class="cliente-acoes">
+              <button
+                type="button"
+                class="otz-botao cliente-alvo"
+                data-copiar-confirmar
+                [disabled]="copiando()"
+                (click)="copiar()"
+              >
+                {{ copiando() ? 'Copiando…' : 'Copiar' }}
+              </button>
+              <button
+                type="button"
+                class="otz-botao otz-botao--secundario cliente-alvo"
+                data-copiar-cancelar
+                (click)="confirmandoCopia.set(false)"
+              >
+                Cancelar
+              </button>
+            </span>
+          }
+        </div>
+      }
       <div
         class="otz-abas cliente-abas"
         role="tablist"
@@ -558,8 +619,24 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
   protected readonly mensagemAoPassar = signal('');
   protected readonly avisarMin = signal(10);
 
-  // O cliente tem um número; se tiver mais, a configuração é do primeiro (o do plano atual é um só)
-  protected readonly numeroId = computed(() => this.numeros.lista()[0]?.id ?? null);
+  // Spec O, O7 (CAO7.2): cada número tem a sua configuração; o primeiro vale até a pessoa escolher outro
+  protected readonly escolhido = signal<number | null>(null);
+  protected readonly numeroId = computed(() => {
+    const lista = this.numeros.lista();
+    const id = this.escolhido();
+    return id !== null && lista.some((n) => n.id === id) ? id : (lista[0]?.id ?? null);
+  });
+  protected readonly listaDeNumeros = computed(() => this.numeros.lista());
+  // "Copiar a configuração de outro número": o número de onde copiar (o primeiro dos outros até escolher)
+  protected readonly origemEscolhida = signal<number | null>(null);
+  protected readonly origemDaCopia = computed(() => {
+    const outros = this.numeros.lista().filter((n) => n.id !== this.numeroId());
+    const id = this.origemEscolhida();
+    return id !== null && outros.some((n) => n.id === id) ? id : (outros[0]?.id ?? null);
+  });
+  protected readonly outrosNumeros = computed(() => this.numeros.lista().filter((n) => n.id !== this.numeroId()));
+  protected readonly copiando = signal(false);
+  protected readonly confirmandoCopia = signal(false);
   protected readonly semNumero = computed(
     () => !this.numeros.carregando() && this.numeros.lista().length === 0 && !this.numeros.erro(),
   );
@@ -625,6 +702,37 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
           this.carregando.set(false);
         });
       }
+    });
+  }
+
+  protected escolherNumero(id: number | null): void {
+    if (id === null || id === this.numeroId() || this.alteracoesPendentes()) return;
+    this.confirmandoCopia.set(false);
+    this.salvo.set(false);
+    this.erro.set(null);
+    this.escolhido.set(id);
+  }
+
+  // Spec O, O7 (CAO7.2): a configuração do outro número passa para este (o servidor confere que os dois são do cliente)
+  protected copiar(): void {
+    const destino = this.numeroId();
+    const origem = this.origemDaCopia();
+    if (destino === null || origem === null || this.copiando()) return;
+    this.copiando.set(true);
+    this.erro.set(null);
+    this.servico.copiar(destino, origem).subscribe({
+      next: (c) => {
+        this.copiando.set(false);
+        this.confirmandoCopia.set(false);
+        this.aplicar(c);
+        this.textoSalvo.set('Configuração copiada.');
+        this.salvo.set(true);
+        this.painel.carregar(true).subscribe();
+      },
+      error: (e: unknown) => {
+        this.copiando.set(false);
+        this.erro.set(erroAmigavel(e));
+      },
     });
   }
 

@@ -1,5 +1,13 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-29 — Mais de um WhatsApp por cliente
+- Para: equipe e clientes
+- O limite de "Números de WhatsApp" de cada cliente (começa em 1; a equipe ajusta em Acessos do cliente, com motivo) agora vale: no limite, o botão "Conectar outro número" não aparece e o servidor recusa mais um, mesmo pelo endereço. Em Meu WhatsApp, o cliente vê cada número com o estado e o apelido (Recepção, Dra. Ana); abaixo do limite, "Conectar outro número" pede só o apelido e leva ao QR; no limite, aparece "Fale com a gente para liberar mais números".
+- Configurar a IA, IA (avançado) e Números ignorados ganham a escolha do número: cada número tem a sua configuração, e o botão "Copiar a configuração de outro número" passa a de um para o outro. Conversas, Início e Relatórios mostram a soma de todos os números ("Todos") e deixam escolher um só.
+- O termo de conexão aceito uma vez vale para os números novos. Em Planos e preços, cada plano ganha o preço do número adicional; por enquanto só fica cadastrado, sem cobrança automática.
+- A equipe vê e opera todos os números do cliente na ficha (aba WhatsApp e IA).
+- O que fazer: aumentar o limite só para quem combinou mais números com a gente, anotando o motivo; cadastrar o preço do número adicional no plano.
+
 ## 2026-11-29 — Acessos do cliente e Envio em massa por cliente
 - Para: equipe e clientes
 - Nova tela "Acessos do cliente", no grupo Deu Retorno: para cada cliente, a equipe liga ou desliga as funções extras, sempre com um motivo, e vê quem mudou e quando. Toda função começa desligada.

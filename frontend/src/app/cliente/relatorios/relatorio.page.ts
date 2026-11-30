@@ -50,7 +50,7 @@ export function fraseDoDia3(atendidas: number, foraDoHorario: number): string {
           Imprimir ou salvar em PDF
         </button>
       }
-      @if (ehPrevia() && relatorio() && podeGuardar()) {
+      @if (ehPrevia() && relatorio() && podeGuardar() && numeroDaPrevia() === null) {
         <button
           type="button"
           class="otz-botao cliente-alvo"
@@ -91,6 +91,11 @@ export function fraseDoDia3(atendidas: number, foraDoHorario: number): string {
                 r.emitido_em ? ' · emitido em ' + emitidoEm() : ' · prévia, ainda não guardada'
               }}
             </p>
+            @if (numeroDaPrevia() !== null) {
+              <p class="relatorio-periodo" data-so-um-numero>
+                Só de um número. Retomadas e próximos passos aparecem na prévia de todos os números.
+              </p>
+            }
           </div>
         </header>
 
@@ -249,6 +254,8 @@ export class RelatorioPage {
   protected readonly valorSalvo = signal(false);
 
   protected readonly ehPrevia = computed(() => this.relatorio()?.id === null);
+  // Spec O, O7: a prévia de um número só não se guarda (o relatório guardado é sempre o de todos os números)
+  protected readonly numeroDaPrevia = signal<number | null>(null);
   // A equipe no "ver como" em modo ver só lê: o servidor também recusa (somente_leitura)
   protected readonly podeGuardar = computed(() => this.painel.painel()?.ver_como?.modo !== 'ver');
   // O campo do valor médio (R3): no convite do relatório sem valor e na prévia; só quem pode gravar (o servidor também recusa em ver)
@@ -274,7 +281,9 @@ export class RelatorioPage {
     const consulta = this.rota.snapshot.queryParamMap;
     let pedido: Observable<RelatorioCompleto>;
     if (id === 'previa') {
-      pedido = this.service.previa(consulta.get('desde') ?? '', consulta.get('ate') ?? '');
+      const numero = Number(consulta.get('numero'));
+      this.numeroDaPrevia.set(Number.isSafeInteger(numero) && numero > 0 ? numero : null);
+      pedido = this.service.previa(consulta.get('desde') ?? '', consulta.get('ate') ?? '', this.numeroDaPrevia());
     } else {
       pedido = this.service.abrir(Number(id));
     }

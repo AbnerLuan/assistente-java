@@ -333,6 +333,43 @@ const INTERVALO_DA_LISTA_MS = 15_000;
       }
     }
 
+    @if (!carregando() && !completa() && numerosDaTela().length > 0 && !termoPendente()) {
+      @if (podeConectarOutro()) {
+        <section class="otz-card" aria-labelledby="wa-outro" data-conectar-outro>
+          <h2 class="otz-secao__titulo" id="wa-outro">Conectar outro número</h2>
+          <p class="otz-kpi__referencia">Cada número novo é conectado com o QR, como o primeiro.</p>
+          <label class="otz-campo">
+            <span class="otz-campo__rotulo">Apelido do número</span>
+            <input
+              class="otz-entrada cliente-alvo"
+              type="text"
+              maxlength="60"
+              placeholder="Recepção, Dra. Ana"
+              data-apelido-novo
+              [value]="apelidoNovo()"
+              (input)="apelidoNovo.set(marcadaTexto($event))"
+            />
+          </label>
+          <button
+            type="button"
+            class="otz-botao cliente-alvo wa-mostrar"
+            data-conectar-outro-botao
+            [disabled]="trabalhando()"
+            (click)="conectar(apelidoNovo().trim() || proximoApelido())"
+          >
+            {{ trabalhando() ? 'Preparando…' : 'Conectar outro número' }}
+          </button>
+        </section>
+      } @else if (limiteAtingido()) {
+        <p class="otz-kpi__referencia" data-limite-atingido>
+          Fale com a gente para liberar mais números
+          @if (painel?.painel()?.suporte; as suporte) {
+            · <a [href]="suporte.link" target="_blank" rel="noopener" data-falar-com-a-gente>Falar agora</a>
+          }
+        </p>
+      }
+    }
+
     @if (qr(); as q) {
       <app-qr-tela-cheia [numeroId]="q.id" [qrInicial]="q.codigo" (fechar)="fecharQr($event)" />
     }
@@ -377,6 +414,17 @@ export class AbaConexao {
   protected readonly carregando = computed(
     () => !this.completa() && this.numeros.carregando() && this.numeros.lista().length === 0,
   );
+  // Spec O, O7 (CAO7.1): o limite de números do cliente vem do painel; com a lista no limite o botão some e a frase manda falar com a gente
+  protected readonly limite = computed(() => this.painel?.painel()?.numeros_limite ?? null);
+  protected readonly limiteAtingido = computed(() => {
+    const limite = this.limite();
+    return limite !== null && this.numeros.lista().length >= limite;
+  });
+  protected readonly podeConectarOutro = computed(() => {
+    const limite = this.limite();
+    return limite !== null && this.numeros.lista().length < limite && this.painel?.painel()?.ver_como?.modo !== 'ver';
+  });
+  protected readonly apelidoNovo = signal('');
   protected readonly erro = signal<string | null>(null);
   protected readonly trabalhando = signal(false);
   protected readonly aceitando = signal(false);
@@ -464,7 +512,15 @@ export class AbaConexao {
     });
   }
 
-  protected conectar(): void {
+  protected marcadaTexto(evento: Event): string {
+    return (evento.target as HTMLInputElement).value;
+  }
+
+  protected proximoApelido(): string {
+    return `Número ${this.numeros.lista().length + 1}`;
+  }
+
+  protected conectar(apelido: string = this.apelido()): void {
     const prefixo = this.prefixo();
     if (this.trabalhando() || !prefixo) {
       if (!prefixo) this.erro.set('Não foi possível preparar a conexão. Recarregue a página e tente de novo.');
@@ -473,10 +529,11 @@ export class AbaConexao {
     this.trabalhando.set(true);
     this.erro.set(null);
     const instancia = `${prefixo}${proximoComPrefixo(prefixo, this.numeros.lista().map((n) => n.instancia))}`;
-    this.numeros.conectarNovo({ instancia, apelido: this.apelido().trim() }).subscribe({
+    this.numeros.conectarNovo({ instancia, apelido: apelido.trim() }).subscribe({
       next: (criado) => {
         this.trabalhando.set(false);
         this.numeros.carregar(true);
+        this.apelidoNovo.set('');
         this.qr.set({ id: criado.numero.id, codigo: criado.qr?.base64 ?? null });
       },
       error: (e: unknown) => {
@@ -521,6 +578,9 @@ export class AbaConexao {
 
   private erroDaConexao(e: unknown): string {
     const detalhe = e instanceof HttpErrorResponse ? (e.error as { detail?: unknown } | null)?.detail : null;
+    if (e instanceof HttpErrorResponse && e.status === 403 && detalhe === 'limite_de_numeros') {
+      return 'Fale com a gente para liberar mais números.';
+    }
     if (e instanceof HttpErrorResponse && e.status === 409) {
       if (detalhe === 'aceite_pendente') return 'Antes de conectar, o responsável precisa aceitar o termo de conexão do WhatsApp.';
       if (detalhe === 'limite_de_numeros') return 'O seu plano já está com o número de WhatsApp em uso. Fale com a gente.';

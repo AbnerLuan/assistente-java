@@ -19,11 +19,15 @@ export { AVISO_DO_TERMO_ATUALIZADO, TERMO_DE_RISCO, termoEmDia } from '../numero
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">Meu WhatsApp</h1>
 
-    @if (abasDaEquipe(); as destino) {
+    @if (abasDaEquipe().length > 0) {
       <section class="otz-card" aria-labelledby="wa-abas-da-equipe" data-abas-da-equipe>
         <h2 class="otz-secao__titulo" id="wa-abas-da-equipe">WhatsApp e IA (equipe)</h2>
-        <p class="otz-kpi__referencia">Quem responde, limites, horário, equipe, contatos e comandos deste número, com as ações que só a equipe faz.</p>
-        <a class="otz-botao cliente-alvo" [routerLink]="destino" data-abrir-abas>Abrir todas as abas do número</a>
+        <p class="otz-kpi__referencia">Quem responde, limites, horário, equipe, contatos e comandos de cada número, com as ações que só a equipe faz.</p>
+        @for (n of abasDaEquipe(); track n.id) {
+          <a class="otz-botao cliente-alvo" [routerLink]="n.destino" data-abrir-abas [attr.data-numero-abas]="n.id">
+            {{ abasDaEquipe().length > 1 ? 'Abrir todas as abas: ' + n.apelido : 'Abrir todas as abas do número' }}
+          </a>
+        }
       </section>
     }
 
@@ -35,9 +39,10 @@ export class WhatsappPage {
   private readonly numeros = inject(NumerosService);
   protected readonly conexao = viewChild(AbaConexao);
 
-  // Só na aba do "ver como": a página completa do número (o servidor também barra o usuário do cliente nas rotas dela)
-  protected readonly abasDaEquipe = computed(() => {
-    const primeiro = this.numeros.lista()[0];
-    return this.auth.emModoAcesso() && primeiro ? ['/cliente/whatsapp/numero', primeiro.id] : null;
-  });
+  // Só na aba do "ver como": a página completa de cada número (o servidor também barra o usuário do cliente nas rotas dela). Spec O, O7: a equipe opera todos os números
+  protected readonly abasDaEquipe = computed(() =>
+    this.auth.emModoAcesso()
+      ? this.numeros.lista().map((n) => ({ id: n.id, apelido: n.apelido, destino: ['/cliente/whatsapp/numero', n.id] }))
+      : [],
+  );
 }

@@ -13,6 +13,7 @@ import { Ajuda } from '../shared/ajuda/ajuda';
 import { mensagemErro } from '../shared/erro';
 import { dataHoraSp } from '../shared/formatos-da-equipe';
 import { NumerosService } from '../numeros/numeros.service';
+import { SeletorDeNumero } from './seletor-de-numero';
 import {
   AgenteDoNumero,
   DiferencaDoModelo,
@@ -41,10 +42,16 @@ const ROTULOS_DOS_AJUSTES: Record<string, string> = {
 // validação da configuração do número), "Modelo vN disponível" com a diferença e o "Aplicar" (só atualiza o que o cliente não mudou), ajustes próprios ao lado do padrão e o histórico.
 @Component({
   selector: 'app-ia-avancada',
-  imports: [Ajuda],
+  imports: [Ajuda, SeletorDeNumero],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">IA (avançado)</h1>
+    <app-seletor-de-numero
+      [numeros]="numeros.lista()"
+      [valor]="numeroId()"
+      idDoCampo="ia-avancada-numero"
+      (escolher)="trocarDeNumero($event)"
+    />
 
     @if (erroDeCarga(); as e) {
       <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="carga">
@@ -244,7 +251,7 @@ const ROTULOS_DOS_AJUSTES: Record<string, string> = {
 })
 export class IaAvancadaPage {
   private readonly servico = inject(IaAvancadaService);
-  private readonly numeros = inject(NumerosService);
+  protected readonly numeros = inject(NumerosService);
   private readonly destruida = inject(DestroyRef);
 
   protected readonly agente = signal<AgenteDoNumero | null>(null);
@@ -256,7 +263,13 @@ export class IaAvancadaPage {
   protected readonly instrucoes = signal('');
   protected readonly base = signal('');
 
-  private readonly numeroId = computed(() => this.numeros.lista()[0]?.id ?? null);
+  // Spec O, O7: cada número tem a sua IA; o primeiro vale até a pessoa escolher outro
+  private readonly escolhido = signal<number | null>(null);
+  protected readonly numeroId = computed(() => {
+    const lista = this.numeros.lista();
+    const id = this.escolhido();
+    return id !== null && lista.some((n) => n.id === id) ? id : (lista[0]?.id ?? null);
+  });
   protected readonly semNumero = computed(
     () => !this.numeros.carregando() && this.numeros.lista().length === 0 && !this.numeros.erro(),
   );
@@ -294,6 +307,13 @@ export class IaAvancadaPage {
 
   protected valorDe(e: Event): string {
     return (e.target as HTMLTextAreaElement).value;
+  }
+
+  protected trocarDeNumero(id: number | null): void {
+    if (id === null || id === this.numeroId()) return;
+    this.escolhido.set(id);
+    this.erroDeCarga.set(null);
+    this.carregar(id);
   }
 
   private carregar(id: number): void {

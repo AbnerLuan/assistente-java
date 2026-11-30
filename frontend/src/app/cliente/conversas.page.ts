@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { PainelDoClienteService } from './painel-do-cliente.service';
+import { SeletorDeNumero } from './seletor-de-numero';
 import { NumerosService } from '../numeros/numeros.service';
 import { TEXTO_MINIMO } from './texto-minimo';
 import { RouterLink } from '@angular/router';
@@ -45,7 +46,7 @@ const CHAVE_DO_FILTRO: Record<string, string[]> = {
 // Conversas (spec P, D4): as do próprio cliente, por situação, na língua do dono do negócio. A lista se atualiza sozinha.
 @Component({
   selector: 'app-conversas-do-cliente',
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, SeletorDeNumero],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'cliente-larga' },
   styleUrl: './cliente.css',
@@ -56,6 +57,13 @@ const CHAVE_DO_FILTRO: Record<string, string[]> = {
   ],
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">Conversas</h1>
+    <app-seletor-de-numero
+      [numeros]="numeros.lista()"
+      [valor]="servico.filtro().numeroId"
+      [comTodos]="true"
+      idDoCampo="conversas-numero"
+      (escolher)="escolherNumero($event)"
+    />
     @if (mostrarFiltros()) {
     <div class="cliente-chips" role="group" aria-label="Situação da conversa">
       @for (f of filtros; track f.rotulo) {
@@ -153,7 +161,7 @@ export class ConversasPage implements OnInit {
   protected readonly filtros = FILTROS;
   private readonly destroyRef = inject(DestroyRef);
   protected readonly painel = inject(PainelDoClienteService);
-  private readonly numeros = inject(NumerosService);
+  protected readonly numeros = inject(NumerosService);
 
   // Os números por situação vêm da última lista de "Todas" (a API não tem contagem): com filtro ativo, o filtro mostra o que a lista tem
   private readonly contagem = signal<Record<string, number> | null>(null);
@@ -183,6 +191,11 @@ export class ConversasPage implements OnInit {
       }
       this.contagem.set(c);
     });
+  }
+
+  // Spec O, O7 (CAO7.3): "Todos" (nulo) soma os números do cliente; escolher um filtra a lista no servidor
+  protected escolherNumero(id: number | null): void {
+    this.servico.filtrar({ numeroId: id });
   }
 
   protected contador(f: Filtro): string | null {
