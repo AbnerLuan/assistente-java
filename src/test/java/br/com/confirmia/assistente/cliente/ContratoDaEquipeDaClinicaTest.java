@@ -98,7 +98,8 @@ class ContratoDaEquipeDaClinicaTest extends BaseDoPainelDoCliente {
 		assertThat(lista.isArray()).isTrue();
 		var itens = new java.util.ArrayList<String>();
 		lista.get(0).propertyNames().forEach(itens::add);
-		assertThat(itens).containsExactly("id", "nome", "login", "perfil", "ativo", "ultimo_login_em", "convite_pendente", "convite_expira_em");
+		assertThat(itens).containsExactly("id", "nome", "login", "perfil", "ativo", "ultimo_login_em", "convite_pendente", "convite_expira_em",
+				"pode_desativar");
 		var erro = pedirFora("POST", "/api/cliente/usuarios", token, "{}");
 		assertThat(status(erro)).isEqualTo(422);
 		assertThat(corpo(erro).get("detail").isArray()).as("422 no formato do Pydantic").isTrue();

@@ -159,7 +159,12 @@ public class EntradaComGoogle {
 		var resultado = trocarSemRegistro(codigo, vinculo, aceites, ip, agente);
 		if (resultado instanceof Sessao sessao) {
 			// A sessão que a rota emite em seguida é um acesso: o registro do Marco Civil (spec J, D4), pelo mesmo serviço do login e da verificação do e-mail
-			ContextoDoCliente.executar(new IdDoCliente(sessao.clienteId()), () -> acessos.registrar(sessao.usuarioId(), sessao.login(), ip == null ? "" : ip));
+			OffsetDateTime agora = agora();
+			ContextoDoCliente.executar(new IdDoCliente(sessao.clienteId()), () -> {
+				acessos.registrar(sessao.usuarioId(), sessao.login(), ip == null ? "" : ip);
+				// Quem entrou com o Google entrou: a lista da equipe não diz "Ainda não entrou" (spec U5, lote 7, U21d)
+				repositorio.registrarEntrada(sessao.usuarioId(), agora);
+			});
 		}
 		return resultado;
 	}

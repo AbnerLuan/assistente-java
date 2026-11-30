@@ -90,7 +90,7 @@ class AtendimentoDoClienteControllerTest extends BaseDoPainelDoCliente {
 		assertThat(status(r)).isEqualTo(200);
 		var c = corpo(r);
 		assertThat(c.propertyNames()).containsExactly("como_responde", "instrucoes", "informacoes", "horario", "fuso", "mensagem_ao_passar",
-				"avisar_sem_resposta_min");
+				"avisar_sem_resposta_min", "exemplos_das_secoes");
 		assertThat(c.get("como_responde").asString()).isEqualTo("ia_primeiro");
 		assertThat(c.get("instrucoes").asString()).isEqualTo("instrucoes de antes");
 		assertThat(c.get("informacoes").asString()).isEqualTo("base de antes");
@@ -103,6 +103,29 @@ class AtendimentoDoClienteControllerTest extends BaseDoPainelDoCliente {
 				"endpoint", "gateway")) {
 			assertThat(texto(r)).as(proibido).doesNotContain(proibido);
 		}
+	}
+
+	@Test
+	void cau5_19c_get_traz_os_exemplos_do_modelo_do_segmento_sem_marcador_interno_e_vazio_sem_modelo() {
+		// sem segmento no número nem na conta: nada a sugerir (a tela usa os exemplos que já tem)
+		var semModelo = corpo(get(tokenDeB, NUMERO_DE_B));
+		assertThat(semModelo.get("exemplos_das_secoes").isObject()).isTrue();
+		assertThat(semModelo.get("exemplos_das_secoes").size()).isZero();
+
+		PostgresDeTeste.compartilhado().semearComoDono(2,
+				"UPDATE atendimento_config SET nicho = 'estetica', nicho_versao = 1 WHERE numero_id = " + NUMERO_DE_B);
+		var r = get(tokenDeB, NUMERO_DE_B);
+		assertThat(status(r)).isEqualTo(200);
+		var exemplos = corpo(r).get("exemplos_das_secoes");
+		assertThat(exemplos.propertyNames()).containsExactly("servicos", "perguntas", "endereco");
+		assertThat(exemplos.get("servicos").asString()).contains("procedimento 1").contains("a partir de R$ valor");
+		assertThat(exemplos.get("endereco").asString()).contains("Endereço:");
+		assertThat(texto(r)).doesNotContain("A JU ESCREVE");
+		// o PUT não devolve os exemplos e a base gravada do cliente nunca é tocada por eles
+		assertThat(corpo(put(tokenDeB, NUMERO_DE_B, "{\"instrucoes\":\"x\"}")).has("exemplos_das_secoes")).isFalse();
+		assertThat(config(NUMERO_DE_B).get("ia_base").asString()).isEqualTo("base de antes");
+		// o número de outro cliente continua 404: os exemplos não abrem a porta
+		assertThat(status(get(tokenDeB, NUMERO_DE_A))).isEqualTo(404);
 	}
 
 	@Test

@@ -74,6 +74,9 @@ class CadastroPorEmailTest extends BaseDoCadastro {
 		assertThat(usuario).containsEntry("login", "ana@clinica.com.br").containsEntry("trocar_senha", false).containsEntry("ativo", true);
 		long usuarioId = (Long) usuario.get("id");
 		assertThat(escalarNoCliente(clienteId, Long.class, "SELECT count(*) FROM painel_permissao")).isZero();
+		// U5, lote 7 (U21d): quem verificou o e-mail entrou com a sessão que recebeu; a lista da equipe não diz "Ainda não entrou"
+		assertThat(escalarNoCliente(clienteId, Long.class, "SELECT extract(epoch FROM ultimo_login_em)::bigint FROM painel_usuario WHERE id = ?", usuarioId))
+				.isEqualTo(relogio.instant().getEpochSecond());
 		var identidade = linhasNoCliente(clienteId, "SELECT tipo, valor, verificado_em IS NOT NULL AS verificada FROM identidade_do_usuario").getFirst();
 		assertThat(identidade).containsEntry("tipo", "email").containsEntry("valor", "ana@clinica.com.br").containsEntry("verificada", true);
 		var aceites = linhasNoCliente(clienteId,

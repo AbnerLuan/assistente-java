@@ -35,10 +35,14 @@ class EquipeDaClinica {
 	private static final String NAO_ENCONTRADO = "Usuário não encontrado";
 	private static final SecureRandom ALEATORIO = new SecureRandom();
 
-	/** Uma pessoa da equipe na lista. */
-	@JsonPropertyOrder({"id", "nome", "login", "perfil", "ativo", "ultimo_login_em", "convite_pendente", "convite_expira_em"})
+	/**
+	 * Uma pessoa da equipe na lista. {@code pode_desativar} (spec U5, lote 7, U21c): falso para quem já está desativada e para a única pessoa responsável ativa da conta (o 409
+	 * {@code ultimo_responsavel} de {@link #atualizar} continua valendo no servidor); a tela só mostra "Desativar" quando é verdadeiro.
+	 */
+	@JsonPropertyOrder({"id", "nome", "login", "perfil", "ativo", "ultimo_login_em", "convite_pendente", "convite_expira_em", "pode_desativar"})
 	record Pessoa(long id, String nome, String login, String perfil, boolean ativo, @JsonProperty("ultimo_login_em") @Nullable String ultimoLoginEm,
-			@JsonProperty("convite_pendente") boolean convitePendente, @JsonProperty("convite_expira_em") @Nullable String conviteExpiraEm) {
+			@JsonProperty("convite_pendente") boolean convitePendente, @JsonProperty("convite_expira_em") @Nullable String conviteExpiraEm,
+			@JsonProperty("pode_desativar") boolean podeDesativar) {
 	}
 
 	/** O convite enviado (spec E): só o e-mail e o aviso de que saiu. Nenhuma senha, nenhum token. */
@@ -291,7 +295,15 @@ class EquipeDaClinica {
 	private Pessoa pessoa(RepositorioDaEquipeDaClinica.Usuario u, Map<Long, OffsetDateTime> pendentes) {
 		var expira = pendentes.get(u.id());
 		return new Pessoa(u.id(), u.nome(), u.login(), PerfisDaEquipe.perfilDe(permissoes.efetivas(u.id())), u.ativo(), u.ultimoLoginEm(), expira != null,
-				expira == null ? null : expira.toInstant().toString());
+				expira == null ? null : expira.toInstant().toString(), podeDesativar(u));
+	}
+
+	private boolean podeDesativar(RepositorioDaEquipeDaClinica.Usuario u) {
+		if (!u.ativo()) {
+			return false;
+		}
+		boolean responsavel = PerfisDaEquipe.RESPONSAVEL.equals(PerfisDaEquipe.perfilDe(permissoes.efetivas(u.id())));
+		return !responsavel || repositorio.responsaveisAtivosAlemDe(u.id()) > 0;
 	}
 
 	/** O que o ator tem: o responsável e os outros, pelas permissões gravadas; a equipe da operação ("ver como" em editar), tudo. */

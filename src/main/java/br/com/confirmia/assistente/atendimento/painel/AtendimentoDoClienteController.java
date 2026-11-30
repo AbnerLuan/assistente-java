@@ -44,12 +44,15 @@ class AtendimentoDoClienteController {
 	private final NumerosDoPerfil doPerfil;
 	private final PainelDoCliente painel;
 	private final FormularioDeAtivacao formulario;
+	private final ExemplosDasSecoes exemplos;
 
-	AtendimentoDoClienteController(GravacaoDaConfig gravacao, NumerosDoPerfil doPerfil, PainelDoCliente painel, FormularioDeAtivacao formulario) {
+	AtendimentoDoClienteController(GravacaoDaConfig gravacao, NumerosDoPerfil doPerfil, PainelDoCliente painel, FormularioDeAtivacao formulario,
+			ExemplosDasSecoes exemplos) {
 		this.gravacao = gravacao;
 		this.doPerfil = doPerfil;
 		this.painel = painel;
 		this.formulario = formulario;
+		this.exemplos = exemplos;
 	}
 
 	@GetMapping(ROTA)
@@ -61,7 +64,10 @@ class AtendimentoDoClienteController {
 		long id = idDoCaminho(idBruto);
 		doPerfil.numeroExistente(id);
 		var config = gravacao.saida(id);
-		return comRespostasDoCadastro(doCliente(config), config.get("ia_base"));
+		var saida = comRespostasDoCadastro(doCliente(config), config.get("ia_base"));
+		// U19c: os exemplos em cinza vêm do modelo do segmento da conta (só na leitura; o PUT e a cópia não os devolvem)
+		saida.put("exemplos_das_secoes", exemplos.de(id));
+		return saida;
 	}
 
 	/**
