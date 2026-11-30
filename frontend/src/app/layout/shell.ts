@@ -26,6 +26,7 @@ import { nomeDaMarca } from '../core/marca.service';
 import { StatusService, perfilDoStatus } from '../core/status.service';
 import { EstadoEvolution, FuncaoPainel, PerfilInstalacao } from '../core/api';
 import { EuService } from '../core/eu.service';
+import { rolarAoNavegar } from '../core/rolagem-ao-navegar';
 import { mensagemErro } from '../shared/erro';
 import { Ajuda } from '../shared/ajuda/ajuda';
 import { TemaService } from '../cliente/tema.service';
@@ -243,6 +244,9 @@ export function itemAtivo(rotas: string[], caminho: string[]): string | null {
   }
   return melhor;
 }
+
+// Spec U5: a lista de conversas e a conversa aberta ao lado dela (a rota filha :id)
+const EM_LISTA_DE_CONVERSAS = /^\/atendimento(\/\d+)?$/;
 
 @Component({
   selector: 'app-shell',
@@ -643,6 +647,11 @@ export class Shell {
   protected readonly contaAberta = signal(false);
 
   constructor() {
+    // Spec U5, U2: trocar de página abre no topo; voltar do navegador restaura a posição. A lista de conversas guarda e restaura a própria rolagem
+    // ao abrir e fechar uma conversa (/atendimento <-> /atendimento/:id), então essa navegação fica de fora.
+    rolarAoNavegar(() => this.host.nativeElement.querySelector<HTMLElement>('main.shell__conteudo'), {
+      ignorar: (de, para) => EM_LISTA_DE_CONVERSAS.test(de) && EM_LISTA_DE_CONVERSAS.test(para),
+    });
     const consulta = typeof window.matchMedia === 'function' ? window.matchMedia(MEDIA_ESTREITA) : null;
     if (consulta) {
       this.estreita.set(consulta.matches);

@@ -15,6 +15,7 @@ import { filter, interval, map, startWith } from 'rxjs';
 import { AguardandoService } from '../atendimento/aguardando.service';
 import { AuthService } from '../core/auth.service';
 import { EuService } from '../core/eu.service';
+import { rolarAoNavegar } from '../core/rolagem-ao-navegar';
 import { NumerosService } from '../numeros/numeros.service';
 import { FaixaDaCobrancaService } from './faixa-de-cobranca.service';
 import { FaixaVerComo } from './faixa-ver-como/faixa-ver-como';
@@ -537,6 +538,8 @@ export class ShellDoCliente {
   );
 
   constructor() {
+    // Spec U5, U2: trocar de página abre no topo; voltar do navegador restaura a posição
+    rolarAoNavegar(() => this.raiz.nativeElement.querySelector<HTMLElement>('main.cliente-conteudo'));
     this.acompanharALargura();
     this.acompanharOWhatsapp();
     this.cobranca.carregar();

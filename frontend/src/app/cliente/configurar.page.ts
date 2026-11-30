@@ -1,6 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -122,21 +125,96 @@ export function erroAmigavel(erro: unknown): string {
       white-space: nowrap;
     }
 
-    .cliente-abas__aba:disabled {
-      cursor: not-allowed;
-      opacity: 0.5;
-    }
-
     .cliente-troca {
       flex-wrap: wrap;
     }
 
-    /* O Salvar da etapa fica à vista ao fim dela, mesmo com a etapa mais longa que a tela */
+    /* Spec U5, U1: o Salvar/Continuar da etapa fica preso ao pé da área que rola (o <main> do casco). O main tem padding-bottom de --otz-iza-reserve e o sticky
+       conta a partir da borda de dentro do padding: sem a compensação a barra parava 80 px acima do pé e o formulário passava por baixo dela. */
     .cliente-acoes--fixa {
       position: sticky;
-      bottom: var(--otz-space-none);
+      z-index: 1;
+      bottom: calc(var(--otz-iza-reserve) * -1);
+      min-height: var(--otz-control-height-lg);
       padding-block: var(--otz-space-sm);
+      border-top: var(--otz-border-width-thin) solid var(--otz-color-border-subtle);
       background-color: var(--otz-color-bg-surface);
+    }
+
+    /* Celular: a barra de baixo do casco é fixa e o padding do main a reserva; a barra da etapa para logo acima dela, com os dois botões lado a lado */
+    @media (max-width: 44.999rem) {
+      .cliente-acoes--fixa {
+        bottom: calc(var(--cliente-barra-altura) - var(--otz-iza-reserve));
+        flex-wrap: nowrap;
+      }
+
+      .cliente-acoes--fixa > .otz-botao {
+        flex: 1 1 0;
+      }
+    }
+
+    /* Spec U5, U3: indicador de passos da primeira configuração. Não é aba: sem cursor de aba, sem papel de aba, e só os passos já feitos são botões. */
+    .cliente-etapas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--otz-space-xs) var(--otz-space-md);
+      margin: var(--otz-space-none);
+      padding: var(--otz-space-xs) var(--otz-space-none);
+      list-style: none;
+    }
+
+    .cliente-etapas__item {
+      display: flex;
+      align-items: center;
+      gap: var(--otz-space-xs);
+      min-height: var(--otz-control-height-lg);
+      color: var(--otz-color-text-secondary);
+      font: var(--otz-typography-dense);
+    }
+
+    .cliente-etapas__botao {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--otz-space-xs);
+      min-height: var(--otz-control-height-lg);
+      padding: var(--otz-space-none) var(--otz-space-2xs);
+      border: none;
+      background: transparent;
+      color: var(--otz-color-text-link-strong);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .cliente-etapas__botao:hover .cliente-etapas__nome {
+      text-decoration: underline;
+    }
+
+    .cliente-etapas__numero {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      width: var(--otz-space-lg);
+      height: var(--otz-space-lg);
+      border-radius: 50%;
+      border: var(--otz-border-width-thin) solid var(--otz-color-border-control);
+      font: var(--otz-typography-label);
+    }
+
+    .cliente-etapas__item--feito .cliente-etapas__numero {
+      border-color: var(--otz-color-text-link-strong);
+      background-color: var(--otz-color-bg-selected);
+    }
+
+    .cliente-etapas__item--atual {
+      color: var(--otz-color-text-default);
+      font-weight: var(--otz-font-weight-bold);
+    }
+
+    .cliente-etapas__item--atual .cliente-etapas__numero {
+      border-color: var(--otz-color-action-primary-bg);
+      background-color: var(--otz-color-action-primary-bg);
+      color: var(--otz-color-text-on-primary);
     }
   `,
   template: `
@@ -217,28 +295,48 @@ export function erroAmigavel(erro: unknown): string {
           }
         </div>
       }
-      <div
-        class="otz-abas cliente-abas"
-        role="tablist"
-        aria-label="Etapas da configuração"
-        data-abas
-      >
-        @for (e of abas(); track e.nome; let i = $index) {
-          <button
-            type="button"
-            role="tab"
-            class="otz-abas__aba cliente-abas__aba"
-            [attr.data-etapa]="e.nome"
-            [attr.aria-selected]="passo() === i + 1"
-            [disabled]="guiado() && i + 1 > passo()"
-            (click)="irPara(i + 1)"
-          >
-            {{ e.rotulo }}
-          </button>
-        }
-      </div>
       @if (guiado()) {
-        <p class="otz-kpi__referencia" data-passo-atual>Passo {{ passo() }} de {{ total }}</p>
+        <ol class="cliente-etapas" aria-label="Passos da primeira configuração" data-passos>
+          @for (e of abas(); track e.nome; let i = $index) {
+            <li
+              class="cliente-etapas__item"
+              [class.cliente-etapas__item--feito]="i + 1 < passo()"
+              [class.cliente-etapas__item--atual]="i + 1 === passo()"
+              [attr.aria-current]="i + 1 === passo() ? 'step' : null"
+              [attr.data-etapa]="e.nome"
+              [attr.data-passo-atual]="i + 1 === passo() ? '' : null"
+            >
+              @if (i + 1 < passo()) {
+                <button type="button" class="cliente-etapas__botao" (click)="irPara(i + 1)">
+                  <span class="cliente-etapas__numero" aria-hidden="true">{{ i + 1 }}</span>
+                  <span class="cliente-etapas__nome">{{ e.rotulo }}</span>
+                  <span class="otz-sr-only">(feito)</span>
+                </button>
+              } @else {
+                <span class="cliente-etapas__numero" aria-hidden="true">{{ i + 1 }}</span>
+                <span class="cliente-etapas__nome">{{ e.rotulo }}</span>
+                @if (i + 1 === passo()) {
+                  <span class="otz-sr-only">(passo atual, {{ i + 1 }} de {{ total }})</span>
+                }
+              }
+            </li>
+          }
+        </ol>
+      } @else {
+        <div class="otz-abas cliente-abas" role="tablist" aria-label="Etapas da configuração" data-abas>
+          @for (e of abas(); track e.nome; let i = $index) {
+            <button
+              type="button"
+              role="tab"
+              class="otz-abas__aba cliente-abas__aba"
+              [attr.data-etapa]="e.nome"
+              [attr.aria-selected]="passo() === i + 1"
+              (click)="irPara(i + 1)"
+            >
+              {{ e.rotulo }}
+            </button>
+          }
+        </div>
       }
 
       @if (pendente() !== null) {
@@ -578,6 +676,8 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
   private readonly servico = inject(ConfigurarService);
   private readonly numeros = inject(NumerosService);
   protected readonly painel = inject(PainelDoClienteService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   protected readonly total = 4;
   protected readonly modos = MODOS_ESCOLHIDOS;
@@ -819,7 +919,10 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
   protected irPara(destino: number): void {
     if (destino === this.passo()) return;
     if (this.guiado()) {
-      if (destino < this.passo()) this.mudarDeEtapa(destino);
+      if (destino < this.passo()) {
+        this.mudarDeEtapa(destino);
+        this.aoTopoDoPasso();
+      }
       return;
     }
     if (this.sujaAgora()) this.pendente.set(destino);
@@ -909,12 +1012,19 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
 
   protected voltar(): void {
     this.passo.update((p) => Math.max(1, p - 1));
+    this.aoTopoDoPasso();
+  }
+
+  // Spec U5, U1: ao mudar de passo no modo guiado o passo novo abre do começo (título e indicador à vista), não na rolagem do passo anterior
+  private aoTopoDoPasso(): void {
+    afterNextRender(() => this.host.nativeElement.querySelector('h1')?.scrollIntoView?.({ block: 'start' }), { injector: this.injector });
   }
 
   protected avancar(): void {
     this.salvo.set(false);
     if (this.passo() < this.total) {
       this.passo.update((p) => p + 1);
+      this.aoTopoDoPasso();
       return;
     }
     this.salvar();
