@@ -30,17 +30,26 @@ export const SECOES_DA_BASE: DescricaoDaSecao[] = [
 
 export type TextosDaBase = Record<SecaoDaBase, string>;
 
-// Os títulos que valem como a seção (os do modelo do segmento incluídos), em minúsculas
+// Os títulos que valem como a seção (os do modelo do segmento e os curtos incluídos), sem acento e em minúsculas
 const APELIDOS: Record<string, SecaoDaBase> = {
-  'serviços e preços (a partir de)': 'servicos',
-  'endereço e horário': 'endereco',
+  'servicos e precos (a partir de)': 'servicos',
+  'endereco e horario': 'endereco',
+  servicos: 'servicos',
+  perguntas: 'perguntas',
+  endereco: 'endereco',
+  pagamento: 'pagamento',
 };
 
-function secaoDoTitulo(linha: string): SecaoDaBase | null {
-  const m = /^##[ \t]+(.+?)[ \t]*$/.exec(linha);
-  if (!m) return null;
-  const nome = m[1].toLowerCase();
-  return SECOES_DA_BASE.find((s) => s.titulo.toLowerCase() === nome)?.id ?? APELIDOS[nome] ?? null;
+function semAcento(texto: string): string {
+  return texto.normalize('NFD').replace(/\p{M}+/gu, '').replace(/\s+/g, ' ').toLowerCase();
+}
+
+// Mesma regra de SecoesDaBase.tituloDe: a linha inteira, sem as marcas (de 1 a 4 "#", "**", ":"), sem acento e sem diferença de caixa, é o título.
+// Uma frase que só começa com a palavra não é título.
+export function secaoDoTitulo(linha: string): SecaoDaBase | null {
+  const nome = semAcento(linha.trim().replace(/^#{1,4}(?!#)/, '').replace(/^[\s*:]+|[\s*:]+$/g, ''));
+  if (!nome) return null;
+  return SECOES_DA_BASE.find((s) => semAcento(s.titulo) === nome)?.id ?? APELIDOS[nome] ?? null;
 }
 
 export function vazia(): TextosDaBase {

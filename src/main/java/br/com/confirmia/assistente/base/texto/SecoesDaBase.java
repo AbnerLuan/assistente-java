@@ -1,5 +1,6 @@
 package br.com.confirmia.assistente.base.texto;
 
+import java.text.Normalizer;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,10 +34,15 @@ public final class SecoesDaBase {
 	}
 
 	/** Os títulos do modelo do nicho (e de antes) que valem como a seção. */
-	private static final Map<String, Secao> APELIDOS = Map.of("serviços e preços (a partir de)", Secao.SERVICOS, "endereço e horário", Secao.ENDERECO);
+	private static final Map<String, Secao> APELIDOS = Map.of("servicos e precos (a partir de)", Secao.SERVICOS, "endereco e horario", Secao.ENDERECO, "servicos",
+			Secao.SERVICOS, "perguntas", Secao.PERGUNTAS, "endereco", Secao.ENDERECO, "pagamento", Secao.PAGAMENTO);
 	/** Um texto a escrever, como {@code [A JU ESCREVE]} (o mesmo que a aplicação do modelo recusa): a seção com ele ainda não foi preenchida. */
 	private static final Pattern MARCADOR = Pattern.compile("\\[[^\\[\\]]{1,80}\\]");
-	private static final Pattern TITULO = Pattern.compile("^##[ \\t]+(.+?)[ \\t]*$");
+	/** Marcas de título que a equipe escreve: de 1 a 4 {@code #} no começo, {@code **} e {@code :} nas pontas. */
+	private static final Pattern HASHES = Pattern.compile("^#{1,4}(?!#)");
+	private static final Pattern PONTAS = Pattern.compile("^[\\s*:]+|[\\s*:]+$");
+	private static final Pattern ACENTOS = Pattern.compile("\\p{M}+");
+	private static final Pattern ESPACOS = Pattern.compile("\\s+");
 
 	private SecoesDaBase() {
 	}
@@ -66,18 +72,27 @@ public final class SecoesDaBase {
 		return saida;
 	}
 
-	private static @Nullable Secao tituloDe(String linha) {
-		var m = TITULO.matcher(linha);
-		if (!m.matches()) {
+	/**
+	 * A linha inteira, sem as marcas ({@code #}, {@code **}, {@code :}), sem acento e sem diferença de caixa ou de espaços, é o título de uma seção (ou apelido). Uma frase que só
+	 * começa com a palavra ("Serviços de manutenção estão inclusos.") não é título.
+	 */
+	static @Nullable Secao tituloDe(String linha) {
+		String nome = HASHES.matcher(linha.strip()).replaceFirst("");
+		nome = PONTAS.matcher(nome).replaceAll("");
+		nome = ESPACOS.matcher(ACENTOS.matcher(Normalizer.normalize(nome, Normalizer.Form.NFD)).replaceAll("")).replaceAll(" ").toLowerCase(Locale.ROOT);
+		if (nome.isEmpty()) {
 			return null;
 		}
-		String nome = m.group(1).toLowerCase(Locale.ROOT);
 		for (Secao s : Secao.values()) {
-			if (s.titulo().toLowerCase(Locale.ROOT).equals(nome)) {
+			if (semAcento(s.titulo()).equals(nome)) {
 				return s;
 			}
 		}
 		return APELIDOS.get(nome);
+	}
+
+	private static String semAcento(String texto) {
+		return ACENTOS.matcher(Normalizer.normalize(texto, Normalizer.Form.NFD)).replaceAll("").toLowerCase(Locale.ROOT);
 	}
 
 	/** O texto da base: as seções não vazias, na ordem, cada uma com o título. */
