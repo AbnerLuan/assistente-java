@@ -16,6 +16,7 @@ import { EuService } from '../core/eu.service';
 import { DadosCadastraisService } from './dados-cadastrais.service';
 import { NumerosService } from '../numeros/numeros.service';
 import { SeletorDeNumero } from './seletor-de-numero';
+import { fraseDasPassagens } from '../atendimento/indicadores/formato';
 
 // O apoio do passo do termo para quem não é o responsável (W4): só ele aceita
 const APOIO_DO_TERMO_SEM_RESPONSAVEL = 'Peça ao responsável da conta para aceitar.';
@@ -83,15 +84,18 @@ export const COMO_TESTAR =
   'Pegue outro celular (não o conectado) e mande uma mensagem para o número do seu WhatsApp. Em instantes a IA responde, e a conversa aparece em Conversas.';
 
 // "4 a mais que no período anterior": a comparação lida de relance (U2.4). Plural sem ordem de grandeza: é só contagem.
-export function comparacaoComAnterior(atual: number, anterior: number): string {
+export const SEM_PERIODO_ANTERIOR = 'Sem período anterior para comparar';
+
+export function comparacaoComAnterior(atual: number, anterior: number, existe = true): string {
+  if (!existe) return SEM_PERIODO_ANTERIOR;
   const d = atual - anterior;
   if (d === 0) return 'Igual ao período anterior';
   return `${Math.abs(d)} a ${d > 0 ? 'mais' : 'menos'} que no período anterior`;
 }
 
 // Para o tempo da primeira resposta, menos é melhor
-export function comparacaoDoTempo(atual: number | null, anterior: number | null): string {
-  if (atual === null || anterior === null) return 'Sem período anterior para comparar';
+export function comparacaoDoTempo(atual: number | null, anterior: number | null, existe = true): string {
+  if (!existe || atual === null || anterior === null) return SEM_PERIODO_ANTERIOR;
   const d = Math.round(atual) - Math.round(anterior);
   if (d === 0) return 'Igual ao período anterior';
   return `${duracaoLegivel(Math.abs(d))} ${d < 0 ? 'mais rápido' : 'mais lento'} que no período anterior`;
@@ -110,13 +114,15 @@ export function duracaoLegivel(segundos: number | null): string {
 }
 
 // A frase do destaque (D7): o número que o playbook usa no terceiro dia.
+// Conta conversas (uma pessoa que escreve três vezes à noite é uma conversa), no mesmo período e com o mesmo filtro de número dos cartões.
 export function fraseDoDestaque(n: number): string {
   if (n === 0)
-    return 'Nenhum cliente precisou de atendimento fora do horário de atendimento neste período.';
+    return 'Nenhuma conversa foi atendida fora do horário de atendimento neste período.';
   return n === 1
-    ? '1 cliente foi atendido fora do horário de atendimento'
-    : `${n} clientes foram atendidos fora do horário de atendimento`;
+    ? '1 conversa foi atendida fora do horário de atendimento'
+    : `${n} conversas foram atendidas fora do horário de atendimento`;
 }
+
 
 // O Início do painel do cliente (spec P, D7): os números da promessa, com o atendimento fora do horário em destaque. Nunca em dólar.
 @Component({
@@ -344,12 +350,12 @@ export function fraseDoDestaque(n: number): string {
         <section class="otz-kpi" data-cartao="atendidas">
           <p class="otz-kpi__rotulo">Conversas atendidas</p>
           <p class="otz-kpi__valor">{{ i.atendidas }}</p>
-          <p class="otz-kpi__referencia">{{ comparacaoComAnterior(i.atendidas, i.anterior.atendidas) }}</p>
+          <p class="otz-kpi__referencia">{{ comparacaoComAnterior(i.atendidas, i.anterior.atendidas, i.anterior.existe !== false) }}</p>
         </section>
         <section class="otz-kpi" data-cartao="primeira-resposta">
-          <p class="otz-kpi__rotulo">Tempo da primeira resposta</p>
+          <p class="otz-kpi__rotulo">Primeira resposta (IA ou equipe)</p>
           <p class="otz-kpi__valor">{{ tempo() }}</p>
-          <p class="otz-kpi__referencia">{{ comparacaoDoTempo(i.primeira_resposta_mediana_s, i.anterior.primeira_resposta_mediana_s) }}</p>
+          <p class="otz-kpi__referencia">{{ comparacaoDoTempo(i.primeira_resposta_mediana_s, i.anterior.primeira_resposta_mediana_s, i.anterior.existe !== false) }}</p>
         </section>
         <a class="otz-kpi cliente-kpi-link" routerLink="/cliente/esperando" data-cartao="esperando">
           <p class="otz-kpi__rotulo">Esperando você agora</p>
@@ -359,7 +365,7 @@ export function fraseDoDestaque(n: number): string {
         <section class="otz-kpi" data-cartao="passadas">
           <p class="otz-kpi__rotulo">Passadas para a equipe</p>
           <p class="otz-kpi__valor">{{ i.passadas_para_a_equipe }}</p>
-          <p class="otz-kpi__referencia">Neste período</p>
+          <p class="otz-kpi__referencia" data-passagens>{{ fraseDasPassagens(i.passadas_para_a_equipe, i.passadas_em_conversas) }}</p>
         </section>
         @if (i.retomadas; as r) {
           <section class="otz-kpi" data-cartao="retomadas">
@@ -445,6 +451,7 @@ export class InicioPage {
   protected readonly textoComoTestar = COMO_TESTAR;
   protected readonly comparacaoComAnterior = comparacaoComAnterior;
   protected readonly comparacaoDoTempo = comparacaoDoTempo;
+  protected readonly fraseDasPassagens = fraseDasPassagens;
   protected readonly comoTestar = signal(false);
   protected readonly feitos = computed(() => (this.passos() ?? []).filter((p) => p.feito === true).length);
   protected readonly pendentes = computed(() => (this.passos() ?? []).length - this.feitos());

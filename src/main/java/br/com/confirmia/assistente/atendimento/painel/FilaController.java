@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.confirmia.assistente.atendimento.EsperandoAEquipe;
 import br.com.confirmia.assistente.atendimento.Transferencias;
 import br.com.confirmia.assistente.atendimento.painel.infra.ConsultaDoPainel;
 import br.com.confirmia.assistente.base.erro.Erros;
@@ -50,7 +51,7 @@ class FilaController {
 				+ "a.motivo_transferencia, a.aguardando_humano_desde AS desde, a.alertas_enviados, "
 				+ "(SELECT cfg.alerta_sem_resposta_min FROM atendimento_config cfg WHERE cfg.numero_id = c.numero_id) AS limite_min "
 				+ "FROM atendimento_conversa a JOIN conversa c ON c.id = a.conversa_id JOIN numero n ON n.id = c.numero_id "
-				+ "WHERE a.estado = 'humano' AND a.aguardando_humano_desde IS NOT NULL" + filtro
+				+ "WHERE " + EsperandoAEquipe.condicao("a", "c") + filtro
 				+ " ORDER BY a.aguardando_humano_desde, a.conversa_id";
 		var linhas = numeroId == null ? consulta.varios(sql) : consulta.varios(sql, numeroId);
 		// Spec P, D17.1: sem atendimento_conversas (fora da instalação) a prévia da mensagem sai null; o telefone fica, a fila precisa dele

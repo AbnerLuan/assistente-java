@@ -123,8 +123,8 @@ const ROTULOS: Record<CampoDoFormulario, string> = {
         }
       </section>
 
-      @if (f.proximo_passo === 'aplicar_modelo') {
-        <app-proximo-passo-da-equipe [clienteId]="f.id" [nicho]="f.nicho" />
+      @if (f.proximo_passo; as passo) {
+        <app-proximo-passo-da-equipe [clienteId]="f.id" [nicho]="f.nicho" [passo]="passo" />
       }
 
       <section class="otz-card" aria-labelledby="ficha-respostas">

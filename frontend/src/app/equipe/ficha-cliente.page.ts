@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CanalDoSuporte, FichaDoCliente } from '../core/api';
@@ -103,9 +103,12 @@ const RESUMO_MAXIMO = 500;
         @if (ficha()?.cadastro; as c) {
           <p class="ficha__responsavel" data-responsavel>
             <span>Responsável: {{ c.responsavel.nome }}</span>
-            @if (c.responsavel.whatsapp) {
-              <span data-whatsapp>{{ whatsapp(c.responsavel.whatsapp) }}</span>
-              @if (linkDoWhatsapp(c.responsavel.whatsapp); as link) {
+            @if (c.responsavel.telefone ?? c.responsavel.whatsapp; as telefone) {
+              <span data-whatsapp>{{ whatsapp(telefone) }}</span>
+              @if (c.responsavel.telefone_origem === 'formulario') {
+                <span class="otz-campo__ajuda" data-origem-telefone>(do formulário de ativação)</span>
+              }
+              @if (linkDoWhatsapp(telefone); as link) {
                 <a class="otz-botao otz-botao--secundario" data-abrir-conversa [href]="link" target="_blank" rel="noopener noreferrer">Abrir conversa</a>
               }
             }
@@ -142,8 +145,8 @@ const RESUMO_MAXIMO = 500;
         <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ e }}</span>
       </div>
     } @else if (ficha(); as f) {
-      @if (f.proximo_passo === 'aplicar_modelo') {
-        <app-proximo-passo-da-equipe [clienteId]="clienteId" [nicho]="f.conta?.nicho ?? null" [comLinkDasRespostas]="!!f.cadastro" />
+      @if (f.proximo_passo; as passo) {
+        <app-proximo-passo-da-equipe [clienteId]="clienteId" [nicho]="f.conta?.nicho ?? null" [comLinkDasRespostas]="!!f.cadastro" [passo]="passo" />
       }
       <div class="ficha__grade">
         <section class="otz-card" aria-labelledby="ficha-conta" data-bloco="conta">
@@ -170,7 +173,7 @@ const RESUMO_MAXIMO = 500;
           }
         </section>
 
-        <app-dados-cadastrais-da-equipe [clienteId]="clienteId" />
+        <app-dados-cadastrais-da-equipe [clienteId]="clienteId" [telefoneDoFormulario]="telefoneDoFormulario()" />
 
         <section class="otz-card" aria-labelledby="ficha-cobranca" data-bloco="cobranca">
           <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ficha-cobranca">Cobrança</h2></div>
@@ -213,8 +216,10 @@ const RESUMO_MAXIMO = 500;
               <dd>{{ data(r.ultima_recebida_em) }}</dd>
               <dt>Falhas (24 h)</dt>
               <dd>{{ r.falhas_24h ?? '—' }}</dd>
-              <dt>Esperando agora</dt>
-              <dd>{{ r.esperando_agora ?? '—' }}</dd>
+              <dt>Esperando a equipe</dt>
+              <dd data-esperando>{{ r.esperando_agora ?? '—' }}</dd>
+              <dt>Sem resposta agora</dt>
+              <dd data-sem-resposta>{{ r.sem_resposta_agora ?? '—' }}</dd>
               <dt>Dia do teste</dt>
               <dd>{{ r.dia_do_teste ?? '—' }}</dd>
             </dl>
@@ -355,6 +360,7 @@ export class FichaClientePage {
   protected readonly canais = CANAIS;
   protected readonly nome = nomeDoCliente;
   protected readonly ficha = signal<FichaDoCliente | null>(null);
+  protected readonly telefoneDoFormulario = computed(() => this.ficha()?.cadastro?.responsavel.whatsapp ?? null);
   protected readonly erro = signal<string | null>(null);
 
   // O formulário do atendimento: só em memória, nunca em armazenamento do navegador.

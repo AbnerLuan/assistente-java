@@ -75,3 +75,11 @@ export function tendencia(
   if (!variacao || Number.isNaN(variacao)) return null;
   return variacao > 0 ? 'alta' : 'baixa';
 }
+
+// "11 passagens em 5 conversas": o cartão conta passagens, e uma conversa pode passar mais de uma vez
+export function fraseDasPassagens(passagens: number, conversas: number | null | undefined): string {
+  if (conversas === null || conversas === undefined) return 'Neste período';
+  const p = passagens === 1 ? '1 passagem' : `${passagens} passagens`;
+  const c = conversas === 1 ? '1 conversa' : `${conversas} conversas`;
+  return `${p} em ${c}`;
+}

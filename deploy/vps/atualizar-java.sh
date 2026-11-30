@@ -373,6 +373,7 @@ rollback_para_anterior() {
 versao_compativel_com() {
     case $1 in
         43) echo 42 ;;
+        42) echo 41 ;;
         41) echo 40 ;;
         40) echo 39 ;;
         39) echo 38 ;;

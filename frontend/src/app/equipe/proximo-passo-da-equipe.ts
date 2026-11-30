@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { rotuloDoNicho } from '../shared/formatos-da-equipe';
+import { ProximoPassoDaEquipe as CodigoDoPasso } from '../core/api';
 import { VerComoService } from './ver-como.service';
 
 // Spec K1, G4: depois de aprovar, o que a equipe ainda faz por conta própria. O botão abre o "Ver como" do cliente já na tela Configurar a IA (é lá que se aplicam as instruções);
@@ -13,10 +14,7 @@ import { VerComoService } from './ver-como.service';
     <section class="otz-card" aria-labelledby="proximo-passo" data-proximo-passo>
       <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="proximo-passo">Próximo passo da equipe</h2></div>
       <p data-passo-titulo>{{ titulo() }}</p>
-      <p class="otz-campo__ajuda">
-        O cliente já foi aprovado, mas a IA dele ainda não tem o modelo do nicho. Abra a configuração da IA do cliente e deixe as instruções com o modelo e os serviços e
-        preços que ele mandou no cadastro.
-      </p>
+      <p class="otz-campo__ajuda" data-passo-ajuda>{{ ajuda() }}</p>
       @if (verComo.erro(); as e) {
         <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro-passo>
           <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ e }}</span>
@@ -38,8 +36,18 @@ export class ProximoPassoDaEquipe {
   readonly clienteId = input.required<number>();
   readonly nicho = input<string | null>(null);
   readonly comLinkDasRespostas = input(false);
+  // U13: o código que o servidor manda; sem ele vale o primeiro passo
+  readonly passo = input<CodigoDoPasso>('aplicar_modelo');
 
   protected titulo(): string {
+    if (this.passo() === 'preencher_servicos') return 'Preencher "Serviços e preços"';
     return `Aplicar o modelo de ${rotuloDoNicho(this.nicho() ?? 'estetica').toLowerCase()} e colar os serviços`;
+  }
+
+  protected ajuda(): string {
+    if (this.passo() === 'preencher_servicos') {
+      return 'O modelo do nicho já está no número do cliente, mas a base ainda não tem "Serviços e preços": sem isso a IA não responde. Abra a configuração da IA do cliente e escreva os serviços e preços que ele mandou no cadastro.';
+    }
+    return 'O cliente já foi aprovado, mas a IA dele ainda não tem o modelo do nicho. Abra a configuração da IA do cliente e deixe as instruções com o modelo e os serviços e preços que ele mandou no cadastro.';
   }
 }

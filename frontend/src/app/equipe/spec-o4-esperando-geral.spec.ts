@@ -40,6 +40,15 @@ async function abrir(resposta: FilaGeral | null = fila()) {
 }
 
 describe('Esperando a equipe (todos os clientes)', () => {
+  // CAU5.9.4: a tela diz que só conta passagens e que "sem resposta agora" é outro número
+  it('a nota da definição diz que só conta passagens e cita a demonstração', async () => {
+    const { f } = await abrir();
+    const nota = texto(el(f).querySelector('[data-nota-definicao]'));
+    expect(nota).toContain('passada para a equipe');
+    expect(nota).toContain('Sem resposta agora');
+    expect(nota).toContain('demonstração');
+  });
+
   it('soma os clientes numa fila só, com o nome do cliente em cada linha, a espera maior primeiro', async () => {
     const { f } = await abrir();
     const linhas = Array.from(el(f).querySelectorAll('[data-conversa]'));

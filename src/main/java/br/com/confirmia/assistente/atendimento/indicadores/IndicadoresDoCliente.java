@@ -116,6 +116,7 @@ public class IndicadoresDoCliente {
 		var transferencias = new LinkedHashMap<String, Object>();
 		transferencias.put("total", total.totalDeTransferencias());
 		transferencias.put("por_motivo", motivos);
+		transferencias.put("conversas", total.conversasTransferidas.size());
 		var espera = Estatistica.tempos(total.esperas);
 		var esperaSaida = new LinkedHashMap<String, Object>();
 		esperaSaida.put("mediana_s", espera.medianaS());

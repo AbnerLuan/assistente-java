@@ -7,6 +7,13 @@
 - A lista de conversas ganha busca por nome ou número (também com parênteses e traços, como "(85) 98466"), uma linha por conversa e, com "Todos" os números, o apelido do número em cada linha.
 - Conversas novas do contato aparecem em negrito com um ponto até a pessoa abrir; a marca é de cada pessoa da equipe do cliente, e o "ver como" da equipe Deu Retorno nunca marca como lida. Quem já usa o painel vê como não lidas, no começo, as conversas com mensagem do contato.
 - O que fazer: nada.
+## 2026-11-30 — Os números batem em todas as telas
+- Para: clientes e equipe
+- "Esperando a equipe" agora é um número só: a conversa que a IA ou o sistema passou para a equipe e que ninguém da equipe respondeu. É o mesmo na lista de Clientes, na ficha, no menu, no Início e na fila geral. "Sem resposta agora" continua na Visão geral como outro número (a última mensagem é do cliente há mais de 15 minutos), e a ajuda diz a diferença.
+- No Início do cliente, o destaque "fora do horário" conta conversas (antes contava rodadas e dizia "clientes"), e nunca passa de "Conversas atendidas". Sem período anterior, os dois cartões dizem "Sem período anterior para comparar".
+- Os nomes dizem o que medem: "Primeira resposta (IA ou equipe)" e "Espera pela equipe depois da passagem". "Passadas para a equipe" diz "11 passagens em 5 conversas"; a tabela por dia fala em "Respondidas pela IA"; "Sem identificação" virou "Pelo celular (sem identificar a pessoa)".
+- Na ficha do cliente, o cartão "Próximo passo da equipe" só aparece quando as instruções e a base ainda são as do modelo (ou vazias), e pede "Preencher Serviços e preços" quando o modelo já foi aplicado e faltam os serviços. O telefone do responsável sai de uma fonte só: Dados cadastrais, ou o do formulário de ativação (avisado na tela) quando eles não têm.
+- O que fazer: nada. Se um cliente mostrar "Esperando a equipe" diferente do painel dele, espere até 5 minutos (a lista de Clientes se atualiza nesse intervalo).
 
 ## 2026-11-30 — A IA e o WhatsApp contam a mesma história em todas as telas
 - Para: clientes e equipe

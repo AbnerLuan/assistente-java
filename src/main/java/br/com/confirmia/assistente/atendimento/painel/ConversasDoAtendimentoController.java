@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.confirmia.assistente.atendimento.ConversaDoModulo;
 import br.com.confirmia.assistente.atendimento.EnvioNaConversa;
+import br.com.confirmia.assistente.atendimento.EsperandoAEquipe;
 import br.com.confirmia.assistente.atendimento.EstadoDaConversa;
 import br.com.confirmia.assistente.atendimento.painel.infra.ConsultaDoPainel;
 import br.com.confirmia.assistente.base.seguranca.ComCorpoJson;
@@ -113,7 +114,7 @@ class ConversasDoAtendimentoController {
 		}
 		if ("aguardando".equals(estadoPedido)) {
 			// Spec 39 D1: humano com espera (mesma regra do contador do menu)
-			filtros.add("a.estado = 'humano' AND a.aguardando_humano_desde IS NOT NULL");
+			filtros.add(EsperandoAEquipe.condicao("a", "c"));
 		}
 		else if (estadoPedido != null) {
 			filtros.add("a.estado = ?");

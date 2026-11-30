@@ -60,7 +60,8 @@
     },
     "transferencias" : {
       "total" : 0,
-      "por_motivo" : [ ]
+      "por_motivo" : [ ],
+      "conversas" : 0
     },
     "espera_apos_transferencia" : {
       "mediana_s" : null,

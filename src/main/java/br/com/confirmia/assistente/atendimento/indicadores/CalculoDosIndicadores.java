@@ -89,8 +89,12 @@ public class CalculoDosIndicadores {
 		final Set<Long> conversasComColaborador = new HashSet<>();
 		int foraRodadas;
 		int foraRespondidas;
+		/** As conversas com ao menos uma rodada respondida fora do horário: o que o destaque do Início conta (spec U5, U10). */
+		final Set<Long> foraConversas = new HashSet<>();
 		final Map<String, Integer> transferencias = new LinkedHashMap<>();
 		final List<Double> esperas = new ArrayList<>();
+		/** As conversas que tiveram ao menos uma passagem para a equipe no período: "11 passagens em 5 conversas" (spec U5, U12). */
+		final Set<Long> conversasTransferidas = new HashSet<>();
 		int transferenciasSemResposta;
 		int transferenciasComRealerta;
 		final Map<String, DoAtendente> atendentes = new LinkedHashMap<>();
@@ -109,8 +113,10 @@ public class CalculoDosIndicadores {
 			conversasComColaborador.addAll(o.conversasComColaborador);
 			foraRodadas += o.foraRodadas;
 			foraRespondidas += o.foraRespondidas;
+			foraConversas.addAll(o.foraConversas);
 			o.transferencias.forEach((k, v) -> transferencias.merge(k, v, Integer::sum));
 			esperas.addAll(o.esperas);
+			conversasTransferidas.addAll(o.conversasTransferidas);
 			transferenciasSemResposta += o.transferenciasSemResposta;
 			transferenciasComRealerta += o.transferenciasComRealerta;
 			o.atendentes.forEach((nome, a) -> {
@@ -414,6 +420,7 @@ public class CalculoDosIndicadores {
 			}
 			if (fora) {
 				celula.foraRespondidas++;
+				celula.foraConversas.add(conversa.id());
 			}
 			double segundos = segundos(primeira.em(), resposta.em());
 			if ("assistant".equals(resposta.papel())) {
@@ -447,6 +454,7 @@ public class CalculoDosIndicadores {
 				Celula celula = celula(ev.em().data(), conversa.numeroId());
 				celula.transferencias.merge(ContagemDeTransferencias.grupoDaTransferencia(ev.origem(), ev.dadosJson()), 1,
 						Integer::sum);
+				celula.conversasTransferidas.add(conversa.id());
 				if (ev.origem() == null || !ContagemDeTransferencias.ESPERAM_ATENDENTE.contains(ev.origem())) {
 					continue;
 				}
@@ -562,11 +570,18 @@ public class CalculoDosIndicadores {
 			var transferencias = new LinkedHashMap<String, Object>();
 			transferencias.put("total", total.totalDeTransferencias());
 			transferencias.put("por_motivo", porMotivo);
+			if (paraOFora != null) {
+				// Só o Início do cliente pede as contagens em conversas; a Visão geral da equipe segue com o mesmo corpo de sempre
+				transferencias.put("conversas", total.conversasTransferidas.size());
+			}
 			transferencias.put("sem_resposta", total.transferenciasSemResposta);
 			transferencias.put("com_realerta", total.transferenciasComRealerta);
 			var fora = new LinkedHashMap<String, Object>();
 			fora.put("rodadas", totalDoFora.foraRodadas);
 			fora.put("respondidas", totalDoFora.foraRespondidas);
+			if (paraOFora != null) {
+				fora.put("conversas", totalDoFora.foraConversas.size());
+			}
 			var saida = new LinkedHashMap<String, Object>();
 			saida.put("volume", volume);
 			saida.put("ia", ia);
