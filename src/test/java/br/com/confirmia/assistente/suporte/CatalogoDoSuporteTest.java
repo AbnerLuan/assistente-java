@@ -31,6 +31,7 @@ class CatalogoDoSuporteTest {
 		V18.put("ultima_recebida_em", "timestamp with time zone");
 		V18.put("falhas_24h", "integer");
 		V18.put("esperando_agora", "integer");
+		V18.put("sem_resposta_agora", "integer"); // V42 (spec U5, U9)
 		V18.put("custo_ia_mes_usd", "numeric");
 		V18.put("limite_custo_ia_usd", "numeric");
 		V18.put("custo_ia_percentual", "integer");

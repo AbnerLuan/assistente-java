@@ -10,7 +10,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.atendimento.ContatosIgnorados;
+import br.com.confirmia.assistente.atendimento.EsperandoAEquipe;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.equipe.suporte.LeituraEmCadaCliente;
 
@@ -42,9 +42,7 @@ public class EsperandoDeTodosOsClientes {
 	}
 
 	private DoCliente lerDoCliente() {
-		String esperando = "FROM atendimento_conversa a JOIN conversa c ON c.id = a.conversa_id JOIN numero n ON n.id = c.numero_id "
-				+ "WHERE a.estado = 'humano' AND a.aguardando_humano_desde IS NOT NULL AND " + ContatosIgnorados.semIgnorados("c")
-				+ " AND NOT EXISTS (SELECT 1 FROM bloqueio_contato b WHERE b.numero_id = c.numero_id AND b.jid = c.jid)";
+		String esperando = EsperandoAEquipe.DE + " JOIN numero n ON n.id = c.numero_id WHERE " + EsperandoAEquipe.condicao("a", "c");
 		long total = jdbc.sql("SELECT count(*) " + esperando).query(Long.class).single();
 		var linhas = jdbc
 				.sql("SELECT a.conversa_id, c.numero_id, n.apelido AS numero_apelido, c.apelido AS nome, a.aguardando_humano_desde AS desde " + esperando

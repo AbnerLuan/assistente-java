@@ -8,6 +8,8 @@ import java.util.Map;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import br.com.confirmia.assistente.atendimento.EsperandoAEquipe;
+
 /** {@code estado_numeros}: cada número com apelido, final do telefone, conexão, última mensagem, modo e alertas. */
 final class FerramentaEstadoNumeros implements FerramentaDaAssistente {
 
@@ -47,7 +49,7 @@ final class FerramentaEstadoNumeros implements FerramentaDaAssistente {
 		}
 		var aguardando = new HashMap<Long, Long>();
 		for (var linha : jdbc.sql("SELECT c.numero_id, count(*) AS n FROM atendimento_conversa a JOIN conversa c ON c.id = a.conversa_id "
-				+ "WHERE a.estado = 'humano' AND a.aguardando_humano_desde IS NOT NULL GROUP BY c.numero_id").query().listOfRows()) {
+				+ "WHERE " + EsperandoAEquipe.condicao("a", "c") + " GROUP BY c.numero_id").query().listOfRows()) {
 			aguardando.put(((Number) linha.get("numero_id")).longValue(), ((Number) linha.get("n")).longValue());
 		}
 		var linhas = jdbc.sql("SELECT n.id, n.apelido, n.telefone, n.status, n.status_em, n.ativo, "
