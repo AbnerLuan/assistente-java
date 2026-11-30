@@ -209,7 +209,7 @@ O celular continua funcionando normalmente. Todo número novo começa no modo De
 
 A ligação não é a oficial do WhatsApp, e por isso há risco de bloqueio do número. Para diminuir esse risco, o sistema só responde, nunca começa uma conversa, espera e mostra "digitando" antes de responder e respeita o limite de respostas por hora. Pareie os celulares aos poucos, um de cada vez.
 
-Na tela Números, Desconectar tira o sistema dos aparelhos conectados do celular (para voltar, use Reconectar e leia o QR de novo). Desativar faz o sistema ignorar o que chega pelo número, sem desconectar. Excluir só vale para um número sem conversas.
+Na tela Números, Desconectar tira o sistema dos aparelhos conectados do celular (para voltar, use Reconectar e leia o QR de novo). Desativar faz o sistema ignorar o que chega pelo número, sem desconectar. Excluir só vale para um número sem conversas. O responsável do cliente, em Meu WhatsApp, só consegue "Desistir deste número" quando ele nunca conectou e não tem conversa (nunca o principal): o número sai da lista e a vaga do limite volta; qualquer outro caso é com a equipe.
 
 ## Pedido do cliente para apagar os dados
 

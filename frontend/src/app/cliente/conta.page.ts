@@ -10,7 +10,7 @@ import { DadosCadastraisBlocos } from './dados-cadastrais-blocos';
 import { IdentidadeDoClienteCard } from './identidade-do-cliente';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 
-// Minha conta (spec P, D4; W1): quem sou, a troca da própria senha e os documentos que a clínica aceitou. O "Sair" e o contato do suporte ficam no menu. Com a senha provisória (trocar_senha) é a única tela que abre,
+// Minha conta (spec P, D4; W1; P1): quem sou, a troca do próprio nome, a troca da própria senha e os documentos que a clínica aceitou. O "Sair" e o contato do suporte ficam no menu. Com a senha provisória (trocar_senha) é a única tela que abre,
 // dentro do painel do cliente; depois da troca, cai no Início.
 interface DocumentoAceito {
   documento: string;
@@ -37,6 +37,42 @@ function dataDoAceite(iso: string): string {
         <h3 class="otz-secao__titulo">{{ euService.eu()?.nome }}</h3>
         @if (euService.eu()?.login; as login) {
           <p class="otz-kpi__referencia">E-mail de acesso: {{ login }}</p>
+        }
+        @if (!painel.painel()?.ver_como && !euService.trocarSenha()) {
+          <form class="otz-grade" novalidate (submit)="$event.preventDefault(); salvarNome()" data-nome>
+            @if (erroDoNome()) {
+              <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="nome">
+                <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ erroDoNome() }}</span>
+              </div>
+            }
+            @if (nomeSalvo()) {
+              <div class="otz-mensagem otz-mensagem--sucesso" role="status" data-ok-nome>
+                <i class="pi pi-check-circle" aria-hidden="true"></i><span>Nome salvo.</span>
+              </div>
+            }
+            <div class="otz-campo">
+              <label class="otz-campo__rotulo" for="conta-nome">Seu nome</label>
+              <input
+                class="otz-campo__controle"
+                id="conta-nome"
+                type="text"
+                autocomplete="name"
+                [maxLength]="limiteDoNome"
+                [value]="nomeNoCampo()"
+                (input)="nomeEditado.set(valorDe($event)); nomeSalvo.set(false)"
+              />
+            </div>
+            <div class="otz-secao__acoes">
+              <button
+                type="submit"
+                class="otz-botao otz-botao--secundario cliente-alvo"
+                data-salvar-nome
+                [disabled]="!podeSalvarNome() || salvandoNome()"
+              >
+                {{ salvandoNome() ? 'Salvando…' : 'Salvar o nome' }}
+              </button>
+            </div>
+          </form>
         }
         @if (!painel.painel()?.ver_como && !formularioDaSenha()) {
           <div class="otz-secao__acoes">
@@ -243,6 +279,18 @@ export class ContaPage {
   private readonly router = inject(Router);
   private readonly contaService = inject(ContaService);
 
+  // Spec P1: o limite é o do cadastro de usuário (o servidor confere de novo: 422)
+  protected readonly limiteDoNome = 100;
+  protected readonly nomeEditado = signal<string | null>(null);
+  protected readonly salvandoNome = signal(false);
+  protected readonly nomeSalvo = signal(false);
+  protected readonly erroDoNome = signal<string | null>(null);
+  protected readonly nomeNoCampo = computed(() => this.nomeEditado() ?? this.euService.eu()?.nome ?? '');
+  protected readonly podeSalvarNome = computed(() => {
+    const aparado = this.nomeNoCampo().trim();
+    return aparado.length > 0 && aparado !== (this.euService.eu()?.nome ?? '');
+  });
+
   protected readonly limites = LIMITES_SENHA;
   protected readonly atual = signal('');
   protected readonly nova = signal('');
@@ -290,6 +338,25 @@ export class ContaPage {
           })),
         ),
       error: () => this.documentosFalhou.set(true),
+    });
+  }
+
+  protected salvarNome(): void {
+    if (!this.podeSalvarNome() || this.salvandoNome()) return;
+    this.salvandoNome.set(true);
+    this.erroDoNome.set(null);
+    this.nomeSalvo.set(false);
+    this.contaService.trocarNome(this.nomeNoCampo().trim()).subscribe({
+      next: ({ nome }) => {
+        this.salvandoNome.set(false);
+        this.euService.eu.update((eu) => (eu ? { ...eu, nome } : eu));
+        this.nomeEditado.set(null);
+        this.nomeSalvo.set(true);
+      },
+      error: (e: unknown) => {
+        this.salvandoNome.set(false);
+        this.erroDoNome.set(mensagemErro(e, 'Não foi possível salvar o nome. Tente de novo.'));
+      },
     });
   }
 

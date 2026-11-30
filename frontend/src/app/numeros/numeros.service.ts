@@ -58,6 +58,25 @@ export function mensagemNumeros(erro: unknown, padrao: string): string {
   return mensagemErro(erro, padrao);
 }
 
+// Spec P1: o que o servidor responde ao "Desistir deste número" (o detail é um código), em português para a tela
+const RECUSAS_DA_DESISTENCIA: Record<string, string> = {
+  numero_principal: 'O número principal não pode ser apagado.',
+  numero_ja_conectou: 'Este número já foi conectado alguma vez, então só a nossa equipe pode apagá-lo. Fale com a gente.',
+  numero_com_conversas: 'Este número já tem conversas, então só a nossa equipe pode apagá-lo. Fale com a gente.',
+  responsavel: 'Só o responsável pela conta pode desistir de um número.',
+  somente_leitura: 'Você está só olhando esta conta: não dá para apagar o número.',
+  cliente_pendente: 'A conta ainda não foi liberada.',
+};
+
+export function mensagemDaDesistencia(erro: unknown): string {
+  if (erro instanceof HttpErrorResponse) {
+    const detalhe = erro.error && typeof erro.error === 'object' ? (erro.error as { detail?: unknown }).detail : null;
+    if (typeof detalhe === 'string' && Object.hasOwn(RECUSAS_DA_DESISTENCIA, detalhe)) return RECUSAS_DA_DESISTENCIA[detalhe];
+    if (erro.status === 404) return 'Este número não existe mais.';
+  }
+  return mensagemNumeros(erro, 'Não foi possível desistir do número. Tente de novo.');
+}
+
 @Injectable({ providedIn: 'root' })
 export class NumerosService {
   private readonly http = inject(HttpClient);
@@ -127,5 +146,10 @@ export class NumerosService {
 
   excluir(id: number): Observable<unknown> {
     return this.http.delete(`${BASE}/${id}`);
+  }
+
+  // Spec P1: o responsável do cliente desiste de um número que nunca conectou (o servidor decide; a rota é a do painel do cliente)
+  desistir(id: number): Observable<unknown> {
+    return this.http.delete(`/api/cliente/numeros/${id}`);
   }
 }

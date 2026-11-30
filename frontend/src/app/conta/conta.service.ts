@@ -37,6 +37,11 @@ export class ContaService {
     return this.http.get<AceiteDoCliente[]>('/api/conta/aceites');
   }
 
+  // Spec P1: o usuário logado troca só o próprio nome (o e-mail de acesso não muda)
+  trocarNome(nome: string): Observable<{ nome: string }> {
+    return this.http.put<{ nome: string }>('/api/conta/nome', { nome });
+  }
+
   // Spec C2: o que a tela precisa saber antes de mostrar "Criar conta" (nunca 404)
   config(): Observable<ConfigDaConta> {
     return this.http.get<ConfigDaConta>('/api/conta/config');

@@ -9,6 +9,7 @@ export type ModoDoPainel = 'cliente' | 'operacao';
 // Os itens do menu que o servidor diz que existem para esta pessoa (D4, D10).
 export type ItemDoMenuDoCliente =
   | 'inicio'
+  | 'indicadores'
   | 'conversas'
   | 'esperando'
   | 'configurar'

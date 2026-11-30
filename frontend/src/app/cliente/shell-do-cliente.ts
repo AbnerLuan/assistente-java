@@ -43,7 +43,7 @@ export const INTERVALO_DO_WHATSAPP_MS = 15_000;
 // Configurar a IA, Meu WhatsApp e Equipe (P4) ficam no "Mais" do celular e no menu lateral (spec P, P2, D10)
 // Plano e pagamento e Ajuda (P3) são de qualquer usuário do cliente, como a Minha conta: não dependem de função
 interface ItemDoMais {
-  id: 'configurar' | 'whatsapp' | 'relatorios' | 'envio-em-massa' | 'equipe' | 'plano' | 'ajuda';
+  id: 'indicadores' | 'configurar' | 'whatsapp' | 'relatorios' | 'envio-em-massa' | 'equipe' | 'plano' | 'ajuda';
   rota: string;
   rotulo: string;
   icone: string;
@@ -51,6 +51,9 @@ interface ItemDoMais {
 }
 
 const ITENS_DO_MAIS: ItemDoMais[] = [
+  // Spec P1 (P1.3): os indicadores têm item no menu lateral, logo abaixo de Início, e no "Mais" do celular (a barra de baixo segue com 3 itens e o "Mais"); o servidor manda o item a quem tem
+  // atendimento_indicadores, a mesma função da rota
+  { id: 'indicadores', rota: '/cliente/indicadores', rotulo: 'Indicadores', icone: 'pi-chart-line' },
   {
     id: 'configurar',
     rota: '/cliente/configurar',
@@ -117,7 +120,7 @@ interface ItemDoBloco {
 }
 
 const BLOCOS: { id: string; titulo: string; itens: string[] }[] = [
-  { id: 'dia', titulo: 'Dia a dia', itens: ['inicio', 'conversas', 'esperando', 'relatorios', 'envio-em-massa'] },
+  { id: 'dia', titulo: 'Dia a dia', itens: ['inicio', 'indicadores', 'conversas', 'esperando', 'relatorios', 'envio-em-massa'] },
   { id: 'ajustes', titulo: 'Ajustes', itens: ['configurar', 'whatsapp', 'equipe'] },
   { id: 'conta', titulo: 'Conta', itens: ['plano', 'conta', 'ajuda'] },
 ];

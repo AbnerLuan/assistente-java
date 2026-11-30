@@ -25,7 +25,7 @@ dele. (2) Cada usuário do cliente troca o próprio nome em "Minha conta". (3) "
 - **D6 (nome):** `PUT /api/conta/nome` com `{"nome": "..."}`: aparado, de 1 a 100 caracteres (o mesmo limite do cadastro de usuário, `ModelosDeSessao.LIMITE_NOME`), sem controle nem surrogate solto. É só do
   usuário logado (nunca de outro, não há id na rota). Em "ver como" (acesso da equipe, qualquer modo) a rota recusa `403 somente_leitura`; sessão sem usuário de cliente (dono/equipe fora de acesso)
   recusa `403`. E-mail/login segue só leitura; nenhum campo novo.
-- **D7 (menu):** `Indicadores` entra em `ITENS` do menu do cliente logo abaixo de Início, com a mesma função da rota (`atendimento_indicadores`): o servidor já manda `inicio` no menu por essa função, então o
+- **D7 (menu):** `Indicadores` entra no menu lateral do cliente (bloco "Dia a dia", logo abaixo de Início) e no "Mais" do celular (a barra de baixo segue com 3 itens), com a mesma função da rota (`atendimento_indicadores`): o servidor já manda `inicio` no menu por essa função, então o
   item `indicadores` vai no `menu` do painel junto dele. Mudança de contrato: o valor novo `indicadores` em `menu` (o schema do painel não lista os valores; golden atualizado).
 - Texto novo nunca usa "clínica" (a marca é de qualquer negócio).
 
@@ -62,9 +62,9 @@ dele. (2) Cada usuário do cliente troca o próprio nome em "Minha conta". (3) "
 - **CAP3.1** O menu do cliente tem "Indicadores" logo abaixo de Início (lateral e "Mais"), levando a `/cliente/indicadores`, só para quem tem `atendimento_indicadores`; quem não tem a função não vê o item.
 
 ## Testes exigidos
-- CAP1.1 a CAP1.4 → `numeros/DesistenciaDoNumeroTest` (PostgreSQL, dois clientes, Evolution simulada, responsável e não responsável, sessão de acesso em ver e editar, auditoria, limite devolvido).
-- CAP2.1 e CAP2.2 → `sessao/NomeDaContaTest` (PostgreSQL, dois clientes, ver como).
-- CAP3.1 (servidor) → `cliente/PainelDoClienteTest`/golden do painel com `indicadores` em `menu`.
+- CAP1.1 a CAP1.4 → `cliente/DesistenciaDoNumeroTest` (PostgreSQL, dois clientes, Evolution simulada, responsável e não responsável, sessão de acesso em ver e editar, auditoria, limite devolvido).
+- CAP2.1 e CAP2.2 → `cliente/NomeDaContaTest` (PostgreSQL, dois clientes, ver como).
+- CAP3.1 (servidor) → o menu do painel (`PainelDoCliente.menu`) com `indicadores`, coberto pelos testes do painel (`ContratoDoPainelQaTest` e os de menu) e pelo spec do Angular.
 - Contrato → `ContratoDasRotasAtendimentoTest`, `ContratoDoPainelQaTest`, golden e `rotas-entre-clientes.json` verdes.
 - CAP1.5, CAP2.3, CAP3.1 (painel) → `spec-p1-desistir-numero.spec.ts`, `spec-p1-nome-da-conta.spec.ts` e `spec-p1-menu-indicadores.spec.ts` (Angular), mais os specs de menu e de Meu WhatsApp seguem verdes.
 
