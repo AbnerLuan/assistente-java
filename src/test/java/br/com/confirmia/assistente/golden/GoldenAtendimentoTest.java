@@ -125,6 +125,8 @@ class GoldenAtendimentoTest extends GoldenBase {
 		m.put("GET " + A + "/numeros/{numero_id}/agente",
 				"estado do agente do número para a equipe (depende do modelo publicado e da auditoria); coberto por AgenteDoClienteTest");
 		m.put("POST " + A + "/numeros/{numero_id}/agente/aplicar", "ação da equipe sem equivalente no Python; coberto por AgenteDoClienteTest");
+		m.put("GET /api/equipe/clientes/{id}/acessos", "acessos do cliente para a equipe (histórico com quem e quando); coberto por AcessosDoClienteTest");
+		m.put("PUT /api/equipe/clientes/{id}/acessos/{funcao}", "ação da equipe sem equivalente no Python; coberto por AcessosDoClienteTest");
 		m.put("GET /", "x-compat: redirect 302 sem corpo para /admin/ (PortasDoAtendimentoTest)");
 		m.put("GET /cadastro", "x-compat: redirect 302 sem corpo para /admin/cadastro (PortasDoAtendimentoTest)");
 		m.put("GET /login", "x-compat: redirect 302 sem corpo para /admin/login (PortasDoAtendimentoTest)");
