@@ -49,7 +49,10 @@ public class ProximoPassoDaEquipe {
 		boolean aplicado = false;
 		boolean temServicos = false;
 		for (ConfigDoNumero n : numeros) {
-			var modelo = modelos.publicado(n.nicho() == null || n.nicho().isBlank() ? nichoDoCadastro : n.nicho());
+			String segmento = n.nicho() == null || n.nicho().isBlank() ? nichoDoCadastro : n.nicho();
+			// O modelo que foi aplicado (a versão gravada no número); só sem versão vale o publicado hoje, para a publicação de uma versão nova não reabrir o cartão
+			var modelo = n.nichoVersao() != null ? modelos.daVersao(segmento, n.nichoVersao()).or(() -> modelos.publicado(segmento))
+					: modelos.publicado(segmento);
 			String instrucoesDoModelo = modelo.map(m -> m.instrucoes()).orElse("");
 			String baseDoModelo = modelo.map(m -> m.base()).orElse("");
 			if (!vazioOuIgual(n.instrucoes(), instrucoesDoModelo) || !vazioOuIgual(n.base(), baseDoModelo)) {

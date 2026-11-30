@@ -16,7 +16,7 @@ import br.com.confirmia.assistente.base.teste.BaseDaAtivacao;
 @TestPropertySource(properties = "assistente.suporte.ativo=true")
 class CadastrosEFichaK1Test extends BaseDaAtivacao {
 
-	@org.springframework.beans.factory.annotation.Autowired
+	@org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 	private br.com.confirmia.assistente.atendimento.nicho.ModelosPublicados modelos;
 
 	private Pendente aprovado(String email, String clinica) {
@@ -139,6 +139,37 @@ class CadastrosEFichaK1Test extends BaseDaAtivacao {
 		noCliente(p.clienteId(),
 				j -> j.sql("UPDATE atendimento_config SET ia_instrucoes = ia_instrucoes || ' Sempre cumprimente pelo nome.' WHERE numero_id = 504").update());
 		assertThat(corpo(obter("/api/equipe/suporte/clientes/" + p.clienteId(), tokenDaEquipe())).get("proximo_passo").isNull()).isTrue();
+	}
+
+	/** CAU5.13.1: vale o modelo que foi aplicado (a versão gravada no número): publicar uma versão nova depois não reabre nem muda o cartão. */
+	@Test
+	void cau5_13_1_a_versao_aplicada_vale_mais_que_a_publicada_hoje() {
+		var p = aprovado("gabi@clinica.com.br", "Clínica Gabi");
+		var v3 = new br.com.confirmia.assistente.atendimento.nicho.ModeloDeNicho("estetica", 3, "Estética", "Instruções da v3", "Base da v3",
+				java.util.List.of(), "m", "r");
+		var v4 = new br.com.confirmia.assistente.atendimento.nicho.ModeloDeNicho("estetica", 4, "Estética", "Instruções da v4", "Base da v4",
+				java.util.List.of(), "m", "r");
+		org.mockito.Mockito.doReturn(java.util.Optional.of(v3)).when(modelos).daVersao("estetica", 3);
+		org.mockito.Mockito.doReturn(java.util.Optional.of(v4)).when(modelos).publicado("estetica");
+		noCliente(p.clienteId(), j -> j.sql("INSERT INTO numero (id, instancia, apelido, telefone, status, status_em, criado_em) "
+				+ "VALUES (505, 'inst-505', 'Recepcao', '5500000000505', 'conectado', now(), now())").update());
+		noCliente(p.clienteId(),
+				j -> j.sql("INSERT INTO atendimento_config (numero_id, nicho, nicho_versao, nicho_aplicado_em, ia_instrucoes, ia_base, atualizado_em) "
+						+ "VALUES (505, 'estetica', 3, now(), 'Instruções da v3', 'Base da v3', now())").update());
+		assertThat(corpo(obter("/api/equipe/suporte/clientes/" + p.clienteId(), tokenDaEquipe())).get("proximo_passo").asString())
+				.isEqualTo("preencher_servicos");
+	}
+
+	/** CAU5.13.1: só os números ativos contam: um número inativo com texto próprio não apaga o cartão. */
+	@Test
+	void cau5_13_1_numero_inativo_com_texto_proprio_nao_conta() {
+		var p = aprovado("hugo@clinica.com.br", "Clínica Hugo");
+		noCliente(p.clienteId(), j -> j.sql("INSERT INTO numero (id, instancia, apelido, telefone, status, status_em, ativo, criado_em) "
+				+ "VALUES (506, 'inst-506', 'Antigo', '5500000000506', 'desconectado', now(), false, now())").update());
+		noCliente(p.clienteId(), j -> j.sql("INSERT INTO atendimento_config (numero_id, ia_instrucoes, ia_base, atualizado_em) "
+				+ "VALUES (506, 'Texto próprio do número antigo', 'Base própria', now())").update());
+		// só há um número e ele está inativo: como não há número ativo, o passo é o de aplicar o modelo
+		assertThat(corpo(obter("/api/equipe/suporte/clientes/" + p.clienteId(), tokenDaEquipe())).get("proximo_passo").asString()).isEqualTo("aplicar_modelo");
 	}
 
 	/** CAU5.13.3: o telefone do responsável sai de uma fonte só: os dados cadastrais; sem eles, o do formulário, dito como tal. Nada é copiado para o banco. */

@@ -23,6 +23,8 @@ class EsperandoAEquipeEmTodasAsTelasTest extends BaseDoSuporte {
 
 	@Autowired
 	private FotografiaDosClientes fotografia;
+	@Autowired
+	private br.com.confirmia.assistente.atendimento.painel.ResumoDosNumeros resumoDosNumeros;
 
 	private String tokenDeB;
 
@@ -45,6 +47,9 @@ class EsperandoAEquipeEmTodasAsTelasTest extends BaseDoSuporte {
 		semear(B,
 				"INSERT INTO contato_ignorado (numero_id, contato, apelido, criado_em, criado_por) VALUES (21, '5500000000414', 'Ignorada', now(), 'teste')",
 				"INSERT INTO bloqueio_contato (numero_id, jid, motivo, criado_em) VALUES (21, '5500000000415@s.whatsapp.net', 'pediu', now())");
+		// 416: bloqueada pelo número "5511987654321" (com o nono dígito, sem o sufixo) e a conversa vem como "551187654321@s.whatsapp.net": a mesma pessoa, fora das contas
+		conversa(B, 416, 21, "551187654321", "humano", "2026-10-15T13:20:00", "2026-10-15T13:20:00");
+		semear(B, "INSERT INTO bloqueio_contato (numero_id, jid, motivo, criado_em) VALUES (21, '5511987654321', 'pediu', now())");
 		// A: uma esperando (passada às 13:00): nunca entra nas contas de B
 		numero(A, 11, "conectado", "2026-10-15T14:00:00");
 		conversa(A, 111, 11, "5500000000111", "humano", "2026-10-15T13:00:00", "2026-10-15T13:00:00");
@@ -97,6 +102,26 @@ class EsperandoAEquipeEmTodasAsTelasTest extends BaseDoSuporte {
 		assertThat(corpo(obterFora("/api/atendimento/indicadores/sem-resposta", tokenDeB)).get("total").asLong()).isEqualTo(3);
 		assertThat(corpo(obterFora("/api/atendimento/aguardando", tokenDeB))).hasSize(1);
 		assertThat(corpo(obterFora("/api/atendimento/conversas?estado=aguardando", tokenDeB))).hasSize(1);
+	}
+
+	/** CAU5.9.3: o resumo dos números (menu da equipe e do cliente) usa a mesma definição. */
+	@Test
+	void cau5_9_3_resumo_dos_numeros_diz_1_aguardando() {
+		var resumo = ForaDoContexto
+				.chamar(() -> br.com.confirmia.assistente.base.cliente.ContextoDoCliente.executar(new br.com.confirmia.assistente.base.cliente.IdDoCliente(B),
+						() -> resumoDosNumeros.resumo()));
+		var n21 = resumo.stream().filter(m -> ((Number) m.get("numero_id")).longValue() == 21).findFirst().orElseThrow();
+		assertThat(((Number) n21.get("aguardando")).longValue()).isEqualTo(1);
+	}
+
+	/** CAU5.13.3: abrir a ficha só lê; os dados cadastrais não ganham versão nem telefone. */
+	@Test
+	void cau5_13_3_o_get_da_ficha_nao_grava_nos_dados_cadastrais() {
+		long antes = Long.parseLong(naCamadaTexto("SELECT count(*) FROM equipe.dados_cadastrais"));
+		for (int i = 0; i < 2; i++) {
+			assertThat(status(obterFora(LISTA + "/" + B, tokenDoDonoDaEquipe()))).isEqualTo(200);
+		}
+		assertThat(Long.parseLong(naCamadaTexto("SELECT count(*) FROM equipe.dados_cadastrais"))).isEqualTo(antes);
 	}
 
 	/** CAU5.9.4: a fila geral da equipe soma 1 de B e 1 de A, sem a ignorada nem a bloqueada, e o total de cada cliente bate com o da lista. */

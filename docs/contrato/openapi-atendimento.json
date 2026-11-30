@@ -5883,7 +5883,7 @@
   },
   "/api/cliente/inicio": {
    "get": {
-    "description": "Os números da promessa do Início do painel do cliente (spec P, D7): atendidas, fora do horário, mediana da primeira resposta, quem espera agora, o período anterior. dias: só 7 (padrão) e 30 são aceitos (outro valor, 422). fora_do_horario é null quando algum número do cliente não tem horário configurado. 404 (antes da permissão) com a chave assistente.painel-cliente.ativo desligada.",
+    "description": "Os números da promessa do Início do painel do cliente (spec P, D7): atendidas, fora do horário, mediana da primeira resposta, quem espera agora, o período anterior. esperando_agora é a conversa passada para a equipe e sem resposta dela (definição única, sem contato ignorado nem bloqueado); sem_resposta_agora é outro indicador (a última mensagem é do contato há mais de 15 min). fora_do_horario conta conversas (não rodadas) atendidas fora do horário, no mesmo período e filtro de número, nunca mais que atendidas; passadas_para_a_equipe conta passagens e passadas_em_conversas, as conversas distintas delas; anterior.existe diz se o período anterior teve alguma conversa atendida (sem ele, as telas dizem que não há com o que comparar) (spec U5 lote 4, U9 a U12). dias: só 7 (padrão) e 30 são aceitos (outro valor, 422). fora_do_horario é null quando algum número do cliente não tem horário configurado. 404 (antes da permissão) com a chave assistente.painel-cliente.ativo desligada.",
     "operationId": "inicio_do_cliente_api_cliente_inicio_get",
     "parameters": [
      {
@@ -5963,7 +5963,7 @@
   },
   "/api/cliente/indicadores": {
    "get": {
-    "description": "Os indicadores do painel do cliente (spec O, O4): mapa por dia da semana e hora, conversas por dia, quanto a IA resolveu sozinha, motivos de transferência na língua do dono e espera depois da transferência, no período (sem datas, os últimos 7 dias) e só dos números do cliente. Nunca traz saúde do sistema, p90, falhas nem custo. 404 com a chave assistente.painel-cliente.ativo desligada; 422 para data ou período inválido; 404 para número que não é do cliente.",
+    "description": "Os indicadores do painel do cliente (spec O, O4): mapa por dia da semana e hora, conversas por dia, quanto a IA resolveu sozinha, motivos de transferência na língua do dono e espera depois da transferência (transferencias.total conta passagens e transferencias.conversas, as conversas distintas), no período (sem datas, os últimos 7 dias) e só dos números do cliente. Nunca traz saúde do sistema, p90, falhas nem custo. 404 com a chave assistente.painel-cliente.ativo desligada; 422 para data ou período inválido; 404 para número que não é do cliente.",
     "operationId": "indicadores_do_cliente_api_cliente_indicadores_get",
     "parameters": [
      {
@@ -9489,7 +9489,7 @@
   },
   "/api/equipe/cadastros/{id}": {
    "get": {
-    "description": "A ficha de um cadastro: respostas do formulário, aceites, situação, quem aprovou e quando (aprovado_por), o próximo passo da equipe depois de aprovar (proximo_passo: aplicar_modelo enquanto nenhum número do cliente tem o modelo do nicho aplicado, senão null) e, se recusado, o motivo (só a equipe o vê) (spec C, C3, D10, K1).",
+    "description": "A ficha de um cadastro: respostas do formulário, aceites, situação, quem aprovou e quando (aprovado_por), o próximo passo da equipe depois de aprovar (proximo_passo: só existe com instruções e base, em todos os números ativos, vazias ou iguais ao modelo aplicado (versão gravada no número); aplicar_modelo enquanto nenhum número tem o modelo aplicado, preencher_servicos com o modelo aplicado e sem Serviços e preços, senão null, spec U5 lote 4, U13) e, se recusado, o motivo (só a equipe o vê) (spec C, C3, D10, K1).",
     "operationId": "ficha_do_cadastro_api_equipe_cadastros__id__get",
     "parameters": [
      {
@@ -9980,7 +9980,7 @@
   },
   "/api/equipe/suporte/clientes": {
    "get": {
-    "description": "A lista de clientes da equipe na ordem de atenção, lida da fotografia dos clientes (spec Suporte, S1): situação, assinatura, números, última mensagem recebida, falhas, custo de IA do mês e dia do teste, com o selo de atenção de cada um. Só a sessão da equipe, sem acesso a um cliente; só com assistente.suporte.ativo ligado (desligada, 404).",
+    "description": "A lista de clientes da equipe na ordem de atenção, lida da fotografia dos clientes (spec Suporte, S1): situação, assinatura, números, última mensagem recebida, falhas, custo de IA do mês e dia do teste (esperando_agora é a conversa passada para a equipe e sem resposta dela; sem_resposta_agora é outro indicador, spec U5 lote 4, U9), com o selo de atenção de cada um. Só a sessão da equipe, sem acesso a um cliente; só com assistente.suporte.ativo ligado (desligada, 404).",
     "operationId": "listar_clientes_do_suporte_api_equipe_suporte_clientes_get",
     "parameters": [
      {
@@ -10041,7 +10041,7 @@
   },
   "/api/equipe/suporte/clientes/{id}": {
    "get": {
-    "description": "A ficha do cliente para a equipe (spec Suporte, S2): conta, assinatura com as cobranças, a fotografia (números, limites), os avisos de limite do mês, os acessos da equipe e o suporte (minutos do mês e últimos atendimentos), mais o cadastro (clínica, responsável com nome, e-mail e WhatsApp do formulário, quem aprovou) e o proximo_passo da equipe (spec K1). Tudo da camada da equipe: abrir a ficha não é acesso ao cliente. Só a sessão da equipe, sem acesso a um cliente; 404 com assistente.suporte.ativo desligado.",
+    "description": "A ficha do cliente para a equipe (spec Suporte, S2): conta, assinatura com as cobranças, a fotografia (números, limites), os avisos de limite do mês, os acessos da equipe e o suporte (minutos do mês e últimos atendimentos), mais o cadastro (clínica, responsável com nome, e-mail, o WhatsApp do formulário e telefone com telefone_origem: dados_cadastrais, ou formulario quando os dados não têm; só para exibir, nada é copiado para o banco; quem aprovou) e o proximo_passo da equipe (spec K1; aplicar_modelo ou preencher_servicos, U13). resumo traz esperando_agora e sem_resposta_agora (U9). Tudo da camada da equipe: abrir a ficha não é acesso ao cliente. Só a sessão da equipe, sem acesso a um cliente; 404 com assistente.suporte.ativo desligado.",
     "operationId": "ficha_do_cliente_api_equipe_suporte_clientes__id__get",
     "parameters": [
      {

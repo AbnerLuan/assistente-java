@@ -303,10 +303,10 @@ const MENSAGENS_DO_CEP: Record<string, string> = {
                   @for (c of camposDe(g); track c.campo) {
                     <dt>{{ rotuloDoGrupo(c.campo) }}</dt>
                     <dd [attr.data-campo]="c.campo">
-                      {{ legivel(c.campo, dado(d, c.campo)) }}
                       @if (c.campo === 'responsavel_telefone' && !dado(d, c.campo) && telefoneDoFormulario()) {
-                        <span data-telefone-do-formulario>{{ telefoneLegivel() }}</span>
-                        <span class="otz-campo__ajuda">(do formulário de ativação)</span>
+                        <span data-telefone-do-formulario>{{ telefoneLegivel() }}</span>{{ ' ' }}<span class="otz-campo__ajuda">(do formulário de ativação)</span>
+                      } @else {
+                        {{ legivel(c.campo, dado(d, c.campo)) }}
                       }
                     </dd>
                   }

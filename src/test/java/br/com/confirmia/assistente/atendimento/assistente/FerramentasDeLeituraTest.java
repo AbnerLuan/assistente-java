@@ -128,6 +128,23 @@ class FerramentasDeLeituraTest extends BaseDaAssistente {
 		return webhooks.token(instancia);
 	}
 
+	/** CAU5.9.3: a ferramenta conta "aguardando" pela mesma definição única: contato ignorado e bloqueado (mesmo com o nono dígito) não contam. */
+	@Test
+	void cau5_9_3_estado_numeros_conta_esperando_a_equipe_sem_ignorados_nem_bloqueados() {
+		garantirConfig(numA);
+		long c = semearConversa(numA, CLI, "Cliente", "ia");
+		aguardando(c, "2026-10-16T14:00:00", "pediu humano", 0);
+		long ignorada = semearConversa(numA, "5511912340001@s.whatsapp.net", "Ignorada", "ia");
+		aguardando(ignorada, "2026-10-16T14:10:00", "pediu humano", 0);
+		long bloqueada = semearConversa(numA, "551187654321@s.whatsapp.net", "Bloqueada", "ia");
+		aguardando(bloqueada, "2026-10-16T14:20:00", "pediu humano", 0);
+		jdbc.sql("INSERT INTO contato_ignorado (numero_id, contato, apelido, criado_em, criado_por) VALUES (?, '5511912340001', 'Ignorada', now(), 'teste')")
+				.param(numA).update();
+		jdbc.sql("INSERT INTO bloqueio_contato (numero_id, jid, motivo, criado_em) VALUES (?, '5511987654321', 'pediu', now())").param(numA).update();
+		var a = numero(ferramenta("estado_numeros"), numA);
+		assertThat(textos(a.path("alertas"))).contains("1 conversa(s) aguardando atendente").doesNotContain("3 conversa(s) aguardando atendente");
+	}
+
 	@Test
 	void ca17_15_os_alertas_na_ordem_do_python() {
 		long c = semearConversa(numA, CLI, "Cliente", "ia");

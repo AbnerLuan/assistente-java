@@ -139,14 +139,18 @@ public class Aprovacao {
 	}
 
 	/** O que o "próximo passo" lê de cada número do cliente (spec U5, U13): o segmento gravado, as instruções, a base e se o modelo já foi aplicado. */
-	public record ConfigDoNumero(@Nullable String nicho, @Nullable String instrucoes, @Nullable String base, boolean modeloAplicado) {
+	public record ConfigDoNumero(@Nullable String nicho, @Nullable Integer nichoVersao, @Nullable String instrucoes, @Nullable String base,
+			boolean modeloAplicado) {
 	}
 
-	/** As configurações dos números de um cliente aprovado e ativo (de dentro dele, como o resto da ficha); vazio se ainda não há número ou o cadastro não está nesse ponto. */
+	/** As configurações dos números ativos de um cliente aprovado e ativo (de dentro dele, como o resto da ficha); vazio se ainda não há número ou o cadastro não está nesse ponto. */
 	public List<ConfigDoNumero> configsParaOProximoPasso(Cadastro cadastro) {
 		return ContextoDoCliente.naCamadaDaEquipe(() -> ContextoDoCliente.entrarNoCliente(new IdDoCliente(cadastro.id()),
-				() -> jdbc.sql("SELECT nicho, ia_instrucoes, ia_base, nicho_aplicado_em IS NOT NULL AS aplicado FROM atendimento_config ORDER BY numero_id")
-						.query((rs, i) -> new ConfigDoNumero(rs.getString("nicho"), rs.getString("ia_instrucoes"), rs.getString("ia_base"),
+				() -> jdbc.sql(
+						"SELECT c.nicho, c.nicho_versao, c.ia_instrucoes, c.ia_base, c.nicho_aplicado_em IS NOT NULL AS aplicado FROM atendimento_config c "
+								+ "JOIN numero n ON n.id = c.numero_id WHERE n.ativo ORDER BY c.numero_id")
+						.query((rs, i) -> new ConfigDoNumero(rs.getString("nicho"), (Integer) rs.getObject("nicho_versao"), rs.getString("ia_instrucoes"),
+								rs.getString("ia_base"),
 								rs.getBoolean("aplicado")))
 						.list()));
 	}

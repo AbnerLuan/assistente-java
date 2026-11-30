@@ -252,6 +252,7 @@ function simples(t: string): string {
                 <th scope="col">Última recebida</th>
                 <th scope="col" class="otz-num">Falhas</th>
                 <th scope="col" class="otz-num">Esperando a equipe</th>
+                <th scope="col" class="otz-num">Sem resposta agora</th>
                 <th scope="col" class="otz-num">Custo de IA</th>
                 <th scope="col" class="otz-num">Dia do teste</th>
                 <th scope="col" class="otz-num">Suporte no mês</th>
@@ -280,6 +281,7 @@ function simples(t: string): string {
                   <td>{{ data(c.ultima_recebida_em) }}</td>
                   <td class="otz-num">{{ inteiro(c.falhas_24h) }}</td>
                   <td class="otz-num">{{ inteiro(c.esperando_agora) }}</td>
+                  <td class="otz-num">{{ inteiro(c.sem_resposta_agora) }}</td>
                   <td class="otz-num">{{ custo(c) }}</td>
                   <td class="otz-num" [class.clientes__dia--final]="diaFinal(c)" data-dia>{{ diaDoTeste(c) }}</td>
                   <td class="otz-num">{{ minutos(c) }}</td>
@@ -329,6 +331,8 @@ function simples(t: string): string {
                 <dd>{{ inteiro(c.falhas_24h) }}</dd>
                 <dt>Esperando a equipe</dt>
                 <dd>{{ inteiro(c.esperando_agora) }}</dd>
+                <dt>Sem resposta agora</dt>
+                <dd>{{ inteiro(c.sem_resposta_agora) }}</dd>
                 <dt>Custo de IA</dt>
                 <dd>{{ custo(c) }}</dd>
                 <dt>Dia do teste</dt>
@@ -473,8 +477,8 @@ export class ClientesPage {
     return m ? `${m[2]}/${m[1]} ${m[3]}` : '—';
   }
 
-  protected inteiro(n: number | null): string {
-    return n === null ? '—' : String(n);
+  protected inteiro(n: number | null | undefined): string {
+    return n == null ? '—' : String(n);
   }
 
   protected custo(c: ClienteDoSuporte): string {

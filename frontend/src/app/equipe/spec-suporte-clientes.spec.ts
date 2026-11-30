@@ -83,6 +83,9 @@ describe('Lista de clientes da equipe (S1)', () => {
     f.detectChanges();
     const cabecalhos = Array.from(el().querySelectorAll('[data-tabela] thead th')).map((th) => texto(th));
     expect(cabecalhos).toContain('Esperando a equipe');
+    expect(cabecalhos).toContain('Sem resposta agora');
+    const cel = Array.from(el().querySelectorAll('[data-tabela] [data-cliente] td')).map((td) => texto(td));
+    expect(cel[cabecalhos.indexOf('Sem resposta agora') - 1]).toBe('3');
     const colunas = Array.from(el().querySelectorAll('[data-tabela] [data-cliente] td')).map((td) => texto(td));
     expect(colunas[cabecalhos.indexOf('Esperando a equipe') - 1]).toBe('1');
   });

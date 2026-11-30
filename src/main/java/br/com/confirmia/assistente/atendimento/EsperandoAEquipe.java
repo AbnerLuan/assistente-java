@@ -27,7 +27,8 @@ public final class EsperandoAEquipe {
 	 */
 	public static String condicao(String atendimento, String conversa) {
 		return atendimento + ".estado = 'humano' AND " + atendimento + ".aguardando_humano_desde IS NOT NULL AND " + ContatosIgnorados.semIgnorados(conversa)
-				+ " AND NOT EXISTS (SELECT 1 FROM bloqueio_contato b WHERE b.numero_id = " + conversa + ".numero_id AND b.jid = " + conversa + ".jid)";
+				+ " AND NOT EXISTS (SELECT 1 FROM bloqueio_contato b WHERE b.numero_id = " + conversa + ".numero_id AND "
+				+ ContatosIgnorados.chaveSql("b.jid") + " = " + ContatosIgnorados.chaveSql(conversa + ".jid") + ")";
 	}
 
 	/** O FROM com os dois aliases usados por {@link #condicao(String, String)}: {@code a} (atendimento_conversa) e {@code c} (conversa). */
