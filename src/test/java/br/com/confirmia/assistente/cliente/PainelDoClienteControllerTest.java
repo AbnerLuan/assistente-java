@@ -14,7 +14,9 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
  * CAP.1 e CAP.2 (spec P, D3 e D18), com a chave ligada: o modo é do servidor. O cliente da instalação e o membro da equipe sem acesso ficam em {@code operacao}; o usuário de um
  * cliente que não é o da instalação, e a sessão de acesso da equipe a ele, veem o painel do cliente.
  */
-@TestPropertySource(properties = "assistente.painel-cliente.ativo=true")
+// Provedor de IA configurado (nuvem): sem ele a IA "não responde" (sem_provedor) e o passo "ia" não fecha
+@TestPropertySource(properties = {"assistente.painel-cliente.ativo=true", "assistente.atendimento.provedor=nuvem",
+		"assistente.anthropic-api-key=chave-sintetica-de-teste"})
 class PainelDoClienteControllerTest extends BaseDoPainelDoCliente {
 
 	private String tokenDeB;

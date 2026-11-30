@@ -80,4 +80,77 @@ class RespostaDaIaParidadeTest extends BaseDoAtendimento {
 		// o envio, que a spec não muda, ainda tenta
 		assertThat(envioResponde(conversa)).isTrue();
 	}
+
+	@Autowired
+	br.com.confirmia.assistente.numeros.conexao.EstadoDasConexoes conexoes;
+
+	private long conversaPronta(String modo) {
+		relogio.definir(LocalDateTime.of(2026, 10, 16, 9, 0, 0));
+		config(numA, "modo", modo, "horario_json", SEMPRE, "ia_base", BASE_COM_SERVICOS);
+		long conversa = semearConversa(numA, CLI, "Maria", "ia");
+		semearMensagem(conversa, "user", "oi", "2026-10-16T08:59:00");
+		return conversa;
+	}
+
+	private String motivoDaFuncao() {
+		return leitor.porNumero(true).stream().filter(n -> n.numeroId() == numA).findFirst().orElseThrow().resposta().motivo();
+	}
+
+	@Test
+	void cau5_4_2_limite_por_hora_a_funcao_e_o_envio_concordam_que_nao_responde() {
+		long conversa = conversaPronta("ia_primeiro");
+		semearMensagem(conversa, "assistant", "resposta", "2026-10-16T08:30:00");
+		semearMensagem(conversa, "user", "e entao?", "2026-10-16T08:59:30");
+		config(numA, "max_respostas_hora", 1);
+		assertThat(motivoDaFuncao()).isEqualTo("limite_hora");
+		// o envio transfere para a equipe (Automatica), nada é pedido à IA
+		assertThat(preparacao.preparar(conversa)).isInstanceOf(Automatica.class);
+	}
+
+	@Test
+	void cau5_4_2_provedor_ausente_a_funcao_e_o_envio_concordam_que_nao_responde() {
+		long conversa = conversaPronta("ia_primeiro");
+		empresa.configurado = false;
+		assertThat(motivoDaFuncao()).isEqualTo("sem_provedor");
+		assertThat(preparacao.preparar(conversa)).isNull();
+	}
+
+	@Test
+	void cau5_4_2_divergencia_papel_comandos_a_funcao_diz_comandos_e_o_envio_nao_olha_o_papel_do_modo_real() {
+		long conversa = conversaPronta("ia_primeiro");
+		config(numA, "papel", "comandos");
+		assertThat(motivoDaFuncao()).isEqualTo("comandos");
+		// o número de comandos não atende cliente pelo webhook; o envio, se chamado, só olha o modo (divergência fixada)
+		assertThat(preparacao.preparar(conversa) instanceof Preparado).isTrue();
+	}
+
+	@Test
+	void cau5_4_2_divergencia_sombra_a_funcao_diz_acompanhado_e_o_envio_rascunha() {
+		long conversa = conversaPronta("sombra");
+		assertThat(motivoDaFuncao()).isEqualTo("sombra");
+		assertThat(preparacao.preparar(conversa) instanceof Preparado).isTrue();
+	}
+
+	@Test
+	void cau5_4_2_divergencia_status_desconhecido_a_funcao_diz_desconectado_e_o_envio_ainda_tenta() {
+		long conversa = conversaPronta("ia_primeiro");
+		jdbc.sql("UPDATE numero SET status = 'desconhecido' WHERE id = ?").params(numA).update();
+		assertThat(motivoDaFuncao()).isEqualTo("desconectado");
+		assertThat(preparacao.preparar(conversa) instanceof Preparado).isTrue();
+	}
+
+	@Test
+	void cau5_4_2_divergencia_conectando_com_pareamento_ativo_a_funcao_diz_desconectado_e_o_envio_ainda_tenta() {
+		long conversa = conversaPronta("ia_primeiro");
+		jdbc.sql("UPDATE numero SET status = 'conectando' WHERE id = ?").params(numA).update();
+		conexoes.marcarPareamento(numA);
+		try {
+			assertThat(leitor.porNumero(true).stream().filter(n -> n.numeroId() == numA).findFirst().orElseThrow().conexao()).isEqualTo("conectando");
+			assertThat(motivoDaFuncao()).as("o QR ainda não foi lido: não responde").isEqualTo("desconectado");
+			assertThat(preparacao.preparar(conversa) instanceof Preparado).isTrue();
+		}
+		finally {
+			conexoes.removerPareamento(numA);
+		}
+	}
 }
