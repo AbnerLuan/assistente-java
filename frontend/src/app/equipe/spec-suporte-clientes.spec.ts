@@ -77,6 +77,16 @@ afterEach(() => {
 });
 
 describe('Lista de clientes da equipe (S1)', () => {
+  // CAU5.9.2: a coluna diz "Esperando a equipe" e traz o número da mesma definição das outras telas
+  it('a coluna é "Esperando a equipe" e mostra o valor do servidor', () => {
+    http.expectOne('/api/equipe/suporte/clientes').flush([{ ...A, esperando_agora: 1, sem_resposta_agora: 3 }]);
+    f.detectChanges();
+    const cabecalhos = Array.from(el().querySelectorAll('[data-tabela] thead th')).map((th) => texto(th));
+    expect(cabecalhos).toContain('Esperando a equipe');
+    const colunas = Array.from(el().querySelectorAll('[data-tabela] [data-cliente] td')).map((td) => texto(td));
+    expect(colunas[cabecalhos.indexOf('Esperando a equipe') - 1]).toBe('1');
+  });
+
   it('pede a lista ao servidor e mostra, na ordem dele, a tabela e os cartões com os sinais de cada cliente', () => {
     const r = http.expectOne('/api/equipe/suporte/clientes');
     expect(r.request.method).toBe('GET');

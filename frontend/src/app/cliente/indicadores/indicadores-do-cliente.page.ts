@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BarraProporcional } from '../../atendimento/indicadores/barra-proporcional';
-import { diaCurto, inteiro, porcentagem, tempoLegivel } from '../../atendimento/indicadores/formato';
+import { diaCurto, fraseDasPassagens, inteiro, porcentagem, tempoLegivel } from '../../atendimento/indicadores/formato';
 import { MapaCalor } from '../../atendimento/indicadores/mapa-calor';
 import {
   FILTRO_INDICADORES_PADRAO,
@@ -129,9 +129,10 @@ const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
         <section class="otz-kpi" data-cartao="passadas">
           <p class="otz-kpi__rotulo">Passadas para a equipe</p>
           <p class="otz-kpi__valor">{{ inteiro(d.transferencias.total) }}</p>
+          <p class="otz-kpi__referencia" data-passagens>{{ fraseDasPassagens(d.transferencias.total, d.transferencias.conversas) }}</p>
         </section>
         <section class="otz-kpi" data-cartao="espera">
-          <p class="otz-kpi__rotulo">Espera pela equipe depois que a IA passa</p>
+          <p class="otz-kpi__rotulo">Espera pela equipe depois da passagem</p>
           <p class="otz-kpi__valor">{{ tempo(d.espera_apos_transferencia.mediana_s) ?? '—' }}</p>
           <p class="otz-kpi__referencia">{{ fraseDaEspera() }}</p>
         </section>
@@ -145,6 +146,9 @@ const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
 
       <section class="otz-card" aria-labelledby="ind-dias" data-bloco="por-dia">
         <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ind-dias">Conversas por dia</h2></div>
+        <p class="otz-campo__ajuda" data-ajuda-dia>
+          "Respondidas pela IA" conta as conversas do dia em que a IA respondeu, mesmo as que depois passaram para a equipe. "Resolvidas pela IA sozinha" (no topo) só conta as que não passaram.
+        </p>
         <div class="otz-tabela-rolagem">
           <table class="otz-tabela otz-tabela--compacta" aria-label="Conversas por dia">
             <thead>
@@ -152,8 +156,8 @@ const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
                 <th scope="col">Dia</th>
                 <th scope="col" class="otz-num">Conversas</th>
                 <th scope="col"><span class="otz-sr-only">Proporção</span></th>
-                <th scope="col" class="otz-num">Pela IA</th>
-                <th scope="col" class="otz-num">Pela equipe</th>
+                <th scope="col" class="otz-num">Respondidas pela IA</th>
+                <th scope="col" class="otz-num">Respondidas pela equipe</th>
               </tr>
             </thead>
             <tbody>
@@ -217,7 +221,7 @@ const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
                   <tbody>
                     @for (p of a.atendentes; track p.nome) {
                       <tr data-atendente>
-                        <td>{{ p.nome }}</td>
+                        <td>{{ nomeDaPessoa(p.nome) }}</td>
                         <td class="otz-num">{{ inteiro(p.conversas) }}</td>
                         <td class="otz-num">{{ tempo(p.tempo_de_resposta_mediana_s) ?? '—' }}</td>
                       </tr>
@@ -254,6 +258,11 @@ export class IndicadoresDoClientePage {
   protected readonly numeros = computed(() => this.servico.dados()?.numeros ?? []);
   protected readonly maiorDia = computed(() => Math.max(0, ...(this.servico.dados()?.por_dia ?? []).map((d) => d.conversas)));
   protected readonly maiorMotivo = computed(() => Math.max(0, ...(this.servico.dados()?.transferencias.por_motivo ?? []).map((m) => m.total)));
+  protected readonly fraseDasPassagens = fraseDasPassagens;
+  // O servidor agrupa as mensagens enviadas pelo celular (sem identificar quem) sob o nome fixo "Sem identificação"
+  protected nomeDaPessoa(nome: string): string {
+    return nome === 'Sem identificação' ? 'Pelo celular (sem identificar a pessoa)' : nome;
+  }
   protected readonly fraseDaIa = computed(() => {
     const ia = this.servico.dados()?.resolvidas_pela_ia;
     if (!ia) return '';

@@ -5,9 +5,14 @@ import { Observable } from 'rxjs';
 // Spec P, D7: os números da promessa (GET /api/cliente/inicio). Só números: nunca telefone, nome de contato nem identificador.
 export interface NumerosDoPeriodo {
   atendidas: number;
-  // null só quando nenhum número ativo do cliente tem horário configurado (sem horário, tudo contaria como fora); a conta considera só os números com horário
+  // Conversas atendidas fora do horário (nunca mais que "atendidas"); null só quando nenhum número ativo do cliente tem horário configurado (sem horário, tudo contaria como fora)
   fora_do_horario: number | null;
   primeira_resposta_mediana_s: number | null;
+}
+
+// O período anterior: existe só quando teve alguma conversa atendida (U10: sem ele os cartões dizem "Sem período anterior para comparar")
+export interface NumerosDoPeriodoAnterior extends NumerosDoPeriodo {
+  existe?: boolean;
 }
 
 export interface InicioDoCliente extends NumerosDoPeriodo {
@@ -15,7 +20,9 @@ export interface InicioDoCliente extends NumerosDoPeriodo {
   esperando_agora: number;
   sem_resposta_agora: number;
   passadas_para_a_equipe: number;
-  anterior: NumerosDoPeriodo;
+  // As conversas distintas dessas passagens: "11 passagens em 5 conversas" (U12)
+  passadas_em_conversas?: number;
+  anterior: NumerosDoPeriodoAnterior;
   // Ficam null até o bloco "atendimento que vende": a tela esconde o cartão, sem número inventado (W1, D7).
   retomadas: { enviadas: number; responderam: number } | null;
   proximos_passos: { pre_agendados: number; marcados: number } | null;

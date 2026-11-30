@@ -698,8 +698,8 @@ export const TEXTOS = {
     frases: [
       'Uma rodada são as mensagens seguidas do cliente até a próxima resposta da IA ou do colaborador. O tempo de resposta conta da primeira mensagem da rodada.',
       'Rodada sem resposta conta como sem resposta, menos quando o sistema da empresa decidiu não responder.',
-      'Resolvida pela IA é a conversa que teve resposta da IA, sem passar para o colaborador e sem mensagem dele no período.',
-      'A taxa conta só as conversas dos números com a IA respondendo: os modos desligado e sombra ficam de fora.',
+      'Resolvida pela IA é a conversa que a IA respondeu sem passar para o colaborador; a taxa conta só os números com a IA respondendo (desligado e sombra ficam de fora).',
+      'Esperando a equipe é a conversa passada para a equipe e sem resposta dela: o mesmo número do menu e do Início. Sem resposta agora é outro: a última mensagem é do cliente.',
       'Mediana é o tempo do meio: metade foi mais rápida. O p90 mostra os casos ruins: 9 em cada 10 foram mais rápidos que ele.',
       () =>
         `O período vai até ${L.periodoMaxDias} dias e é comparado com o mesmo número de dias logo antes. ` +
@@ -740,7 +740,7 @@ export const TEXTOS = {
     rotulo: 'Sem resposta agora',
     texto: () =>
       `Clientes sem resposta há mais de ${L.semRespostaMin} min: a última mensagem é deles, ou a IA passou a ` +
-      'conversa para o colaborador e ele ainda não escreveu.',
+      'conversa e o colaborador não escreveu. Não é "Esperando a equipe".',
   },
 
   // --- Atendimento: sombra ---

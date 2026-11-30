@@ -33,6 +33,7 @@ import {
 } from '../shared/dados-cadastrais';
 import { documentoSemPontuacao, mascararDocumento } from '../shared/documento/documento';
 import { mensagemErro } from '../shared/erro';
+import { whatsappLegivel } from '../shared/formatos-da-equipe';
 import { focarPrimeiroErro } from '../shared/foco-erro';
 import { EquipeService } from './equipe.service';
 import { SeloDadosIncompletosComponent } from './selo-dados-incompletos';
@@ -301,7 +302,13 @@ const MENSAGENS_DO_CEP: Record<string, string> = {
                 <dl class="dc__dl">
                   @for (c of camposDe(g); track c.campo) {
                     <dt>{{ rotuloDoGrupo(c.campo) }}</dt>
-                    <dd [attr.data-campo]="c.campo">{{ legivel(c.campo, dado(d, c.campo)) }}</dd>
+                    <dd [attr.data-campo]="c.campo">
+                      {{ legivel(c.campo, dado(d, c.campo)) }}
+                      @if (c.campo === 'responsavel_telefone' && !dado(d, c.campo) && telefoneDoFormulario()) {
+                        <span data-telefone-do-formulario>{{ telefoneLegivel() }}</span>
+                        <span class="otz-campo__ajuda">(do formulário de ativação)</span>
+                      }
+                    </dd>
                   }
                 </dl>
                 <div class="otz-secao__acoes">
@@ -370,6 +377,8 @@ export class DadosCadastraisDaEquipeComponent implements OnInit {
   private readonly injetor = inject(Injector);
 
   readonly clienteId = input.required<number>();
+  // U13: quando os dados cadastrais não têm o telefone do responsável, vale o do formulário de ativação (só para exibir; nada é copiado para o banco)
+  readonly telefoneDoFormulario = input<string | null>(null);
 
   protected readonly grupos = GRUPOS;
   protected readonly tipos = TIPOS_DE_PESSOA;
@@ -470,6 +479,10 @@ export class DadosCadastraisDaEquipeComponent implements OnInit {
 
   protected dado(d: DadosCadastraisDaEquipe, campo: string): string | null {
     return (d.dados as Record<string, string | null>)[campo] ?? null;
+  }
+
+  protected telefoneLegivel(): string {
+    return whatsappLegivel(this.telefoneDoFormulario());
   }
 
   protected valor(campo: string): string {

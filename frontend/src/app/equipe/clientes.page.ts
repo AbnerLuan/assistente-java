@@ -251,7 +251,7 @@ function simples(t: string): string {
                 <th scope="col">Números</th>
                 <th scope="col">Última recebida</th>
                 <th scope="col" class="otz-num">Falhas</th>
-                <th scope="col" class="otz-num">Esperando</th>
+                <th scope="col" class="otz-num">Esperando a equipe</th>
                 <th scope="col" class="otz-num">Custo de IA</th>
                 <th scope="col" class="otz-num">Dia do teste</th>
                 <th scope="col" class="otz-num">Suporte no mês</th>
@@ -327,7 +327,7 @@ function simples(t: string): string {
                 <dd>{{ data(c.ultima_recebida_em) }}</dd>
                 <dt>Falhas</dt>
                 <dd>{{ inteiro(c.falhas_24h) }}</dd>
-                <dt>Esperando</dt>
+                <dt>Esperando a equipe</dt>
                 <dd>{{ inteiro(c.esperando_agora) }}</dd>
                 <dt>Custo de IA</dt>
                 <dd>{{ custo(c) }}</dd>
