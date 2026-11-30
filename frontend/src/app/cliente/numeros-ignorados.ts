@@ -18,7 +18,7 @@ import { BloqueadosDoNumero } from './bloqueados-do-numero';
 import {
   contatoDaLista,
   erroDoNumero,
-  mascararTelefone,
+  mascararDigitado,
   numeroParaEnviar,
 } from './mascara-do-telefone';
 
@@ -182,7 +182,8 @@ export class NumerosIgnorados {
 
   protected digitar(evento: Event): void {
     const campo = evento.target as HTMLInputElement;
-    const mascarado = mascararTelefone(campo.value);
+    const colado = (evento as InputEvent).inputType === 'insertFromPaste';
+    const mascarado = mascararDigitado(campo.value, this.numeroDigitado(), colado);
     campo.value = mascarado;
     this.numeroDigitado.set(mascarado);
     this.erroDoCampo.set(null);

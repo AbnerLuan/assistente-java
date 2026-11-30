@@ -20,6 +20,20 @@ export function mascararTelefone(texto: string): string {
   return `(${d.slice(0, 2)}) ${resto.slice(0, corte)}${fim ? `-${fim}` : ''}`;
 }
 
+// O campo depois de uma digitação. Só o número inteiro COLADO num campo vazio, com 12 ou 13 dígitos e o 55 na frente, perde o 55 (o Brasil é o padrão da máscara).
+// Colado com mais de 11 dígitos de outro jeito (sem + e sem o 55), fica como veio, para o erro aparecer em vez de cortar o número em silêncio.
+// Digitado (ou colado num campo já preenchido), a máscara segue o que foi digitado, no limite de 11 dígitos.
+export function mascararDigitado(texto: string, anterior: string, colado: boolean): string {
+  const t = texto.trimStart();
+  if (colado && anterior.trim() === '' && !t.startsWith('+')) {
+    const d = t.replace(/\D/g, '');
+    if (d.length > LIMITE_DE_DIGITOS_BR) {
+      return (d.length === 12 || d.length === 13) && d.startsWith('55') ? mascararTelefone(d.slice(2)) : d;
+    }
+  }
+  return mascararTelefone(texto);
+}
+
 // O que o campo diz de errado antes de chamar o servidor; null se está bom para enviar.
 export function erroDoNumero(texto: string): string | null {
   const t = texto.trim();
@@ -29,6 +43,7 @@ export function erroDoNumero(texto: string): string | null {
     return digitos.length < 8
       ? 'Número curto demais: confira o código do país e os dígitos.'
       : null;
+  if (digitos.length > LIMITE_DE_DIGITOS_BR) return 'Número com mais de 11 dígitos. Para outro país, comece com + e o código do país.';
   if (digitos.length < 10) return 'Informe o DDD junto com o número.';
   return null;
 }

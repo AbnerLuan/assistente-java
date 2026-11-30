@@ -462,8 +462,9 @@ export class AbaConexao {
   // U20a: um só botão principal (laranja) por tela, o passo que a pessoa precisa dar agora; os demais ficam com contorno
   protected readonly principal = computed<string | null>(() => {
     if (this.termoPendente()) return this.podeAceitar() ? 'aceitar' : null;
-    const lista = this.numerosDaTela();
-    if (lista.length === 0) return this.completa() ? null : 'conectar';
+    // No cliente só os números ativos pedem ação (o desativado não tem reconexão a destacar); na equipe, o número aberto é o que vale
+    if (this.numerosDaTela().length === 0) return this.completa() ? null : 'conectar';
+    const lista = this.completa() ? this.numerosDaTela() : this.numerosDaTela().filter((n) => n.ativo);
     const fora = lista.find((n) => this.conexaoDe(n) !== 'conectado');
     if (fora) return `reconectar:${fora.id}`;
     if (this.proximoPasso() && this.painel?.temNoMenu('configurar')) return 'configurar';

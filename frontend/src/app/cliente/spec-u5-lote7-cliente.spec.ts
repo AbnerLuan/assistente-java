@@ -1,6 +1,6 @@
 // Spec U5, lote 7 (U18 a U21): acabamento do painel do cliente. O ambiente de teste não calcula layout: as medidas saem das regras de CSS lidas do disco e das capturas da
 // verificação; o resto usa componentes reais, API simulada e dados sintéticos. As partes de Plano, Minha conta, Equipe e do Início ficam nos specs dessas telas.
-import { Component } from '@angular/core';
+import { ApplicationRef, Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -14,6 +14,7 @@ import { AtendimentoDoCliente } from './configurar.service';
 import { CresceComOTexto } from './cresce-com-o-texto';
 import { PAINEL_DE_OPERACAO, PainelDoCliente, PainelDoClienteService } from './painel-do-cliente.service';
 import { SECOES_DA_BASE } from './base-da-ia';
+import { erroDoNumero, mascararDigitado } from './mascara-do-telefone';
 
 @Component({ template: '' })
 class Vazio {}
@@ -209,6 +210,51 @@ describe('CAU5.19: Configurar a IA', () => {
   });
 });
 
+describe('CAU5.20.3: máscara dos números (Pediu para não ser atendido e Números ignorados)', () => {
+  it('só o número inteiro colado num campo vazio, com 12 ou 13 dígitos e o 55, perde o 55', () => {
+    expect(mascararDigitado('5542999990000', '', true)).toBe('(42) 99999-0000');
+    expect(mascararDigitado('554299990000', '', true)).toBe('(42) 9999-0000');
+    // digitado, a máscara segue o digitado
+    expect(mascararDigitado('5542999990000', '', false)).toBe('(55) 42999-9900');
+    expect(mascararDigitado('(55) 99999-88889', '(55) 99999-8888', false)).toBe('(55) 99999-8888');
+    // colado num campo que já tinha texto
+    expect(mascararDigitado('5542999990000', '(4', true)).toBe('(55) 42999-9900');
+    // o "+" fica só com os dígitos
+    expect(mascararDigitado('+5542999990000', '', true)).toBe('+5542999990000');
+  });
+
+  it('colado com mais de 11 dígitos sem + e sem 55 fica como veio e o erro diz o que fazer; o Brasil válido segue sem erro', () => {
+    for (const fora of ['351912345678', '00351912345678']) {
+      const campo = mascararDigitado(fora, '', true);
+      expect(campo).toBe(fora);
+      expect(erroDoNumero(campo)).toContain('mais de 11 dígitos');
+    }
+    expect(erroDoNumero(mascararDigitado('5542999990000', '', true))).toBeNull();
+    expect(erroDoNumero('+351912345678')).toBeNull();
+  });
+});
+
+describe('CAU5.19.2: a diretiva só mede quando o texto muda', () => {
+  it('sem field-sizing, uma renderização sem mudança de texto não reescreve a altura; mudando o texto, mede de novo', async () => {
+    vi.stubGlobal('CSS', { supports: () => false });
+    @Component({ imports: [CresceComOTexto], template: '<textarea appCresceComOTexto></textarea>' })
+    class Hospedeiro {}
+    TestBed.configureTestingModule({});
+    const f = TestBed.createComponent(Hospedeiro);
+    f.detectChanges();
+    await estabilizar(f);
+    const caixa = (f.nativeElement as HTMLElement).querySelector('textarea')!;
+    const app = TestBed.inject(ApplicationRef);
+    caixa.style.height = '123px';
+    app.tick();
+    expect(caixa.style.height).toBe('123px');
+    caixa.value = 'outra coisa';
+    caixa.dispatchEvent(new Event('input'));
+    expect(caixa.style.height).not.toBe('123px');
+    f.destroy();
+  });
+});
+
 describe('CAU5.20: Meu WhatsApp e WhatsApp e IA', () => {
   const TERMO = { documento: 'termo-de-risco-da-conexao', titulo: 'Termo', versao: '1', sha256: 'abc', exige_novo_aceite: false };
   const ACEITE = { documento: 'termo-de-risco-da-conexao', versao: '1', aceito_em: '2026-10-15T09:00:00', origem: 'painel' };
@@ -248,6 +294,17 @@ describe('CAU5.20: Meu WhatsApp e WhatsApp e IA', () => {
     ]);
     expect(el.querySelectorAll('[data-reconectar]')).toHaveLength(2);
     expect(principais(el)).toEqual(['Reconectar']);
+    fixture.destroy();
+  });
+
+  it('CAU5.20.1: o número desativado não ganha o botão principal: o principal é do primeiro número ATIVO fora do ar', async () => {
+    const { el, fixture } = await abrirAba([
+      { ...NUMERO, id: 6, apelido: 'Antigo', status: 'desconectado', ativo: false },
+      { ...NUMERO, id: 8, apelido: 'Financeiro', status: 'desconectado', principal: false },
+    ]);
+    const principal = Array.from(el.querySelectorAll('.otz-botao:not(.otz-botao--secundario):not(.otz-botao--perigo)'));
+    expect(principal).toHaveLength(1);
+    expect(principal[0].closest('[data-numero]')?.getAttribute('data-numero')).toBe('8');
     fixture.destroy();
   });
 

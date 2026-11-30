@@ -20,7 +20,7 @@ import { Avisos } from '../shared/avisos';
 import { Confirmacao } from '../shared/confirmacao';
 import { mensagemErro } from '../shared/erro';
 import { contatoLegivel, telefoneLegivel } from '../shared/telefone';
-import { erroDoNumero, mascararTelefone } from './mascara-do-telefone';
+import { erroDoNumero, mascararDigitado } from './mascara-do-telefone';
 
 const JID_CONTATO = /^\d{8,20}(@s\.whatsapp\.net)?$/;
 
@@ -192,7 +192,8 @@ export class BloqueadosDoNumero {
   protected readonly jidInvalido = computed(() => {
     const t = this.novoJid().trim();
     // O erro de um número ainda incompleto só aparece quando a pessoa sai do campo; o jid malformado, na hora
-    return !!t && this.erroDoNumeroDigitado() !== null && (t.includes('@') || this.tocado());
+    const demais = t.replace(/\D/g, '').length > 11 && !t.startsWith('+');
+    return !!t && this.erroDoNumeroDigitado() !== null && (t.includes('@') || demais || this.tocado());
   });
   // O que vai ao servidor: o jid como veio, ou os dígitos com o código do país (55 no Brasil)
   private jidParaEnviar(): string {
@@ -247,13 +248,9 @@ export class BloqueadosDoNumero {
   protected digitarNumero(evento: Event): void {
     const campo = evento.target as HTMLInputElement;
     const texto = campo.value;
-    const digitos = texto.replace(/\D/g, '');
-    // O jid colado fica como veio; o telefone colado com o 55 na frente perde o 55 (o Brasil é o padrão da máscara)
-    const mascarado = texto.includes('@')
-      ? texto
-      : digitos.length > 11 && digitos.startsWith('55') && !texto.trim().startsWith('+')
-        ? mascararTelefone(digitos.slice(2))
-        : mascararTelefone(texto);
+    // O jid colado fica como veio; no telefone, ver mascararDigitado (o 55 só cai no número inteiro colado)
+    const colado = (evento as InputEvent).inputType === 'insertFromPaste';
+    const mascarado = texto.includes('@') ? texto : mascararDigitado(texto, this.novoJid(), colado);
     campo.value = mascarado;
     this.novoJid.set(mascarado);
   }
