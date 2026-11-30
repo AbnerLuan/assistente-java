@@ -26,7 +26,7 @@ public class LeitorDaRespostaDaIa implements RespostaDaIaPorNumero {
 
 	/** O número e a resposta da IA nele. {@code conexao} é a mesma do {@code /api/numeros}. */
 	public record DoNumero(long numeroId, @Nullable String apelido, boolean principal, boolean ativo, String conexao, String modo,
-			String papel, String horario, boolean grupoConfigurado, boolean comServicos, RespostaDaIa.Resposta resposta) {
+			String papel, String horario, boolean grupoConfigurado, boolean comServicos, boolean fatosDuradouros, RespostaDaIa.Resposta resposta) {
 	}
 
 	private final JdbcClient jdbc;
@@ -52,15 +52,15 @@ public class LeitorDaRespostaDaIa implements RespostaDaIaPorNumero {
 	@Override
 	public List<RespostaDaIaPorNumero.DoNumero> doClienteAtual() {
 		return porNumero(false).stream().map(n -> new RespostaDaIaPorNumero.DoNumero(n.numeroId(), n.apelido(), n.principal(), n.conexao(),
-				n.comServicos(), n.resposta().responde(), n.resposta().motivo(), n.resposta().frase())).toList();
+				n.comServicos(), n.resposta().responde(), n.fatosDuradouros(), n.resposta().motivo(), n.resposta().frase())).toList();
 	}
 
 	/**
-	 * Um item por número. {@code paraEquipe=false} (o painel do cliente) deixa de fora o número inativo e não considera o provedor do
-	 * servidor, que não é problema do cliente.
+	 * Um item por número. {@code paraEquipe=false} (o painel do cliente) deixa de fora o número inativo, menos o principal (o passo do
+	 * Início é dele), e dá ao motivo {@code sem_provedor} a frase do cliente.
 	 */
 	public List<DoNumero> porNumero(boolean paraEquipe) {
-		boolean provedorOk = !paraEquipe || provedor.configurado();
+		boolean provedorOk = provedor.configurado();
 		boolean custoEstourado = provedor.nuvemAtiva() && custoDoMesEstourado();
 		record Linha(long id, String apelido, boolean principal, boolean ativo, String status, String modo, String papel,
 				String horarioJson, String fuso, String grupo, String base, int maxHora, int carenciaS) {
@@ -77,8 +77,10 @@ public class LeitorDaRespostaDaIa implements RespostaDaIaPorNumero {
 						rs.getInt("carencia_s")))
 				.list();
 		var saida = new ArrayList<DoNumero>();
+		// As respostas da última hora de todos os números, numa consulta só (e o custo do mês uma vez por pedido, acima)
+		var naHora = conferencia.respostasNaHoraPorNumero(linhas.stream().map(Linha::id).toList());
 		for (Linha l : linhas) {
-			if (!paraEquipe && !l.ativo()) {
+			if (!paraEquipe && !l.ativo() && !l.principal()) {
 				continue;
 			}
 			boolean sem = ResumoDosNumeros.semHorario(l.horarioJson());
@@ -86,13 +88,17 @@ public class LeitorDaRespostaDaIa implements RespostaDaIaPorNumero {
 					0, l.grupo(), 0, null, null, null, l.base(), null, l.papel(), null, null, null, null);
 			boolean dentro = !sem && horario.dentroAgora(cfg);
 			String conexao = conexoes.conexao(l.id(), l.status());
-			// O limite por hora só importa a quem responde de verdade; contar as respostas é uma consulta por número
-			boolean limite = custoEstourado || (modoComIa(l.modo()) && conferencia.respostasNaHora(l.id()) >= l.maxHora());
+			// O limite por hora só importa a quem responde de verdade
+			boolean limiteHora = modoComIa(l.modo()) && naHora.getOrDefault(l.id(), 0) >= l.maxHora();
 			var fatos = new RespostaDaIa.Fatos(l.ativo(), l.papel(), conexao, l.modo(), SecoesDaBase.temServicos(l.base()), provedorOk, dentro,
-					sem, limite, l.carenciaS());
+					sem, custoEstourado, limiteHora, l.carenciaS());
+			var resposta = RespostaDaIa.decidir(fatos);
+			if (!paraEquipe) {
+				resposta = new RespostaDaIa.Resposta(resposta.responde(), resposta.motivo(), RespostaDaIa.fraseDoCliente(resposta.motivo(), l.carenciaS()));
+			}
 			saida.add(new DoNumero(l.id(), l.apelido(), l.principal(), l.ativo(), conexao, l.modo(), l.papel(),
 					sem ? "sem_horario" : dentro ? "dentro" : "fora", l.grupo() != null && !l.grupo().isEmpty(), fatos.comServicos(),
-					RespostaDaIa.decidir(fatos)));
+					RespostaDaIa.fatosDuradouros(fatos), resposta));
 		}
 		return saida;
 	}
