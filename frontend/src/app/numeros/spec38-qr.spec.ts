@@ -169,7 +169,7 @@ describe('CA38.13 QR: aviso ao fechar no meio do pareamento', () => {
     await liquidar(f);
     f.destroy();
     expect(avisos().some((a) => a.includes('fica em Conectando'))).toBe(false);
-    expect(avisos()).toContain('sucesso|João - Vendas conectado: 5542999990001.');
+    expect(avisos()).toContain('sucesso|João - Vendas conectado: (42) 99999-0001.');
   });
 
   it('CA38.13 depois do esgotado (já mostrou o recado de Reconectar) fechar não repete o aviso', async () => {

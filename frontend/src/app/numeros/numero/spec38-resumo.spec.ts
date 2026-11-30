@@ -47,7 +47,8 @@ describe('CA38.9 Resumo: o que falta configurar', () => {
     expect(valor('grupo')).toBe('Configurado');
     expect(valor('aguardando')).toBe('3');
     expect(valor('sugestoes')).toBe('4');
-    expect(valor('ia')).toBe('Sim: IA primeiro');
+    // U4: a frase da IA aparece uma vez por tela, no cartão do topo da página, não também aqui
+    expect(q(h, '[data-resumo="ia"]')).toBeNull();
   });
 
   it('CA38.9 número desativado: o item aponta para a aba Conexão', async () => {

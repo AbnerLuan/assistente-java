@@ -211,7 +211,7 @@ describe('CA03.8 modal do QR: fechamento ao conectar', () => {
     expect(ref.fechar).toHaveBeenCalledWith('conectado');
     const avisos = TestBed.inject(Avisos).lista();
     expect(avisos.map((a) => a.tipo)).toEqual(['sucesso']);
-    expect(avisos[0].mensagem).toContain('5542999887766');
+    expect(avisos[0].mensagem).toContain('(42) 99988-7766');
     expect(avisos[0].mensagem).toContain('João - Vendas');
     // Depois de conectar, o polling acabou
     tique(f, INTERVALO_QR_MS * 10);

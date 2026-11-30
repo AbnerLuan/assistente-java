@@ -135,7 +135,7 @@ describe('o casco do cliente (CAW3.1, CAW3.2)', () => {
   it('CAW3.1: em tela larga o topo mostra a situação do WhatsApp (verde e vermelha) e o nome da pessoa', async () => {
     let el = await abrir(1280, RESPONSAVEL);
     const situacao = el.querySelector('[data-whatsapp-situacao]')!;
-    expect(texto(situacao)).toContain('Conectado');
+    expect(texto(situacao)).toContain('WhatsApp conectado');
     expect(situacao.getAttribute('data-situacao')).toBe('conectado');
     expect(texto(el.querySelector('[data-pessoa-nome]'))).toBe('Ana Exemplo');
     fixture.destroy();
@@ -145,7 +145,7 @@ describe('o casco do cliente (CAW3.1, CAW3.2)', () => {
     expect(el.querySelector('[data-whatsapp-situacao]')?.getAttribute('data-situacao')).toBe(
       'desconectado',
     );
-    expect(texto(el.querySelector('[data-whatsapp-situacao]'))).toContain('Desconectado');
+    expect(texto(el.querySelector('[data-whatsapp-situacao]'))).toContain('desconectado');
   });
 
   it('CAW3.1: sem número ativo diz que não há WhatsApp conectado; sem Meu WhatsApp no menu (recepção) o topo não mostra a situação', async () => {

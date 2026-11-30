@@ -467,7 +467,7 @@ describe('CA21.16 QR (componente)', () => {
     expect(el(f).querySelector('img[data-qr]')).toBeNull();
     http.expectOne('/api/numeros/4/status').flush({ status: 'conectado', telefone: '5511900000001', status_em: null });
     f.detectChanges();
-    expect(avisos()).toContain('sucesso|Ana Exemplo conectado: 5511900000001.');
+    expect(avisos()).toContain('sucesso|Ana Exemplo conectado: (11) 90000-0001.');
     // Spec 37 (D6): no ATENDIMENTO a janela fica aberta com o próximo passo; o Fechar devolve "conectado"
     expect(ref.fechar).not.toHaveBeenCalled();
     expect(texto(el(f).querySelector('[data-proximo-passo]'))).toContain('Conectado.');

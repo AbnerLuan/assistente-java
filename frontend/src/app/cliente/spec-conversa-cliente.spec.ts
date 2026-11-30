@@ -9,7 +9,7 @@ import { DetalheAtendimento, Eu } from '../core/api';
 import { EuService } from '../core/eu.service';
 import { estabilizar, texto } from '../test/spec40';
 import { ConversaPage } from './conversa.page';
-import { PAINEL_DE_OPERACAO, PainelDoClienteService } from './painel-do-cliente.service';
+import { IaDoNumero, PAINEL_DE_OPERACAO, PainelDoClienteService } from './painel-do-cliente.service';
 
 @Component({ template: '' })
 class Vazio {}
@@ -113,6 +113,7 @@ async function abrir(
   permissoes: Eu['permissoes'],
   d: DetalheAtendimento = detalhe(),
   responsavel = true,
+  ia: IaDoNumero | null = null,
 ): Promise<HTMLElement> {
   localStorage.clear();
   localStorage.setItem('assistente.token', 'tok');
@@ -135,6 +136,11 @@ async function abrir(
   fixture.componentRef.setInput('id', '7');
   await estabilizar(fixture);
   http.expectOne('/api/atendimento/conversas/7').flush(d);
+  await estabilizar(fixture);
+  // U4: a conversa relê o painel ao abrir (a resposta da IA no número muda fora da tela)
+  http.match('/api/cliente/painel').forEach((r) =>
+    r.flush({ ...PAINEL_DE_OPERACAO, modo: 'cliente', responsavel, ia_por_numero: ia ? [ia] : [] }),
+  );
   await estabilizar(fixture);
   // Spec M: a seção Memória pede a memória da conversa; com a chave desligada e nada guardado ela não aparece
   http.match('/api/atendimento/conversas/7/memoria').forEach((r) =>
@@ -416,5 +422,45 @@ describe('CAP.6: nada da conversa no armazenamento do navegador', () => {
     expect(el.querySelector('img')?.getAttribute('src')).toBe('blob:imagem-de-teste');
     fixture.destroy();
     expect(revogadas).toEqual(['blob:imagem-de-teste']);
+  });
+});
+
+// U5 lote 2 (U4): o selo cruza a conversa com a resposta da IA no número dela
+describe('CAU5.4.5: selo da conversa com a IA do número', () => {
+  const IA_NAO: IaDoNumero = {
+    numero_id: 3,
+    apelido: 'Recepção',
+    principal: true,
+    conexao: 'desconectado',
+    com_servicos: true,
+    responde: false,
+    motivo: 'desconectado',
+    frase: 'Não: o número está desconectado',
+  };
+  const IA_SIM: IaDoNumero = { ...IA_NAO, conexao: 'conectado', responde: true, motivo: 'ia_primeiro', frase: 'Sim: IA primeiro' };
+
+  it('conversa com a IA e número que deixa: "IA respondendo"', async () => {
+    const el = await abrir(FUNCOES_DO_CLIENTE, detalhe({ estado: 'ia', aguardando_humano_desde: null }), true, IA_SIM);
+    expect(texto(el.querySelector('[data-situacao]'))).toBe('IA respondendo');
+    expect(el.querySelector('[data-ia-numero-nao]')).toBeNull();
+    fixture.destroy();
+    http.verify();
+  });
+
+  it('conversa "Sim" e número que não deixa: "IA pausada neste número", com a frase do número, uma vez', async () => {
+    const el = await abrir(FUNCOES_DO_CLIENTE, detalhe({ estado: 'ia', aguardando_humano_desde: null }), true, IA_NAO);
+    expect(texto(el.querySelector('[data-situacao]'))).toBe('IA pausada neste número');
+    expect(texto(el.querySelector('[data-situacao-agora-valor]'))).toBe('Pausada neste número');
+    expect(el.querySelectorAll('[data-ia-numero-nao]').length).toBe(1);
+    expect(texto(el.querySelector('[data-ia-numero-nao]'))).toBe('Não: o número está desconectado');
+    fixture.destroy();
+    http.verify();
+  });
+
+  it('conversa com a equipe não vira "pausada" por causa do número', async () => {
+    const el = await abrir(FUNCOES_DO_CLIENTE, detalhe({ estado: 'humano' }), true, IA_NAO);
+    expect(texto(el.querySelector('[data-situacao]'))).toBe('Esperando você');
+    fixture.destroy();
+    http.verify();
   });
 });

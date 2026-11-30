@@ -371,6 +371,8 @@ describe('Meu WhatsApp: o QR se renova, esgota e conecta', () => {
 
   it('"Fechar" cancela sem marcar conectado e sem relê o painel; o código não fica guardado no navegador', async () => {
     const { el, fixture } = await comQrAberto();
+    // U4: a página relê o painel ao abrir (a frase da IA no número); depois de Fechar não há leitura nova
+    http.match('/api/cliente/painel').forEach((r) => r.flush({ modo: 'cliente', cliente: null, responsavel: true, ver_como: null, menu: [], primeiros_passos: null, suporte: null }));
     (el.querySelector('[data-cancelar]') as HTMLButtonElement).click();
     await estabilizar(fixture);
     expect(el.querySelector('[data-qr-tela]')).toBeNull();
@@ -396,7 +398,7 @@ describe('Meu WhatsApp: estado do número', () => {
     const { el, fixture } = await abrir({ aceites: [ACEITE], numeros: [NUMERO] });
     const card = el.querySelector('[data-numero="7"]') as HTMLElement;
     expect(texto(card.querySelector('[data-estado]'))).toBe('Conectado');
-    expect(texto(card.querySelector('[data-telefone]'))).toBe('5500000000007');
+    expect(texto(card.querySelector('[data-telefone]'))).toBe('(00) 00000-0007');
     expect(texto(card.querySelector('[data-desde]'))).toContain('Conectado desde 15/10/2026 10:00');
     expect(card.querySelector('[data-reconectar]')).toBeNull();
     fixture.destroy();

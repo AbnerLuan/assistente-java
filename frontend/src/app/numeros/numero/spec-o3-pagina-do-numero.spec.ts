@@ -95,7 +95,7 @@ describe('CAO3.1 o cliente vê só a aba Conexão (Meu WhatsApp)', () => {
     const { el, fixture } = await abrirMeuWhatsapp();
     expect(texto(el.querySelector('[data-estado]'))).toBe('Conectado');
     expect(el.querySelector('[data-reconectar]')).toBeNull();
-    expect(texto(el.querySelector('[data-telefone]'))).toBe('5500000000007');
+    expect(texto(el.querySelector('[data-telefone]'))).toBe('(00) 00000-0007');
     fixture.destroy();
   });
 

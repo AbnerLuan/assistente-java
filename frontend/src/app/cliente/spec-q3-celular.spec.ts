@@ -190,7 +190,7 @@ describe('Q3, o casco no celular (400 px)', () => {
     const situacao = el.querySelector('.cliente-topo [data-whatsapp-situacao]') as HTMLAnchorElement;
     expect(texto(situacao)).toBe('Conectado');
     expect(situacao.getAttribute('data-situacao')).toBe('conectado');
-    expect(situacao.getAttribute('aria-label')).toBe('WhatsApp: Conectado');
+    expect(situacao.getAttribute('aria-label')).toBe('WhatsApp conectado');
     expect(situacao.querySelector('.cliente-whatsapp__ponto')).not.toBeNull();
     expect(situacao.getAttribute('href')).toBe('/cliente/whatsapp');
     // o menu da pessoa continua só no computador

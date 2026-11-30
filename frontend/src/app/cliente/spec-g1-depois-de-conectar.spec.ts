@@ -97,7 +97,7 @@ describe('G1: depois de conectar', () => {
     expect(el.querySelector('[data-qr]')).toBeNull();
     expect(el.querySelector('[data-passos]')).toBeNull();
     expect(texto(el.querySelector('[data-sucesso] [data-conectado]'))).toBe('WhatsApp conectado!');
-    expect(texto(el.querySelector('[data-telefone-conectado]'))).toBe('5500000000007');
+    expect(texto(el.querySelector('[data-telefone-conectado]'))).toBe('(00) 00000-0007');
     expect(texto(el.querySelector('[data-qr-tela] [data-proximo-passo]'))).toBe(
       'A IA ainda não está respondendo. Falta dizer como ela deve atender.',
     );
