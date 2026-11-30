@@ -45,7 +45,7 @@ public class EstadoDasConexoes {
 	}
 
 	/** motivo, proxima_tentativa e aviso de /api/numeros. */
-	public record Situacao(String motivo, String proximaTentativa, String aviso) {
+	public record Situacao(String motivo, String proximaTentativa, String aviso, String conexao) {
 	}
 
 	private record QrGuardado(String dataUrl, long em) {
@@ -212,6 +212,19 @@ public class EstadoDasConexoes {
 		return marcas.size() >= LIMITE_CONFLITOS;
 	}
 
+	/**
+	 * A conexão que a pessoa vê (spec U5 lote 2, U5): {@code conectado} só com o status conectado; {@code conectando} só enquanto há
+	 * pareamento ativo (QR em leitura, dentro do prazo); o resto é {@code desconectado}. Depois de um logout a Evolution manda
+	 * "connecting" e o status gravado fica "conectando", mas sem pareamento isso é desconectado. O status gravado não muda.
+	 */
+	public synchronized String conexao(long numeroId, String status) {
+		if ("conectado".equals(status)) {
+			return "conectado";
+		}
+		Long inicio = pareamentos.get(numeroId);
+		return inicio != null && relogio.nanos() - inicio <= PRAZO_PAREAMENTO ? "conectando" : "desconectado";
+	}
+
 	/** A situação de um número para /api/numeros (numeros.situacao): nada de segredo nem de QR. */
 	public synchronized Situacao situacao(long numeroId, String instancia, String status) {
 		String motivo = null;
@@ -229,7 +242,7 @@ public class EstadoDasConexoes {
 				proxima = r.proxima();
 			}
 		}
-		return new Situacao(motivo, proxima, avisos.get(instancia));
+		return new Situacao(motivo, proxima, avisos.get(instancia), conexao(numeroId, status));
 	}
 
 	// --- escritas simples ---

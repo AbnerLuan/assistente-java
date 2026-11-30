@@ -12,10 +12,9 @@ import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
 import br.com.confirmia.assistente.atendimento.EscolhaDoProvedor;
 import br.com.confirmia.assistente.atendimento.HorarioComercial;
-import br.com.confirmia.assistente.atendimento.Modos;
+import br.com.confirmia.assistente.atendimento.LeitorDaRespostaDaIa;
 import br.com.confirmia.assistente.base.banco.SqlPortavel;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
@@ -33,15 +32,13 @@ public class ResumoDosNumeros {
 	private final JdbcClient jdbc;
 	private final Clock relogio;
 	private final EscolhaDoProvedor provedor;
-	private final HorarioComercial horario;
-	private final Modos modos;
+	private final LeitorDaRespostaDaIa leitor;
 
-	ResumoDosNumeros(JdbcClient jdbc, Clock relogio, EscolhaDoProvedor provedor, HorarioComercial horario, Modos modos) {
+	ResumoDosNumeros(JdbcClient jdbc, Clock relogio, EscolhaDoProvedor provedor, LeitorDaRespostaDaIa leitor) {
 		this.jdbc = jdbc;
 		this.relogio = relogio;
 		this.provedor = provedor;
-		this.horario = horario;
-		this.modos = modos;
+		this.leitor = leitor;
 	}
 
 	/** O {@code bool()} do Python sobre um valor lido do JSON. */
@@ -109,34 +106,20 @@ public class ResumoDosNumeros {
 		var sugestoes = contagem("SELECT c.numero_id, count(*) AS n FROM atendimento_pedido p JOIN conversa c "
 				+ "ON c.id = p.conversa_id WHERE p.modo = 'sombra' AND p.concluido_em IS NOT NULL AND p.avaliacao IS NULL "
 				+ "GROUP BY c.numero_id");
-		boolean provedorOk = provedor.configurado();
-		record Linha(long numeroId, boolean ativo, String modo, String papel, String horarioJson, String fuso, String grupo) {
-		}
-		// Número sem linha em atendimento_config é desligado/atendimento, sem escrever nada (como em /modos)
-		var linhas = jdbc.sql("SELECT n.id AS numero_id, n.ativo, coalesce(c.modo, 'desligado') AS modo, "
-				+ "coalesce(c.papel, 'atendimento') AS papel, coalesce(c.horario_json, '{}') AS horario_json, "
-				+ "coalesce(c.fuso, 'America/Sao_Paulo') AS fuso, c.grupo_interno_jid FROM numero n "
-				+ "LEFT JOIN atendimento_config c ON c.numero_id = n.id ORDER BY n.id")
-				.query((rs, i) -> new Linha(rs.getLong("numero_id"), rs.getBoolean("ativo"), rs.getString("modo"),
-						rs.getString("papel"), rs.getString("horario_json"), rs.getString("fuso"), rs.getString("grupo_interno_jid")))
-				.list();
 		var saida = new ArrayList<Map<String, Object>>();
-		for (Linha l : linhas) {
-			boolean sem = semHorario(l.horarioJson());
-			var cfg = new ConfigDoAtendimento.Config(l.numeroId(), l.modo(), null, null, 0, 0, 0, l.horarioJson(), l.fuso(), 0, 0,
-					l.grupo(), 0, null, null, null, null, null, l.papel(), null, null, null, null);
-			boolean dentro = !sem && horario.dentroAgora(cfg);
-			String motivo = modos.motivoDaResposta(cfg, l.ativo(), provedorOk, dentro, sem);
+		// A resposta da IA vem da regra única (spec U5 lote 2, U4), a mesma do painel do cliente
+		for (var n : leitor.porNumero(true)) {
 			var item = new LinkedHashMap<String, Object>();
-			item.put("numero_id", l.numeroId());
-			item.put("modo", l.modo());
-			item.put("papel", l.papel());
-			item.put("horario", sem ? "sem_horario" : dentro ? "dentro" : "fora");
-			item.put("grupo_configurado", l.grupo() != null && !l.grupo().isEmpty());
-			item.put("aguardando", aguardando.getOrDefault(l.numeroId(), 0L));
-			item.put("sugestoes_sem_avaliacao", sugestoes.getOrDefault(l.numeroId(), 0L));
-			item.put("ia_responde", Modos.MOTIVOS_QUE_RESPONDEM.contains(motivo));
-			item.put("motivo", motivo);
+			item.put("numero_id", n.numeroId());
+			item.put("modo", n.modo());
+			item.put("papel", n.papel());
+			item.put("horario", n.horario());
+			item.put("grupo_configurado", n.grupoConfigurado());
+			item.put("aguardando", aguardando.getOrDefault(n.numeroId(), 0L));
+			item.put("sugestoes_sem_avaliacao", sugestoes.getOrDefault(n.numeroId(), 0L));
+			item.put("ia_responde", n.resposta().responde());
+			item.put("motivo", n.resposta().motivo());
+			item.put("frase", n.resposta().frase());
 			saida.add(item);
 		}
 		return saida;

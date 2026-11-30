@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.atendimento.LeitorDaRespostaDaIa;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.limites.PortaoDoNumeroNovo;
@@ -51,15 +52,23 @@ public class PainelDoCliente {
 	public record Passo(String passo, @Nullable Boolean feito) {
 	}
 
+	/** Spec U5 lote 2 (U4): a IA responde neste número agora? O motivo e a frase vêm da {@code RespostaDaIa}, a regra única. */
+	@JsonPropertyOrder({"numero_id", "apelido", "principal", "conexao", "com_servicos", "responde", "motivo", "frase"})
+	public record IaDoNumero(@JsonProperty("numero_id") long numeroId, @Nullable String apelido, boolean principal, String conexao,
+			@JsonProperty("com_servicos") boolean comServicos, boolean responde,
+			String motivo, String frase) {
+	}
+
 	/** O "fale com a gente": o link do WhatsApp da empresa (config). O sistema só mostra, nunca envia. */
 	public record Suporte(String whatsapp, String link) {
 	}
 
 	/** {@code numeros_limite} (spec O, O7): quantos números de WhatsApp o cliente pode ter; só no modo {@code cliente} (na operação a chave nem aparece). */
-	@JsonPropertyOrder({"modo", "cliente", "responsavel", "ver_como", "menu", "primeiros_passos", "suporte", "numeros_limite"})
+	@JsonPropertyOrder({"modo", "cliente", "responsavel", "ver_como", "menu", "primeiros_passos", "suporte", "numeros_limite", "ia_por_numero"})
 	public record Painel(String modo, @Nullable DadosDoCliente cliente, boolean responsavel, @JsonProperty("ver_como") @Nullable VerComo verComo,
 			List<String> menu, @JsonProperty("primeiros_passos") @Nullable List<Passo> primeirosPassos, @Nullable Suporte suporte,
-			@JsonProperty("numeros_limite") @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Integer numerosLimite) {
+			@JsonProperty("numeros_limite") @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Integer numerosLimite,
+			@JsonProperty("ia_por_numero") @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable List<IaDoNumero> iaPorNumero) {
 	}
 
 	private final PainelDoClienteProperties propriedades;
@@ -69,10 +78,12 @@ public class PainelDoCliente {
 	private final boolean relatorios;
 	private final RegistroDeAceites aceites;
 	private final FuncoesLiberadas liberadas;
+	private final LeitorDaRespostaDaIa leitor;
 
 	PainelDoCliente(PainelDoClienteProperties propriedades, Permissoes permissoes, RepositorioDoPainel repositorio, RegistroDeAceites aceites,
-			FuncoesLiberadas liberadas, @Value("${assistente.relatorios.ativo:false}") boolean relatorios) {
+			FuncoesLiberadas liberadas, LeitorDaRespostaDaIa leitor, @Value("${assistente.relatorios.ativo:false}") boolean relatorios) {
 		this.liberadas = liberadas;
+		this.leitor = leitor;
 		this.propriedades = propriedades;
 		this.permissoes = permissoes;
 		this.repositorio = repositorio;
@@ -97,15 +108,18 @@ public class PainelDoCliente {
 
 	public Painel painel(Sessao sessao) {
 		if (!modoCliente()) {
-			return new Painel(MODO_OPERACAO, null, false, null, List.of(), null, null, null);
+			return new Painel(MODO_OPERACAO, null, false, null, List.of(), null, null, null, null);
 		}
 		Map<String, String> funcoes = sessao.dono() ? permissoes.doMaster() : permissoes.efetivas(sessao.usuarioId());
 		var equipe = sessao.equipe();
 		VerComo verComo = equipe != null && equipe.comAcesso() ? new VerComo(equipe.modo().valor()) : null;
 		var identidade = repositorio.identidade();
+		var ia = leitor.porNumero(false);
 		return new Painel(MODO_CLIENTE, new DadosDoCliente(repositorio.nomeDoCliente(), identidade.nomeExibicao(), identidade.temLogo()), responsavel(sessao),
 				verComo, menu(funcoes),
-				primeirosPassos(), suporte(), liberadas.limite(FuncoesExtras.NUMEROS_DE_WHATSAPP));
+				primeirosPassos(ia), suporte(), liberadas.limite(FuncoesExtras.NUMEROS_DE_WHATSAPP),
+				ia.stream().map(n -> new IaDoNumero(n.numeroId(), n.apelido(), n.principal(), n.conexao(), n.comServicos(), n.resposta().responde(), n.resposta().motivo(),
+						n.resposta().frase())).toList());
 	}
 
 	/** Sem a conta (C1) ainda não há o "responsável": quem pode apagar dados de contato (D17.5) faz o papel dele; na sessão de acesso da equipe no modo "ver" nunca é. */
@@ -153,14 +167,17 @@ public class PainelDoCliente {
 	}
 
 	/** Os primeiros passos (D14), conferidos nos fatos; {@code null} quando estão todos feitos ou o responsável os dispensou (o cartão some do Início). */
-	private @Nullable List<Passo> primeirosPassos() {
+	private @Nullable List<Passo> primeirosPassos(List<LeitorDaRespostaDaIa.DoNumero> ia) {
 		if (repositorio.primeirosPassosDispensados()) {
 			return null;
 		}
+		// U5 lote 2: "conectar" e "a IA responde" olham o número principal; outro número caído é aviso fora do checklist
+		// (sem nenhum marcado como principal, vale o primeiro)
+		var principal = ia.stream().filter(LeitorDaRespostaDaIa.DoNumero::principal).findFirst().orElse(ia.isEmpty() ? null : ia.getFirst());
 		var passos = List.of(new Passo("termo", aceites.emDia(PortaoDoNumeroNovo.TERMO_DE_RISCO)),
-				new Passo("conectar", repositorio.temNumeroConectado()),
-				new Passo("base", repositorio.baseComServicos()), new Passo("instrucoes", repositorio.instrucoesRevisadas()),
-				new Passo("teste", repositorio.temEnvioDaIa()));
+				new Passo("conectar", principal != null && "conectado".equals(principal.conexao())),
+				new Passo("base", principal != null && principal.comServicos()), new Passo("instrucoes", repositorio.instrucoesRevisadas()),
+				new Passo("ia", principal != null && principal.resposta().responde()), new Passo("teste", repositorio.temEnvioDaIa()));
 		boolean todosFeitos = passos.stream().allMatch(p -> p.feito() == null || p.feito());
 		return todosFeitos ? null : passos;
 	}
