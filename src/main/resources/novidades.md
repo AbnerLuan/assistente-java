@@ -6,7 +6,13 @@
 - Menu: "Esperando a equipe" (com o número de conversas esperando, de todos os clientes) e "Cadastros" mostram contador. Documentação, Logs, Auditoria e "Conversas (técnico)" ficam num grupo "Sistema", fechado até alguém abri-lo (abre sozinho quando você está numa dessas telas). O grupo "Deu Retorno (demonstração)" some para o administrador.
 - Nova tela "Pessoas": o dono cria, desativa, reativa e gera senha nova para quem é da equipe do Deu Retorno (antes só pela linha de comando); a senha provisória aparece uma vez só e a pessoa troca no primeiro acesso. Embaixo, os usuários da conta da instalação (o antigo "Usuários", que saiu do menu).
 - Outras telas: em Clientes, "Novo cliente" em destaque, "Ficha" e "Ver como" sempre à vista e "Sem assinatura" em alerta; na ficha, a aba aberta fica marcada, cada tela tem um título só e "Situação" virou etiqueta. Planos e preços ganha histórico em tabela e "Preço novo" atrás de um botão; a Auditoria escreve frases como "Mudou o acesso de Clínica Aurora: Números de WhatsApp"; as datas das Configurações da IA ficam no horário de Brasília; no gráfico da Visão geral, "Pela IA" e "Sem resposta" não parecem mais erro nem sucesso.
-- O que fazer: criar a Ju e os demais membros em Pessoas; conferir o menu "Sistema".
+- O que fazer: criar os membros da equipe em Pessoas; conferir o menu "Sistema".
+
+## 2026-11-30 — Configurar a IA e troca de página mais claras
+- Para: clientes e equipe
+- Na primeira configuração, o botão Continuar/Voltar fica sempre encostado no pé da tela, com fundo sólido, e não passa mais por cima dos campos. Os quatro passos aparecem como uma lista numerada (o passo atual destacado): só os passos já feitos se clicam, e o "Passo N de 4" repetido saiu.
+- Ao abrir outra página pelo menu, ela começa no topo (antes abria no meio quando a anterior estava rolada), no painel do cliente e no da equipe; ao voltar pelo navegador, a página volta onde estava.
+- O que fazer: nada.
 
 ## 2026-11-30 — A IA entende melhor os títulos da base
 - Para: clientes e equipe
