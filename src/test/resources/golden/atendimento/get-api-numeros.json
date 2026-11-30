@@ -13,7 +13,8 @@
     "conversas" : 2,
     "motivo" : null,
     "proxima_tentativa" : null,
-    "aviso" : null
+    "aviso" : null,
+    "conexao" : "conectado"
   }, {
     "id" : 2,
     "instancia" : "atend-sintetica-2",
@@ -27,6 +28,7 @@
     "conversas" : 1,
     "motivo" : null,
     "proxima_tentativa" : null,
-    "aviso" : null
+    "aviso" : null,
+    "conexao" : "desconectado"
   } ]
 }
