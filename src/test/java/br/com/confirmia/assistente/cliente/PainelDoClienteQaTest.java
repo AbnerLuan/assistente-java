@@ -78,7 +78,7 @@ class PainelDoClienteQaTest extends BaseDoPainelDoCliente {
 		var corpo = painel(acesso);
 		// P2 (D4): a equipe em acesso editar tem as duas telas novas, "Configurar a IA" e "Meu WhatsApp"; P4 (D16): e a "Equipe"
 		assertThat(corpo.get("menu").toString())
-				.isEqualTo("[\"inicio\",\"conversas\",\"esperando\",\"configurar\",\"whatsapp\",\"equipe\",\"conta\"]");
+				.isEqualTo("[\"inicio\",\"indicadores\",\"conversas\",\"esperando\",\"configurar\",\"whatsapp\",\"equipe\",\"conta\"]");
 		assertThat(corpo.get("ver_como").get("modo").asString()).isEqualTo("editar");
 	}
 

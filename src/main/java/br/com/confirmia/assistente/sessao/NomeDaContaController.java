@@ -61,6 +61,7 @@ class NomeDaContaController {
 			}
 		}
 		erros.lancarSeHouver();
+		String nomeValido = java.util.Objects.requireNonNull(nome);
 		if (sessao.equipe() != null && sessao.equipe().comAcesso()) {
 			throw new ErroHttp(403, "somente_leitura");
 		}
@@ -68,10 +69,10 @@ class NomeDaContaController {
 		if (id == null) {
 			throw new ErroHttp(403, "usuario_do_cliente");
 		}
-		if (PythonTexto.temSurrogateSolto(nome) || nome.codePoints().anyMatch(Character::isISOControl)) {
+		if (PythonTexto.temSurrogateSolto(nomeValido) || nomeValido.codePoints().anyMatch(Character::isISOControl)) {
 			throw new ErroHttp(422, "texto com caractere inválido");
 		}
-		usuarios.atualizar(id, Map.of("nome", nome), false, null);
-		return Map.of("nome", nome);
+		usuarios.atualizar(id, Map.of("nome", nomeValido), false, null);
+		return Map.of("nome", nomeValido);
 	}
 }

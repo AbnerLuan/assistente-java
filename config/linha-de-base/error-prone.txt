@@ -1054,7 +1054,6 @@ sessao/SessaoController.java | NullAway | passing @Nullable parameter 'versao' w
 sessao/UsuariosController.java | NullAway | dereferenced expression 'CatalogoDePermissoes.FUNCOES.get(funcao)' is @Nullable
 sessao/UsuariosController.java | NullAway | dereferenced expression 'corpo' is @Nullable
 sessao/UsuariosController.java | NullAway | dereferenced expression 'corpo' is @Nullable
-sessao/UsuariosController.java | NullAway | passing @Nullable parameter 'grade' where @NonNull is required
 sessao/UsuariosController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 sessao/infra/RepositorioDeUsuarios.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 webhook/CanalDaMensagem.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required

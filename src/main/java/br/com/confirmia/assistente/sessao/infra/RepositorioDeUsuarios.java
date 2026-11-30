@@ -135,7 +135,7 @@ public class RepositorioDeUsuarios {
 	}
 
 	/** Atualiza só os campos enviados (nomes de coluna vêm do código, nunca do usuário) e, se vier, a grade inteira. */
-	public void atualizar(long id, Map<String, Object> campos, boolean derrubarSessao, Map<String, String> grade) {
+	public void atualizar(long id, Map<String, Object> campos, boolean derrubarSessao, @org.jspecify.annotations.Nullable Map<String, String> grade) {
 		transacao.executeWithoutResult(status -> {
 			if (!campos.isEmpty() || grade != null) {
 				var sql = new StringBuilder("UPDATE painel_usuario SET ");
