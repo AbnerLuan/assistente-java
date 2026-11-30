@@ -37,7 +37,8 @@ public class LeituraDaConversa {
 			return Set.of();
 		}
 		var marcadores = String.join(", ", conversas.stream().map(c -> "?").toList());
-		var comando = jdbc.sql("SELECT c.id FROM conversa c WHERE c.id IN (" + marcadores + ") AND EXISTS (SELECT 1 FROM mensagem m WHERE m.conversa_id = c.id AND m.papel = 'user' "
+		var comando = jdbc.sql("SELECT c.id FROM conversa c WHERE c.id IN (" + marcadores
+				+ ") AND EXISTS (SELECT 1 FROM mensagem m WHERE m.conversa_id = c.id AND m.papel = 'user' "
 				+ "AND m.id > coalesce((SELECT l.lida_ate_mensagem_id FROM conversa_leitura l WHERE l.conversa_id = c.id AND l.usuario_id = ?), 0))");
 		// a ordem dos parâmetros é a do texto: primeiro as conversas, depois o usuário
 		for (Long conversa : conversas) {
@@ -55,6 +56,8 @@ public class LeituraDaConversa {
 		jdbc.sql("INSERT INTO conversa_leitura (conversa_id, usuario_id, lida_ate_mensagem_id, lida_em) VALUES (?, ?, ?, CAST(? AS timestamptz)) "
 				+ "ON CONFLICT(tenant_id, conversa_id, usuario_id) DO UPDATE SET "
 				+ "lida_ate_mensagem_id = greatest(conversa_leitura.lida_ate_mensagem_id, EXCLUDED.lida_ate_mensagem_id), lida_em = EXCLUDED.lida_em")
-				.params(conversaId, usuarioId, ateMensagemId, LocalDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS).format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)).update();
+				.params(conversaId, usuarioId, ateMensagemId,
+						LocalDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS).format(DateTimeFormatter.ISO_LOCAL_DATE_TIME))
+				.update();
 	}
 }

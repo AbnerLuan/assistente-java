@@ -59,8 +59,9 @@ class LeituraPorPessoaTest extends BaseDoPainelDoCliente {
 	}
 
 	private void mensagemNova(long cliente, long conversa, String papel, String conteudo) {
-		PostgresDeTeste.compartilhado().semearComoDono(cliente, "INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em) VALUES (" + conversa + ", '"
-				+ (cliente == 2 ? CONTATO : "5542999990022@s.whatsapp.net") + "', '" + papel + "', '" + conteudo + "', '2026-10-15T14:00:00')");
+		PostgresDeTeste.compartilhado().semearComoDono(cliente,
+				"INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em) VALUES (" + conversa + ", '"
+						+ (cliente == 2 ? CONTATO : "5542999990022@s.whatsapp.net") + "', '" + papel + "', '" + conteudo + "', '2026-10-15T14:00:00')");
 	}
 
 	@Test
@@ -77,7 +78,8 @@ class LeituraPorPessoaTest extends BaseDoPainelDoCliente {
 
 		abrir(tokenDoCaio, 211);
 		assertThat(naoLida(tokenDoCaio, 211)).isFalse();
-		assertThat(comoSuperusuario("SELECT count(*) FROM conversa_leitura WHERE conversa_id = 211")).as("uma linha por pessoa, sem duplicar ao reabrir").isEqualTo("2");
+		assertThat(comoSuperusuario("SELECT count(*) FROM conversa_leitura WHERE conversa_id = 211")).as("uma linha por pessoa, sem duplicar ao reabrir")
+				.isEqualTo("2");
 		abrir(tokenDoCaio, 211);
 		assertThat(comoSuperusuario("SELECT count(*) FROM conversa_leitura WHERE conversa_id = 211")).isEqualTo("2");
 	}
@@ -97,7 +99,8 @@ class LeituraPorPessoaTest extends BaseDoPainelDoCliente {
 		long antes = Long.parseLong(comoSuperusuario("SELECT lida_ate_mensagem_id FROM conversa_leitura WHERE usuario_id = " + USUARIO_DE_B));
 		abrir(tokenDaBia, 211);
 		assertThat(naoLida(tokenDaBia, 211)).isFalse();
-		assertThat(Long.parseLong(comoSuperusuario("SELECT lida_ate_mensagem_id FROM conversa_leitura WHERE usuario_id = " + USUARIO_DE_B))).as("a marca só avança")
+		assertThat(Long.parseLong(comoSuperusuario("SELECT lida_ate_mensagem_id FROM conversa_leitura WHERE usuario_id = " + USUARIO_DE_B)))
+				.as("a marca só avança")
 				.isGreaterThan(antes);
 	}
 

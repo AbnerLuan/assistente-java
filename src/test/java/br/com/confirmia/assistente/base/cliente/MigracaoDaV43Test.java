@@ -47,7 +47,8 @@ class MigracaoDaV43Test {
 		banco.semearComoDono(cliente,
 				"INSERT INTO numero (id, instancia, apelido, criado_em) VALUES (" + id + ", 'inst-" + id + "', 'n', now())",
 				"INSERT INTO conversa (id, numero_id, jid, tipo_jid, criada_em) VALUES (" + id + ", " + id + ", 'j-" + id + "', 'individual', now())",
-				"INSERT INTO painel_usuario (id, login, nome, senha_hash, criado_em, atualizado_em) VALUES (" + id + ", 'u" + id + "', 'n', 'h', now(), now())");
+				"INSERT INTO painel_usuario (id, login, nome, senha_hash, criado_em, atualizado_em) VALUES (" + id + ", 'u" + id
+						+ "', 'n', 'h', now(), now())");
 	}
 
 	@Test
@@ -68,7 +69,8 @@ class MigracaoDaV43Test {
 				+ "JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.attnum WHERE i.indrelid = 'conversa_leitura'::regclass AND i.indisprimary"))
 				.as("a chave é (cliente, conversa, usuário)").isEqualTo("tenant_id,conversa_id,usuario_id");
 		for (String privilegio : new String[]{"SELECT", "INSERT", "UPDATE", "DELETE"}) {
-			assertThat(um(s, "SELECT has_table_privilege('" + PostgresDeTeste.APP + "', 'conversa_leitura', '" + privilegio + "')")).as(privilegio).isEqualTo("t");
+			assertThat(um(s, "SELECT has_table_privilege('" + PostgresDeTeste.APP + "', 'conversa_leitura', '" + privilegio + "')")).as(privilegio)
+					.isEqualTo("t");
 		}
 		assertThat(um(s, "SELECT coalesce(bool_or(a.grantee = 0), false) FROM pg_class c, aclexplode(c.relacl) a WHERE c.oid = 'conversa_leitura'::regclass"))
 				.as("o público não alcança").isEqualTo("f");
@@ -89,13 +91,16 @@ class MigracaoDaV43Test {
 		assertThat(um(comoB, "SELECT lida_ate_mensagem_id FROM conversa_leitura")).isEqualTo("7");
 		assertThat(um(banco.comoSuperusuario(), "SELECT count(*) FROM conversa_leitura")).isEqualTo("2");
 
-		assertThatThrownBy(() -> executar(comoA, "INSERT INTO conversa_leitura (conversa_id, usuario_id, lida_ate_mensagem_id, lida_em) VALUES (101, 101, 6, now())"))
+		assertThatThrownBy(
+				() -> executar(comoA, "INSERT INTO conversa_leitura (conversa_id, usuario_id, lida_ate_mensagem_id, lida_em) VALUES (101, 101, 6, now())"))
 				.as("uma linha por conversa e usuário").hasMessageContaining("conversa_leitura_pkey");
 		assertThatThrownBy(() -> executar(comoA, "INSERT INTO conversa_leitura (tenant_id, conversa_id, usuario_id, lida_ate_mensagem_id, lida_em) "
 				+ "VALUES (2, 201, 201, 1, now())")).as("a política recusa linha do outro cliente").hasMessageContaining("row-level security");
-		assertThatThrownBy(() -> executar(comoA, "INSERT INTO conversa_leitura (conversa_id, usuario_id, lida_ate_mensagem_id, lida_em) VALUES (201, 101, 1, now())"))
+		assertThatThrownBy(
+				() -> executar(comoA, "INSERT INTO conversa_leitura (conversa_id, usuario_id, lida_ate_mensagem_id, lida_em) VALUES (201, 101, 1, now())"))
 				.as("conversa de outro cliente: a chave estrangeira composta recusa").hasMessageContaining("violates foreign key");
-		assertThatThrownBy(() -> executar(comoA, "INSERT INTO conversa_leitura (conversa_id, usuario_id, lida_ate_mensagem_id, lida_em) VALUES (101, 201, 1, now())"))
+		assertThatThrownBy(
+				() -> executar(comoA, "INSERT INTO conversa_leitura (conversa_id, usuario_id, lida_ate_mensagem_id, lida_em) VALUES (101, 201, 1, now())"))
 				.as("usuário de outro cliente").hasMessageContaining("violates foreign key");
 		assertThatThrownBy(() -> executar(comoA, "UPDATE conversa_leitura SET lida_ate_mensagem_id = -1")).as("a marca não é negativa")
 				.hasMessageContaining("check constraint");

@@ -115,7 +115,8 @@ public final class SementeDeTodasAsTabelas {
 						+ "', 'auto', now(), now())");
 		// V43 (U5 lote 6): até onde cada usuário já leu a conversa; o usuário é o de mesmo n (a semente dá o mesmo id ao pai e ao usuário)
 		modelo("conversa_leitura", true,
-				a -> "INSERT INTO conversa_leitura (conversa_id, usuario_id, lida_ate_mensagem_id, lida_em) VALUES (" + a.pai() + ", " + a.pai() + ", 0, now())");
+				a -> "INSERT INTO conversa_leitura (conversa_id, usuario_id, lida_ate_mensagem_id, lida_em) VALUES (" + a.pai() + ", " + a.pai()
+						+ ", 0, now())");
 	}
 
 	private SementeDeTodasAsTabelas() {
