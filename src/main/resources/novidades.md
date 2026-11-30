@@ -1,5 +1,11 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-30 — Configurar a IA e troca de página mais claras
+- Para: clientes e equipe
+- Na primeira configuração, o botão Continuar/Voltar fica sempre encostado no pé da tela, com fundo sólido, e não passa mais por cima dos campos. Os quatro passos aparecem como uma lista numerada (o passo atual destacado): só os passos já feitos se clicam, e o "Passo N de 4" repetido saiu.
+- Ao abrir outra página pelo menu, ela começa no topo (antes abria no meio quando a anterior estava rolada), no painel do cliente e no da equipe; ao voltar pelo navegador, a página volta onde estava.
+- O que fazer: nada.
+
 ## 2026-11-30 — A IA entende melhor os títulos da base
 - Para: clientes e equipe
 - Se a base foi escrita à mão com o título de um jeito um pouco diferente ("### Serviços", "Serviços:", "**Serviços e preços**", em maiúsculas ou sem acento), a IA agora reconhece a seção e responde. Antes ela ficava calada porque achava que não havia serviços.

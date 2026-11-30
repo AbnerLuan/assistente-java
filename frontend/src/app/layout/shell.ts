@@ -26,6 +26,7 @@ import { nomeDaMarca } from '../core/marca.service';
 import { StatusService, perfilDoStatus } from '../core/status.service';
 import { EstadoEvolution, FuncaoPainel, PerfilInstalacao } from '../core/api';
 import { EuService } from '../core/eu.service';
+import { naMesmaBaseDeListaEDetalhe, rolarAoNavegar } from '../core/rolagem-ao-navegar';
 import { mensagemErro } from '../shared/erro';
 import { Ajuda } from '../shared/ajuda/ajuda';
 import { TemaService } from '../cliente/tema.service';
@@ -643,6 +644,9 @@ export class Shell {
   protected readonly contaAberta = signal(false);
 
   constructor() {
+    // Spec U5, U2: trocar de página abre no topo; voltar do navegador restaura a posição. Lista com detalhe e abas na mesma página (BASES_DE_LISTA_E_DETALHE)
+    // ficam de fora: a tela guarda ou mantém a própria rolagem.
+    rolarAoNavegar(() => this.host.nativeElement.querySelector<HTMLElement>('main.shell__conteudo'), { ignorar: naMesmaBaseDeListaEDetalhe });
     const consulta = typeof window.matchMedia === 'function' ? window.matchMedia(MEDIA_ESTREITA) : null;
     if (consulta) {
       this.estreita.set(consulta.matches);
