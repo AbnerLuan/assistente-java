@@ -54,7 +54,10 @@ class ContratoDoPainelQaTest extends BaseDoPainelDoCliente {
 	@Test
 	void d19_o_corpo_real_tem_exatamente_as_chaves_do_golden() throws Exception {
 		var golden = json("src/test/resources/golden/atendimento/get-api-cliente-painel.json").get("corpo");
-		assertThat(chaves(corpo(painelComo(tokenDeB)))).isEqualTo(chaves(golden));
+		// O golden é o painel da operação; no modo cliente vem também o limite de números de WhatsApp (spec O, O7), que na operação nem aparece
+		var doCliente = new java.util.ArrayList<>(chaves(golden));
+		doCliente.add("numeros_limite");
+		assertThat(chaves(corpo(painelComo(tokenDeB)))).isEqualTo(doCliente);
 		var goldenInicio = json("src/test/resources/golden/atendimento/get-api-cliente-inicio.json").get("corpo");
 		assertThat(chaves(corpo(obterFora("/api/cliente/inicio", tokenDeB)))).isEqualTo(chaves(goldenInicio));
 		assertThat(chaves(corpo(obterFora("/api/cliente/inicio", tokenDeB)).get("anterior"))).isEqualTo(chaves(goldenInicio.get("anterior")));

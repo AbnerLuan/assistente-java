@@ -94,7 +94,7 @@ class CadastroDeNumero {
 			destinos.validar(campos.destino().valor(), perfil.atendimento());
 		}
 		if (!atual.ativo() && Boolean.TRUE.equals(campos.ativo().valor()) && campos.ativo().enviado()) {
-			// Reativar também conta no teto de números ativos (spec C, D14): mesma contagem e mesmo lock do cadastro; e exige o termo de risco aceito
+			// Reativar também conta no limite de números ativos (spec C, D14; spec O, O7: o limite é o da função "Números de WhatsApp"): mesma contagem e mesmo lock do cadastro; e exige o termo de risco aceito
 			portao.conferirAceiteDaReativacao();
 			portao.inserirSobOTeto(() -> {
 				repositorio.atualizar(id, campos);

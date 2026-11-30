@@ -36,6 +36,8 @@ export interface PainelDoCliente {
   primeiros_passos: PassoDoInicio[] | null;
   // O "fale com a gente": o link do WhatsApp da empresa, vindo da configuração. Só link, nunca envia.
   suporte: { whatsapp: string; link: string } | null;
+  // Spec O, O7: quantos números de WhatsApp o cliente pode ter (a equipe ajusta em Acessos do cliente; o padrão é 1). Ausente na operação.
+  numeros_limite?: number | null;
 }
 
 export const PAINEL_DE_OPERACAO: PainelDoCliente = {

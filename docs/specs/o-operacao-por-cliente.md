@@ -94,6 +94,8 @@ Administração › Logs. Administração › Logs e Auditoria ganham o filtro "
 4. Termo de conexão: aceito uma vez por cliente vale para os números novos (conferir com o `exige_novo_aceite` do manifesto dos termos); cada número novo passa pelo QR.
 5. A equipe vê e opera todos os números do cliente na ficha (O3), como hoje na página do número.
 
+**Implementação (O7):** `PortaoDoNumeroNovo` lê o limite da função "Números de WhatsApp" (403 `limite_de_numeros`, sob o lock por cliente); `numeros_limite` no painel; `POST /api/cliente/atendimento/{numero_id}/copiar-de/{origem_id}`; `numero_id` no Início e na prévia do relatório; migração V41 (`equipe.plano.preco_numero_adicional_centavos`, só cadastro, com o campo em Planos e preços); front: `SeletorDeNumero` (Configurar a IA com "Copiar a configuração de outro número", IA avançado, Números ignorados, Início, Relatórios, Conversas), Meu WhatsApp em lista com "Conectar outro número" e a frase do limite. Testes: `LimiteDeNumerosDoClienteTest` (CAO7.1, CAO7.2, CAO7.4), `NumerosDoClienteSeletorTest` (CAO7.2, CAO7.3, CAO7.4), `PrecosDosPlanosTest`, `rotas-entre-clientes.json`, golden, contrato e os specs `spec-o7-*` do Angular. Decisões em `docs/pendencias.md` ("Spec O7").
+
 ## Fora do escopo
 - Cobrança automática do número adicional (o preço fica cadastrado; cobrar depois) e provedor de IA por cliente (V2).
 - Responder conversa pelo painel da equipe (continua pelo celular do cliente).

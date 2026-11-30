@@ -110,7 +110,7 @@ class CobrancaDaEquipeController {
 		var alteracao = corpo == null ? null : ModelosDaCobranca.lerAlteracao(corpo, erros);
 		erros.lancarSeHouver();
 		var a = Objects.requireNonNull(alteracao);
-		planos.alterarPlano(codigo, a.nome(), a.ativo(), quem(sessao));
+		planos.alterarPlano(codigo, a.nome(), a.ativo(), a.precoEnviado(), a.precoDoNumeroAdicional(), quem(sessao));
 		return Map.of("codigo", codigo);
 	}
 

@@ -108,7 +108,7 @@ function existeNoApp(href: string): boolean {
 }
 
 describe('CAU3.1 grupo "Deu Retorno" no menu lateral da equipe', () => {
-  it('o administrador no ATENDIMENTO, com a chave do suporte ligada, vê Clientes, Esperando a equipe (todos os clientes), Cadastros, Planos e preços, Prévia dos avisos de cobrança, Atualizações, Cores do painel e Configurações da IA, Membros da equipe e Acessos do cliente, nessa ordem', async () => {
+  it('o administrador no ATENDIMENTO, com a chave do suporte ligada, vê Clientes, Esperando a equipe (todos os clientes), Cadastros, Planos e preços, Prévia dos avisos de cobrança, Atualizações, Cores do painel, Configurações da IA, Membros da equipe e Acessos do cliente, nessa ordem', async () => {
     const f = await abrir(status('ATENDIMENTO', { suporte: true }), master());
     const g = grupo(f)!;
     expect(g).not.toBeNull();

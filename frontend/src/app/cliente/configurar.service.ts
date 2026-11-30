@@ -57,6 +57,11 @@ export class ConfigurarService {
     return this.http.get<AtendimentoDoCliente>(`/api/cliente/atendimento/${numeroId}`);
   }
 
+  // Spec O, O7: copia a configuração de outro número do mesmo cliente para este
+  copiar(numeroId: number, origemId: number): Observable<AtendimentoDoCliente> {
+    return this.http.post<AtendimentoDoCliente>(`/api/cliente/atendimento/${numeroId}/copiar-de/${origemId}`, {});
+  }
+
   gravar(numeroId: number, corpo: GravacaoDoAtendimento): Observable<AtendimentoDoCliente> {
     return this.http.put<AtendimentoDoCliente>(`/api/cliente/atendimento/${numeroId}`, corpo);
   }

@@ -108,8 +108,8 @@ class RollbackComSchemaAFrente(Troca):
         self.assertIn("Rollback ok", r.stdout)
         self.assertEqual(self.rodando(a), ANTERIOR_V3)
 
-    def test_banco_na_v41_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
-        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="41")
+    def test_banco_na_v42_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
+        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="42")
         envp = a.pasta / ".env"
         envp.write_text(envp.read_text(encoding="utf-8") + "ADMIN_PASSWORD=senha-sintetica-do-env\n", encoding="utf-8", newline="\n")
         r = self.deploy(a)
@@ -228,6 +228,9 @@ class RollbackComSchemaAFrente(Troca):
 
 
 # Migracoes reservadas a uma frente que ainda nao entrou na main.
+MIGRACOES_RESERVADAS: set[int] = set()
+
+
 class TabelaDeCompatibilidade(unittest.TestCase):
     """A tabela versao_compativel_com do atualizar-java.sh confere com db/migration: cada elo aponta para a migracao anterior e so existe para
     migracao que o script conhece (aditiva); a maior versao do Flyway e a do rotulo do Dockerfile."""

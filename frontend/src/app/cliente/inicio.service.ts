@@ -30,9 +30,10 @@ export const INTERVALO_INICIO_MS = 60_000;
 export class InicioService {
   private readonly http = inject(HttpClient);
 
-  carregar(dias: DiasDoInicio): Observable<InicioDoCliente> {
-    return this.http.get<InicioDoCliente>('/api/cliente/inicio', {
-      params: new HttpParams().set('dias', String(dias)),
-    });
+  // Spec O, O7 (CAO7.3): sem número, a soma de todos os números do cliente; com número, só aquele
+  carregar(dias: DiasDoInicio, numeroId: number | null = null): Observable<InicioDoCliente> {
+    let params = new HttpParams().set('dias', String(dias));
+    if (numeroId !== null) params = params.set('numero_id', String(numeroId));
+    return this.http.get<InicioDoCliente>('/api/cliente/inicio', { params });
   }
 }

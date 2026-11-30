@@ -55,6 +55,17 @@ import { centavosDeReais, reaisDeCentavos } from './dinheiro';
             </li>
           }
         </ul>
+        <h3 class="otz-secao__titulo">Número de WhatsApp adicional</h3>
+        <p class="otz-campo__ajuda" data-adicional-ajuda>Quanto custa cada número além do primeiro. Só fica cadastrado: a cobrança deste valor ainda é combinada à parte.</p>
+        <div class="planos__form">
+          <div class="otz-campo">
+            <label class="otz-campo__rotulo" for="preco-adicional-{{ p.codigo }}">Preço por número adicional (em reais, vazio = não definido)</label>
+            <input class="otz-campo__controle" id="preco-adicional-{{ p.codigo }}" data-adicional inputmode="decimal" autocomplete="off" placeholder="R$ 97,00" [value]="adicional(p)" (input)="mudarAdicional(p.codigo, valorDe($event))" />
+          </div>
+          <div>
+            <button class="otz-botao" type="button" data-salvar-adicional (click)="pedirAdicional(p)">Salvar o preço do número adicional</button>
+          </div>
+        </div>
         <h3 class="otz-secao__titulo">Preço novo</h3>
         <div class="planos__form">
           <div class="otz-campo">
@@ -109,6 +120,8 @@ export class PlanosPage {
   protected readonly pendente = signal<Pendencia | null>(null);
   // O formulário de preço é de cada plano: o que se digita num não vai para o outro.
   private readonly formularios = signal<Record<string, FormularioDePreco>>({});
+  // O preço do número adicional digitado em cada plano (o que ainda não foi tocado vem do servidor)
+  private readonly adicionais = signal<Record<string, string>>({});
   protected readonly dia = dia;
   protected readonly reais = reais;
 
@@ -147,6 +160,31 @@ export class PlanosPage {
 
   protected mudar(codigo: string, campo: keyof FormularioDePreco, valor: string): void {
     this.formularios.update((atual) => ({ ...atual, [codigo]: { ...this.f(codigo), [campo]: valor } }));
+  }
+
+  protected adicional(p: PlanoDaEquipe): string {
+    const digitado = this.adicionais()[p.codigo];
+    if (digitado !== undefined) return digitado;
+    const centavos = p.preco_numero_adicional_centavos;
+    return centavos === null || centavos === undefined ? '' : reaisDeCentavos(centavos);
+  }
+
+  protected mudarAdicional(codigo: string, valor: string): void {
+    this.adicionais.update((a) => ({ ...a, [codigo]: valor }));
+  }
+
+  // Spec O, O7: só cadastra o preço do número adicional (motivo e quem ficam na auditoria); nada é cobrado por ele
+  protected pedirAdicional(p: PlanoDaEquipe): void {
+    this.erro.set('');
+    this.ok.set('');
+    const texto = this.adicional(p).trim();
+    const centavos = texto === '' ? null : centavosDeReais(texto);
+    if (texto !== '' && (centavos === null || centavos < 0)) {
+      this.erro.set('Informe o preço em reais, por exemplo 97,00, ou deixe vazio.');
+      return;
+    }
+    const mensagem = centavos === null ? `O plano ${p.nome} fica sem preço de número adicional.` : `Número adicional do plano ${p.nome}: ${reaisDeCentavos(centavos)} (só cadastro, sem cobrança automática).`;
+    this.pendente.set({ id: ++proximaPendencia, plano: p.codigo, titulo: `Preço do número adicional de ${p.nome}`, mensagem, rotulo: 'Salvar o preço', perigo: false, agir: (m) => this.servico.precoDoNumeroAdicional(p.codigo, centavos, m).subscribe(this.feito('Preço do número adicional salvo.')) });
   }
 
   protected arrumarValor(codigo: string): void {

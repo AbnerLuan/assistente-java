@@ -84,7 +84,12 @@ public class Relatorios {
 
 	/** O conteúdo ao vivo de um período, sem gravar. */
 	public Relatorio previa(Periodo periodo) {
-		var conteudo = calculo.montar(periodo, null, true);
+		return previa(periodo, null);
+	}
+
+	/** A prévia de um número só (spec O, O7); {@code numeroId} nulo é a de todos os números do cliente. */
+	public Relatorio previa(Periodo periodo, @Nullable Long numeroId) {
+		var conteudo = calculo.montar(periodo, null, true, numeroId);
 		return new Relatorio(null, "previa", "Prévia de " + intervalo(periodo.desde(), periodo.ate()), periodo.desde().toString(), periodo.ate().toString(),
 				null,
 				CalculoDoRelatorio.VERSAO_DO_CALCULO, identidade(), conteudo);
