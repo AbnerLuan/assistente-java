@@ -1,5 +1,13 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-30 — A IA e o WhatsApp contam a mesma história em todas as telas
+- Para: clientes e equipe
+- O sistema agora decide num lugar só se a IA responde em cada número: desconectado, modo pausado, faltam "Serviços e preços", fora do horário (quando o modo é só fora do horário) ou limite de uso atingido. Início, Conversas, Meu WhatsApp e WhatsApp e IA mostram a mesma frase.
+- No Início, o passo "Deixar a IA respondendo no seu WhatsApp" só fica feito quando a IA responde de verdade no número principal; se não, mostra o motivo e o botão que resolve. Na conversa e na lista, o selo "IA respondendo" só aparece quando o número deixa; senão diz "IA pausada neste número".
+- O estado do WhatsApp deixou de mostrar "Conectando" depois que a sessão é encerrada no celular: o número aparece "Desconectado" até ler o QR de novo. O selo do topo diz "WhatsApp conectado" ou "<apelido> desconectado" (ou "2 números desconectados") e leva a Meu WhatsApp; se um número que não é o principal cair, o aviso aparece no Início, fora dos primeiros passos.
+- Os números aparecem sempre como (85) 98466-2609, inclusive na aba Técnico da ficha.
+- O que fazer: nada. Se a IA parecer parada, a frase em Meu WhatsApp ou em WhatsApp e IA diz o motivo.
+
 ## 2026-11-29 — Mais de um WhatsApp por cliente
 - Para: equipe e clientes
 - O limite de "Números de WhatsApp" de cada cliente (começa em 1; a equipe ajusta em Acessos do cliente, com motivo) agora vale: no limite, o botão "Conectar outro número" não aparece e o servidor recusa mais um, mesmo pelo endereço. Em Meu WhatsApp, o cliente vê cada número com o estado e o apelido (Recepção, Dra. Ana); abaixo do limite, "Conectar outro número" pede só o apelido e leva ao QR; no limite, aparece "Fale com a gente para liberar mais números".
