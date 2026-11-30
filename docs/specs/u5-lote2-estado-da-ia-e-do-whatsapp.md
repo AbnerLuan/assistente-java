@@ -48,3 +48,10 @@ Back: `RespostaDaIa`, `LeitorDaRespostaDaIa`, `Modos`, `ResumoDosNumeros` (motiv
 
 ## Verificação ponta a ponta
 Testes dos pacotes `atendimento`, `numeros`, `cliente`, `isolamento`; specs Angular afetados; `npx ng build`; capturas em `C:/Temp/wtr5l2-shots` (conta com um número conectado e outro com sessão encerrada; conversa com número pausado; 3 temas, 390 px).
+
+## Revisão do lote (decisões da sessão principal)
+- O passo `ia` usa fatos duradouros (conectado, modo com IA, serviços, provedor); `dentro_do_horario`, `limite` e `limite_hora` são passageiros e não desmarcam. Selo com `dentro_do_horario`: "IA responde fora do horário".
+- Motivo novo `limite_hora` (limite do mês segue `limite`); `sem_provedor` também no painel do cliente, com frase própria; principal inativo entra em `ia_por_numero` (motivo `inativo`).
+- Releitura forçada do painel mantém o painel atual em qualquer erro.
+- CAU5.4.4 passa a ler assim: o passo `ia` só fica "feito" quando os fatos duradouros valem no principal.
+

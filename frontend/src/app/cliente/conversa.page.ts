@@ -35,6 +35,7 @@ import { nomeDoChat } from '../shared/telefone';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 import {
   ROTULO_IA_DESLIGADA,
+  ROTULO_IA_FORA_DO_HORARIO,
   ROTULO_IA_PAUSADA_NO_NUMERO,
   TEXTO_IA_NAO_RESPONDE,
   eventoDoCliente,
@@ -488,7 +489,9 @@ export class ConversaPage {
     const d2 = d;
     if (!d2) return '';
     // "Situação agora" e o selo do topo contam a mesma história (U4)
-    return this.selo()?.rotulo === ROTULO_IA_PAUSADA_NO_NUMERO ? 'Pausada neste número' : SITUACAO_AGORA[d2.estado];
+    const r = this.selo()?.rotulo;
+    if (r === ROTULO_IA_PAUSADA_NO_NUMERO) return 'Pausada neste número';
+    return r === ROTULO_IA_FORA_DO_HORARIO ? 'Responde fora do horário' : SITUACAO_AGORA[d2.estado];
   });
   protected readonly apelidoMudou = computed(
     () => this.apelido().trim() !== (this.detalhe()?.nome ?? '').trim(),

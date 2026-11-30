@@ -491,6 +491,18 @@ public class EstadoDaConversa {
 				.params(numeroId, desde).query(Integer.class).single();
 	}
 
+	/** As mensagens da IA da última hora de todos os números do cliente, numa consulta só (número sem resposta não aparece). */
+	public java.util.Map<Long, Integer> respostasNaUltimaHoraPorNumero() {
+		String desde = Tempo.mais(agora(), Duration.ofHours(-1));
+		var saida = new java.util.HashMap<Long, Integer>();
+		jdbc.sql("SELECT conversa.numero_id AS numero_id, count(*) AS n FROM mensagem JOIN conversa ON conversa.id = mensagem.conversa_id "
+				+ "WHERE mensagem.papel = 'assistant' AND mensagem.criado_em >= ? GROUP BY conversa.numero_id").param(desde).query((rs, i) -> {
+					saida.put(rs.getLong("numero_id"), rs.getInt("n"));
+					return null;
+				}).list();
+		return saida;
+	}
+
 	/**
 	 * Limite por hora do número atingido: transferência automática 'limite_hora', sem mensagem ao cliente (spec 07; o aviso à
 	 * equipe sai depois, fora do lock). Sob o lock da conversa. True se transferiu.

@@ -10,11 +10,11 @@ import org.jspecify.annotations.Nullable;
  */
 public interface RespostaDaIaPorNumero {
 
-	/** Um número ativo e a resposta da IA nele; {@code conexao} é a mesma de {@code /api/numeros}. */
+	/** Um número ativo e a resposta da IA nele; {@code conexao} é a mesma de {@code /api/numeros}. {@code fatosDuradouros}: conectado, modo com IA, serviços e provedor (sem horário nem limite). */
 	record DoNumero(long numeroId, @Nullable String apelido, boolean principal, String conexao, boolean comServicos, boolean responde,
-			String motivo, String frase) {
+			boolean fatosDuradouros, String motivo, String frase) {
 	}
 
-	/** Os números ativos do cliente do contexto, por id. */
+	/** Os números ativos do cliente do contexto, por id, mais o principal mesmo inativo (o passo dele é dele, não do secundário). */
 	List<DoNumero> doClienteAtual();
 }

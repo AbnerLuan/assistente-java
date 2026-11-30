@@ -38,7 +38,7 @@ class ResumoComARegraUnicaTest extends BaseDoPainelDoAtendimento {
 		assertThat(linha(numA).get("motivo").asString()).isEqualTo("sem_servicos");
 
 		config(numA, "ia_base", BASE_COM_SERVICOS, "max_respostas_hora", 0);
-		assertThat(linha(numA).get("motivo").asString()).isEqualTo("limite");
+		assertThat(linha(numA).get("motivo").asString()).isEqualTo("limite_hora");
 
 		config(numA, "max_respostas_hora", 30, "modo", "desligado");
 		assertThat(linha(numA).get("motivo").asString()).isEqualTo("desligado");

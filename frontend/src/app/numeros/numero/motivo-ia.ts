@@ -25,6 +25,8 @@ export function textoDoMotivo(motivo: MotivoIa, carenciaS?: number | null, frase
       return 'Não: faltam os Serviços e preços';
     case 'sem_provedor':
       return 'Não: a IA não está configurada no servidor';
+    case 'limite_hora':
+      return 'Não: o limite de respostas por hora foi atingido';
     case 'limite':
       return 'Não: o limite de uso da IA foi atingido';
     case 'dentro_do_horario':

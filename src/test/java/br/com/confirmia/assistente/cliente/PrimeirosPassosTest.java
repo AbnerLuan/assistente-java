@@ -18,7 +18,9 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
  * CAP.14 (spec P, P2, D14): {@code POST /api/cliente/primeiros-passos} com {@code revisei} e {@code dispensar}. "Revisei" é de quem configura a IA; "dispensar" só do responsável
  * ({@code 403 "responsavel"}); os passos aparecem no {@code GET /api/cliente/painel}, cada um conferido nos fatos do próprio cliente (nunca de outro). Sem rede, dados sintéticos.
  */
-@TestPropertySource(properties = "assistente.painel-cliente.ativo=true")
+// Provedor de IA configurado (nuvem): sem ele a IA "não responde" (sem_provedor) e o passo "ia" não fecha
+@TestPropertySource(properties = {"assistente.painel-cliente.ativo=true", "assistente.atendimento.provedor=nuvem",
+		"assistente.anthropic-api-key=chave-sintetica-de-teste"})
 class PrimeirosPassosTest extends BaseDoPainelDoCliente {
 
 	private static final String ROTA = "/api/cliente/primeiros-passos";

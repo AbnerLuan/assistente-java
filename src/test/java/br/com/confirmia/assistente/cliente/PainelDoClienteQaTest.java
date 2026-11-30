@@ -19,7 +19,9 @@ import tools.jackson.databind.JsonNode;
  * QA adversarial do painel (spec P, D3, D14, D18, CAP.1, CAP.2, CAP.14): o modo vem do servidor e quebra para o lado seguro; cliente suspenso entra e encerrado não; o link de suporte
  * vem só da configuração, é só link e nunca envia nada; os primeiros passos são calculados só com fatos do próprio cliente; PESSOAL e token ruim não alcançam a rota.
  */
-@TestPropertySource(properties = "assistente.painel-cliente.ativo=true")
+// Provedor de IA configurado (nuvem): sem ele a IA "não responde" (sem_provedor) e o passo "ia" não fecha
+@TestPropertySource(properties = {"assistente.painel-cliente.ativo=true", "assistente.atendimento.provedor=nuvem",
+		"assistente.anthropic-api-key=chave-sintetica-de-teste"})
 class PainelDoClienteQaTest extends BaseDoPainelDoCliente {
 
 	private String tokenDeB;

@@ -223,7 +223,12 @@ export function fraseDoDestaque(n: number): string {
                 }
               </span>
               @if (p.feito !== true) {
-                @if (destino(p.passo); as rota) {
+                @if (p.passo === 'ia' && destino(p.passo) === null) {
+                  <!-- Limite (do mês sem Plano no menu, ou por hora): quem resolve é a equipe -->
+                  @if (suporte(); as s) {
+                    <a class="inicio-seta" [href]="s.link" target="_blank" rel="noopener noreferrer" data-acao-do-passo>Fale com a gente</a>
+                  }
+                } @else if (destino(p.passo); as rota) {
                   @if (temNoMenuDe(p.passo)) {
                     @if (p.passo === proximo()) {
                       <a class="otz-botao cliente-alvo" [routerLink]="rota" [queryParams]="consultaDoPasso(p.passo)" data-acao-do-passo>{{
@@ -428,7 +433,7 @@ export class InicioPage {
 
   protected temNoMenuDe(passo: PassoDoInicio['passo']): boolean {
     const destino = this.destino(passo);
-    if (destino === '/cliente/plano') return true;
+    if (destino === '/cliente/plano') return this.painel.temNoMenu('plano');
     return !destino || this.painel.temNoMenu(destino === '/cliente/whatsapp' ? 'whatsapp' : 'configurar');
   }
 
@@ -483,7 +488,9 @@ export class InicioPage {
     if (passo === 'ia') {
       const motivo = this.iaDoPrincipal()?.motivo;
       if (motivo === 'desconectado' || motivo === 'inativo') return '/cliente/whatsapp';
-      if (motivo === 'limite') return '/cliente/plano';
+      // O limite do mês leva ao plano (se a pessoa o tem no menu); o por hora e os outros sem plano vão para o "fale com a gente"
+      if (motivo === 'limite') return this.painel.temNoMenu('plano') ? '/cliente/plano' : null;
+      if (motivo === 'limite_hora' || motivo === 'sem_provedor') return null;
     }
     return DESTINO_DOS_PASSOS[passo];
   }

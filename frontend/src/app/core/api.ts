@@ -554,6 +554,7 @@ export type MotivoIa =
   | 'sem_servicos'
   | 'sem_provedor'
   | 'limite'
+  | 'limite_hora'
   | 'dentro_do_horario'
   | 'ia_primeiro'
   | 'humano_primeiro'

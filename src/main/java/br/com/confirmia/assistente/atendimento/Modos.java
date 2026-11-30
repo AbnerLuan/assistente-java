@@ -64,6 +64,6 @@ public class Modos {
 	public String motivoDaResposta(ConfigDoAtendimento.Config cfg, boolean ativo, boolean provedorOk, boolean dentro,
 			boolean semHorario) {
 		return RespostaDaIa.motivo(new RespostaDaIa.Fatos(ativo, cfg.papel(), "conectado", cfg.modo(), true, provedorOk, dentro,
-				semHorario, false, cfg.carenciaS()));
+				semHorario, false, false, cfg.carenciaS()));
 	}
 }
