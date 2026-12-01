@@ -185,20 +185,18 @@
   }
 }
 
-/* Spec U5, U1: com a barra de etapas presa ao pé (Configurar a IA), o campo em foco também não fica sob ela. A barra tem botão + respiro (control-height-lg + 2 x space-sm) */
+/* Spec U5, U1: com a barra de etapas presa ao pé (Configurar a IA), o campo em foco também não fica sob ela. A barra tem botão + respiro (control-height-lg + 2 x space-sm, mais 1 de folga) */
 :host ::ng-deep .cliente-conteudo:has(.cliente-acoes--fixa) {
-  scroll-padding-block-end: calc(var(--otz-control-height-lg) + var(--otz-space-sm) * 2 + var(--otz-space-sm));
+  scroll-padding-block-end: calc(var(--otz-control-height-lg) + var(--otz-space-sm) * 3);
 }
 
 @media (max-width: 44.999rem) {
   :host ::ng-deep .cliente-conteudo:has(.cliente-acoes--fixa) {
-    scroll-padding-block-end: calc(var(--cliente-barra-altura) + var(--otz-control-height-lg) + var(--otz-space-sm) * 2 + var(--otz-space-sm));
+    scroll-padding-block-end: calc(var(--cliente-barra-altura) + var(--otz-control-height-lg) + var(--otz-space-sm) * 3);
   }
-}
 
-/* Q3 (revisão): com o aceite do termo fixo no pé (celular), a área que rola reserva também a altura dele (caixa + botão), senão ele cobre o fim da página:
+  /* Q3 (revisão): com o aceite do termo fixo no pé (celular), a área que rola reserva também a altura dele (caixa + botão), senão ele cobre o fim da página:
    o rodapé "Fale com a gente" e o foco por Tab ficariam escondidos. A página de Meu WhatsApp marca a classe wa-com-aceite enquanto o termo está pendente */
-@media (max-width: 44.999rem) {
   :host ::ng-deep .cliente-conteudo:has(.wa-com-aceite) {
     padding-bottom: calc(var(--otz-iza-reserve) + var(--otz-control-height-lg) * 2 + var(--otz-space-md) * 3);
     scroll-padding-block-end: calc(var(--otz-iza-reserve) + var(--otz-control-height-lg) * 2 + var(--otz-space-md) * 3);
