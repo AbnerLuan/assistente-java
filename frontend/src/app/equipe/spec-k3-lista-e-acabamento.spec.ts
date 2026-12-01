@@ -57,6 +57,8 @@ function abrir(lista: ClienteDoSuporte[]): void {
 
 beforeEach(() => localStorage.clear());
 afterEach(() => {
+  // Spec U14: a lista pede também a contagem de bases em bloco único; estas specs não a exercitam
+  http.match((r) => r.url.endsWith('/bases-em-bloco-unico'));
   http.verify();
   localStorage.clear();
 });

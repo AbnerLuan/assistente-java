@@ -14,6 +14,7 @@ import { mensagemErro } from '../shared/erro';
 import { dataHoraSp } from '../shared/formatos-da-equipe';
 import { NumerosService } from '../numeros/numeros.service';
 import { SeletorDeNumero } from './seletor-de-numero';
+import { TextosDaIaSoLeitura } from './textos-da-ia-so-leitura';
 import {
   AgenteDoNumero,
   DiferencaDoModelo,
@@ -38,11 +39,10 @@ const ROTULOS_DOS_AJUSTES: Record<string, string> = {
   max_turnos_ia: 'Turnos por conversa',
 };
 
-// Spec I3: o bloco "IA (avançado)" da ficha do cliente, aberto pela equipe no "Ver como" (a ficha leva até aqui). Prévia do contexto completo, instruções e base editáveis (mesma rota e
-// validação da configuração do número), "Modelo vN disponível" com a diferença e o "Aplicar" (só atualiza o que o cliente não mudou), ajustes próprios ao lado do padrão e o histórico.
+// Spec I3: o bloco "IA (avançado)" da ficha do cliente, aberto pela equipe no "Ver como" (a ficha leva até aqui). Prévia do contexto completo, instruções e base só leitura (spec U14: se editam no Configurar a IA, por seção), "Modelo vN disponível" com a diferença e o "Aplicar" (só atualiza o que o cliente não mudou), ajustes próprios ao lado do padrão e o histórico.
 @Component({
   selector: 'app-ia-avancada',
-  imports: [Ajuda, SeletorDeNumero],
+  imports: [Ajuda, SeletorDeNumero, TextosDaIaSoLeitura],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">IA (avançado)</h1>
@@ -50,7 +50,7 @@ const ROTULOS_DOS_AJUSTES: Record<string, string> = {
       [numeros]="numeros.lista()"
       [valor]="numeroId()"
       idDoCampo="ia-avancada-numero"
-      [desativado]="suja()"
+      [desativado]="false"
       (escolher)="trocarDeNumero($event)"
     />
 
@@ -125,39 +125,9 @@ const ROTULOS_DOS_AJUSTES: Record<string, string> = {
       </section>
 
       <section class="otz-card" aria-labelledby="ia-textos" data-bloco="textos">
-        <h2 class="otz-secao__titulo" id="ia-textos">Instruções e base</h2>
+        <h2 class="otz-secao__titulo" id="ia-textos">Instruções e base (só leitura)</h2>
         <p class="otz-campo__ajuda"><app-ajuda chave="ia.camada.cliente" [comRotulo]="true" /></p>
-        <form class="otz-grade" novalidate (submit)="$event.preventDefault(); salvar()">
-          <div class="otz-campo">
-            <label class="otz-campo__rotulo" for="ia-instrucoes">Instruções</label>
-            <textarea
-              class="otz-campo__controle"
-              id="ia-instrucoes"
-              rows="10"
-              [value]="instrucoes()"
-              (input)="instrucoes.set(valorDe($event))"
-            ></textarea>
-            <p class="otz-campo__ajuda" data-contador="instrucoes">
-              {{ instrucoes().length }} caracteres
-            </p>
-          </div>
-          <div class="otz-campo">
-            <label class="otz-campo__rotulo" for="ia-base">Base de conhecimento</label>
-            <textarea
-              class="otz-campo__controle"
-              id="ia-base"
-              rows="10"
-              [value]="base()"
-              (input)="base.set(valorDe($event))"
-            ></textarea>
-            <p class="otz-campo__ajuda" data-contador="base">{{ base().length }} caracteres</p>
-          </div>
-          <div class="otz-secao__acoes">
-            <button class="otz-botao" type="submit" data-salvar [disabled]="ocupado()">
-              Salvar
-            </button>
-          </div>
-        </form>
+        <app-textos-da-ia-so-leitura [instrucoes]="instrucoes()" [base]="base()" />
       </section>
 
       <section class="otz-card" aria-labelledby="ia-ajustes" data-bloco="ajustes">
@@ -306,19 +276,11 @@ export class IaAvancadaPage {
     return Object.keys(a.ajustes.padrao);
   }
 
-  protected valorDe(e: Event): string {
-    return (e.target as HTMLTextAreaElement).value;
-  }
-
-  // O que veio do servidor para o número da tela: a diferença é alteração não salva (trocar de número fica bloqueado)
-  protected readonly suja = computed(() => this.instrucoes() !== this.salvoInstr() || this.base() !== this.salvoBaseSig());
-  private readonly salvoInstr = signal('');
-  private readonly salvoBaseSig = signal('');
   // Só a resposta da carga mais recente vale (a de outro número que chega atrasada é ignorada)
   private carga = 0;
 
   protected trocarDeNumero(id: number | null): void {
-    if (id === null || id === this.numeroId() || this.suja()) return;
+    if (id === null || id === this.numeroId()) return;
     this.escolhido.set(id);
     this.erroDeCarga.set(null);
     this.agente.set(null);
@@ -345,8 +307,6 @@ export class IaAvancadaPage {
           if (carga !== this.carga) return;
           this.instrucoes.set(c.ia_instrucoes ?? '');
           this.base.set(c.ia_base ?? '');
-          this.salvoInstr.set(c.ia_instrucoes ?? '');
-          this.salvoBaseSig.set(c.ia_base ?? '');
         },
         error: (e: unknown) =>
           this.erroDeCarga.set(mensagemErro(e, 'Não foi possível carregar a configuração.')),
@@ -371,25 +331,6 @@ export class IaAvancadaPage {
       },
       error: (e: unknown) => this.falhou(e, 'Não foi possível aplicar o modelo.'),
     });
-  }
-
-  protected salvar(): void {
-    const id = this.numeroId();
-    if (id === null || this.ocupado()) return;
-    this.comecar();
-    this.servico
-      .gravarTextos(id, { ia_instrucoes: this.instrucoes(), ia_base: this.base() })
-      .subscribe({
-        next: () => {
-          this.ocupado.set(false);
-          this.mensagem.set('Instruções e base salvas.');
-          this.salvoInstr.set(this.instrucoes());
-          this.salvoBaseSig.set(this.base());
-          this.previa.set(null);
-          this.carregar(id);
-        },
-        error: (e: unknown) => this.falhou(e, 'Não foi possível salvar.'),
-      });
   }
 
   protected verPrevia(): void {

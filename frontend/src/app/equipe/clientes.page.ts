@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { ClienteDoSuporte, SeloDeAtencao } from '../core/api';
+import { BasesEmBlocoUnico, ClienteDoSuporte, SeloDeAtencao } from '../core/api';
 import { mensagemErro } from '../shared/erro';
 import { cotacaoDoDolar } from '../shared/formatos-da-equipe';
 import { formatarBrl } from '../shared/moeda';
@@ -181,6 +181,21 @@ function simples(t: string): string {
         </a>
       </div>
     </header>
+
+    @if (basesEmBlocoUnico(); as b) {
+      @if (b.total > 0) {
+        <div class="otz-mensagem otz-mensagem--alerta" role="status" data-aviso-bloco-unico>
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <span>
+            <strong data-contas-bloco-unico>{{ b.total }}</strong>
+            {{ b.total === 1 ? 'conta com a base em bloco único' : 'contas com a base em bloco único' }}: a IA não acha os serviços até o texto ser distribuído nas seções.
+            @for (c of b.contas; track c.cliente_id; let ultimo = $last) {
+              <a [routerLink]="['/equipe/clientes', c.cliente_id]">{{ c.nome }}</a>{{ ultimo ? '.' : ', ' }}
+            }
+          </span>
+        </div>
+      }
+    }
 
     <section class="otz-card" aria-labelledby="clientes-lista">
       <div class="otz-secao__cabecalho clientes__barra">
@@ -374,6 +389,8 @@ export class ClientesPage {
   protected readonly carregando = signal(true);
   protected readonly erro = signal<string | null>(null);
   protected readonly nome = nomeDoCliente;
+  // Spec U14: a contagem de contas com a base em bloco único; se falhar, a lista segue sem o aviso
+  protected readonly basesEmBlocoUnico = signal<BasesEmBlocoUnico | null>(null);
 
   // Spec K3: busca e ordenação no navegador, sobre a lista já carregada (o servidor só filtra a situação). "servidor" é a ordem de atenção que ele manda.
   protected readonly visiveis = computed(() => {
@@ -407,6 +424,10 @@ export class ClientesPage {
 
   constructor() {
     this.carregar();
+    this.equipe
+      .basesEmBlocoUnico()
+      .pipe(takeUntilDestroyed(this.destruida))
+      .subscribe({ next: (b) => this.basesEmBlocoUnico.set(b), error: () => undefined });
   }
 
   protected filtrar(e: Event): void {

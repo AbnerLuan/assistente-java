@@ -59,11 +59,6 @@ export class IaAvancadaService {
     return this.http.get<ConfigDaIa>(`/api/atendimento/numeros/${numeroId}/config`);
   }
 
-  // A mesma rota e a mesma validação da configuração do número (a que o painel do cliente usa por trás)
-  gravarTextos(numeroId: number, corpo: ConfigDaIa): Observable<ConfigDaIa> {
-    return this.http.put<ConfigDaIa>(`/api/atendimento/numeros/${numeroId}/config`, corpo);
-  }
-
   previa(numeroId: number): Observable<PreviaDoContexto> {
     return this.http.get<PreviaDoContexto>(`/api/atendimento/numeros/${numeroId}/contexto`);
   }

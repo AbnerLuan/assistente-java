@@ -104,9 +104,7 @@ describe('IA (avançado) na ficha (I3)', () => {
       '2.5 (próprio; padrão 1)',
     );
     expect(texto(el.querySelector('[data-ajuste=max_turnos_ia]'))).toBe('padrão: 12');
-    expect((el.querySelector('#ia-instrucoes') as HTMLTextAreaElement).value).toBe(
-      'Instruções do cliente',
-    );
+    expect(texto(el.querySelector('[data-texto="instrucoes"]'))).toBe('Instruções do cliente');
     expect(texto(el.querySelector('[data-historico]'))).toContain('equipe:ju');
   });
 
@@ -132,23 +130,17 @@ describe('IA (avançado) na ficha (I3)', () => {
     expect(el.querySelector('[data-aplicar]')).toBeNull();
   });
 
-  it('salva instruções e base pela rota de configuração do número e mostra o erro do servidor', async () => {
+  it('CAU5.14.3: instruções e base só leitura, sem campo de edição nem Salvar, e o botão leva ao Configurar a IA', async () => {
     const { el, fixture } = await abrir();
-    const campo = el.querySelector('#ia-base') as HTMLTextAreaElement;
-    campo.value = 'Base nova';
-    campo.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(el.querySelector('#ia-instrucoes')).toBeNull();
+    expect(el.querySelector('#ia-base')).toBeNull();
+    expect(el.querySelector('[data-bloco=textos] textarea')).toBeNull();
+    expect(el.querySelector('[data-salvar]')).toBeNull();
+    expect(texto(el.querySelector('[data-secao="outras"]'))).toContain('Base do cliente');
+    expect(el.querySelector('[data-bloco=textos] [data-editar-no-configurar]')).not.toBeNull();
     await estabilizar(fixture);
-    expect(texto(el.querySelector('[data-contador=base]'))).toBe('9 caracteres');
-    (el.querySelector('[data-salvar]') as HTMLButtonElement).click();
-    const r = http.expectOne('/api/atendimento/numeros/7/config');
-    expect(r.request.method).toBe('PUT');
-    expect(r.request.body).toEqual({
-      ia_instrucoes: 'Instruções do cliente',
-      ia_base: 'Base nova',
-    });
-    r.flush({ detail: 'Acesso somente para leitura' }, { status: 403, statusText: 'Forbidden' });
-    await estabilizar(fixture, 2);
-    expect(texto(el.querySelector('[data-erro=acao]'))).toContain('Acesso somente para leitura');
+    // Nada é gravado por esta tela: nenhum PUT
+    http.expectNone((r) => r.method === 'PUT');
   });
 
   it('a prévia mostra os blocos do contexto como a IA os recebe, com as versões', async () => {

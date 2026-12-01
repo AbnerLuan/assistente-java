@@ -112,6 +112,8 @@ describe('"Ver como" na lista de clientes', () => {
     expect(sessionStorage.length).toBe(0);
     expect(JSON.stringify(TestBed.inject(VerComoService).erro())).not.toContain(TOKEN_DO_ACESSO);
     expect(window.location.href).not.toContain(TOKEN_DO_ACESSO);
+    // Spec U14: a lista pede também a contagem de bases em bloco único; estas specs não a exercitam
+    http.match((r) => r.url.endsWith('/bases-em-bloco-unico'));
     http.verify();
   });
 

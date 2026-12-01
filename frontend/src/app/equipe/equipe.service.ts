@@ -13,6 +13,7 @@ import {
   DecisaoDoCadastro,
   FichaDoCadastro,
   ListaDeAprovados,
+  BasesEmBlocoUnico,
   FichaDoCliente,
   FilaDeCadastros,
   ResultadoDoCep,
@@ -79,6 +80,11 @@ export class EquipeService {
   clientesDoSuporte(situacao?: string): Observable<ClienteDoSuporte[]> {
     const params = situacao ? new HttpParams().set('situacao', situacao) : undefined;
     return this.http.get<ClienteDoSuporte[]>('/api/equipe/suporte/clientes', { params });
+  }
+
+  // Spec U14: as contas com a base em bloco único (só contagens e nomes de cliente)
+  basesEmBlocoUnico(): Observable<BasesEmBlocoUnico> {
+    return this.http.get<BasesEmBlocoUnico>('/api/equipe/suporte/bases-em-bloco-unico');
   }
 
   // Spec Suporte, S2: a ficha vem toda da camada da equipe (abrir a ficha não é acesso ao cliente).

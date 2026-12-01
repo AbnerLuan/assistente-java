@@ -167,6 +167,8 @@ function salvar(id: string): TestRequest | null {
 }
 
 afterEach(() => {
+  // Spec U14: a lista pede também a contagem de bases em bloco único; esta spec não a exercita
+  http.match((r) => r.url.endsWith('/bases-em-bloco-unico'));
   http.verify();
   localStorage.clear();
 });

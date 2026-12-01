@@ -897,8 +897,6 @@ const TELAS: Tela[] = [
       'atendimento.config.provedor',
       'atendimento.nuvem.comoFunciona',
       'atendimento.nuvem.dados',
-      'atendimento.nuvem.instrucoes',
-      'atendimento.nuvem.base',
       'atendimento.nuvem.modelo',
       'atendimento.nuvem.custos',
     ],
@@ -1206,7 +1204,7 @@ describe('Spec 11: CA11.4 texto de apoio ligado ao campo, junto com o erro', () 
     configurar('ATENDIMENTO');
     config = { ...CONFIG, provedor: 'nuvem', provedor_configurado: true, endpoint_configurado: true };
     await abrir('/numeros/1/quem-responde');
-    expect(document.querySelector('#config-ia_base')).not.toBeNull();
+    expect(document.querySelector('[data-textos-so-leitura]')).not.toBeNull();
     expect(referenciasQuebradas()).toEqual([]);
     const descritos = new Set(
       Array.from(document.querySelectorAll('[aria-describedby]')).flatMap((e) =>

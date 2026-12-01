@@ -1217,10 +1217,19 @@ export interface FichaCadastro {
 // aplicar_modelo: o cliente não recebeu o modelo do segmento; preencher_servicos: o modelo foi aplicado e falta "Serviços e preços" (U13)
 export type ProximoPassoDaEquipe = 'aplicar_modelo' | 'preencher_servicos';
 
+// Spec U14: a contagem de contas com a base em bloco único (a lista de clientes da equipe)
+export interface BasesEmBlocoUnico {
+  total: number;
+  contas: { cliente_id: number; nome: string; numeros: number }[];
+  clientes_com_falha: number;
+}
+
 export interface FichaDoCliente {
   cliente: { id: number; nome: string; situacao: string; criado_em: string | null };
   cadastro?: FichaCadastro | null;
   proximo_passo?: ProximoPassoDaEquipe | null;
+  // Spec U14: os números cuja base ainda é um texto só em "Outras informações" (só id e apelido)
+  bases_em_bloco_unico?: { numero_id: number; apelido: string | null }[];
   conta: FichaConta | null;
   assinatura: FichaAssinatura | null;
   resumo: Omit<ClienteDoSuporte, 'id' | 'nome' | 'situacao'> | null;
