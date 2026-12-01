@@ -101,13 +101,21 @@ describe('IA (avançado) na ficha (I3)', () => {
       'o cliente escreveu o dele; fica como está',
     );
     expect(texto(el.querySelector('[data-ajuste=limite_diario_usd]'))).toBe(
-      '2.5 (próprio; padrão 1)',
+      'R$ 13,75 (próprio; padrão R$ 5,50)',
     );
     expect(texto(el.querySelector('[data-ajuste=max_turnos_ia]'))).toBe('padrão: 12');
     expect((el.querySelector('#ia-instrucoes') as HTMLTextAreaElement).value).toBe(
       'Instruções do cliente',
     );
     expect(texto(el.querySelector('[data-historico]'))).toContain('equipe:ju');
+  });
+
+  it('CAU5.15.8 o limite diário aparece em reais, pela cotação guardada, e nunca em US$', async () => {
+    localStorage.setItem('assistente.cotacao_usd_brl', '6');
+    const { el } = await abrir();
+    expect(texto(el.querySelector('[data-ajuste=limite_diario_usd]'))).toBe('R$ 15,00 (próprio; padrão R$ 6,00)');
+    expect(texto(el.querySelector('[data-bloco=ajustes]'))).not.toContain('US$');
+    expect(texto(el.querySelector('[data-bloco=ajustes]'))).toContain('Limite diário (R$)');
   });
 
   it('"Aplicar" chama a rota do número, mostra o que foi atualizado e recarrega', async () => {

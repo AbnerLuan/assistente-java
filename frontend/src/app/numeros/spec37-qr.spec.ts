@@ -18,7 +18,7 @@ import { ContextoQr, INTERVALO_QR_MS, QrDialog } from './qr.dialog';
 @Component({ template: '' })
 class Vazio {}
 
-const FRASE_DESLIGADO = 'Conectado. O número começa desligado: a IA não responde até você escolher o modo.';
+const FRASE_DESLIGADO = 'Conectado. A IA começa pausada: ela só responde depois que você escolher o modo.';
 
 function numero(): Numero {
   return {
@@ -112,7 +112,7 @@ describe('CA37.8 janela do QR: próximo passo depois de conectar', () => {
     const f = montar('ATENDIMENTO', { numero: numero(), qr: null, desligado: false }, PODE_CONFIGURAR);
     conectar(f);
     expect(texto(passo(f))).toBe('Conectado.');
-    expect(texto(el(f))).not.toContain('começa desligado');
+    expect(texto(el(f))).not.toContain('começa pausada');
     expect(configurar(f)).not.toBeNull();
   });
 
@@ -156,7 +156,7 @@ describe('CA37.8 janela do QR: próximo passo depois de conectar', () => {
     expect(ref.fechar).toHaveBeenCalledWith('conectado');
     expect(passo(f)).toBeNull();
     expect(configurar(f)).toBeNull();
-    expect(texto(el(f))).not.toContain('começa desligado');
+    expect(texto(el(f))).not.toContain('começa pausada');
   });
 
   it('CA37.8 perfil desconhecido (status ainda não chegou): se comporta como PESSOAL, fecha sozinha', () => {

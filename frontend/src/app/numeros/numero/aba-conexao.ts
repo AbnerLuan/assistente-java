@@ -206,11 +206,13 @@ const INTERVALO_DA_LISTA_MS = 15_000;
           @if (completa()) {
             <div class="aba__secao">
               <p class="aba__nota">
-                {{ n.instancia }}
+                @if (mostraInstancia()) {
+                  {{ n.instancia }} ·
+                }
                 @if (n.telefone) {
-                  · {{ legivel(n.telefone) }}
+                  {{ legivel(n.telefone) }}
                 } @else {
-                  · Não pareado
+                  Não pareado
                 }
                 @if (n.status_em) {
                   · desde {{ n.status_em | date: 'dd/MM/yyyy HH:mm' }}
@@ -414,6 +416,8 @@ export class AbaConexao {
   private readonly avisos = inject(Avisos);
   private readonly raiz = inject(RAIZ_DO_NUMERO);
   protected readonly completa = computed(() => this.ctx !== null);
+  // U15: o nome da conexão (atend-cN-M) só aparece na operação dos números da equipe; no "ver como" do cliente fica só no Técnico
+  protected readonly mostraInstancia = computed(() => this.raiz === '/numeros');
 
   // O lado do cliente: o termo, o painel (próximo passo) e a conta (prefixo da conexão) só existem para ele; a equipe não faz nenhum desses pedidos
   private readonly conta = this.ctx === null ? inject(ContaService) : null;

@@ -42,7 +42,7 @@ export function normalizarTelefone(texto: string): string | null {
             @if (!gatewayAtivo()) {
               <div id="config-comandos-sem-gateway" class="otz-mensagem otz-mensagem--alerta" role="status">
                 <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-                <span>Sem o gateway da empresa, este número responde que a criação de tarefas não está disponível.</span>
+                <span>Sem a IA configurada, este número responde que a criação de tarefas não está disponível.</span>
               </div>
             }
             <div class="otz-mensagem otz-mensagem--info">

@@ -1,5 +1,5 @@
 // Spec 38, CA38.10: a aba Contatos lista os bloqueados e as conversas silenciadas do número; "Desbloquear" e
-// "Tirar do silêncio" (para a IA ou para o colaborador) pedem confirmação que diz o destino; cancelar não chama
+// "Tirar do silêncio" (para a IA ou para a equipe) pedem confirmação que diz o destino; cancelar não chama
 // a API; a lista é atualizada depois. API simulada; dados sintéticos.
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
@@ -145,7 +145,7 @@ describe('CA38.10 Tirar do silêncio', () => {
   it('CA38.10 cada conversa tem os dois botões, cada um com a confirmação que diz o destino', async () => {
     const h = await contatos([], [conversa(11, { nome: 'Maria Exemplo' })]);
     expect(texto(botaoSilencio(h, 11, 'ia'))).toBe('Passar para a IA');
-    expect(texto(botaoSilencio(h, 11, 'humano'))).toBe('Passar para o colaborador');
+    expect(texto(botaoSilencio(h, 11, 'humano'))).toBe('Passar para a equipe');
     botaoSilencio(h, 11, 'ia').click();
     await bombear(h);
     expect(confirmacao.perguntas[0].titulo).toBe('Tirar do silêncio');
@@ -156,12 +156,12 @@ describe('CA38.10 Tirar do silêncio', () => {
     await bombear(h);
     botaoSilencio(h, 11, 'humano').click();
     await bombear(h);
-    expect(confirmacao.perguntas[1].mensagem).toContain('passa para o colaborador');
-    expect(confirmacao.perguntas[1].confirmar).toBe('Passar para o colaborador');
+    expect(confirmacao.perguntas[1].mensagem).toContain('passa para a equipe');
+    expect(confirmacao.perguntas[1].confirmar).toBe('Passar para a equipe');
     confirmacao.responder(false);
   });
 
-  it('CA38.10 cancelar não chama a API, para a IA e para o colaborador', async () => {
+  it('CA38.10 cancelar não chama a API, para a IA e para a equipe', async () => {
     const h = await contatos([], [conversa(11)]);
     for (const destino of ['ia', 'humano'] as const) {
       botaoSilencio(h, 11, destino).click();

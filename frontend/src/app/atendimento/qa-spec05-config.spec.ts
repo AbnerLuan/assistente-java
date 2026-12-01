@@ -156,7 +156,7 @@ describe('Spec 05 config: modo sombra', () => {
     const sombra = el(f).querySelector<HTMLOptionElement>('#config-modo option[value="sombra"]')!;
     expect(sombra.disabled).toBe(false);
     expect(texto(sombra)).toBe('Sombra');
-    expect(texto(el(f))).not.toContain('endpoint da empresa não configurado');
+    expect(texto(el(f))).not.toContain('a IA não está configurada');
     // Spec 06: com o endpoint, os modos com IA também ficam habilitados.
     for (const m of ['ia_primeiro', 'humano_primeiro', 'so_fora_do_horario']) {
       const o = el(f).querySelector<HTMLOptionElement>(`#config-modo option[value="${m}"]`)!;
@@ -170,7 +170,7 @@ describe('Spec 05 config: modo sombra', () => {
     const f = await abrir(config({ endpoint_configurado: false }));
     expect(el(f).querySelector<HTMLOptionElement>('#config-modo option[value="sombra"]')!.disabled).toBe(true);
     expect(texto(el(f).querySelector('#config-modo-endpoint'))).toBe(
-      'Sombra e modos com IA: endpoint da empresa não configurado no servidor.',
+      'Sombra e modos com IA: a IA não está configurada no servidor.',
     );
     f.destroy();
   });

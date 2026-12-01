@@ -100,10 +100,10 @@ export const ROTULO_PAPEL: Record<PapelNumero, string> = {
 };
 
 export const ROTULO_MODO: Record<ModoAtendimento, string> = {
-  desligado: 'Desligado (só registra)',
+  desligado: 'IA pausada',
   sombra: 'Sombra',
   ia_primeiro: 'IA primeiro',
-  humano_primeiro: 'Colaborador primeiro',
+  humano_primeiro: 'Equipe primeiro',
   so_fora_do_horario: 'Só fora do horário',
 };
 

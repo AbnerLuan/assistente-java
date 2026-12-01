@@ -33,7 +33,7 @@ describe('CA38.9 Resumo: o que falta configurar', () => {
     expect(q(h, '[data-faltando]')).toBeNull();
   });
 
-  it('CA38.9 o estado completo traz conexão, ouvido, quem responde, horário, grupo, contagens e a resposta da IA', async () => {
+  it('CA38.9 o estado completo traz conexão, recebendo mensagens, quem responde, horário, grupo, contagens e a resposta da IA', async () => {
     const h = await resumoDe(
       { modo: 'ia_primeiro', grupo_interno_jid: GRUPO },
       {},
@@ -41,7 +41,7 @@ describe('CA38.9 Resumo: o que falta configurar', () => {
     );
     const valor = (k: string) => texto(q(h, `[data-resumo="${k}"]`));
     expect(valor('conexao')).toBe('Conectado');
-    expect(valor('ativo')).toBe('Ativo');
+    expect(valor('ativo')).toBe('Sim');
     expect(valor('modo')).toBe('IA primeiro');
     expect(valor('horario')).toBe('Aberto');
     expect(valor('grupo')).toBe('Configurado');
@@ -66,7 +66,7 @@ describe('CA38.9 Resumo: o que falta configurar', () => {
     }
   });
 
-  it('CA38.9 modo Desligado: o item aponta para a aba Quem responde', async () => {
+  it('CA38.9 IA pausada: o item aponta para a aba Quem responde', async () => {
     const h = await resumoDe({ modo: 'desligado' });
     expect(itens(h)).toContainEqual(['modo', '/numeros/5/quem-responde']);
   });
@@ -99,7 +99,7 @@ describe('CA38.9 Resumo: o que falta configurar', () => {
     }
   });
 
-  it('CA38.9 Desligado e Sombra não cobram grupo', async () => {
+  it('CA38.9 IA pausada e Sombra não cobram grupo', async () => {
     for (const modo of ['desligado', 'sombra'] as const) {
       TestBed.resetTestingModule();
       ({ http } = configurarPagina());
@@ -111,7 +111,7 @@ describe('CA38.9 Resumo: o que falta configurar', () => {
   it('CA38.9 IA não configurada no servidor: aparece sem link (só o administrador resolve), com texto por provedor', async () => {
     const h = await resumoDe({ modo: 'ia_primeiro', grupo_interno_jid: GRUPO, provedor_configurado: false, endpoint_configurado: false });
     expect(itens(h)).toContainEqual(['ia-servidor', null]);
-    expect(texto(q(h, '[data-item="ia-servidor"]'))).toContain('endpoint da empresa');
+    expect(texto(q(h, '[data-item="ia-servidor"]'))).toContain('A IA não está configurada');
     TestBed.resetTestingModule();
     ({ http } = configurarPagina());
     const n = await resumoDe({
@@ -121,7 +121,7 @@ describe('CA38.9 Resumo: o que falta configurar', () => {
       provedor_configurado: false,
       endpoint_configurado: false,
     });
-    expect(texto(q(n, '[data-item="ia-servidor"]'))).toContain('IA na nuvem');
+    expect(texto(q(n, '[data-item="ia-servidor"]'))).toContain('A IA não está configurada');
   });
 
   it('CA38.9 vários itens ao mesmo tempo, cada um com o link da sua aba, sem repetir', async () => {

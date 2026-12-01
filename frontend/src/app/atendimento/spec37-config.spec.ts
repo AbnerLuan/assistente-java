@@ -550,17 +550,17 @@ describe('CA37.6 config do número: sem grupo interno e busca automática dos gr
 });
 
 describe('CA37.7 config do número: papel Comandos mantém o Modo visível e desabilitado', () => {
-  it('CA37.7 número de comandos: o seletor de Modo existe, está desabilitado e mostra Desligado', async () => {
+  it('CA37.7 número de comandos: o seletor de Modo existe, está desabilitado e mostra IA pausada', async () => {
     const f = await abrir(config({ papel: 'comandos', modo: 'desligado' }));
     const s = q<HTMLSelectElement>(f, '#config-modo')!;
     expect(s).not.toBeNull();
     expect(s.disabled).toBe(true);
     expect(s.value).toBe('desligado');
-    expect(texto(q(f, '[data-modo-comandos]'))).toBe('O número de comandos não atende clientes: o modo fica Desligado.');
+    expect(texto(q(f, '[data-modo-comandos]'))).toBe('O número de comandos não atende clientes: a IA fica pausada.');
     expect(Array.from(el(f).querySelectorAll('h3')).map(texto)).toContain('Modo');
   });
 
-  it('CA37.7 modo guardado diferente de desligado: continua exibindo Desligado e sem os alertas de horário e grupo', async () => {
+  it('CA37.7 modo guardado diferente de desligado: continua exibindo IA pausada e sem os alertas de horário e grupo', async () => {
     const h = await abrirPagina(http, '/numeros/2/quem-responde', {
       configs: { 2: config({ papel: 'comandos', modo: 'so_fora_do_horario' }) },
       numeros: [numero()],

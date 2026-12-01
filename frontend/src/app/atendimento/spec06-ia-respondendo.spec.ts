@@ -206,13 +206,13 @@ describe('Spec 06 config: modos com IA', () => {
     const f = await abrirConfig();
     const opcoes = Array.from(el(f).querySelectorAll<HTMLOptionElement>('#config-modo option'));
     expect(opcoes.every((o) => !o.disabled)).toBe(true);
-    expect(opcoes.map(texto)).toEqual(['Desligado (só registra)', 'Sombra', 'IA primeiro', 'Colaborador primeiro', 'Só fora do horário']);
+    expect(opcoes.map(texto)).toEqual(['IA pausada', 'Sombra', 'IA primeiro', 'Equipe primeiro', 'Só fora do horário']);
     for (const [modo, trecho] of [
       ['ia_primeiro', 'IA primeiro: a IA responde'],
-      ['humano_primeiro', 'Colaborador primeiro: o colaborador tem a carência'],
+      ['humano_primeiro', 'Equipe primeiro: a equipe tem a carência'],
       ['so_fora_do_horario', 'Só fora do horário'],
       ['sombra', 'Nada é enviado ao cliente'],
-      ['desligado', 'só registra'],
+      ['desligado', 'IA pausada'],
     ]) {
       escolherModo(f, modo);
       await bombear(f);
@@ -226,7 +226,7 @@ describe('Spec 06 config: modos com IA', () => {
     for (const m of ['sombra', 'ia_primeiro', 'humano_primeiro', 'so_fora_do_horario']) {
       const o = el(f).querySelector<HTMLOptionElement>(`#config-modo option[value="${m}"]`)!;
       expect(o.disabled, m).toBe(true);
-      expect(texto(o), m).toContain('(endpoint da empresa não configurado)');
+      expect(texto(o), m).toContain('(IA não configurada)');
     }
     f.destroy();
   });
@@ -245,7 +245,7 @@ describe('Spec 06 config: modos com IA', () => {
 
   it('número num modo com IA sem o endpoint: aviso e o PUT não reenvia o modo', async () => {
     const f = await abrirConfig(config({ modo: 'humano_primeiro', endpoint_configurado: false }));
-    expect(texto(el(f).querySelector('#config-modo-sem-endpoint'))).toContain('Colaborador primeiro');
+    expect(texto(el(f).querySelector('#config-modo-sem-endpoint'))).toContain('Equipe primeiro');
     digitar(f, '#config-carencia_s', '60');
     await bombear(f);
     const put = await salvar(f);

@@ -68,7 +68,7 @@ function comoMensagem(m: MensagemAtendimento): Mensagem {
 export const LIMITE_DO_APELIDO = 60;
 const SITUACAO_AGORA: Record<EstadoAtendimento, string> = {
   ia: 'IA',
-  humano: 'Pessoa da equipe',
+  humano: 'Com a equipe',
   silenciada: 'Pausada',
 };
 

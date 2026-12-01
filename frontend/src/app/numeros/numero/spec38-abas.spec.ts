@@ -427,12 +427,12 @@ describe('CA38.8 resposta atrasada de outro número', () => {
 });
 
 describe('Comandos <-> Modo (papel do número)', () => {
-  it('papel Comandos: o Modo continua visível, desabilitado em Desligado e com a explicação', async () => {
+  it('papel Comandos: o Modo continua visível, desabilitado em IA pausada e com a explicação', async () => {
     const h = await pagina('quem-responde', { papel: 'comandos', modo: 'so_fora_do_horario' });
     const modo = q<HTMLSelectElement>(h, '#config-modo')!;
     expect(modo.disabled).toBe(true);
     expect(modo.value).toBe('desligado');
-    expect(texto(q(h, '[data-modo-comandos]'))).toBe('O número de comandos não atende clientes: o modo fica Desligado.');
+    expect(texto(q(h, '[data-modo-comandos]'))).toBe('O número de comandos não atende clientes: a IA fica pausada.');
     expect(modo.getAttribute('aria-describedby')).toBe('config-modo-descricao');
   });
 

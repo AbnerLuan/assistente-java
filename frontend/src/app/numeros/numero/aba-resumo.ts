@@ -28,8 +28,8 @@ interface ItemFaltando {
           <dd data-resumo="conexao">{{ conexao() }}</dd>
         </div>
         <div>
-          <dt>Ouvido</dt>
-          <dd data-resumo="ativo">{{ ctx.numero()?.ativo === false ? 'Inativo' : ctx.numero() ? 'Ativo' : '—' }}</dd>
+          <dt>Recebendo mensagens</dt>
+          <dd data-resumo="ativo">{{ ctx.numero()?.ativo === false ? 'Não' : ctx.numero() ? 'Sim' : '—' }}</dd>
         </div>
         @if (ctx.config(); as c) {
           <div>
@@ -119,7 +119,7 @@ export class AbaResumo {
     if (!c) return itens;
     if (c.papel !== 'comandos') {
       if (c.modo === 'desligado') {
-        itens.push({ chave: 'modo', texto: 'O modo está Desligado: a IA não responde.', aba: 'quem-responde' });
+        itens.push({ chave: 'modo', texto: 'A IA está pausada: não responde neste número.', aba: 'quem-responde' });
       }
       if (c.modo === 'so_fora_do_horario' && this.ctx.semHorarioNoModo()) {
         itens.push({
@@ -138,9 +138,7 @@ export class AbaResumo {
       if (c.modo !== 'desligado' && !this.ctx.provedorConfigurado()) {
         itens.push({
           chave: 'ia-servidor',
-          texto: this.ctx.nuvem()
-            ? 'A IA na nuvem não está configurada no servidor: peça ao administrador.'
-            : 'O endpoint da empresa não está configurado no servidor: peça ao administrador.',
+          texto: 'A IA não está configurada no servidor: peça ao administrador.',
         });
       }
     }

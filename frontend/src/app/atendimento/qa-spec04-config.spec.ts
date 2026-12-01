@@ -273,9 +273,9 @@ describe('Spec 04 config: modo e campos em breve', () => {
     expect(opcoes[0].disabled).toBe(false);
     expect(texto(opcoes[0])).not.toContain('disponível em breve');
     for (const o of opcoes.slice(1)) expect(o.disabled).toBe(true);
-    for (const o of opcoes.slice(2)) expect(texto(o)).toContain('(endpoint da empresa não configurado)');
+    for (const o of opcoes.slice(2)) expect(texto(o)).toContain('(IA não configurada)');
     expect(texto(opcoes[1])).toContain('Sombra');
-    expect(texto(opcoes[1])).toContain('endpoint da empresa não configurado');
+    expect(texto(opcoes[1])).toContain('IA não configurada');
     expect(el(f).querySelector<HTMLSelectElement>('#config-modo')!.value).toBe('desligado');
     f.destroy();
   });
@@ -587,7 +587,7 @@ describe('Spec 04 config: bloqueios', () => {
     expect(r.request.url).toBe(`${BASE}/2/bloqueios/5542999990001%40s.whatsapp.net`);
     r.flush({});
     await bombear(f);
-    expect(avisos()).toContain('sucesso|Contato desbloqueado: a conversa fica com o colaborador.');
+    expect(avisos()).toContain('sucesso|Contato desbloqueado: a conversa fica com a equipe.');
     pedidoBloqueios().flush([]);
     await bombear(f);
     expect(texto(el(f))).toContain('Nenhum contato bloqueado');
@@ -706,7 +706,7 @@ describe('Spec 04 config: confirmação do desbloqueio e respostas atrasadas', (
     expect(botaoDesbloquear(f).disabled).toBe(false);
     del.flush({});
     await bombear(f);
-    expect(avisos()).toContain('sucesso|Loja 🏪 Centro: Contato desbloqueado: a conversa fica com o colaborador.');
+    expect(avisos()).toContain('sucesso|Loja 🏪 Centro: Contato desbloqueado: a conversa fica com a equipe.');
     http.expectNone((x) => x.method === 'GET' && x.url === `${BASE}/2/bloqueios`);
     expect(Array.from(el(f).querySelectorAll('tbody tr')).map(texto).join()).toContain('42 99999-0003');
     f.destroy();
@@ -736,7 +736,7 @@ describe('Spec 04 config: confirmação do desbloqueio e respostas atrasadas', (
     f.destroy();
     del.flush({});
     await new Promise((r) => setTimeout(r, 0));
-    expect(avisos()).toContain('sucesso|Loja 🏪 Centro: Contato desbloqueado: a conversa fica com o colaborador.');
+    expect(avisos()).toContain('sucesso|Loja 🏪 Centro: Contato desbloqueado: a conversa fica com a equipe.');
     http.expectNone((x) => x.method === 'GET' && x.url.includes('/bloqueios'));
   });
 

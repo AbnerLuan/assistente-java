@@ -98,7 +98,7 @@ const ILUSTRACOES = 'otz/ilustracoes';
               <!-- Spec 37, D6: o número nasce Desligado; leva à configuração -->
               <p class="qr-dialog__instrucao" data-proximo-passo>
                 @if (desligado) {
-                  Conectado. O número começa desligado: a IA não responde até você escolher o modo.
+                  Conectado. A IA começa pausada: ela só responde depois que você escolher o modo.
                 } @else {
                   Conectado.
                 }

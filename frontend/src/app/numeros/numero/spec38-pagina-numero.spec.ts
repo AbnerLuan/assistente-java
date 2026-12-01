@@ -43,7 +43,7 @@ describe('CA38.7 cabeçalho da página do número', () => {
     const destaque = q(h, '[data-resposta-ia]')!;
     expect(texto(destaque.querySelector('.numero__pergunta'))).toBe('A IA está respondendo neste número?');
     expect(texto(q(h, '[data-motivo-ia]'))).toBe('Sim: IA primeiro');
-    expect(texto(destaque)).toContain('Conversas silenciadas ou com o colaborador não recebem resposta da IA');
+    expect(texto(destaque)).toContain('Conversas silenciadas ou com a equipe não recebem resposta da IA');
   });
 
   it('CA38.7 "1 aguardando" no singular e "dentro do horário agora"', async () => {
@@ -77,7 +77,7 @@ describe('CA38.7 cabeçalho da página do número', () => {
     expect(texto(q(h, '[data-motivo-ia]'))).toBe('Não: é o número de comandos');
   });
 
-  it('CA38.7 "Sim, se o colaborador não responder em {carência}" usa a carência da configuração', async () => {
+  it('CA38.7 "Sim, se a equipe não responder em {carência}" usa a carência da configuração', async () => {
     const casos: [number, string][] = [
       [120, '2 min'],
       [90, '90 s'],
@@ -92,7 +92,7 @@ describe('CA38.7 cabeçalho da página do número', () => {
         configs: { 5: cfg({ numero_id: 5, modo: 'humano_primeiro', carencia_s: carencia }) },
         resumos: [resumo(5, { motivo: 'humano_primeiro' }), resumo(6)],
       });
-      expect(texto(q(h, '[data-motivo-ia]')), String(carencia)).toBe(`Sim, se o colaborador não responder em ${esperado}`);
+      expect(texto(q(h, '[data-motivo-ia]')), String(carencia)).toBe(`Sim, se a equipe não responder em ${esperado}`);
     }
   });
 

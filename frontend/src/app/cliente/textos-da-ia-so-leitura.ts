@@ -31,7 +31,7 @@ import { SECOES_DA_BASE, lerBase } from './base-da-ia';
         } @empty {
           <p class="otz-mensagem otz-mensagem--alerta" role="status" data-vazio="base">
             <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-            <span>A base está vazia: a IA não sabe nada da empresa e passa quase tudo para o colaborador.</span>
+            <span>A base está vazia: a IA não sabe nada da empresa e passa quase tudo para a equipe.</span>
           </p>
         }
       </div>

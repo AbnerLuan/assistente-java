@@ -138,12 +138,12 @@ describe('CA38.6 painel de Números (ATENDIMENTO): colunas e conteúdo', () => {
     const casos: [MotivoIa, string, Partial<Numero>][] = [
       ['inativo', 'Não: o número está desativado', { ativo: false }],
       ['comandos', 'Não: é o número de comandos', {}],
-      ['desligado', 'Não: modo Desligado', {}],
+      ['desligado', 'Não: a IA está pausada', {}],
       ['sombra', 'Não: modo acompanhado, a IA só sugere', {}],
       ['sem_provedor', 'Não: a IA não está configurada no servidor', {}],
       ['dentro_do_horario', 'Não agora: dentro do horário comercial', {}],
       ['ia_primeiro', 'Sim: IA primeiro', {}],
-      ['humano_primeiro', 'Sim, se o colaborador não responder em a carência', {}],
+      ['humano_primeiro', 'Sim, se a equipe não responder em a carência', {}],
       ['fora_do_horario', 'Sim: fora do horário comercial', {}],
       ['fora_do_horario_sem_horario', 'Sim, a qualquer hora: não há horário cadastrado', {}],
       // U5 lote 2: a conexão é da regra única do servidor (motivo "desconectado"), sem cruzamento no front

@@ -545,7 +545,8 @@ describe('Spec 11: CA11.6 os padrões citados vêm das constantes', () => {
     expect(tudo('atendimento.config.alerta')).toContain('Padrão: 10.');
     expect(tudo('atendimento.config.alerta')).toContain('3 avisos');
     expect(tudo('atendimento.transferencia')).toContain('2 falhas');
-    expect(tudo('atendimento.config.fuso')).toContain('America/Sao_Paulo');
+    // U15: a ajuda do fuso não cita mais o nome do fuso nem "IANA" (a lista do campo já basta)
+    expect(tudo('atendimento.config.fuso')).not.toMatch(/America\/Sao_Paulo|IANA/);
     expect(tudo('conversas.memoria')).toContain('60 mensagens');
     expect(tudo('conversas.memoria')).toContain('30 mais recentes');
     expect(tudo('servicos.comoFunciona')).toContain('10 segundos');
@@ -564,7 +565,6 @@ describe('Spec 11: CA11.6 os padrões citados vêm das constantes', () => {
     ['max_respostas_hora', () => (PADROES_ATENDIMENTO.max_respostas_hora = 77), 'atendimento.config.maxHora', 'Padrão: 77.'],
     ['max_turnos_ia', () => (PADROES_ATENDIMENTO.max_turnos_ia = 9), 'atendimento.config.maxTurnos', 'Padrão: 9.'],
     ['alerta_sem_resposta_min', () => (PADROES_ATENDIMENTO.alerta_sem_resposta_min = 25), 'atendimento.config.alerta', 'Padrão: 25.'],
-    ['fuso', () => (PADROES_ATENDIMENTO.fuso = 'America/Manaus'), 'atendimento.config.fuso', 'America/Manaus'],
     ['avisosPorTransferencia', () => (REGRAS_ATENDIMENTO.avisosPorTransferencia = 5), 'atendimento.config.alerta', '5 avisos'],
     ['avisosPorTransferencia (bloco)', () => (REGRAS_ATENDIMENTO.avisosPorTransferencia = 5), 'atendimento.transferencia', '5 avisos'],
     ['avisosPorTransferencia (fila)', () => (REGRAS_ATENDIMENTO.avisosPorTransferencia = 5), 'aguardando.realerta', '5 avisos'],
@@ -573,6 +573,13 @@ describe('Spec 11: CA11.6 os padrões citados vêm das constantes', () => {
     ['JANELA_MEMORIA.minimo', () => (JANELA_MEMORIA.minimo = 40), 'conversas.memoria', '40 mais recentes'],
     ['PRAZO_SERVICO', () => (PRAZO_SERVICO.segundos = 25), 'servicos.comoFunciona', '25 segundos'],
   ];
+  it('CAU5.15.7 trocar o fuso padrão não muda a ajuda do fuso (ela não cita o nome)', () => {
+    const antes = tudo('atendimento.config.fuso');
+    PADROES_ATENDIMENTO.fuso = 'America/Manaus';
+    expect(tudo('atendimento.config.fuso')).toBe(antes);
+    expect(antes).toBe('O horário comercial e os feriados acima valem neste fuso.');
+  });
+
   for (const [nome, trocar, chave, esperado] of casos) {
     it(`CA11.6 trocar ${nome} muda o texto de ${chave}`, () => {
       const antes = tudo(chave);

@@ -322,7 +322,7 @@ export class BloqueadosDoNumero {
         titulo: 'Desbloquear contato',
         mensagem:
           `${contatoLegivel(b.jid)} volta a ser atendido neste número. ` +
-          'A conversa fica com o colaborador até alguém passar para a IA.',
+          'A conversa fica com a equipe até alguém passar para a IA.',
         confirmar: 'Desbloquear',
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -332,7 +332,7 @@ export class BloqueadosDoNumero {
         this.servico.desbloquear(id, b.jid).subscribe({
           next: () => {
             if (visita === this.visita) this.ocupado.set(false);
-            this.avisos.sucesso(this.noNumero(id, 'Contato desbloqueado: a conversa fica com o colaborador.'));
+            this.avisos.sucesso(this.noNumero(id, 'Contato desbloqueado: a conversa fica com a equipe.'));
             if (this.mostrando(id)) {
               this.carregarBloqueios(id);
               this.mudou.emit();

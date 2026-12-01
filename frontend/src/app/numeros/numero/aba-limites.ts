@@ -49,7 +49,7 @@ const TODOS = [...QUANDO_RESPONDE, ...LIMITES, ...PASSAGEM];
 
         <section class="otz-card" aria-labelledby="limites-titulo-passagem">
           <div class="otz-secao__cabecalho">
-            <h3 class="otz-secao__titulo" id="limites-titulo-passagem">Passagem para o colaborador</h3>
+            <h3 class="otz-secao__titulo" id="limites-titulo-passagem">Passagem para a equipe</h3>
           </div>
           <div class="aba__secao">
             <div class="otz-filtros">
@@ -60,7 +60,7 @@ const TODOS = [...QUANDO_RESPONDE, ...LIMITES, ...PASSAGEM];
             <div class="otz-campo" [class.otz-campo--invalido]="transferenciaInvalida()">
               <div class="aba__rotulo">
                 <label class="otz-campo__rotulo" for="config-mensagem_transferencia">
-                  Mensagem ao transferir para o colaborador
+                  Mensagem ao passar para a equipe
                 </label>
                 <span class="aba__contador">{{ caracteresTransferencia() }}/{{ limiteTransferencia }}</span>
               </div>

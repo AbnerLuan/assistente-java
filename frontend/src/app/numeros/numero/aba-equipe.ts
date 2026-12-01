@@ -25,12 +25,12 @@ import { CAMPOS, campoInvalido, mudancasNumericas, textoDoCampo } from './campos
           </div>
           <div class="aba__secao">
             <p class="aba__nota">
-              Quando a conversa passa para um colaborador, a equipe é avisada num grupo do WhatsApp, pelo celular
+              Quando a conversa passa para a equipe, ela é avisada num grupo do WhatsApp, pelo celular
               deste número (ele precisa estar no grupo). Sem grupo, a conversa só aparece em Esperando a equipe.
             </p>
             <div class="otz-campo">
               <div class="aba__rotulo">
-                <label class="otz-campo__rotulo" for="config-grupo_interno_jid">Grupo interno dos colaboradores</label>
+                <label class="otz-campo__rotulo" for="config-grupo_interno_jid">Grupo interno da equipe</label>
                 <app-ajuda chave="atendimento.config.grupo" />
               </div>
               <div class="aba__linha">
