@@ -1,0 +1,370 @@
+package br.com.confirmia.assistente.agenda.infra;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+
+import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+import br.com.confirmia.assistente.agenda.Agenda;
+import br.com.confirmia.assistente.agenda.Bloqueio;
+import br.com.confirmia.assistente.agenda.Compromisso;
+import br.com.confirmia.assistente.agenda.Origem;
+import br.com.confirmia.assistente.agenda.Recurso;
+import br.com.confirmia.assistente.agenda.RecursoEscolhido;
+import br.com.confirmia.assistente.agenda.Servico;
+import br.com.confirmia.assistente.agenda.Situacao;
+import br.com.confirmia.assistente.agenda.Tipo;
+import br.com.confirmia.assistente.agenda.domain.CandidatosDeInicio.Ocupado;
+import br.com.confirmia.assistente.agenda.domain.Intervalo;
+
+/**
+ * Todo o SQL da agenda (JdbcClient). O cliente vem da conexão (RLS e DEFAULT da coluna): nenhum SQL daqui cita o cliente. Instantes entram como OffsetDateTime UTC e saem como milissegundos
+ * desde a época (a borda do banco devolve data como texto no fuso da instalação, e aqui o fuso não pode importar).
+ */
+public class RepositorioDaAgenda {
+
+	private static final String MS = "(extract(epoch from %s) * 1000)::bigint";
+	private static final String COLUNAS_AGENDA = "id, nome, fuso, expediente_json::text AS expediente, ativa, modo_ia, antecedencia_min, horizonte_dias, passo_min, ofertas, "
+			+ "max_futuros_por_contato, ia_altera_ate_horas, distribuicao, sugerir_apos_faltas, pendente_validade_min, confirmacao_ativa, confirmacao_hora, lembrete_min_antes, "
+			+ "lista_de_espera, texto_confirmacao, texto_lembrete";
+	private static final String COLUNAS_COMPROMISSO = "id, agenda_id, servico_id, titulo, conversa_id, contato_nome, contato_telefone, " + ms("inicio") + " AS ini, " + ms("fim")
+			+ " AS fim, situacao, origem, encaixe, observacao, " + ms("pendente_ate") + " AS pendente_ate, wa_msg_id, criado_por";
+
+	private final JdbcClient jdbc;
+
+	public RepositorioDaAgenda(JdbcClient jdbc) {
+		this.jdbc = jdbc;
+	}
+
+	private static String ms(String coluna) {
+		return MS.formatted(coluna);
+	}
+
+	public static OffsetDateTime ts(Instant instante) {
+		return OffsetDateTime.ofInstant(instante, ZoneOffset.UTC);
+	}
+
+	private static @Nullable Instant instante(ResultSet rs, String coluna) throws SQLException {
+		long valor = rs.getLong(coluna);
+		return rs.wasNull() ? null : Instant.ofEpochMilli(valor);
+	}
+
+	private static @Nullable Long longo(ResultSet rs, String coluna) throws SQLException {
+		long valor = rs.getLong(coluna);
+		return rs.wasNull() ? null : valor;
+	}
+
+	private static @Nullable Integer inteiro(ResultSet rs, String coluna) throws SQLException {
+		int valor = rs.getInt(coluna);
+		return rs.wasNull() ? null : valor;
+	}
+
+	private static String marcas(int n) {
+		return String.join(",", java.util.Collections.nCopies(n, "?"));
+	}
+
+	// --- agenda ---
+
+	private static Agenda agenda(ResultSet rs) throws SQLException {
+		return new Agenda(rs.getLong("id"), rs.getString("nome"), rs.getString("fuso"), rs.getString("expediente"), rs.getBoolean("ativa"), rs.getString("modo_ia"),
+				rs.getInt("antecedencia_min"), rs.getInt("horizonte_dias"), rs.getInt("passo_min"), rs.getInt("ofertas"), rs.getInt("max_futuros_por_contato"),
+				rs.getInt("ia_altera_ate_horas"), rs.getString("distribuicao"), inteiro(rs, "sugerir_apos_faltas"), rs.getInt("pendente_validade_min"),
+				rs.getBoolean("confirmacao_ativa"), rs.getString("confirmacao_hora"), inteiro(rs, "lembrete_min_antes"), rs.getBoolean("lista_de_espera"),
+				rs.getString("texto_confirmacao"), rs.getString("texto_lembrete"));
+	}
+
+	public Optional<Agenda> agenda(long id) {
+		return jdbc.sql("SELECT " + COLUNAS_AGENDA + " FROM agenda WHERE id = ?").param(id).query((rs, i) -> agenda(rs)).optional();
+	}
+
+	public List<Agenda> agendas() {
+		return jdbc.sql("SELECT " + COLUNAS_AGENDA + " FROM agenda ORDER BY id").query((rs, i) -> agenda(rs)).list();
+	}
+
+	public long inserirAgenda(Agenda a, boolean criadaPeloPadrao, Instant agora) {
+		return jdbc.sql("INSERT INTO agenda (nome, fuso, expediente_json, ativa, modo_ia, antecedencia_min, horizonte_dias, passo_min, ofertas, max_futuros_por_contato, "
+				+ "ia_altera_ate_horas, distribuicao, sugerir_apos_faltas, pendente_validade_min, confirmacao_ativa, confirmacao_hora, lembrete_min_antes, lista_de_espera, "
+				+ "texto_confirmacao, texto_lembrete, criada_pelo_padrao, criado_em, atualizado_em) VALUES (?, ?, CAST(? AS jsonb), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+				+ "RETURNING id").params(Arrays.asList(a.nome(), a.fuso(), a.expedienteJson(), a.ativa(), a.modoIa(), a.antecedenciaMin(), a.horizonteDias(), a.passoMin(),
+						a.ofertas(), a.maxFuturosPorContato(), a.iaAlteraAteHoras(), a.distribuicao(), a.sugerirAposFaltas(), a.pendenteValidadeMin(), a.confirmacaoAtiva(),
+						a.confirmacaoHora(), a.lembreteMinAntes(), a.listaDeEspera(), a.textoConfirmacao(), a.textoLembrete(), criadaPeloPadrao, ts(agora), ts(agora)))
+				.query(Long.class).single();
+	}
+
+	/** Cria a agenda padrão se o cliente ainda não tem a criada pelo padrão (o índice único parcial é a idempotência); devolve o id ou vazio se já existia. */
+	public Optional<Long> inserirAgendaPadraoSeFaltar(Agenda a, Instant agora) {
+		return jdbc.sql("INSERT INTO agenda (nome, fuso, expediente_json, ativa, modo_ia, antecedencia_min, horizonte_dias, passo_min, ofertas, max_futuros_por_contato, "
+				+ "ia_altera_ate_horas, distribuicao, sugerir_apos_faltas, pendente_validade_min, confirmacao_ativa, confirmacao_hora, lista_de_espera, criada_pelo_padrao, "
+				+ "criado_em, atualizado_em) VALUES (?, ?, CAST(? AS jsonb), false, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, true, ?, ?) ON CONFLICT DO NOTHING RETURNING id")
+				.params(Arrays.asList(a.nome(), a.fuso(), a.expedienteJson(), a.modoIa(), a.antecedenciaMin(), a.horizonteDias(), a.passoMin(), a.ofertas(),
+						a.maxFuturosPorContato(), a.iaAlteraAteHoras(), a.distribuicao(), a.sugerirAposFaltas(), a.pendenteValidadeMin(), a.confirmacaoAtiva(),
+						a.confirmacaoHora(), a.listaDeEspera(), ts(agora), ts(agora)))
+				.query(Long.class).optional();
+	}
+
+	public void atualizarAgenda(Agenda a, Instant agora) {
+		jdbc.sql("UPDATE agenda SET nome = ?, fuso = ?, expediente_json = CAST(? AS jsonb), modo_ia = ?, antecedencia_min = ?, horizonte_dias = ?, passo_min = ?, ofertas = ?, "
+				+ "max_futuros_por_contato = ?, ia_altera_ate_horas = ?, distribuicao = ?, sugerir_apos_faltas = ?, pendente_validade_min = ?, confirmacao_ativa = ?, "
+				+ "confirmacao_hora = ?, lembrete_min_antes = ?, lista_de_espera = ?, texto_confirmacao = ?, texto_lembrete = ?, atualizado_em = ? WHERE id = ?")
+				.params(Arrays.asList(a.nome(), a.fuso(), a.expedienteJson(), a.modoIa(), a.antecedenciaMin(), a.horizonteDias(), a.passoMin(), a.ofertas(),
+						a.maxFuturosPorContato(), a.iaAlteraAteHoras(), a.distribuicao(), a.sugerirAposFaltas(), a.pendenteValidadeMin(), a.confirmacaoAtiva(),
+						a.confirmacaoHora(), a.lembreteMinAntes(), a.listaDeEspera(), a.textoConfirmacao(), a.textoLembrete(), ts(agora), a.id()))
+				.update();
+	}
+
+	public void definirAtiva(long agendaId, boolean ativa, Instant agora) {
+		jdbc.sql("UPDATE agenda SET ativa = ?, atualizado_em = ? WHERE id = ?").params(ativa, ts(agora), agendaId).update();
+	}
+
+	public long contarAgendas() {
+		return jdbc.sql("SELECT count(*) FROM agenda").query(Long.class).single();
+	}
+
+	// --- números ---
+
+	public void apontarNumero(long numeroId, long agendaId) {
+		jdbc.sql("INSERT INTO agenda_numero (numero_id, agenda_id) VALUES (?, ?) ON CONFLICT(tenant_id, numero_id) DO UPDATE SET agenda_id = EXCLUDED.agenda_id")
+				.params(numeroId, agendaId).update();
+	}
+
+	/** Aponta o número só se ainda não aponta para nenhuma agenda; devolve se apontou. */
+	public boolean apontarNumeroSeLivre(long numeroId, long agendaId) {
+		return jdbc.sql("INSERT INTO agenda_numero (numero_id, agenda_id) VALUES (?, ?) ON CONFLICT DO NOTHING").params(numeroId, agendaId).update() > 0;
+	}
+
+	public boolean numeroExiste(long numeroId) {
+		return jdbc.sql("SELECT count(*) FROM numero WHERE id = ?").param(numeroId).query(Long.class).single() > 0;
+	}
+
+	// --- recursos e serviços ---
+
+	private static Recurso recurso(ResultSet rs) throws SQLException {
+		return new Recurso(rs.getLong("id"), rs.getLong("agenda_id"), Tipo.de(rs.getString("tipo")), rs.getString("nome"), rs.getString("expediente"), rs.getInt("ordem"),
+				rs.getBoolean("ativo"));
+	}
+
+	private static final String COLUNAS_RECURSO = "id, agenda_id, tipo, nome, expediente_json::text AS expediente, ordem, ativo";
+
+	public Optional<Recurso> recurso(long id) {
+		return jdbc.sql("SELECT " + COLUNAS_RECURSO + " FROM agenda_recurso WHERE id = ?").param(id).query((rs, i) -> recurso(rs)).optional();
+	}
+
+	public List<Recurso> recursosDaAgenda(long agendaId) {
+		return jdbc.sql("SELECT " + COLUNAS_RECURSO + " FROM agenda_recurso WHERE agenda_id = ? ORDER BY ordem, id").param(agendaId).query((rs, i) -> recurso(rs)).list();
+	}
+
+	public long inserirRecurso(Recurso r) {
+		return jdbc.sql("INSERT INTO agenda_recurso (agenda_id, tipo, nome, expediente_json, ordem, ativo) VALUES (?, ?, ?, CAST(? AS jsonb), ?, ?) RETURNING id")
+				.params(Arrays.asList(r.agendaId(), r.tipo().valor(), r.nome(), r.expedienteJson(), r.ordem(), r.ativo())).query(Long.class).single();
+	}
+
+	public void atualizarRecurso(Recurso r) {
+		jdbc.sql("UPDATE agenda_recurso SET tipo = ?, nome = ?, expediente_json = CAST(? AS jsonb), ordem = ?, ativo = ? WHERE id = ? AND agenda_id = ?")
+				.params(Arrays.asList(r.tipo().valor(), r.nome(), r.expedienteJson(), r.ordem(), r.ativo(), r.id(), r.agendaId())).update();
+	}
+
+	public long contarProfissionaisAtivos(long agendaId) {
+		return jdbc.sql("SELECT count(*) FROM agenda_recurso WHERE agenda_id = ? AND tipo = 'profissional' AND ativo").param(agendaId).query(Long.class).single();
+	}
+
+	private Servico servico(ResultSet rs) throws SQLException {
+		long id = rs.getLong("id");
+		return new Servico(id, rs.getLong("agenda_id"), rs.getString("nome"), rs.getInt("duracao_min"), inteiro(rs, "pausa_inicio_min"), inteiro(rs, "pausa_min"),
+				rs.getInt("intervalo_depois_min"), rs.getBoolean("ia_pode_marcar"), rs.getString("nota_para_ia"), rs.getBoolean("ativo"), recursoIdsDoServico(id));
+	}
+
+	private static final String COLUNAS_SERVICO = "id, agenda_id, nome, duracao_min, pausa_inicio_min, pausa_min, intervalo_depois_min, ia_pode_marcar, nota_para_ia, ativo";
+
+	public Optional<Servico> servico(long agendaId, long servicoId) {
+		return jdbc.sql("SELECT " + COLUNAS_SERVICO + " FROM agenda_servico WHERE agenda_id = ? AND id = ?").params(agendaId, servicoId).query((rs, i) -> servico(rs))
+				.optional();
+	}
+
+	public List<Servico> servicosAtivos(long agendaId) {
+		return jdbc.sql("SELECT " + COLUNAS_SERVICO + " FROM agenda_servico WHERE agenda_id = ? AND ativo ORDER BY id").param(agendaId).query((rs, i) -> servico(rs)).list();
+	}
+
+	public List<Long> recursoIdsDoServico(long servicoId) {
+		return jdbc.sql("SELECT recurso_id FROM agenda_servico_recurso WHERE servico_id = ? ORDER BY recurso_id").param(servicoId).query(Long.class).list();
+	}
+
+	public long inserirServico(Servico s) {
+		return jdbc.sql("INSERT INTO agenda_servico (agenda_id, nome, duracao_min, pausa_inicio_min, pausa_min, intervalo_depois_min, ia_pode_marcar, nota_para_ia, ativo) "
+				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id")
+				.params(Arrays.asList(s.agendaId(), s.nome(), s.duracaoMin(), s.pausaInicioMin(), s.pausaMin(), s.intervaloDepoisMin(), s.iaPodeMarcar(), s.notaParaIa(),
+						s.ativo()))
+				.query(Long.class).single();
+	}
+
+	public void atualizarServico(Servico s) {
+		jdbc.sql("UPDATE agenda_servico SET nome = ?, duracao_min = ?, pausa_inicio_min = ?, pausa_min = ?, intervalo_depois_min = ?, ia_pode_marcar = ?, nota_para_ia = ?, "
+				+ "ativo = ? WHERE id = ? AND agenda_id = ?").params(Arrays.asList(s.nome(), s.duracaoMin(), s.pausaInicioMin(), s.pausaMin(), s.intervaloDepoisMin(),
+						s.iaPodeMarcar(), s.notaParaIa(), s.ativo(), s.id(), s.agendaId()))
+				.update();
+	}
+
+	public void trocarRecursosDoServico(long agendaId, long servicoId, Collection<Long> recursoIds) {
+		jdbc.sql("DELETE FROM agenda_servico_recurso WHERE servico_id = ?").param(servicoId).update();
+		for (Long recursoId : recursoIds) {
+			jdbc.sql("INSERT INTO agenda_servico_recurso (agenda_id, servico_id, recurso_id) VALUES (?, ?, ?)").params(agendaId, servicoId, recursoId).update();
+		}
+	}
+
+	// --- compromissos ---
+
+	private Compromisso compromisso(ResultSet rs) throws SQLException {
+		long id = rs.getLong("id");
+		return new Compromisso(id, rs.getLong("agenda_id"), longo(rs, "servico_id"), rs.getString("titulo"), longo(rs, "conversa_id"), rs.getString("contato_nome"),
+				rs.getString("contato_telefone"), instante(rs, "ini"), instante(rs, "fim"), Situacao.de(rs.getString("situacao")), Origem.de(rs.getString("origem")),
+				rs.getBoolean("encaixe"), rs.getString("observacao"), instante(rs, "pendente_ate"), rs.getString("wa_msg_id"), longo(rs, "criado_por"), recursosDoCompromisso(id));
+	}
+
+	public Optional<Compromisso> compromisso(long id, boolean travar) {
+		return jdbc.sql("SELECT " + COLUNAS_COMPROMISSO + " FROM agenda_compromisso WHERE id = ?" + (travar ? " FOR UPDATE" : "")).param(id)
+				.query((rs, i) -> compromisso(rs)).optional();
+	}
+
+	public Optional<Compromisso> compromissoPorMensagem(long conversaId, String waMsgId) {
+		return jdbc.sql("SELECT " + COLUNAS_COMPROMISSO + " FROM agenda_compromisso WHERE conversa_id = ? AND wa_msg_id = ?").params(conversaId, waMsgId)
+				.query((rs, i) -> compromisso(rs)).optional();
+	}
+
+	public List<RecursoEscolhido> recursosDoCompromisso(long compromissoId) {
+		return jdbc.sql("SELECT DISTINCT r.id, r.tipo, r.nome FROM agenda_ocupacao o JOIN agenda_recurso r ON r.id = o.recurso_id WHERE o.compromisso_id = ? ORDER BY r.tipo, r.id")
+				.param(compromissoId).query((rs, i) -> new RecursoEscolhido(rs.getLong("id"), Tipo.de(rs.getString("tipo")), rs.getString("nome"))).list();
+	}
+
+	/** Compromissos futuros e em aberto do contato (pendente, marcado ou confirmado) na agenda. */
+	public long contarFuturosDaConversa(long agendaId, long conversaId, Instant agora) {
+		return jdbc.sql("SELECT count(*) FROM agenda_compromisso WHERE agenda_id = ? AND conversa_id = ? AND situacao IN ('pendente', 'marcado', 'confirmado') AND inicio > ?")
+				.params(agendaId, conversaId, ts(agora)).query(Long.class).single();
+	}
+
+	public long inserirCompromisso(long agendaId, @Nullable Long servicoId, String titulo, @Nullable Long conversaId, String nome, @Nullable String telefone, Instant inicio,
+			Instant fim, Situacao situacao, Origem origem, boolean encaixe, String observacao, @Nullable Instant pendenteAte, @Nullable String waMsgId, @Nullable Long criadoPor,
+			Instant agora) {
+		return jdbc.sql("INSERT INTO agenda_compromisso (agenda_id, servico_id, titulo, conversa_id, contato_nome, contato_telefone, inicio, fim, situacao, origem, encaixe, "
+				+ "observacao, pendente_ate, wa_msg_id, criado_por, criado_em, atualizado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id")
+				.params(Arrays.asList(agendaId, servicoId, titulo, conversaId, nome, telefone, ts(inicio), ts(fim), situacao.valor(), origem.valor(), encaixe, observacao,
+						pendenteAte == null ? null : ts(pendenteAte), waMsgId, criadoPor, ts(agora), ts(agora)))
+				.query(Long.class).single();
+	}
+
+	public void atualizarSituacao(long compromissoId, Situacao situacao, @Nullable Instant pendenteAte, Instant agora) {
+		jdbc.sql("UPDATE agenda_compromisso SET situacao = ?, pendente_ate = ?, atualizado_em = ? WHERE id = ?")
+				.params(Arrays.asList(situacao.valor(), pendenteAte == null ? null : ts(pendenteAte), ts(agora), compromissoId)).update();
+	}
+
+	public void atualizarHorario(long compromissoId, Instant inicio, Instant fim, Situacao situacao, @Nullable Instant pendenteAte, Instant agora) {
+		jdbc.sql("UPDATE agenda_compromisso SET inicio = ?, fim = ?, situacao = ?, pendente_ate = ?, atualizado_em = ? WHERE id = ?")
+				.params(Arrays.asList(ts(inicio), ts(fim), situacao.valor(), pendenteAte == null ? null : ts(pendenteAte), ts(agora), compromissoId)).update();
+	}
+
+	public List<Long> pendentesVencidos(Instant agora) {
+		return jdbc.sql("SELECT id FROM agenda_compromisso WHERE situacao = 'pendente' AND pendente_ate < ? ORDER BY id FOR UPDATE SKIP LOCKED").param(ts(agora)).query(Long.class)
+				.list();
+	}
+
+	// --- ocupações, bloqueios e eventos ---
+
+	public void inserirOcupacao(long compromissoId, long recursoId, Intervalo periodo, boolean encaixe) {
+		jdbc.sql("INSERT INTO agenda_ocupacao (compromisso_id, recurso_id, periodo, encaixe) VALUES (?, ?, tstzrange(?, ?, '[)'), ?)")
+				.params(compromissoId, recursoId, ts(periodo.inicio()), ts(periodo.fim()), encaixe).update();
+	}
+
+	public void apagarOcupacoes(long compromissoId) {
+		jdbc.sql("DELETE FROM agenda_ocupacao WHERE compromisso_id = ?").param(compromissoId).update();
+	}
+
+	/** As ocupações dos recursos que tocam a janela, com a folga do serviço do compromisso (só na parte que termina com o compromisso). */
+	public List<Ocupado> ocupacoes(Collection<Long> recursoIds, Instant de, Instant ate) {
+		if (recursoIds.isEmpty()) {
+			return List.of();
+		}
+		var params = new ArrayList<Object>(recursoIds);
+		params.add(ts(de));
+		params.add(ts(ate));
+		return jdbc.sql("SELECT o.recurso_id, " + ms("lower(o.periodo)") + " AS ini, " + ms("upper(o.periodo)") + " AS fim, " + ms("c.fim") + " AS cfim, "
+				+ "COALESCE(s.intervalo_depois_min, 0) AS folga FROM agenda_ocupacao o JOIN agenda_compromisso c ON c.id = o.compromisso_id "
+				+ "LEFT JOIN agenda_servico s ON s.id = c.servico_id AND s.agenda_id = c.agenda_id WHERE o.recurso_id IN (" + marcas(recursoIds.size())
+				+ ") AND o.periodo && tstzrange(?, ?, '[)')")
+				.params(params).query((rs, i) -> {
+					Instant fim = Instant.ofEpochMilli(rs.getLong("fim"));
+					boolean ultima = fim.equals(Instant.ofEpochMilli(rs.getLong("cfim")));
+					return new Ocupado(rs.getLong("recurso_id"), new Intervalo(Instant.ofEpochMilli(rs.getLong("ini")), fim), ultima ? rs.getInt("folga") : 0);
+				}).list();
+	}
+
+	public record BloqueioLido(@Nullable Long recursoId, Intervalo periodo) {
+	}
+
+	public List<BloqueioLido> bloqueios(long agendaId, Instant de, Instant ate) {
+		return jdbc.sql("SELECT recurso_id, " + ms("lower(periodo)") + " AS ini, " + ms("upper(periodo)") + " AS fim FROM agenda_bloqueio WHERE agenda_id = ? "
+				+ "AND periodo && tstzrange(?, ?, '[)')").params(agendaId, ts(de), ts(ate))
+				.query((rs, i) -> new BloqueioLido(longo(rs, "recurso_id"), new Intervalo(Instant.ofEpochMilli(rs.getLong("ini")), Instant.ofEpochMilli(rs.getLong("fim")))))
+				.list();
+	}
+
+	public Bloqueio inserirBloqueio(long agendaId, @Nullable Long recursoId, Intervalo periodo, String motivo, String origem, @Nullable Long criadoPor, Instant agora) {
+		long id = jdbc.sql("INSERT INTO agenda_bloqueio (agenda_id, recurso_id, periodo, motivo, origem, criado_por, criado_em) VALUES (?, ?, tstzrange(?, ?, '[)'), ?, ?, ?, ?) "
+				+ "RETURNING id").params(Arrays.asList(agendaId, recursoId, ts(periodo.inicio()), ts(periodo.fim()), motivo, origem, criadoPor, ts(agora))).query(Long.class)
+				.single();
+		return new Bloqueio(id, agendaId, recursoId, periodo.inicio(), periodo.fim(), motivo, origem);
+	}
+
+	public boolean apagarBloqueio(long id) {
+		return jdbc.sql("DELETE FROM agenda_bloqueio WHERE id = ?").param(id).update() > 0;
+	}
+
+	public void inserirEvento(long compromissoId, String tipo, Origem origem, @Nullable Instant de, @Nullable Instant para, @Nullable Long por, Instant agora) {
+		jdbc.sql("INSERT INTO agenda_evento (compromisso_id, tipo, origem, de_inicio, para_inicio, por, em) VALUES (?, ?, ?, ?, ?, ?, ?)")
+				.params(Arrays.asList(compromissoId, tipo, origem.valor(), de == null ? null : ts(de), para == null ? null : ts(para), por, ts(agora))).update();
+	}
+
+	// --- retenção e anonimização ---
+
+	public long apagarCompromissosAte(Instant limite) {
+		return jdbc.sql("DELETE FROM agenda_compromisso WHERE fim < ?").param(ts(limite)).update();
+	}
+
+	public long apagarBloqueiosAte(Instant limite) {
+		return jdbc.sql("DELETE FROM agenda_bloqueio WHERE upper(periodo) < ?").param(ts(limite)).update();
+	}
+
+	public long apagarEsperasEncerradasAte(Instant limite) {
+		return jdbc.sql("DELETE FROM agenda_espera WHERE situacao IN ('atendida', 'expirada', 'saiu') AND criado_em < ?").param(ts(limite)).update();
+	}
+
+	public long apagarEnviosSemCompromissoAte(Instant limite) {
+		return jdbc.sql("DELETE FROM agenda_envio WHERE compromisso_id IS NULL AND reservada_em < ?").param(ts(limite)).update();
+	}
+
+	public int anonimizarCompromissos(long numeroId, @Nullable Long conversaId, List<String> formas) {
+		var params = new ArrayList<Object>();
+		String filtro = "";
+		if (conversaId != null) {
+			filtro = "conversa_id = ?";
+			params.add(conversaId);
+		}
+		if (!formas.isEmpty()) {
+			String sem = "(conversa_id IS NULL AND contato_telefone IN (" + marcas(formas.size()) + ") AND agenda_id IN (SELECT agenda_id FROM agenda_numero WHERE numero_id = ?))";
+			filtro = filtro.isEmpty() ? sem : filtro + " OR " + sem;
+			params.addAll(formas);
+			params.add(numeroId);
+		}
+		if (filtro.isEmpty()) {
+			return 0;
+		}
+		return jdbc.sql("UPDATE agenda_compromisso SET contato_nome = '(apagado)', contato_telefone = NULL, observacao = '', "
+				+ "titulo = CASE WHEN servico_id IS NULL THEN '(apagado)' ELSE titulo END, conversa_id = NULL WHERE " + filtro).params(params).update();
+	}
+}
