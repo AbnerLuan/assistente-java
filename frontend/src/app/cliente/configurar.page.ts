@@ -18,10 +18,7 @@ import {
   AtendimentoDoCliente,
   ComoResponde,
   ConfigurarService,
-  DIAS_DA_SEMANA,
-  DiaDaSemana,
   FUSOS_DO_BRASIL,
-  FaixaDeHorario,
   GravacaoDoAtendimento,
   HorarioDoCliente,
 } from './configurar.service';
@@ -34,6 +31,8 @@ import {
   lerBase,
   preenchida,
 } from './base-da-ia';
+import { DiaEditavel, EditorDeHorario, ROTULO_DO_DIA, diasDoHorario, horarioDosDias, resumoDoDia } from './editor-de-horario';
+export { resumoDoDia } from './editor-de-horario';
 import { iaPorConfigurar } from './depois-de-conectar';
 import { CresceComOTexto } from './cresce-com-o-texto';
 import { LembrarDosContatos } from './lembrar-dos-contatos';
@@ -41,16 +40,6 @@ import { NumerosIgnorados } from './numeros-ignorados';
 import { SeletorDeNumero } from './seletor-de-numero';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 import { ROTULO_DO_COMO_RESPONDE } from './rotulos-do-cliente';
-
-const ROTULO_DO_DIA: Record<DiaDaSemana, string> = {
-  seg: 'Segunda',
-  ter: 'Terça',
-  qua: 'Quarta',
-  qui: 'Quinta',
-  sex: 'Sexta',
-  sab: 'Sábado',
-  dom: 'Domingo',
-};
 
 const MODOS_ESCOLHIDOS: ComoResponde[] = [
   'ia_primeiro',
@@ -75,19 +64,6 @@ const FUSO_PADRAO = 'America/Sao_Paulo';
 // Marca na fotografia do "salvo" quando a base da tela é sugestão do cadastro: nunca igual ao que a tela tem
 const SUGERIDA_NAO_SALVA = 'sugerida-nao-salva';
 
-// Duas faixas por dia bastam para manhã e tarde; o que vier a mais do servidor é preservado na gravação
-interface DiaEditavel {
-  dia: DiaDaSemana;
-  aberto: boolean;
-  faixas: FaixaDeHorario[];
-}
-
-// "08:00–12:00 e 13:30–18:00" ou "fechado"
-export function resumoDoDia(faixas: FaixaDeHorario[]): string {
-  const validas = faixas.filter(([a, b]) => a && b);
-  return validas.length ? validas.map(([a, b]) => `${a}–${b}`).join(' e ') : 'fechado';
-}
-
 // A frase da prévia do horário: o que a IA faz dentro e fora dele, pelo "como responde" escolhido
 export function fraseDoHorario(como: string): string {
   if (como === 'desligado') return 'A IA está pausada: não responde em nenhum horário.';
@@ -110,7 +86,7 @@ export function erroAmigavel(erro: unknown): string {
 // Configurar a IA (spec P, P2, D6): em passos curtos para o celular. Só os campos da D6; o resto da configuração é da equipe.
 @Component({
   selector: 'app-configurar-do-cliente',
-  imports: [RouterLink, NumerosIgnorados, LembrarDosContatos, SeletorDeNumero, CresceComOTexto],
+  imports: [RouterLink, EditorDeHorario, NumerosIgnorados, LembrarDosContatos, SeletorDeNumero, CresceComOTexto],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:beforeunload)': 'avisarAoFecharAba($event)' },
   styleUrl: './cliente.css',
@@ -509,49 +485,7 @@ export function erroAmigavel(erro: unknown): string {
           @case (3) {
             <section class="otz-card" aria-labelledby="cfg-horario" data-passo="horario">
               <h2 class="otz-secao__titulo" id="cfg-horario">Horário de atendimento</h2>
-              <ul class="cliente-lista">
-                @for (d of dias(); track d.dia; let i = $index) {
-                  <li class="cliente-linha" [attr.data-dia]="d.dia">
-                    <label class="cliente-linha__topo">
-                      <span class="cliente-linha__nome">{{ rotuloDoDia[d.dia] }}</span>
-                      <input
-                        type="checkbox"
-                        [checked]="d.aberto"
-                        [attr.aria-label]="'Aberto na ' + rotuloDoDia[d.dia]"
-                        (change)="alternarDia(i, $any($event.target).checked)"
-                      />
-                    </label>
-                    @if (d.aberto) {
-                      @for (f of d.faixas; track $index; let j = $index) {
-                        <div class="cliente-acoes">
-                          <input
-                            class="otz-campo__controle"
-                            type="time"
-                            [value]="f[0]"
-                            [attr.aria-label]="'Abre, faixa ' + (j + 1) + ', ' + rotuloDoDia[d.dia]"
-                            (input)="mudarHora(i, j, 0, valorDe($event))"
-                          />
-                          <span aria-hidden="true">às</span>
-                          <input
-                            class="otz-campo__controle"
-                            type="time"
-                            [value]="f[1]"
-                            [attr.aria-label]="
-                              'Fecha, faixa ' + (j + 1) + ', ' + rotuloDoDia[d.dia]
-                            "
-                            (input)="mudarHora(i, j, 1, valorDe($event))"
-                          />
-                        </div>
-                      }
-                      @if (d.faixas.length < 2) {
-                        <button type="button" class="cliente-link" (click)="acrescentarFaixa(i)">
-                          Acrescentar outra faixa (depois do almoço, por exemplo)
-                        </button>
-                      }
-                    }
-                  </li>
-                }
-              </ul>
+              <app-editor-de-horario [dias]="dias()" (diasMudaram)="dias.set($event)" />
               <p class="otz-kpi__referencia" data-fuso-resumo>
                 Fuso: {{ rotuloDoFuso() }}.
                 @if (!editandoFuso()) {
@@ -926,12 +860,7 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
       this.textos.set(lerBase(c.informacoes));
     } else if (etapa === 'horario') {
       this.fuso.set(c.fuso || FUSO_PADRAO);
-      this.dias.set(
-        DIAS_DA_SEMANA.map((dia) => {
-          const faixas = (c.horario?.[dia] ?? []).map((f) => [f[0], f[1]] as FaixaDeHorario);
-          return { dia, aberto: faixas.length > 0, faixas };
-        }),
-      );
+      this.dias.set(diasDoHorario(c.horario));
     } else {
       this.mensagemAoPassar.set(c.mensagem_ao_passar ?? '');
       this.avisarMin.set(c.avisar_sem_resposta_min ?? 10);
@@ -1016,41 +945,6 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
     return Number((evento.target as HTMLInputElement).value);
   }
 
-  protected alternarDia(indice: number, aberto: boolean): void {
-    this.dias.update((lista) =>
-      lista.map((d, i) =>
-        i === indice
-          ? {
-              ...d,
-              aberto,
-              faixas: aberto && d.faixas.length === 0 ? [['08:00', '18:00']] : d.faixas,
-            }
-          : d,
-      ),
-    );
-  }
-
-  protected acrescentarFaixa(indice: number): void {
-    this.dias.update((lista) =>
-      lista.map((d, i) =>
-        i === indice ? { ...d, faixas: [...d.faixas, ['13:30', '18:00'] as FaixaDeHorario] } : d,
-      ),
-    );
-  }
-
-  protected mudarHora(indice: number, faixa: number, ponta: 0 | 1, valor: string): void {
-    this.dias.update((lista) =>
-      lista.map((d, i) => {
-        if (i !== indice) return d;
-        const faixas = d.faixas.map(
-          (f, j) =>
-            (j === faixa ? (ponta === 0 ? [valor, f[1]] : [f[0], valor]) : f) as FaixaDeHorario,
-        );
-        return { ...d, faixas };
-      }),
-    );
-  }
-
   protected voltar(): void {
     this.passo.update((p) => Math.max(1, p - 1));
     this.aoTopoDoPasso();
@@ -1071,15 +965,8 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
     this.salvar();
   }
 
-  // O horário volta ao formato do servidor: só os dias abertos com faixa, e os feriados como estavam
   private horarioParaGravar(): HorarioDoCliente {
-    const horario: HorarioDoCliente = {};
-    for (const d of this.dias()) {
-      horario[d.dia] = d.aberto ? d.faixas.filter(([a, b]) => a && b) : [];
-    }
-    const feriados = this.horarioOriginal?.feriados;
-    if (feriados) horario.feriados = feriados;
-    return horario;
+    return horarioDosDias(this.dias(), this.horarioOriginal?.feriados);
   }
 
   // Guiado: grava tudo no fim. Livre: grava só os campos da etapa aberta; as outras ficam como estão no servidor.
