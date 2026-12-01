@@ -59,10 +59,12 @@
   --otz-color-status-externo-text: var(--dr-erro-texto);
   --otz-color-status-novo-bg: var(--dr-info-fundo);
   --otz-color-status-novo-text: var(--dr-info-texto);
-  --otz-color-chart-1: var(--dr-coral-700);
+  /* Spec U5, U27: as séries do gráfico da Visão geral (1 = pela IA, 2 = pelo colaborador, 3 = sem resposta) não repetem a cor de um estado: nada de coral/vermelho de erro na IA nem verde de sucesso
+     no "sem resposta" (âmbar, a cor de atenção). Petróleo da marca, azul de informação e âmbar; o coral fica para a série 4. */
+  --otz-color-chart-1: var(--dr-petroleo-800);
   --otz-color-chart-2: var(--dr-info);
-  --otz-color-chart-3: var(--dr-sucesso);
-  --otz-color-chart-4: var(--otz-p-color-chart-yellow);
+  --otz-color-chart-3: var(--otz-p-color-chart-yellow);
+  --otz-color-chart-4: var(--dr-coral-700);
   --otz-color-brand-green: var(--dr-coral-700);
   --otz-color-brand-green-dark: var(--dr-petroleo);
 }

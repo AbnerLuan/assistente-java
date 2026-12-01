@@ -24,7 +24,7 @@ import {
 import { authInterceptor } from '../core/auth.interceptor';
 import { Confirmacao } from '../shared/confirmacao';
 import { AtendimentoConversaPage, MOTIVOS_DO_SISTEMA } from './atendimento-conversa.page';
-import { ROTULO_PROVEDOR } from './atendimento.service';
+import { LIMITES_IA, ROTULO_PROVEDOR } from './atendimento.service';
 import { ConfigNumeroPage } from '../test/harness-config-numero';
 import { SombraPage } from './sombra.page';
 
@@ -269,11 +269,8 @@ describe('Spec 12: seção "IA na nuvem" (provedor nuvem)', () => {
     const f = await abrir(nuvem({ ia_instrucoes: 'Seja cordial', ia_base: 'Abrimos às 8h' }));
     expect(titulos(f)).toContain('IA');
     expect(titulos(f)).toContain('Custos da IA');
-    // Spec U14: instruções e base só leitura (a fonte são as seções do Configurar a IA)
-    expect(el(f).querySelector('#config-ia_instrucoes')).toBeNull();
-    expect(el(f).querySelector('#config-ia_base')).toBeNull();
-    expect(texto(el(f).querySelector('[data-texto="instrucoes"]'))).toBe('Seja cordial');
-    expect(texto(el(f).querySelector('[data-secao="outras"]'))).toContain('Abrimos às 8h');
+    expect(area(f, 'config-ia_instrucoes').value).toBe('Seja cordial');
+    expect(area(f, 'config-ia_base').value).toBe('Abrimos às 8h');
     expect(texto(el(f))).toContain('Anthropic');
     expect(texto(el(f).querySelector('[data-custo="hoje"]'))).toBe('R$ 1,65');
     expect(texto(el(f).querySelector('[data-custo="30-dias"]'))).toBe('R$ 68,75');
@@ -283,44 +280,105 @@ describe('Spec 12: seção "IA na nuvem" (provedor nuvem)', () => {
     f.destroy();
   });
 
-  it('U14: a base aparece montada por seção, na ordem do Configurar a IA, e o botão leva ao Configurar', async () => {
-    const f = await abrir(
-      nuvem({ ia_base: '## Formas de pagamento' + String.fromCharCode(10) + 'Pix' + String.fromCharCode(10) + String.fromCharCode(10) + '## Serviços e preços' + String.fromCharCode(10) + 'Limpeza R$ 150' }),
-    );
-    const secoes = Array.from(el(f).querySelectorAll('[data-secao]')).map((e) => e.getAttribute('data-secao'));
-    expect(secoes).toEqual(['servicos', 'pagamento']);
-    expect(texto(el(f).querySelector('[data-secao="servicos"]'))).toContain('Limpeza R$ 150');
-    expect(el(f).querySelector('[data-editar-no-configurar]')).not.toBeNull();
+  it('contadores de caracteres acompanham o que é digitado (contando como o servidor: aparado)', async () => {
+    const f = await abrir(nuvem({ ia_instrucoes: 'abc' }));
+    expect(contador(f, 'config-ia_instrucoes')).toBe(`3/${LIMITES_IA.instrucoes}`);
+    expect(contador(f, 'config-ia_base')).toBe(`0/${LIMITES_IA.base}`);
+    digitar(f, 'config-ia_base', '  😀 ação  ');
+    await bombear(f);
+    expect(contador(f, 'config-ia_base')).toBe(`6/${LIMITES_IA.base}`);
     f.destroy();
   });
 
   it('base vazia (ou só espaços) mostra o aviso; com texto, some', async () => {
     const f = await abrir(nuvem({ ia_base: null }));
-    expect(el(f).querySelector('[data-vazio="base"]')).not.toBeNull();
+    expect(el(f).querySelector('#config-ia_base-vazia')).not.toBeNull();
+    digitar(f, 'config-ia_base', '    ');
+    await bombear(f);
+    expect(el(f).querySelector('#config-ia_base-vazia')).not.toBeNull();
+    digitar(f, 'config-ia_base', 'Horário: 8h às 18h');
+    await bombear(f);
+    expect(el(f).querySelector('#config-ia_base-vazia')).toBeNull();
     f.destroy();
-    const g = await abrir(nuvem({ ia_base: '    ' }));
-    expect(el(g).querySelector('[data-vazio="base"]')).not.toBeNull();
-    g.destroy();
-    const h = await abrir(nuvem({ ia_base: 'Horário: 8h às 18h' }));
-    expect(el(h).querySelector('[data-vazio="base"]')).toBeNull();
-    h.destroy();
   });
 
-  it('CAU5.14.2: sem campo de edição de instruções e base, e o salvar nunca as manda', async () => {
-    const f = await abrir(nuvem({ ia_instrucoes: 'velhas', ia_base: 'BASE', ia_modelo: 'claude-haiku-4-5' }));
-    expect(el(f).querySelector('textarea#config-ia_base')).toBeNull();
-    expect(el(f).querySelector('textarea#config-ia_instrucoes')).toBeNull();
-    // Mudar o modelo manda só o modelo (e o modo), nunca ia_instrucoes nem ia_base
+  it('acima do limite: erro no campo, aria-invalid e nada é enviado', async () => {
+    const f = await abrir(nuvem());
+    digitar(f, 'config-ia_base', 'x'.repeat(LIMITES_IA.base + 1));
+    digitar(f, 'config-ia_instrucoes', 'i'.repeat(LIMITES_IA.instrucoes + 1));
+    await bombear(f);
+    expect(area(f, 'config-ia_base').getAttribute('aria-invalid')).toBe('true');
+    expect(area(f, 'config-ia_instrucoes').getAttribute('aria-invalid')).toBe('true');
+    expect(el(f).querySelector('#config-ia_base-erro')).not.toBeNull();
+    expect(el(f).querySelector('#config-ia_instrucoes-erro')).not.toBeNull();
+    expect(area(f, 'config-ia_base').getAttribute('aria-describedby')).toContain(
+      'config-ia_base-erro',
+    );
+    expect(await salvar(f)).toEqual([]);
+    f.destroy();
+  });
+
+  it('no limite exato (30000 e 4000) salva', async () => {
+    const f = await abrir(nuvem());
+    digitar(f, 'config-ia_base', 'x'.repeat(LIMITES_IA.base));
+    digitar(f, 'config-ia_instrucoes', 'i'.repeat(LIMITES_IA.instrucoes));
+    await bombear(f);
+    const [put] = await salvar(f);
+    const corpo = put.request.body as Record<string, unknown>;
+    expect((corpo['ia_base'] as string).length).toBe(LIMITES_IA.base);
+    expect((corpo['ia_instrucoes'] as string).length).toBe(LIMITES_IA.instrucoes);
+    put.flush(nuvem());
+    f.destroy();
+  });
+
+  it('CAU5.14.2 com ia_editavel_aqui falso: instruções e base só leitura e o salvar nunca as manda', async () => {
+    const f = await abrir(nuvem({ ia_instrucoes: 'Seja cordial', ia_base: 'Abrimos às 8h', ia_modelo: 'claude-haiku-4-5', ia_editavel_aqui: false }));
+    expect(el(f).querySelector('#config-ia_instrucoes')).toBeNull();
+    expect(el(f).querySelector('#config-ia_base')).toBeNull();
+    expect(texto(el(f).querySelector('[data-texto="instrucoes"]'))).toBe('Seja cordial');
+    expect(el(f).querySelector('[data-editar-no-configurar]')).not.toBeNull();
     const select = el(f).querySelector<HTMLSelectElement>('#config-ia_modelo')!;
     select.value = '';
     select.dispatchEvent(new Event('change'));
     await bombear(f);
     const [put] = await salvar(f);
     const corpo = put.request.body as Record<string, unknown>;
-    expect(corpo['ia_modelo']).toBeNull();
     expect(Object.keys(corpo)).not.toContain('ia_instrucoes');
     expect(Object.keys(corpo)).not.toContain('ia_base');
-    put.flush(nuvem({ ia_modelo: null }));
+    put.flush(nuvem({ ia_editavel_aqui: false }));
+    f.destroy();
+  });
+
+  it('CAU5.14.2 com ia_editavel_aqui verdadeiro ou ausente (a instalação, ou o painel do cliente desligado): editável como antes', async () => {
+    for (const extra of [{ ia_editavel_aqui: true }, {}]) {
+      const f = await abrir(nuvem({ ia_instrucoes: 'Seja cordial', ...extra }));
+      expect(area(f, 'config-ia_instrucoes').value).toBe('Seja cordial');
+      expect(el(f).querySelector('[data-textos-so-leitura]')).toBeNull();
+      f.destroy();
+    }
+  });
+
+  it('salvar manda só os campos ia_* alterados, aparados; esvaziar manda ""; modelo padrão vira null', async () => {
+    const f = await abrir(
+      nuvem({ ia_instrucoes: 'velhas', ia_base: 'BASE', ia_modelo: 'claude-haiku-4-5' }),
+    );
+    // Sem mudança: nada da IA vai
+    let [put] = await salvar(f);
+    expect(Object.keys(put.request.body as object).filter((k) => k.startsWith('ia_'))).toEqual([]);
+    put.flush(nuvem({ ia_instrucoes: 'velhas', ia_base: 'BASE', ia_modelo: 'claude-haiku-4-5' }));
+    await bombear(f);
+    digitar(f, 'config-ia_instrucoes', '  novas 😀  ');
+    digitar(f, 'config-ia_base', '   ');
+    const select = el(f).querySelector<HTMLSelectElement>('#config-ia_modelo')!;
+    select.value = '';
+    select.dispatchEvent(new Event('change'));
+    await bombear(f);
+    [put] = await salvar(f);
+    const corpo = put.request.body as Record<string, unknown>;
+    expect(corpo['ia_instrucoes']).toBe('novas 😀');
+    expect(corpo['ia_base']).toBe('');
+    expect(corpo['ia_modelo']).toBeNull();
+    put.flush(nuvem({ ia_instrucoes: 'novas 😀' }));
     f.destroy();
   });
 
@@ -347,7 +405,7 @@ describe('Spec 12: seção "IA na nuvem" (provedor nuvem)', () => {
       el(f).querySelectorAll<HTMLOptionElement>('#config-ia_modelo option'),
     ).map((o) => o.value);
     expect(valores).toEqual(['', 'claude-sonnet-5']);
-    expect(el(f).querySelector('[data-textos-so-leitura]')).not.toBeNull();
+    expect(el(f).querySelector('#config-ia_base')).not.toBeNull();
     f.destroy();
   });
 
@@ -375,7 +433,7 @@ describe('Spec 12: seção "IA na nuvem" (provedor nuvem)', () => {
     const alerta = Array.from(el(f).querySelectorAll('[role="alert"]')).map(texto);
     expect(alerta.some((t) => t.includes('banco ocupado'))).toBe(true);
     expect(el(f).querySelector('[data-custo="hoje"]')).toBeNull();
-    expect(el(f).querySelector('[data-textos-so-leitura]')).not.toBeNull();
+    expect(el(f).querySelector('#config-ia_base')).not.toBeNull();
     const [put] = await salvar(f);
     expect(put).toBeDefined();
     put.flush(nuvem());

@@ -14,6 +14,8 @@ public final class RespostaDaIa {
 			"fora_do_horario_sem_horario");
 
 	/**
+	 * Os fatos de um número que decidem se a IA responde agora.
+	 *
 	 * @param conexao {@code conectado}, {@code conectando} ou {@code desconectado} (a conexão real, calculada no servidor)
 	 * @param comServicos a base tem "Serviços e preços"
 	 * @param limiteCusto o limite de custo do mês do cliente foi atingido

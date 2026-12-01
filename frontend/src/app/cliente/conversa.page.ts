@@ -2,12 +2,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -31,7 +35,7 @@ import {
 import { EuService } from '../core/eu.service';
 import { Avisos } from '../shared/avisos';
 import { mensagemErro } from '../shared/erro';
-import { nomeDoChat } from '../shared/telefone';
+import { contatoDoWhatsapp } from '../shared/formatos-da-equipe';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 import {
   ROTULO_IA_DESLIGADA,
@@ -54,7 +58,8 @@ function comoMensagem(m: MensagemAtendimento): Mensagem {
     conteudo: m.texto,
     criado_em: m.criado_em,
     tipo: m.tipo,
-    autor: null,
+    // U16: duas pessoas da equipe seguidas são sequências diferentes (a chave da sequência usa o autor)
+    autor: m.papel === 'atendente' ? m.autor_nome : null,
     texto: m.texto,
   };
 }
@@ -66,6 +71,11 @@ const SITUACAO_AGORA: Record<EstadoAtendimento, string> = {
   humano: 'Com a equipe',
   silenciada: 'Pausada',
 };
+
+// U16: quantos eventos de "O que aconteceu" aparecem antes do "Ver tudo"
+export const EVENTOS_VISIVEIS = 2;
+// Quanto da distância até o fim ainda conta como "está no fim" (o chat acompanha a mensagem nova só quem está no fim)
+const FOLGA_FIM_PX = 24;
 
 // Os dígitos que a dona digita para confirmar que quer apagar os dados do contato (D17.5).
 export const DIGITOS_DA_CONFIRMACAO = 4;
@@ -87,134 +97,29 @@ function finalDoTelefone(jid: string): string {
   imports: [RouterLink, DatePipe, BolhaMensagem, MemoriaDoContatoSecao],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
+    // U16: a classe liga o layout de chat do casco (shell-do-cliente.css): o conteúdo não rola, quem rola são as mensagens
+    class: 'conversa-chat',
     '(document:click)': 'fecharMaisOpcoesFora($event)',
     '(keydown.escape)': 'maisOpcoes.set(false)',
   },
   styleUrls: ['./cliente.css', './conversa.page.css'],
   template: `
-    <a
-      class="otz-botao otz-botao--secundario cliente-alvo"
-      routerLink="/cliente/conversas"
-      data-voltar
-      ><i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar</a
-    >
-    @if (erro(); as e) {
-      <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="conversa">
-        <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ e }}</span>
-      </div>
-    }
-    @if (detalhe(); as d) {
-      <header class="cliente-cabecalho">
-        <h1 class="otz-cabecalho-pagina__titulo" data-contato>{{ nome() }}</h1>
+    <div class="conversa-chat__topo">
+      <a
+        class="otz-botao otz-botao--secundario cliente-alvo conversa-chat__voltar-link"
+        routerLink="/cliente/conversas"
+        data-voltar
+        aria-label="Voltar para as conversas"
+        ><i class="pi pi-arrow-left" aria-hidden="true"></i><span class="conversa-chat__voltar">Voltar</span></a
+      >
+      @if (detalhe(); as d) {
+        <h1 class="otz-cabecalho-pagina__titulo conversa-chat__nome" data-contato>{{ nome() }}</h1>
         <span class="otz-tag" [class]="tag()" data-situacao>{{ rotulo() }}</span>
         @if (d.ia_desligada) {
           <span class="otz-tag otz-tag--neutra" data-ia-desligada>{{ rotuloIaDesligada }}</span>
         }
-      </header>
-      @if (d.estado === 'humano' && d.aguardando_humano_desde) {
-        <div class="otz-mensagem otz-mensagem--alerta" role="status" data-espera>
-          <i class="pi pi-clock" aria-hidden="true"></i>
-          <span>
-            Esperando você desde
-            <time [attr.datetime]="d.aguardando_humano_desde">{{
-              d.aguardando_humano_desde | date: 'dd/MM HH:mm'
-            }}</time
-            >. A IA passou para a equipe: {{ motivo() }}
-          </span>
-        </div>
-      }
-
-      <section class="otz-card cliente-caixa" aria-labelledby="config-da-conversa" data-config>
-        <h2 class="otz-secao__titulo" id="config-da-conversa">Configurar esta conversa</h2>
-        <form class="cliente-caixa" (submit)="$event.preventDefault(); salvarApelido()" data-config-apelido>
-          <label class="otz-campo__rotulo" for="conversa-apelido">Apelido</label>
-          <input
-            id="conversa-apelido"
-            class="otz-campo__controle"
-            autocomplete="off"
-            [maxLength]="limiteApelido"
-            [value]="apelido()"
-            [attr.disabled]="podeMudarEstado() ? null : ''"
-            (input)="digitarApelido($event)"
-          />
-          <p class="otz-kpi__referencia">O apelido aparece na lista de conversas.</p>
-          @if (erroDoApelido(); as e) {
-            <p class="otz-campo__erro" role="alert" data-erro="apelido">
-              <i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>{{ e }}</span>
-            </p>
-          }
-          @if (podeMudarEstado()) {
-            <button
-              type="submit"
-              class="otz-botao otz-botao--secundario cliente-alvo"
-              data-salvar-apelido
-              [disabled]="ocupado() || !apelidoMudou()"
-            >
-              Salvar apelido
-            </button>
-          }
-        </form>
-
-        <div class="cliente-caixa" role="radiogroup" aria-labelledby="ia-responde-rotulo" data-ia-responde>
-          <span class="otz-campo__rotulo" id="ia-responde-rotulo">IA responde esta conversa</span>
-          <div class="cliente-acoes">
-            <button
-              type="button"
-              role="radio"
-              class="otz-botao otz-botao--secundario cliente-alvo cliente-opcao"
-              [attr.aria-checked]="iaResponde()"
-              data-ia-sim
-              [disabled]="ocupado() || !podeMudarIa()"
-              (click)="definirIa(true)"
-            >
-              @if (iaResponde()) {
-                <i class="pi pi-check" aria-hidden="true"></i>
-              }
-              Sim
-            </button>
-            <button
-              type="button"
-              role="radio"
-              class="otz-botao otz-botao--secundario cliente-alvo cliente-opcao"
-              [attr.aria-checked]="!iaResponde()"
-              data-ia-nao
-              [disabled]="ocupado() || !podeMudarIa()"
-              (click)="definirIa(false)"
-            >
-              @if (!iaResponde()) {
-                <i class="pi pi-check" aria-hidden="true"></i>
-              }
-              Não
-            </button>
-          </div>
-          @if (!iaResponde()) {
-            <p class="otz-kpi__referencia" data-ia-nao-texto>{{ textoNao }}</p>
-          } @else if (fraseDoNumero(); as frase) {
-            <p class="otz-kpi__referencia" data-ia-numero-nao>{{ frase }}</p>
-          }
-        </div>
-
-        <app-memoria-do-contato [conversaId]="d.conversa_id" />
-
-        <div class="cliente-caixa" data-situacao-agora>
-          <span class="otz-campo__rotulo">Situação agora</span>
-          <span class="otz-tag" [class]="tag()" data-situacao-agora-valor>{{ situacaoAgora() }}</span>
-          @if (d.estado !== 'ia' && podeMudarEstado()) {
-            <button
-              type="button"
-              class="otz-botao otz-botao--secundario cliente-alvo"
-              data-config-devolver
-              [disabled]="ocupado()"
-              (click)="mudar('ia')"
-            >
-              <i class="pi pi-sparkles" aria-hidden="true"></i>Devolver para a IA
-            </button>
-          }
-        </div>
-      </section>
-
-      @if (podeMudarEstado() || temMaisOpcoes()) {
-        <div class="cliente-acoes" data-acoes>
+        <span class="conversa-chat__quebra" aria-hidden="true"></span>
+        <div class="cliente-acoes conversa-chat__acoes" data-acoes>
           @if (podeMudarEstado()) {
             @if (d.estado !== 'humano') {
               <button
@@ -239,6 +144,17 @@ function finalDoTelefone(jid: string): string {
               </button>
             }
           }
+          <button
+            type="button"
+            class="otz-botao otz-botao--secundario cliente-alvo"
+            aria-label="Opções da conversa"
+            aria-controls="conversa-opcoes"
+            [attr.aria-expanded]="opcoesAbertas()"
+            data-opcoes
+            (click)="opcoesAbertas.set(!opcoesAbertas())"
+          >
+            <i class="pi pi-sliders-h" aria-hidden="true"></i><span>Opções<span class="conversa-chat__rotulo-longo"> da conversa</span></span>
+          </button>
           @if (temMaisOpcoes()) {
             <div class="cliente-mais-opcoes" data-mais-opcoes-caixa>
               <button
@@ -247,10 +163,11 @@ function finalDoTelefone(jid: string): string {
                 aria-haspopup="menu"
                 aria-controls="conversa-mais-opcoes"
                 [attr.aria-expanded]="maisOpcoes()"
+                aria-label="Mais opções"
                 data-mais-opcoes
                 (click)="maisOpcoes.set(!maisOpcoes())"
               >
-                <i class="pi pi-ellipsis-h" aria-hidden="true"></i>Mais opções
+                <i class="pi pi-ellipsis-h" aria-hidden="true"></i><span class="conversa-chat__rotulo-mais">Mais opções</span>
               </button>
               @if (maisOpcoes()) {
                 <div
@@ -285,6 +202,9 @@ function finalDoTelefone(jid: string): string {
                     </button>
                   }
                   @if (podeApagar()) {
+                    @if (podeMudarEstado() || podeBloquear()) {
+                      <hr class="cliente-menu-separador" role="separator" data-separador />
+                    }
                     <button
                       type="button"
                       role="menuitem"
@@ -301,127 +221,261 @@ function finalDoTelefone(jid: string): string {
           }
         </div>
       }
-
-      @if (podeApagar()) {
-        @if (confirmandoApagar()) {
-          <form
-            class="otz-card cliente-caixa"
-            (submit)="$event.preventDefault(); apagar(d)"
-            data-confirmar-apagar
-          >
-            <p>
-              Isto apaga de vez as mensagens e o histórico deste contato. Para confirmar, digite os
-              {{ digitos }} últimos números do telefone dele.
-            </p>
-            <input
-              class="otz-campo__controle"
-              inputmode="numeric"
-              autocomplete="off"
-              [maxLength]="digitos"
-              aria-label="Últimos números do telefone"
-              [value]="confirmacao()"
-              (input)="confirmacao.set(valorDe($event))"
-            />
-            <button
-              type="submit"
-              class="otz-botao otz-botao--perigo cliente-alvo"
-              [disabled]="ocupado() || !confirmacaoConfere()"
-            >
-              Apagar
-            </button>
-          </form>
-        }
+    </div>
+    @if (erro(); as e) {
+      <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="conversa">
+        <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ e }}</span>
+      </div>
+    }
+    @if (detalhe(); as d) {
+      @if (d.estado === 'humano' && d.aguardando_humano_desde) {
+        <div class="otz-mensagem otz-mensagem--alerta" role="status" data-espera>
+          <i class="pi pi-clock" aria-hidden="true"></i>
+          <span>
+            Esperando você desde
+            <time [attr.datetime]="d.aguardando_humano_desde">{{
+              d.aguardando_humano_desde | date: 'dd/MM HH:mm'
+            }}</time
+            >. A IA passou para a equipe: {{ motivo() }}
+          </span>
+        </div>
       }
 
-      @if (d.mensagens_anteriores && !anteriores().length) {
-        <button
-          type="button"
-          class="otz-botao otz-botao--secundario cliente-alvo"
-          data-anteriores
-          (click)="verAnteriores(d)"
+      @if (podeApagar() && confirmandoApagar()) {
+        <form
+          class="otz-card cliente-caixa"
+          (submit)="$event.preventDefault(); apagar(d)"
+          data-confirmar-apagar
         >
-          Ver mensagens anteriores
-        </button>
+          <p>
+            Isto apaga de vez as mensagens e o histórico de <strong data-nome-a-apagar>{{ nome() }}</strong
+            >. Para confirmar, digite os {{ digitos }} últimos números do telefone dele.
+          </p>
+          <input
+            class="otz-campo__controle"
+            inputmode="numeric"
+            autocomplete="off"
+            [maxLength]="digitos"
+            aria-label="Últimos números do telefone"
+            [value]="confirmacao()"
+            (input)="confirmacao.set(valorDe($event))"
+          />
+          <button
+            type="submit"
+            class="otz-botao otz-botao--perigo cliente-alvo"
+            [disabled]="ocupado() || !confirmacaoConfere()"
+          >
+            Apagar
+          </button>
+        </form>
       }
-      <ul class="cliente-mensagens" aria-label="Mensagens da conversa" data-mensagens>
-        @for (item of itens(); track item.mensagem.id) {
-          <li [attr.data-lado]="item.lado">
-            @if (item.separador) {
-              <p class="cliente-evento">
-                <span class="otz-tag otz-tag--neutra otz-tag--pequena">{{ item.separador }}</span>
-              </p>
-            }
-            <app-bolha-mensagem
-              [item]="item"
-              [autorNome]="item.mensagem.autor_nome"
-              [rotulos]="{ atendente: 'Equipe' }"
-              [imagem]="imagemDe(item.mensagem.id)"
-              [peloPainel]="false"
-              (verImagem)="verImagem(d, item.mensagem.id)"
-            />
-          </li>
-        }
-      </ul>
 
-      @if (eventos().length) {
-        <section class="otz-card" aria-labelledby="historico-da-conversa" data-eventos>
-          <h2 class="otz-secao__titulo" id="historico-da-conversa">
-            <button
-              type="button"
-              class="cliente-recolher"
-              aria-controls="historico-lista"
-              [attr.aria-expanded]="historicoAberto()"
-              data-historico
-              (click)="historicoAberto.set(!historicoAberto())"
-            >
-              O que aconteceu
-              <i class="pi" [class]="historicoAberto() ? 'pi-angle-up' : 'pi-angle-down'" aria-hidden="true"></i>
-            </button>
-          </h2>
-          @if (historicoAberto()) {
-            <ul class="cliente-lista" id="historico-lista" data-historico-lista>
-              @for (ev of eventos(); track ev.id) {
-                <li class="cliente-evento">
-                  <time class="otz-kpi__referencia" [attr.datetime]="ev.criado_em">{{
-                    ev.criado_em | date: 'dd/MM HH:mm'
-                  }}</time>
-                  {{ ev.texto }}
-                </li>
+      @if (opcoesAbertas()) {
+        <div class="conversa-chat__opcoes" id="conversa-opcoes" data-opcoes-painel>
+          <section class="otz-card cliente-caixa" aria-labelledby="config-da-conversa" data-config>
+            <h2 class="otz-secao__titulo" id="config-da-conversa">Configurar esta conversa</h2>
+            <form class="cliente-caixa" (submit)="$event.preventDefault(); salvarApelido()" data-config-apelido>
+              <label class="otz-campo__rotulo" for="conversa-apelido">Apelido</label>
+              <input
+                id="conversa-apelido"
+                class="otz-campo__controle"
+                autocomplete="off"
+                [maxLength]="limiteApelido"
+                [value]="apelido()"
+                [attr.disabled]="podeMudarEstado() ? null : ''"
+                (input)="digitarApelido($event)"
+              />
+              <p class="otz-kpi__referencia">O apelido aparece na lista de conversas.</p>
+              @if (erroDoApelido(); as e) {
+                <p class="otz-campo__erro" role="alert" data-erro="apelido">
+                  <i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>{{ e }}</span>
+                </p>
               }
-            </ul>
+              @if (podeMudarEstado()) {
+                <button
+                  type="submit"
+                  class="otz-botao otz-botao--secundario cliente-alvo"
+                  data-salvar-apelido
+                  [disabled]="ocupado() || !apelidoMudou()"
+                >
+                  Salvar apelido
+                </button>
+              }
+            </form>
+
+            <div class="cliente-caixa" role="radiogroup" aria-labelledby="ia-responde-rotulo" data-ia-responde>
+              <span class="otz-campo__rotulo" id="ia-responde-rotulo">IA responde esta conversa</span>
+              <div class="cliente-acoes">
+                <button
+                  type="button"
+                  role="radio"
+                  class="otz-botao otz-botao--secundario cliente-alvo cliente-opcao"
+                  [attr.aria-checked]="iaResponde()"
+                  data-ia-sim
+                  [disabled]="ocupado() || !podeMudarIa()"
+                  (click)="definirIa(true)"
+                >
+                  @if (iaResponde()) {
+                    <i class="pi pi-check" aria-hidden="true"></i>
+                  }
+                  Sim
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  class="otz-botao otz-botao--secundario cliente-alvo cliente-opcao"
+                  [attr.aria-checked]="!iaResponde()"
+                  data-ia-nao
+                  [disabled]="ocupado() || !podeMudarIa()"
+                  (click)="definirIa(false)"
+                >
+                  @if (!iaResponde()) {
+                    <i class="pi pi-check" aria-hidden="true"></i>
+                  }
+                  Não
+                </button>
+              </div>
+              @if (!iaResponde()) {
+                <p class="otz-kpi__referencia" data-ia-nao-texto>{{ textoNao }}</p>
+              } @else if (fraseDoNumero(); as frase) {
+                <p class="otz-kpi__referencia" data-ia-numero-nao>{{ frase }}</p>
+              }
+            </div>
+
+            <app-memoria-do-contato [conversaId]="d.conversa_id" />
+
+            <div class="cliente-caixa" data-situacao-agora>
+              <span class="otz-campo__rotulo">Situação agora</span>
+              <span class="otz-tag" [class]="tag()" data-situacao-agora-valor>{{ situacaoAgora() }}</span>
+              @if (d.estado !== 'ia' && podeMudarEstado()) {
+                <button
+                  type="button"
+                  class="otz-botao otz-botao--secundario cliente-alvo"
+                  data-config-devolver
+                  [disabled]="ocupado()"
+                  (click)="mudar('ia')"
+                >
+                  <i class="pi pi-sparkles" aria-hidden="true"></i>Devolver para a IA
+                </button>
+              }
+            </div>
+          </section>
+
+          @if (eventos().length) {
+            <section class="otz-card" aria-labelledby="historico-da-conversa" data-eventos>
+              <h2 class="otz-secao__titulo" id="historico-da-conversa">
+                <button
+                  type="button"
+                  class="cliente-recolher"
+                  aria-controls="historico-lista"
+                  [attr.aria-expanded]="historicoAberto()"
+                  data-historico
+                  (click)="historicoAberto.set(!historicoAberto())"
+                >
+                  O que aconteceu
+                  <i class="pi" [class]="historicoAberto() ? 'pi-angle-up' : 'pi-angle-down'" aria-hidden="true"></i>
+                </button>
+              </h2>
+              @if (historicoAberto()) {
+                <ul class="cliente-lista" id="historico-lista" data-historico-lista>
+                  @for (ev of eventosVisiveis(); track ev.id) {
+                    <li class="cliente-evento">
+                      <time class="otz-kpi__referencia" [attr.datetime]="ev.criado_em">{{
+                        ev.criado_em | date: 'dd/MM HH:mm'
+                      }}</time>
+                      {{ ev.texto }}
+                    </li>
+                  }
+                </ul>
+                @if (eventos().length > eventosVisiveisMax && !todosOsEventos()) {
+                  <button
+                    type="button"
+                    class="otz-botao otz-botao--secundario cliente-alvo"
+                    data-ver-tudo
+                    (click)="todosOsEventos.set(true)"
+                  >
+                    Ver tudo ({{ eventos().length }})
+                  </button>
+                }
+              }
+            </section>
           }
-        </section>
+        </div>
       }
+
+      <div
+        #historico
+        class="conversa-chat__rolagem"
+        role="region"
+        aria-label="Mensagens da conversa"
+        tabindex="0"
+        data-rolagem
+      >
+        @if (temAnteriores()) {
+          <button
+            type="button"
+            class="otz-botao otz-botao--secundario cliente-alvo conversa-chat__anteriores"
+            data-anteriores
+            [disabled]="carregandoAnteriores()"
+            (click)="verAnteriores(d)"
+          >
+            {{ carregandoAnteriores() ? 'Carregando…' : 'Ver mensagens anteriores' }}
+          </button>
+        }
+        <ul class="cliente-mensagens" data-mensagens>
+          @for (item of itens(); track item.mensagem.id) {
+            <li [attr.data-lado]="item.lado">
+              @if (item.separador) {
+                <p class="cliente-evento">
+                  <span class="otz-tag otz-tag--neutra otz-tag--pequena">{{ item.separador }}</span>
+                </p>
+              }
+              <app-bolha-mensagem
+                [item]="item"
+                [autorNome]="item.mensagem.autor_nome"
+                [rotulos]="{ atendente: 'Equipe' }"
+                [agruparAutor]="true"
+                [imagem]="imagemDe(item.mensagem.id)"
+                [peloPainel]="false"
+                (verImagem)="verImagem(d, item.mensagem.id)"
+              />
+            </li>
+          }
+        </ul>
+      </div>
 
       @if (podeEnviar()) {
-        <form class="cliente-caixa" (submit)="$event.preventDefault(); enviar(d)" data-envio>
-          <label class="otz-campo__rotulo" for="cliente-resposta">Responder por aqui</label>
-          <textarea
-            id="cliente-resposta"
-            class="otz-campo__controle"
-            rows="3"
-            [maxLength]="limite"
-            [value]="texto()"
-            (input)="texto.set(valorDe($event))"
-            [attr.disabled]="enviando() ? '' : null"
-          ></textarea>
+        <form class="conversa-chat__envio" (submit)="$event.preventDefault(); enviar(d)" data-envio>
+          <label class="otz-sr-only" for="cliente-resposta">Responder por aqui</label>
+          <div class="conversa-chat__campo">
+            <textarea
+              id="cliente-resposta"
+              class="otz-campo__controle"
+              rows="2"
+              placeholder="Responder por aqui"
+              [maxLength]="limite"
+              [value]="texto()"
+              (input)="texto.set(valorDe($event))"
+              [attr.disabled]="enviando() ? '' : null"
+            ></textarea>
+            <button
+              type="submit"
+              class="otz-botao cliente-alvo"
+              [class.otz-botao--secundario]="d.estado !== 'humano'"
+              [disabled]="enviando() || !texto().trim()"
+              data-enviar
+            >
+              {{ enviando() ? 'Enviando…' : 'Enviar' }}
+            </button>
+          </div>
           @if (d.estado === 'ia') {
-            <p class="otz-kpi__referencia">Ao responder, a IA para de responder esta conversa.</p>
+            <p class="otz-kpi__referencia" data-aviso-ia>Ao responder, a IA para de responder esta conversa.</p>
           }
           @if (erroDoEnvio(); as e) {
             <p class="otz-campo__erro" role="alert" data-erro="envio">
               <i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>{{ e }}</span>
             </p>
           }
-          <button
-            type="submit"
-            class="otz-botao cliente-alvo"
-            [class.otz-botao--secundario]="d.estado !== 'humano'"
-            [disabled]="enviando() || !texto().trim()"
-            data-enviar
-          >
-            {{ enviando() ? 'Enviando…' : 'Enviar' }}
-          </button>
         </form>
       }
     } @else if (!erro()) {
@@ -439,6 +493,10 @@ export class ConversaPage {
   private readonly avisos = inject(Avisos);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  // U16: as mensagens têm rolagem própria; abre na última e guarda a posição ao carregar as anteriores
+  private readonly historico = viewChild<ElementRef<HTMLElement>>('historico');
+  private forcarFim = true;
 
   protected readonly limite = LIMITE_MENSAGEM_PAINEL;
   protected readonly digitos = DIGITOS_DA_CONFIRMACAO;
@@ -453,6 +511,12 @@ export class ConversaPage {
   // W3: pausar, bloquear e apagar ficam no menu "Mais opções"; "O que aconteceu" vem recolhido
   protected readonly maisOpcoes = signal(false);
   protected readonly historicoAberto = signal(false);
+  // U16: o cartão "Configurar esta conversa" e "O que aconteceu" ficam recolhidos e abrem por "Opções da conversa"
+  protected readonly opcoesAbertas = signal(false);
+  protected readonly todosOsEventos = signal(false);
+  protected readonly eventosVisiveisMax = EVENTOS_VISIVEIS;
+  protected readonly carregandoAnteriores = signal(false);
+  private readonly inicioAlcancado = signal(false);
   protected readonly confirmacao = signal('');
   // Spec G (G3): o apelido em edição (só substitui o do servidor enquanto a pessoa não mexeu) e o erro dele
   protected readonly limiteApelido = LIMITE_DO_APELIDO;
@@ -466,7 +530,8 @@ export class ConversaPage {
 
   protected readonly nome = computed(() => {
     const d = this.detalhe();
-    return d ? nomeDoChat(d.jid, d.nome) : '';
+    // U16: o apelido; sem ele, o número como a pessoa lê, "(85) 98466-2609"
+    return d ? ((typeof d.nome === 'string' ? d.nome.trim() : '') || contatoDoWhatsapp(d.jid)) : '';
   });
   // U4: o selo cruza a conversa com a resposta da IA no número dela
   private readonly selo = computed(() => {
@@ -500,11 +565,19 @@ export class ConversaPage {
     const d = this.detalhe();
     return d ? montarLinhaDoTempo([...this.anteriores(), ...d.mensagens].map(comoMensagem)) : [];
   });
+  protected readonly temAnteriores = computed(() => {
+    const d = this.detalhe();
+    return !!d?.mensagens_anteriores && !this.inicioAlcancado();
+  });
   protected readonly eventos = computed(() =>
     (this.detalhe()?.eventos ?? []).flatMap((ev) => {
       const texto = eventoDoCliente(ev);
       return texto ? [{ id: ev.id, criado_em: ev.criado_em, texto }] : [];
     }),
+  );
+  // Os dois últimos primeiro; "Ver tudo" mostra todos, em ordem cronológica
+  protected readonly eventosVisiveis = computed(() =>
+    this.todosOsEventos() ? this.eventos() : this.eventos().slice(-EVENTOS_VISIVEIS),
   );
   protected readonly podeMudarEstado = computed(() =>
     this.euService.podeEditar('atendimento_conversas'),
@@ -544,6 +617,12 @@ export class ConversaPage {
         this.liberarImagens();
         this.detalhe.set(null);
         this.anteriores.set([]);
+        this.inicioAlcancado.set(false);
+        this.carregandoAnteriores.set(false);
+        this.forcarFim = true;
+        this.opcoesAbertas.set(false);
+        this.todosOsEventos.set(false);
+        this.historicoAberto.set(false);
         this.apelidoSujo = false;
         this.apelido.set('');
         this.erroDoApelido.set(null);
@@ -580,7 +659,14 @@ export class ConversaPage {
     this.servico.detalhe(id).subscribe({
       next: (d) => {
         if (id !== this.idNumerico()) return;
+        // Rola ao fim na primeira carga, depois de enviar, ou se a pessoa já estava no fim (quem lê o começo não é puxado)
+        const el = this.historico()?.nativeElement;
+        const noFim = !el || el.scrollHeight - el.scrollTop - el.clientHeight <= FOLGA_FIM_PX;
+        const rolar = noFim || this.forcarFim;
+        this.forcarFim = false;
+        this.guardarQueSaiuDaJanela(d);
         this.detalhe.set(d);
+        if (rolar) this.rolarParaOFim();
         if (!this.apelidoSujo) this.apelido.set(d.nome ?? '');
         this.erro.set(null);
       },
@@ -590,6 +676,32 @@ export class ConversaPage {
           this.erro.set(mensagemErro(e, 'Não foi possível abrir a conversa.'));
       },
     });
+  }
+
+  // A janela das últimas mensagens do detalhe anda com o polling: o que saiu dela por cima passa para as anteriores (quando já foram carregadas),
+  // para não abrir buraco entre as páginas carregadas e o detalhe.
+  private guardarQueSaiuDaJanela(novo: DetalheAtendimento): void {
+    const antigas = this.detalhe()?.mensagens ?? [];
+    if (!this.anteriores().length || !antigas.length || !novo.mensagens.length) return;
+    const menor = Math.min(...novo.mensagens.map((m) => m.id));
+    const saiu = antigas.filter((m) => m.id < menor);
+    if (!saiu.length) return;
+    this.anteriores.update((a) => {
+      const ids = new Set(a.map((m) => m.id));
+      return [...a, ...saiu.filter((m) => !ids.has(m.id))].sort((x, y) => x.id - y.id);
+    });
+  }
+
+  private rolarParaOFim(): void {
+    afterNextRender(
+      {
+        write: () => {
+          const e = this.historico()?.nativeElement;
+          if (e) e.scrollTop = e.scrollHeight;
+        },
+      },
+      { injector: this.injector },
+    );
   }
 
   protected mudar(estado: EstadoAtendimento): void {
@@ -666,6 +778,7 @@ export class ConversaPage {
       next: (r) => {
         this.enviando.set(false);
         this.texto.set('');
+        this.forcarFim = true;
         this.chave = crypto.randomUUID();
         if (r.status === 202) {
           this.erroDoEnvio.set(
@@ -716,12 +829,33 @@ export class ConversaPage {
   }
 
   protected verAnteriores(d: DetalheAtendimento): void {
-    const primeira = d.mensagens[0];
-    if (!primeira) return;
+    const primeira = this.anteriores()[0] ?? d.mensagens[0];
+    if (!primeira || this.carregandoAnteriores()) return;
+    const id = this.idNumerico();
+    this.carregandoAnteriores.set(true);
     this.servico.mensagensAnteriores(d.conversa_id, primeira.id).subscribe({
-      next: (pagina) => this.anteriores.set(pagina.mensagens),
-      error: (e: unknown) =>
-        this.avisos.erro(e, 'Não foi possível carregar as mensagens anteriores.'),
+      next: (pagina) => {
+        if (id !== this.idNumerico()) return;
+        // As anteriores entram em cima: guarda a distância até o fim para a posição de leitura não pular
+        const el = this.historico()?.nativeElement;
+        const ateOFim = el ? el.scrollHeight - el.scrollTop : 0;
+        this.anteriores.update((a) => [...pagina.mensagens, ...a]);
+        if (pagina.proximo === null) this.inicioAlcancado.set(true);
+        this.carregandoAnteriores.set(false);
+        afterNextRender(
+          {
+            write: () => {
+              const e = this.historico()?.nativeElement;
+              if (e) e.scrollTop = e.scrollHeight - ateOFim;
+            },
+          },
+          { injector: this.injector },
+        );
+      },
+      error: (e: unknown) => {
+        this.carregandoAnteriores.set(false);
+        this.avisos.erro(e, 'Não foi possível carregar as mensagens anteriores.');
+      },
     });
   }
 

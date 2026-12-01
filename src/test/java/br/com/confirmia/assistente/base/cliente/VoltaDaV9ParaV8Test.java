@@ -39,7 +39,7 @@ class VoltaDaV9ParaV8Test {
 			anterior.validate();
 			assertThat(anterior.info().current().getVersion().getVersion())
 					.as("a V9 segue aplicada, e a V15, a V16, a V18 e a V19 também (a VE, a VP, o suporte, a P2, a R1, a C3, a P3, a P4, a S4, a R3 e a J)")
-					.isEqualTo("42");
+					.isEqualTo("43");
 		}
 	}
 

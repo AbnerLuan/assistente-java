@@ -5,9 +5,7 @@ import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
-import java.util.Locale;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 import org.jspecify.annotations.Nullable;
 import org.postgresql.ds.PGSimpleDataSource;
@@ -33,7 +31,6 @@ import br.com.confirmia.assistente.base.texto.PythonTexto;
  */
 public final class EquipeCli {
 
-	private static final Pattern LOGIN_VALIDO = Pattern.compile("[a-z0-9._@-]{3,60}");
 	private static final int MINIMO_SENHA = 10;
 	private static final int MAXIMO_SENHA = 128;
 	private static final int LIMITE_DA_ENTRADA = 4096;
@@ -136,8 +133,7 @@ public final class EquipeCli {
 	}
 
 	private static @Nullable String normalizar(String texto) {
-		String limpo = PythonTexto.strip(texto).toLowerCase(Locale.ROOT);
-		return LOGIN_VALIDO.matcher(limpo).matches() ? limpo : null;
+		return LoginDeMembro.normalizar(texto);
 	}
 
 	/** A primeira linha da entrada, sem o fim de linha (espaços ficam: fazem parte da senha). Nula se vazia. */

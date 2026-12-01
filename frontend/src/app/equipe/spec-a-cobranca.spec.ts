@@ -139,6 +139,8 @@ describe('spec A: planos e preços e a prévia da régua', () => {
     const el = f.nativeElement as HTMLElement;
     expect(el.querySelector('[data-vigentes]')?.textContent).toContain('297,00');
     expect(el.textContent).toContain('preço de teste');
+    (el.querySelector('[data-abrir-preco-novo]') as HTMLButtonElement).click();
+    f.detectChanges();
     (el.querySelector('[data-novo-preco]') as HTMLButtonElement).click();
     f.detectChanges();
     expect(el.querySelector('[data-erro]')?.textContent).toContain('preço');

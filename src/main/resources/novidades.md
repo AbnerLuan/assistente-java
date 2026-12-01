@@ -20,6 +20,13 @@
 - Em Plano e pagamento, quem ainda não tem assinatura lê "Seu plano ainda não foi ativado. Fale com a gente." e "Faltam dados para a sua nota fiscal" leva a Minha conta. Em Minha conta, ao lado de "Faltam: …" há o botão "Completar". Na Equipe, a única pessoa responsável não tem "Desativar", e quem entrou pelo Google ou pelo link de verificação deixa de aparecer como "Ainda não entrou". Em Indicadores, os quatro números ficam em grade; no Início, os passos que faltam vêm primeiro. Para a equipe: no "Ver como" os dados cadastrais continuam só para leitura; no lugar do botão aparece "A equipe edita estes dados pela ficha do cliente.". O atalho "Abrir todas as abas" agora é um link dentro do cartão de cada número em Meu WhatsApp.
 - O que fazer: nada.
 
+## 2026-11-30 — Conversa em formato de chat e lista com busca
+- Para: clientes
+- Ao abrir uma conversa, as mensagens têm rolagem própria e abrem na última; o nome (ou o número) com o estado, "Eu respondo" e "Opções da conversa" ficam no alto e o campo de resposta fica fixo embaixo, sem rolar a página. Apelido, "A IA responde esta conversa", Memória e "O que aconteceu" (com os dois últimos eventos e "Ver tudo") ficam recolhidos em "Opções da conversa".
+- Em cada bolha o autor só aparece quando muda quem fala; a IA sempre se identifica. "Apagar os dados do contato" fica separado por uma linha e a confirmação mostra o nome do contato.
+- A lista de conversas ganha busca por nome ou número (também com parênteses e traços, como "(85) 98466"), uma linha por conversa e, com "Todos" os números, o apelido do número em cada linha.
+- Conversas novas do contato aparecem em negrito com um ponto até a pessoa abrir; a marca é de cada pessoa da equipe do cliente, e o "ver como" da equipe Deu Retorno nunca marca como lida. Quem já usa o painel vê como não lidas, no começo, as conversas com mensagem do contato.
+- O que fazer: nada.
 ## 2026-11-30 — Os números batem em todas as telas
 - Para: clientes e equipe
 - "Esperando a equipe" agora é um número só: a conversa que a IA ou o sistema passou para a equipe e que ninguém da equipe respondeu. É o mesmo na lista de Clientes, na ficha, no menu, no Início e na fila geral. "Sem resposta agora" continua na Visão geral como outro número (a última mensagem é do cliente há mais de 15 minutos), e a ajuda diz a diferença.
@@ -35,6 +42,27 @@
 - O estado do WhatsApp deixou de mostrar "Conectando" depois que a sessão é encerrada no celular: o número aparece "Desconectado" até ler o QR de novo. O selo do topo diz "WhatsApp conectado" ou "<apelido> desconectado" (ou "2 números desconectados") e leva a Meu WhatsApp; se um número que não é o principal cair, o aviso aparece no Início, fora dos primeiros passos.
 - Os números aparecem sempre como (85) 98466-2609, inclusive na aba Técnico da ficha.
 - O que fazer: nada. Se a IA parecer parada, a frase em Meu WhatsApp ou em WhatsApp e IA diz o motivo.
+
+## 2026-11-30 — Painel da equipe mais limpo e Pessoas
+- Para: equipe
+- O painel já abre com o nome Deu Retorno, as cores e o menu certos: não aparecem mais, por um ou dois segundos, o nome "Assistente", o menu antigo e as cores cinza e verde. Na Visão geral, a rolagem termina no último cartão.
+- Menu: "Esperando a equipe" (com o número de conversas esperando, de todos os clientes) e "Cadastros" mostram contador. Documentação, Logs, Auditoria e "Conversas (técnico)" ficam num grupo "Sistema", fechado até alguém abri-lo (abre sozinho quando você está numa dessas telas). O grupo "Deu Retorno (demonstração)" some para o administrador.
+- Nova tela "Pessoas": o dono cria, desativa, reativa e gera senha nova para quem é da equipe do Deu Retorno (antes só pela linha de comando); a senha provisória aparece uma vez só e a pessoa troca no primeiro acesso. Embaixo, os usuários da conta da instalação (o antigo "Usuários", que saiu do menu).
+- Outras telas: em Clientes, "Novo cliente" em destaque, "Ficha" e "Ver como" sempre à vista e "Sem assinatura" em alerta; na ficha, a aba aberta fica marcada, cada tela tem um título só e "Situação" virou etiqueta. Planos e preços ganha histórico em tabela e "Preço novo" atrás de um botão; a Auditoria escreve frases como "Mudou o acesso de Clínica Aurora: Números de WhatsApp"; as datas das Configurações da IA ficam no horário de Brasília; no gráfico da Visão geral, "Pela IA" e "Sem resposta" não parecem mais erro nem sucesso.
+- O que fazer: criar os membros da equipe em Pessoas; conferir o menu "Sistema".
+
+## 2026-11-30 — "Ver como" mais firme
+- Para: equipe
+- Recarregar a página dentro do "Ver como" (leitura ou edição) não derruba mais o acesso: ele vale até a hora de encerrar ou até clicar em "Encerrar". Acabado o acesso, a tela de "Acesso encerrado" usa as cores do cliente e tem o botão "Voltar à ficha do cliente". Outra aba do navegador não herda o acesso.
+- Na ficha do cliente, passar pelas abas (Qualidade da IA, Conversas, Indicadores, Envio em massa, Técnico) usa um acesso só por visita, encerrado ao sair da ficha. Em "Acessos da equipe" as aberturas seguidas da mesma pessoa viram uma linha ("30/11, 07:29 a 07:42 · só ver · 12 aberturas"), e o que passou da validade sem ser encerrado aparece como "venceu sem encerrar", não mais como "aberto".
+- "Passar a editar" abre uma janela com o campo do motivo; na ficha, o modo edição vale só na aba em que foi pedido (ao trocar de aba volta a leitura). No "Ver como" o "Sair" saiu do menu do nome (a saída é "Encerrar") e Minha conta mostra o responsável da conta; a edição dos dados cadastrais continua só pela ficha do cliente.
+- O que fazer: nada.
+
+## 2026-11-30 — Configurar a IA e troca de página mais claras
+- Para: clientes e equipe
+- Na primeira configuração, o botão Continuar/Voltar fica sempre encostado no pé da tela, com fundo sólido, e não passa mais por cima dos campos. Os quatro passos aparecem como uma lista numerada (o passo atual destacado): só os passos já feitos se clicam, e o "Passo N de 4" repetido saiu.
+- Ao abrir outra página pelo menu, ela começa no topo (antes abria no meio quando a anterior estava rolada), no painel do cliente e no da equipe; ao voltar pelo navegador, a página volta onde estava.
+- O que fazer: nada.
 
 ## 2026-11-30 — A IA entende melhor os títulos da base
 - Para: clientes e equipe

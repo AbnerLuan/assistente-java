@@ -528,6 +528,24 @@ class AtendimentoDoClienteControllerTest extends BaseDoPainelDoCliente {
 		assertThat(status(put(tokenDeB, NUMERO_DE_B, "{\"fuso\":\"America/Bahia\"}"))).isEqualTo(200);
 	}
 
+	@Test
+	void cau5_14_2_com_o_painel_do_cliente_a_rota_da_equipe_recusa_instrucoes_e_base_e_o_get_diz_que_nao_e_editavel_aqui() {
+		// A rota é da equipe: ela chega ao cliente pelo "ver como" em edição
+		String token = tokenDaResposta(abrirAcesso(tokenDoDonoDaEquipe(), 2, "editar", "conferir a rota da equipe no cliente com painel"));
+		String rota = "/api/atendimento/numeros/" + NUMERO_DE_B + "/config";
+		var antes = config(NUMERO_DE_B);
+		for (var envio : List.of(Map.of("ia_instrucoes", "x"), Map.of("ia_base", "## Serviços e preços"))) {
+			var r = pedirFora("PUT", rota, token, JSON.writeValueAsString(envio));
+			assertThat(status(r)).as(texto(r)).isEqualTo(422);
+			assertThat(corpo(r).get("detail").asString()).contains("Configurar a IA");
+		}
+		assertThat(config(NUMERO_DE_B)).as("o 422 não grava nada").isEqualTo(antes);
+		assertThat(corpo(pedirFora("GET", rota, token, null)).get("ia_editavel_aqui").asBoolean()).isFalse();
+		// os outros campos da rota seguem aceitos
+		assertThat(status(pedirFora("PUT", rota, token, JSON.writeValueAsString(Map.of("agrupamento_s", 50))))).isEqualTo(200);
+		assertThat(config(NUMERO_DE_B).get("agrupamento_s").asInt()).isEqualTo(50);
+	}
+
 	// --- segurança da sombra (D6) ---
 
 	@Test

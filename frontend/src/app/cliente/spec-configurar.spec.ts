@@ -101,7 +101,7 @@ describe('Configurar a IA: carga e passos', () => {
   it('abre no passo 1 com os quatro modos escolhíveis e o atual marcado, sem "sombra"', async () => {
     preparar();
     const { el, fixture } = await abrir();
-    expect(texto(el.querySelector('[data-passo-atual]'))).toBe('Passo 1 de 4');
+    expect(texto(el.querySelector('[data-passo-atual]'))).toContain('Como responde');
     const modos = Array.from(el.querySelectorAll('[data-modo]')).map((m) => m.getAttribute('data-modo'));
     expect(modos).toEqual(['ia_primeiro', 'humano_primeiro', 'so_fora_do_horario', 'desligado']);
     const marcado = el.querySelector('input[name="como_responde"]:checked') as HTMLInputElement;
@@ -115,14 +115,14 @@ describe('Configurar a IA: carga e passos', () => {
     preparar();
     await TestBed.inject(Router).navigateByUrl('/cliente/configurar?passo=3');
     const { el, fixture } = await abrir();
-    expect(texto(el.querySelector('[data-passo-atual]'))).toBe('Passo 3 de 4');
+    expect(texto(el.querySelector('[data-passo-atual]'))).toContain('Horário');
     expect(el.querySelector('[data-passo="horario"]')).not.toBeNull();
     fixture.destroy();
     TestBed.resetTestingModule();
     preparar();
     await TestBed.inject(Router).navigateByUrl('/cliente/configurar?passo=9');
     const invalido = await abrir();
-    expect(texto(invalido.el.querySelector('[data-passo-atual]'))).toBe('Passo 1 de 4');
+    expect(texto(invalido.el.querySelector('[data-passo-atual]'))).toContain('Como responde');
     invalido.fixture.destroy();
   });
 

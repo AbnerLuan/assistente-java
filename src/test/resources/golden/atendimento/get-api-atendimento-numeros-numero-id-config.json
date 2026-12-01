@@ -24,6 +24,7 @@
     "provedor" : "empresa",
     "provedor_configurado" : false,
     "endpoint_configurado" : false,
-    "gateway_ativo" : false
+    "gateway_ativo" : false,
+    "ia_editavel_aqui" : true
   }
 }

@@ -142,7 +142,8 @@ As migrações só acrescentam. Ordem recomendada: S1, S2, S3, S4.
   cliente_nome, modo, expira_em}`, para a faixa saber o que mostrar sem confiar no que a aba de origem mandou.
 - Faixa fixa (D8) no layout do painel do cliente quando `ver_como`; "Encerrar" chama `DELETE /api/equipe/acessos/{id}` e fecha a aba;
   "Passar a editar" abre o diálogo (D9). Expirado o token, a faixa vira "Acesso encerrado" e o painel para de pedir dados.
-- O painel da equipe não guarda o token do acesso; a aba nova o tira do fragmento e o mantém só em memória.
+- O painel da equipe não guarda o token do acesso; a aba nova o tira do fragmento e o mantém em memória. **Emenda (U5 lote 3, U6):** a aba também o guarda na própria `sessionStorage`
+  (`assistente.acesso`), nunca na `localStorage`, para o F5 continuar no acesso; ver `docs/specs/u5-lote3-ver-como.md`.
 
 ### S4 — Alertas à equipe por e-mail (V32, chave `assistente.suporte.alertas.ativo`, depende da C2 para o `CarteiroDeEmail`)
 
@@ -207,7 +208,7 @@ S2
 
 S3
 - **CAS.12** Dado um acesso `ver` aberto em A, quando a aba do painel carrega com o token no fragmento, então o endereço fica sem o token, nada é
-  gravado em `localStorage`/`sessionStorage`, e a faixa mostra o nome de A, "só leitura" e a hora de expiração vinda de `GET /api/equipe/acesso-atual`.
+  gravado em `localStorage`, e a faixa mostra o nome de A, "só leitura" e a hora de expiração vinda de `GET /api/equipe/acesso-atual`.
 - **CAS.13** "Passar a editar" sem motivo não envia; com motivo, encerra o acesso `ver` e abre um `editar`, e a auditoria de A tem as duas linhas (o
   encerramento e a abertura com o motivo).
 - **CAS.14** Expirado o acesso, o painel mostra "Acesso encerrado" e não faz mais chamadas à API (teste de componente com relógio falso).

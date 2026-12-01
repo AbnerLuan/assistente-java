@@ -1,13 +1,18 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpEvent, HttpHandlerFn, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, throwError } from 'rxjs';
+import { Observable, catchError, switchMap, throwError } from 'rxjs';
 import { TOKEN_DO_CONTEXTO } from './token-do-contexto';
 import { AuthService, MOTIVO_SESSAO, URL_TROCAR_PASSE, voltaInterna } from './auth.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const router = inject(Router);
+  // Spec U5 lote 3, U6: a aba recarregada (ou copiada) ainda não sabe se é a dona do acesso (trava); até o veredito ela não faz pedido nenhum com o token. Sem conferência em curso, passa direto
+  return auth.aguardarConferencia().pipe(switchMap(() => processar(req, next, auth, router)));
+};
+
+function processar(req: HttpRequest<unknown>, next: HttpHandlerFn, auth: AuthService, router: Router): Observable<HttpEvent<unknown>> {
   // A troca do passe (spec 09) é um login: sem Bearer, e o 401 é passe recusado, que a tela
   // /entrar trata sem derrubar uma sessão que já exista neste painel.
   // A troca do código do Google (spec C, C4) também é uma entrada: sem Bearer, e o 401 é da própria tela.
@@ -51,4 +56,4 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       return throwError(() => erro);
     }),
   );
-};
+}

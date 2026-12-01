@@ -149,7 +149,7 @@ public final class SecoesDaBase {
 	 */
 	public static boolean blocoUnico(@Nullable String base) {
 		var secoes = ler(base);
-		String outras = secoes.get(Secao.OUTRAS);
+		String outras = secoes.getOrDefault(Secao.OUTRAS, "");
 		if (outras.isEmpty()) {
 			return false;
 		}

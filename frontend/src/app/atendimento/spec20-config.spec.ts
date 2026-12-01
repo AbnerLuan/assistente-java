@@ -437,9 +437,9 @@ describe('CA20.16 config: seções, campos e salvar', () => {
     f.destroy();
   });
 
-  it('nuvem com base vazia (só espaços): alerta [data-vazio=base] role="status" (U14: só leitura)', async () => {
-    const f = await abrir(nuvem({ ia_base: '   ' }));
-    const alerta = el(f).querySelector('[data-vazio="base"]')!;
+  it('nuvem com base vazia (só espaços): alerta #config-ia_base-vazia role="status"', async () => {
+    const f = await abrir(nuvem({ ia_base: '   \n ' }));
+    const alerta = el(f).querySelector('#config-ia_base-vazia')!;
     expect(alerta.getAttribute('role')).toBe('status');
     expect(alerta.classList.contains('otz-mensagem--alerta')).toBe(true);
     f.destroy();
@@ -496,7 +496,7 @@ describe('CA20.16 config: seções, campos e salvar', () => {
 
   it('o contador "N/limite" fica no mesmo elemento que contém o <label>', async () => {
     const f = await abrir(nuvem());
-    for (const id of ['config-mensagem_transferencia']) {
+    for (const id of ['config-mensagem_transferencia', 'config-ia_instrucoes', 'config-ia_base']) {
       const label = el(f).querySelector(`label[for="${id}"]`)!;
       expect(texto(label.parentElement!.querySelector('.aba__contador')), id).toMatch(/^\d+\/\d+$/);
     }

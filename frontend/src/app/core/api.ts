@@ -308,6 +308,8 @@ export interface ConversaAtendimento {
   ia_desligada?: boolean;
   // Trecho de até 120 caracteres; null sem mensagens.
   ultima_mensagem: string | null;
+  // U5 lote 6 (U17): há mensagem do contato depois da última leitura DA PESSOA que fez o pedido; a equipe (e o "ver como") recebe sempre falso. Ausente num backend anterior.
+  nao_lida?: boolean;
 }
 
 // Spec G (G3): um contato que a IA não responde. contato = só dígitos com DDI (ou "<id>@lid"); apelido pode vir da conversa.
@@ -533,6 +535,8 @@ export interface ConfigAtendimento {
   // Telefones aceitos além dos celulares corporativos, só dígitos (normalizados no servidor).
   comandos_autorizados?: string[];
   gateway_ativo?: boolean;
+  // Spec U14: falso onde instruções e base só se editam no Configurar a IA (painel do cliente ligado, cliente fora da instalação); ausente (servidor anterior) vale verdadeiro
+  ia_editavel_aqui?: boolean;
 }
 
 // GET /api/atendimento/comandos (spec 27): qual é o número de comandos e se o gateway está ligado.
@@ -1188,12 +1192,19 @@ export interface FichaConta {
   criado_em: string | null;
 }
 
+// Spec U5 lote 3, U7: uma linha é um grupo de aberturas seguidas (mesma pessoa, modo e motivo, até 15 min entre elas): aberto_em é a primeira abertura, fim o último encerramento ou vencimento
+// (nulo enquanto algum acesso do grupo ainda vale), aberturas quantas foram e situacao o estado agora.
+export type SituacaoDoAcesso = 'aberto' | 'encerrado' | 'vencido';
+
 export interface FichaAcesso {
   membro: string;
   modo: 'ver' | 'editar';
   motivo: string | null;
   aberto_em: string;
   encerrado_em: string | null;
+  fim: string | null;
+  aberturas: number;
+  situacao: SituacaoDoAcesso;
 }
 
 export interface AtendimentoDeSuporte {

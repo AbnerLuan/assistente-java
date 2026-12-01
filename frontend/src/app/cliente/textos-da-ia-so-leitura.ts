@@ -37,7 +37,7 @@ import { SECOES_DA_BASE, lerBase } from './base-da-ia';
       </div>
       <div class="cliente-textos-ia__acao">
         @if (noPainelDoCliente()) {
-          <a class="otz-botao" routerLink="/configurar" data-editar-no-configurar>
+          <a class="otz-botao" routerLink="/cliente/configurar" data-editar-no-configurar>
             <i class="pi pi-pencil" aria-hidden="true"></i>Editar em Configurar a IA
           </a>
         } @else if (clienteId(); as id) {

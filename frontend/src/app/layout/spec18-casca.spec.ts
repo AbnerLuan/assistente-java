@@ -21,6 +21,7 @@ import { EuService } from '../core/eu.service';
 import { StatusService } from '../core/status.service';
 import { routes } from '../app.routes';
 import { Shell, itemAtivo } from './shell';
+import { abrirSistema } from '../test/spec40';
 
 @Component({ template: '<p data-tela>tela</p>' })
 class Vazio {}
@@ -102,6 +103,7 @@ function el(f: ComponentFixture<unknown>): HTMLElement {
 }
 
 function links(f: ComponentFixture<unknown>): HTMLAnchorElement[] {
+  abrirSistema(f);
   return Array.from(el(f).querySelectorAll<HTMLAnchorElement>('aside nav a'));
 }
 
@@ -162,20 +164,19 @@ const PRINCIPAL_ATENDIMENTO = [
 // Spec U3, D12 e K3: o grupo "Deu Retorno" (a equipe) abre a barra, com "Cores do painel" junto; Clientes só com a chave do suporte (status.recursos.suporte)
 const DEU_RETORNO = [
   // Spec O, O4: a fila única de todos os clientes, logo depois de Clientes (que só aparece com a chave do suporte)
-  ['Esperando a equipe (todos os clientes)', '/equipe/esperando', 'pi-clock'],
+  ['Esperando a equipe', '/equipe/esperando', 'pi-clock'],
   ['Cadastros', '/equipe/cadastros', 'pi-inbox'],
   ['Planos e preços', '/equipe/planos', 'pi-tag'],
   ['Prévia dos avisos de cobrança', '/equipe/cobranca/previa', 'pi-calendar'],
   ['Atualizações', '/equipe/atualizacoes', 'pi-megaphone'],
   ['Cores do painel', '/equipe/cores', 'pi-palette'],
   ['Configurações da IA', '/equipe/ia', 'pi-sliders-h'],
-  ['Membros da equipe', '/equipe/membros', 'pi-id-card'],
+  ['Pessoas', '/equipe/pessoas', 'pi-users'],
   // Spec O5: as funções extras de cada cliente
   ['Acessos do cliente', '/equipe/acessos', 'pi-lock-open'],
 ];
 const ADMINISTRACAO = [
   ['Logs', '/logs', 'pi-list'],
-  ['Usuários', '/usuarios', 'pi-users'],
   ['Auditoria', '/auditoria', 'pi-history'],
 ];
 // O administrador (a equipe) no ATENDIMENTO: só ficou Conversas (técnico) do grupo da demonstração (Spec O, O6), mais a Documentação
@@ -189,6 +190,8 @@ afterEach(() => {
   http.match('/api/equipe/tema');
   // Spec H: a equipe (master) no ATENDIMENTO consulta as atualizações para o selo do menu
   http.match('/api/equipe/atualizacoes');
+  // Spec U5, U24: o contador de "Esperando a equipe" (todos os clientes) também consulta
+  http.match('/api/equipe/esperando');
   http.verify();
   localStorage.clear();
 });
@@ -346,10 +349,10 @@ describe('CA18.2 um único aria-current="page"', () => {
     f.destroy();
   });
 
-  it('Usuários e Auditoria do topo: só um aria-current na casca inteira', async () => {
+  it('Pessoas e Auditoria: só um aria-current na casca inteira (o grupo Sistema abre sozinho na Auditoria)', async () => {
     comoEu(master());
-    const f = await abrir(status('ATENDIMENTO'), '/usuarios');
-    expect(ativos(f).map((x) => x.getAttribute('aria-label'))).toEqual(['Usuários']);
+    const f = await abrir(status('ATENDIMENTO'), '/equipe/pessoas');
+    expect(ativos(f).map((x) => x.getAttribute('aria-label'))).toEqual(['Pessoas']);
     await ir(f, '/auditoria');
     expect(ativos(f).map((x) => x.getAttribute('aria-label'))).toEqual(['Auditoria']);
     f.destroy();
