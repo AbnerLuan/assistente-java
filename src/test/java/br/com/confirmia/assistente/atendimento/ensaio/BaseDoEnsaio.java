@@ -203,10 +203,13 @@ abstract class BaseDoEnsaio extends BaseDaNuvem {
 		// Spec I, I3/I4 (D7): o numero ja nasce com o modelo publicado (com marcadores) e a IA so responde com "Servicos e precos" preenchido; a clinica completa os textos
 		// (aqui, com o modelo completo do teste)
 		var campos = mapa("modo", "ia_primeiro", "grupo_interno_jid", GRUPO_DA_CLINICA);
-		campos.put("ia_instrucoes", textoDoModeloCompleto("instrucoes.md"));
-		campos.put("ia_base", textoDoModeloCompleto("base.md"));
 		campos.put("mensagem_transferencia", textoDoModeloCompleto("mensagem_transferencia.txt"));
 		configurar(c, campos);
+		// U14: instrucoes e base so se editam em Configurar a IA (a rota do cliente), aqui pelo "ver como" da equipe
+		var textos = mapa("instrucoes", textoDoModeloCompleto("instrucoes.md"));
+		textos.put("informacoes", textoDoModeloCompleto("base.md"));
+		var r2 = http("PUT", "/api/cliente/atendimento/" + c.numeroId, c.tokenDeAcesso, textos);
+		assertThat(status(r2)).as(texto(r2)).isEqualTo(200);
 	}
 
 	private static String textoDoModeloCompleto(String arquivo) {
