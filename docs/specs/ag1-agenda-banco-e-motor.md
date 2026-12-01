@@ -70,10 +70,10 @@ código, vale o código** (marcado **[código]**); **[recomendação]** é escol
   que o painel mostra). Mover em commit separado, antes de qualquer lógica nova, com a suíte do atendimento verde. Faixas continuam
   sem cruzar a meia-noite (máximo 23:59); para a agenda, faixas encostadas do mesmo dia (`08:00–12:00` e `12:00–18:00`) contam como
   uma só.
-- **DA9 [recomendação] — Serviço sem recurso listado.** O pedido diz "usa o recurso padrão da agenda". Fica: serviço sem recurso
+- **DA9 [Abner, 01/12] — Serviço sem recurso listado.** O pedido diz "usa o recurso padrão da agenda". Fica: serviço sem recurso
   listado exige **um `profissional` ativo qualquer** da agenda. Com um profissional só (quem atende sozinha), é exatamente o recurso
   padrão; com vários, a escolha segue `distribuicao` (D3). Evita uma coluna "padrão" que a tela teria de manter.
-- **DA10 [recomendação] — Regras por origem.** `antecedencia_min`, `horizonte_dias`, expediente, bloqueio, `intervalo_depois_min`,
+- **DA10 [Abner, 01/12: equipe marca fora do expediente e em bloqueio sem encaixe; max_futuros só para a IA] — Regras por origem.** `antecedencia_min`, `horizonte_dias`, expediente, bloqueio, `intervalo_depois_min`,
   `ia_pode_marcar` e `max_futuros_por_contato` são **regras de oferta e da IA** (`origem = 'ia'`): `marcar`/`remarcar` vindos da IA só
   aceitam início que o motor considera livre **agora** (recalculado dentro da transação). A equipe (`painel`, `grupo`) marca qualquer
   início futuro, inclusive fora do expediente ou em bloqueio (a tela avisa, AG3); o que a trava para a equipe é só a restrição de
@@ -86,7 +86,7 @@ código, vale o código** (marcado **[código]**); **[recomendação]** é escol
   envio e do grupo e ficam para a AG4; a AG1 publica o evento de domínio `CompromissoExpirado(compromissoId, agendaId)`, sem ouvinte.
 - **DA13 [recomendação] — Quem fez.** `criado_por` (compromisso, bloqueio) e `por` (evento) são `bigint` nulo: o id do usuário do
   painel; nulo quando a origem é `ia`, `grupo` ou `sistema`. Nada de telefone ou nome de participante do grupo (Princípio 6).
-- **DA14 [recomendação] — Texto da opção.** "quinta, 12/12, às 15:00, com Carla": dia da semana por extenso e data no fuso da agenda,
+- **DA14 [recomendação aceita pelo Abner, 01/12] — Texto da opção.** "quinta, 12/12, às 15:00, com Carla": dia da semana por extenso e data no fuso da agenda,
   calculados no servidor; "com <nome>" **sem artigo** (o gênero do recurso não é conhecido) e só quando a agenda tem mais de um
   profissional ativo (quem atende sozinha não ouve o próprio nome). Sala e equipamento não entram no texto.
 - **DA15 [recomendação] — Grade de inícios.** Os candidatos são (a) a grade de `passo_min` ancorada no começo de cada faixa do
