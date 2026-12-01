@@ -19,7 +19,9 @@ import tools.jackson.databind.JsonNode;
  * QA adversarial do painel (spec P, D3, D14, D18, CAP.1, CAP.2, CAP.14): o modo vem do servidor e quebra para o lado seguro; cliente suspenso entra e encerrado não; o link de suporte
  * vem só da configuração, é só link e nunca envia nada; os primeiros passos são calculados só com fatos do próprio cliente; PESSOAL e token ruim não alcançam a rota.
  */
-@TestPropertySource(properties = "assistente.painel-cliente.ativo=true")
+// Provedor de IA configurado (nuvem): sem ele a IA "não responde" (sem_provedor) e o passo "ia" não fecha
+@TestPropertySource(properties = {"assistente.painel-cliente.ativo=true", "assistente.atendimento.provedor=nuvem",
+		"assistente.anthropic-api-key=chave-sintetica-de-teste"})
 class PainelDoClienteQaTest extends BaseDoPainelDoCliente {
 
 	private String tokenDeB;
@@ -100,7 +102,7 @@ class PainelDoClienteQaTest extends BaseDoPainelDoCliente {
 		var chaves = new java.util.ArrayList<String>();
 		painel(tokenDeB).propertyNames().forEach(chaves::add);
 		assertThat(chaves).containsExactly("modo", "cliente", "responsavel", "ver_como", "menu", "primeiros_passos", "suporte",
-				"numeros_limite");
+				"numeros_limite", "ia_por_numero");
 	}
 
 	@Test
@@ -208,8 +210,11 @@ class PainelDoClienteQaTest extends BaseDoPainelDoCliente {
 
 	@Test
 	void d14_dois_numeros_do_cliente_basta_um_conectado_e_o_de_outro_cliente_nunca_ajuda() {
+		// U5 lote 2: o passo olha o número principal (sem marcado, o primeiro); o segundo conectado não basta
 		numeroDoCliente(2, 201, "atend-b1", "desconectado");
 		numeroDoCliente(2, 202, "atend-b2", "conectado");
+		assertThat(passos(tokenDeB)).contains("{\"passo\":\"conectar\",\"feito\":false}");
+		PostgresDeTeste.compartilhado().semearComoDono(2, "UPDATE numero SET principal = true WHERE id = 202");
 		assertThat(passos(tokenDeB)).contains("{\"passo\":\"conectar\",\"feito\":true}");
 		PostgresDeTeste.compartilhado().semearComoDono(2, "DELETE FROM numero WHERE id = 202");
 		numeroDoCliente(1, 101, "atend-a1", "conectado");

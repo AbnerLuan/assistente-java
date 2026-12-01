@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ROTULO_STATUS } from '../numeros.service';
+import { conexaoDoNumero, rotuloDaConexao } from '../numeros.service';
 import { MODO_CURTO, NumeroContexto, RAIZ_DO_NUMERO } from './numero-contexto';
-import { ROTULO_HORARIO, textoDoMotivo } from './motivo-ia';
+import { ROTULO_HORARIO } from './motivo-ia';
 
 interface ItemFaltando {
   chave: string;
@@ -54,10 +54,6 @@ interface ItemFaltando {
             <dt>Sugestões sem avaliação</dt>
             <dd data-resumo="sugestoes">{{ r.sugestoes_sem_avaliacao }}</dd>
           </div>
-          <div>
-            <dt>A IA responde agora?</dt>
-            <dd data-resumo="ia">{{ ctx.motivo() ? texto(ctx.motivo()!) : '—' }}</dd>
-          </div>
         }
       </dl>
     </section>
@@ -99,7 +95,6 @@ export class AbaResumo {
   protected readonly raiz = inject(RAIZ_DO_NUMERO);
   protected readonly modos = MODO_CURTO;
   protected readonly horarios = ROTULO_HORARIO;
-  protected readonly texto = (m: Parameters<typeof textoDoMotivo>[0]) => textoDoMotivo(m, this.ctx.config()?.carencia_s);
 
   // O número da lista (conexão) e, com permissão, a configuração: sem nenhum dos dois não há o que conferir.
   protected readonly pronto = computed(() =>
@@ -108,7 +103,7 @@ export class AbaResumo {
 
   protected readonly conexao = computed(() => {
     const n = this.ctx.numero();
-    return n ? (Object.hasOwn(ROTULO_STATUS, n.status) ? ROTULO_STATUS[n.status] : n.status) : '—';
+    return n ? rotuloDaConexao(n) : '—';
   });
 
   protected readonly faltando = computed<ItemFaltando[]>(() => {
@@ -118,7 +113,7 @@ export class AbaResumo {
     if (n && !n.ativo) {
       itens.push({ chave: 'ativo', texto: 'O número está desativado: o sistema ignora o que chega por ele.', aba: 'conexao' });
     }
-    if (n && n.status !== 'conectado') {
+    if (n && conexaoDoNumero(n) !== 'conectado') {
       itens.push({ chave: 'conexao', texto: 'O número não está conectado.', aba: 'conexao' });
     }
     if (!c) return itens;

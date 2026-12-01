@@ -57,6 +57,8 @@ class ContratoDoPainelQaTest extends BaseDoPainelDoCliente {
 		// O golden é o painel da operação; no modo cliente vem também o limite de números de WhatsApp (spec O, O7), que na operação nem aparece
 		var doCliente = new java.util.ArrayList<>(chaves(golden));
 		doCliente.add("numeros_limite");
+		// U5 lote 2 (U4): e a resposta da IA por número (também só no modo cliente)
+		doCliente.add("ia_por_numero");
 		assertThat(chaves(corpo(painelComo(tokenDeB)))).isEqualTo(doCliente);
 		var goldenInicio = json("src/test/resources/golden/atendimento/get-api-cliente-inicio.json").get("corpo");
 		assertThat(chaves(corpo(obterFora("/api/cliente/inicio", tokenDeB)))).isEqualTo(chaves(goldenInicio));

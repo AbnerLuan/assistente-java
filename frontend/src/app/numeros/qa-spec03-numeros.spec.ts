@@ -231,7 +231,7 @@ describe('Números: lista', () => {
     const p = linha(f, 1);
     expect(texto(p)).toContain('Pessoal');
     expect(texto(p.querySelector('.otz-tag--neutra'))).toBe('Principal');
-    expect(texto(p)).toContain('5542999990001');
+    expect(texto(p)).toContain('(42) 99999-0001');
     expect(p.querySelector('[data-status]')?.getAttribute('data-status')).toBe('conectado');
     expect(texto(p.querySelector('[data-status]'))).toBe('Conectado');
     expect(p.querySelector('[data-status] .otz-tag--concluido i.pi[aria-hidden="true"]')).not.toBeNull();

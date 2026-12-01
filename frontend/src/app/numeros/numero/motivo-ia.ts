@@ -1,13 +1,15 @@
-import { MotivoIa, Numero, ResumoDoNumero } from '../../core/api';
+import { MotivoIa, ResumoDoNumero } from '../../core/api';
 
 // Spec 38, D5: a frase de "A IA está respondendo neste número?". A decisão é do servidor
-// (modulos/atendimento/modos.py, motivo_da_resposta); aqui só o texto e o cruzamento com a conexão.
+// (atendimento/RespostaDaIa, a regra única); aqui só o texto.
 export function carenciaLegivel(segundos: number): string {
   if (segundos >= 60 && segundos % 60 === 0) return `${segundos / 60} min`;
   return `${segundos} s`;
 }
 
-export function textoDoMotivo(motivo: MotivoIa, carenciaS?: number | null): string {
+// A frase do motivo é uma só: a do servidor (regra única, U5 lote 2). O texto abaixo só vale para um servidor que ainda não a manda.
+export function textoDoMotivo(motivo: MotivoIa, carenciaS?: number | null, frase?: string | null): string {
+  if (frase) return frase;
   switch (motivo) {
     case 'inativo':
       return 'Não: o número está desativado';
@@ -18,9 +20,15 @@ export function textoDoMotivo(motivo: MotivoIa, carenciaS?: number | null): stri
     case 'desligado':
       return 'Não: modo Desligado';
     case 'sombra':
-      return 'Não: modo sombra, a IA só sugere';
+      return 'Não: modo acompanhado, a IA só sugere';
+    case 'sem_servicos':
+      return 'Não: faltam os Serviços e preços';
     case 'sem_provedor':
       return 'Não: a IA não está configurada no servidor';
+    case 'limite_hora':
+      return 'Não: o limite de respostas por hora foi atingido';
+    case 'limite':
+      return 'Não: o limite de uso da IA foi atingido';
     case 'dentro_do_horario':
       return 'Não agora: dentro do horário comercial';
     case 'ia_primeiro':
@@ -34,13 +42,6 @@ export function textoDoMotivo(motivo: MotivoIa, carenciaS?: number | null): stri
     default:
       return motivo;
   }
-}
-
-// O servidor não consulta a Evolution: a conexão vem de /api/numeros e entra logo depois do "inativo".
-export function motivoEfetivo(resumo: ResumoDoNumero, numero: Numero | null | undefined): MotivoIa {
-  if (resumo.motivo === 'inativo') return resumo.motivo;
-  if (numero && (numero.status === 'desconectado' || numero.status === 'conectando')) return 'desconectado';
-  return resumo.motivo;
 }
 
 export function respondeDeVerdade(motivo: MotivoIa): boolean {

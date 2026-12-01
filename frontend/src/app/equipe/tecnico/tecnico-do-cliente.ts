@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { Conversa, LinhaLog } from '../../core/api';
 import { nomeDoCliente } from '../../core/nome-do-cliente';
 import { mensagemErro } from '../../shared/erro';
+import { contatoDoWhatsapp } from '../../shared/formatos-da-equipe';
 import {
   FILTRO_PADRAO,
   FiltroLogs,
@@ -58,7 +59,7 @@ type Parte = 'conversas' | 'logs';
             <tbody>
               @for (c of lista(); track c.id) {
                 <tr [attr.data-conversa]="c.id">
-                  <td>{{ c.apelido || c.jid }}</td>
+                  <td>{{ c.apelido || contato(c.jid) }}</td>
                   <td>{{ c.numero_apelido || 'Número ' + c.numero_id }}</td>
                   <td>{{ c.destino_nome || 'Sem destino' }}</td>
                   <td>
@@ -80,6 +81,7 @@ export class ConversasTecnicasDoCliente implements OnInit {
   private readonly destruida = inject(DestroyRef);
 
   protected readonly lista = signal<Conversa[]>([]);
+  protected readonly contato = contatoDoWhatsapp;
   protected readonly carregando = signal(true);
   protected readonly erro = signal<string | null>(null);
 

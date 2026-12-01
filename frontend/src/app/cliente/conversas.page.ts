@@ -12,11 +12,12 @@ import {
   FiltroAtendimento,
   INTERVALO_ATENDIMENTO_MS,
 } from '../atendimento/atendimento.service';
+import { ConversaAtendimento } from '../core/api';
 import { nomeDoChat } from '../shared/telefone';
 import {
   ROTULO_DA_SITUACAO,
   ROTULO_IA_DESLIGADA,
-  TAG_DA_SITUACAO,
+  seloDaConversa,
   situacaoDaConversa,
 } from './rotulos-do-cliente';
 
@@ -212,12 +213,15 @@ export class ConversasPage implements OnInit {
 
   protected readonly nome = nomeDoChat;
   protected readonly iaDesligada = ROTULO_IA_DESLIGADA;
-  protected readonly rotulo = (c: Parameters<typeof situacaoDaConversa>[0]) =>
-    ROTULO_DA_SITUACAO[situacaoDaConversa(c)];
-  protected readonly tag = (c: Parameters<typeof situacaoDaConversa>[0]) =>
-    TAG_DA_SITUACAO[situacaoDaConversa(c)];
+  // U4: o selo cruza a conversa com a resposta da IA no número dela
+  protected readonly rotulo = (c: ConversaAtendimento) =>
+    seloDaConversa(c, this.painel.iaDoNumero(c.numero_id)).rotulo;
+  protected readonly tag = (c: ConversaAtendimento) =>
+    seloDaConversa(c, this.painel.iaDoNumero(c.numero_id)).tag;
 
   ngOnInit(): void {
+    // U4: o selo cruza a conversa com a resposta da IA no número (muda fora da tela): relê ao abrir a lista
+    this.painel.carregar(true).subscribe();
     if (this.painel.temNoMenu('whatsapp')) this.numeros.carregar();
     this.servico.filtro.set({ numeroId: null, estado: null, busca: '' });
     this.servico.carregar();

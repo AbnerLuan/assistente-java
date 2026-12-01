@@ -170,7 +170,7 @@ describe('CA37.8 janela do QR: próximo passo depois de conectar', () => {
     const f = montar('ATENDIMENTO', { numero: numero(), qr: null, desligado: true }, PODE_CONFIGURAR);
     conectar(f, '5511900000001');
     const avisos = TestBed.inject(Avisos).lista().map((a) => `${a.tipo}|${a.mensagem}`);
-    expect(avisos).toContain('sucesso|João - Vendas conectado: 5511900000001.');
+    expect(avisos).toContain('sucesso|João - Vendas conectado: (11) 90000-0001.');
   });
 
   it('CA37.8 /status falha depois de conectar: ainda mostra o próximo passo, sem telefone', () => {

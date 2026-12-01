@@ -6,7 +6,7 @@ import { AtendimentoService } from '../../atendimento/atendimento.service';
 import { lerHorario } from '../../atendimento/horario';
 import { mensagemErro } from '../../shared/erro';
 import { NumerosService } from '../numeros.service';
-import { motivoEfetivo } from './motivo-ia';
+import { conexaoDoNumero } from '../numeros.service';
 
 // Spec 32: os modos em que a IA responde de verdade aos clientes (modos.REAIS no servidor).
 export const MODOS_COM_IA: ModoAtendimento[] = ['ia_primeiro', 'humano_primeiro', 'so_fora_do_horario'];
@@ -64,11 +64,11 @@ export class NumeroContexto implements OnDestroy {
   });
   readonly conectado = computed(() => {
     const n = this.numero();
-    return n === null || n.status === 'conectado';
+    return n === null || conexaoDoNumero(n) === 'conectado';
   });
   readonly motivo = computed(() => {
-    const r = this.resumo();
-    return r ? motivoEfetivo(r, this.numero()) : null;
+    // A conexão já entra na regra do servidor (motivo "desconectado"): nada a cruzar aqui
+    return this.resumo()?.motivo ?? null;
   });
 
   // Os alertas de dependência (spec 37, D5), sobre o que está salvo.

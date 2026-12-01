@@ -61,6 +61,19 @@ function painel(passos: PainelDoCliente['primeiros_passos']): PainelDoCliente {
     responsavel: true,
     menu: ['inicio', 'configurar', 'whatsapp'],
     primeiros_passos: passos,
+    // U4: o aviso de "sem serviços" é do número que se configura (o 7), não do cliente inteiro
+    ia_por_numero: [
+      {
+        numero_id: 7,
+        apelido: 'Recepção',
+        principal: true,
+        conexao: 'conectado',
+        com_servicos: passos?.find((p) => p.passo === 'base')?.feito !== false,
+        responde: true,
+        motivo: 'ia_primeiro',
+        frase: 'Sim: IA primeiro',
+      },
+    ],
   };
 }
 

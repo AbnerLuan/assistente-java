@@ -14,7 +14,9 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
  * CAP.1 e CAP.2 (spec P, D3 e D18), com a chave ligada: o modo é do servidor. O cliente da instalação e o membro da equipe sem acesso ficam em {@code operacao}; o usuário de um
  * cliente que não é o da instalação, e a sessão de acesso da equipe a ele, veem o painel do cliente.
  */
-@TestPropertySource(properties = "assistente.painel-cliente.ativo=true")
+// Provedor de IA configurado (nuvem): sem ele a IA "não responde" (sem_provedor) e o passo "ia" não fecha
+@TestPropertySource(properties = {"assistente.painel-cliente.ativo=true", "assistente.atendimento.provedor=nuvem",
+		"assistente.anthropic-api-key=chave-sintetica-de-teste"})
 class PainelDoClienteControllerTest extends BaseDoPainelDoCliente {
 
 	private String tokenDeB;
@@ -101,7 +103,7 @@ class PainelDoClienteControllerTest extends BaseDoPainelDoCliente {
 	void cap14_primeiros_passos_sao_conferidos_nos_fatos_do_proprio_cliente() {
 		var passos = corpo(painelComo(tokenDeB)).get("primeiros_passos");
 		assertThat(passos.toString()).isEqualTo(
-				"[{\"passo\":\"termo\",\"feito\":false},{\"passo\":\"conectar\",\"feito\":false},{\"passo\":\"base\",\"feito\":false},{\"passo\":\"instrucoes\",\"feito\":false},{\"passo\":\"teste\",\"feito\":false}]");
+				"[{\"passo\":\"termo\",\"feito\":false},{\"passo\":\"conectar\",\"feito\":false},{\"passo\":\"base\",\"feito\":false},{\"passo\":\"instrucoes\",\"feito\":false},{\"passo\":\"ia\",\"feito\":false},{\"passo\":\"teste\",\"feito\":false}]");
 		// o que A faz nunca marca passo de B
 		numeroDoCliente(1, 101, "atend-a1", "conectado");
 		// P2 (D14): o passo das instruções é a revisão gravada em painel_do_cliente (não mais o texto), e o termo é o aceite da versão vigente

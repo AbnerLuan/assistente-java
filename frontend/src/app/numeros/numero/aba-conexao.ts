@@ -34,7 +34,8 @@ import { Bloco, separarCabecalho } from '../../termos/markdown-de-termos';
 import { TextoDoTermo } from '../../termos/texto-do-termo';
 import { AcoesNumero, motivoSemExclusao } from '../acoes-numero';
 import { proximoComPrefixo } from '../novo-numero.dialog';
-import { NumerosService, ROTULO_STATUS, dicaDoMotivo, mensagemDaDesistencia, mensagemNumeros } from '../numeros.service';
+import { NumerosService, conexaoDoNumero, dicaDoMotivo, mensagemDaDesistencia, mensagemNumeros, rotuloDaConexao } from '../numeros.service';
+import { whatsappLegivel } from '../../shared/formatos-da-equipe';
 import { NumeroContexto, RAIZ_DO_NUMERO } from './numero-contexto';
 
 // O termo de conexão do WhatsApp (C1, W4): precisa estar em dia antes de conectar
@@ -182,13 +183,13 @@ const INTERVALO_DA_LISTA_MS = 15_000;
             <div class="otz-secao__contadores">
               <span
                 class="otz-tag"
-                [class.otz-tag--concluido]="n.status === 'conectado'"
-                [class.otz-tag--andamento]="completa() && n.status === 'conectando'"
-                [class.otz-tag--erro]="n.status === 'desconectado' || (completa() && n.status !== 'conectado' && n.status !== 'conectando')"
-                [class.otz-tag--neutra]="!completa() && n.status !== 'conectado' && n.status !== 'desconectado'"
+                [class.otz-tag--concluido]="conexaoDe(n) === 'conectado'"
+                [class.otz-tag--andamento]="conexaoDe(n) === 'conectando'"
+                [class.otz-tag--erro]="conexaoDe(n) === 'desconectado'"
+                [class.otz-tag--neutra]="conexaoDe(n) === 'desconhecido'"
                 data-estado
                 data-conexao
-                >{{ rotuloStatus(n.status) }}</span
+                >{{ rotuloStatus(n) }}</span
               >
               @if (completa()) {
                 @if (n.ativo) {
@@ -204,7 +205,7 @@ const INTERVALO_DA_LISTA_MS = 15_000;
               <p class="aba__nota">
                 {{ n.instancia }}
                 @if (n.telefone) {
-                  · {{ n.telefone }}
+                  · {{ legivel(n.telefone) }}
                 } @else {
                   · Não pareado
                 }
@@ -226,10 +227,10 @@ const INTERVALO_DA_LISTA_MS = 15_000;
                   <p class="aba__nota" aria-busy="true">Aguarde: ação em andamento…</p>
                 } @else {
                   <div class="aba__linha">
-                    @if (n.status !== 'conectado') {
+                    @if (conexaoDe(n) !== 'conectado') {
                       <ng-container *ngTemplateOutlet="reconectarBotao; context: { $implicit: n }" />
                     }
-                    @if (n.status === 'conectado' || n.status === 'conectando') {
+                    @if (conexaoDe(n) === 'conectado' || conexaoDe(n) === 'conectando') {
                       <button class="otz-botao otz-botao--secundario" type="button" data-acao="desconectar" (click)="acoes()?.desconectar(n)">
                         <i class="pi pi-sign-out" aria-hidden="true"></i>Desconectar
                       </button>
@@ -271,17 +272,21 @@ const INTERVALO_DA_LISTA_MS = 15_000;
             </div>
           } @else {
             @if (n.telefone) {
-              <p class="otz-num" data-telefone>{{ n.telefone }}</p>
+              <p class="otz-num" data-telefone>{{ legivel(n.telefone) }}</p>
+            }
+            @if (painel?.iaDoNumero(n.id); as ia) {
+              <!-- U4: a mesma frase de WhatsApp e IA, uma vez por número -->
+              <p class="otz-kpi__referencia" data-ia-frase>A IA responde neste número? {{ ia.frase }}</p>
             }
             @if (n.status_em) {
               <p class="otz-kpi__referencia" data-desde>
-                {{ n.status === 'conectado' ? 'Conectado' : 'Neste estado' }} desde {{ n.status_em | date: 'dd/MM/yyyy HH:mm' }}
+                {{ conexaoDe(n) === 'conectado' ? 'Conectado' : 'Neste estado' }} desde {{ n.status_em | date: 'dd/MM/yyyy HH:mm' }}
               </p>
             }
             @if (dica(n); as d) {
               <p class="otz-kpi__referencia" data-dica>{{ d }}</p>
             }
-            @if (n.status !== 'conectado' && !termoPendente()) {
+            @if (conexaoDe(n) !== 'conectado' && !termoPendente()) {
               <ng-container *ngTemplateOutlet="reconectarBotao; context: { $implicit: n }" />
             }
             @if (podeDesistir(n)) {
@@ -475,9 +480,17 @@ export class AbaConexao {
     this.conferirOTermo(this.conta);
   }
 
-  protected rotuloStatus(status: string): string {
-    return Object.hasOwn(ROTULO_STATUS, status) ? ROTULO_STATUS[status as keyof typeof ROTULO_STATUS] : status;
+  // O estado que a pessoa vê é o `conexao` do servidor (U5 lote 2); o `status` gravado não aparece em tela
+  protected conexaoDe(n: Parameters<typeof conexaoDoNumero>[0]) {
+    return conexaoDoNumero(n);
   }
+
+  protected rotuloStatus(n: Parameters<typeof conexaoDoNumero>[0]): string {
+    return rotuloDaConexao(n);
+  }
+
+  // Um formatador só para o número: "(85) 98466-2609"
+  protected readonly legivel = whatsappLegivel;
 
   protected marcada(evento: Event): boolean {
     return (evento.target as HTMLInputElement).checked;

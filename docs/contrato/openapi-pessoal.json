@@ -2938,6 +2938,7 @@
   },
   "/api/numeros": {
    "get": {
+    "description": "Cada numero traz conexao (spec U5 lote 2): conectado, conectando (so enquanto o QR esta em leitura, dentro do prazo do pareamento) ou desconectado. E o estado que as telas mostram; status continua o gravado (o que o envio usa) e pode dizer conectando depois de um logout.",
     "operationId": "listar_numeros_api_numeros_get",
     "parameters": [
      {

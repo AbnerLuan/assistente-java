@@ -3950,7 +3950,7 @@
   },
   "/api/atendimento/numeros/resumo": {
    "get": {
-    "description": "Spec 38: uma linha por número com o que a página do número precisa para dizer se a IA responde ali\ne por quê. Só banco: a conexão com a Evolution o painel cruza com /api/numeros. Cada contagem é do\nnúmero da linha (garantia 1).",
+    "description": "Spec 38: uma linha por número com o que a página do número precisa para dizer se a IA responde ali\ne por quê. Só banco: a conexão com a Evolution o painel cruza com /api/numeros. Cada contagem é do\nnúmero da linha (garantia 1).\nSpec U5 lote 2: motivo e frase vem da regra unica (a mesma do painel do cliente); motivos novos: desconectado, sem_servicos, limite (custo do mes) e limite_hora (respostas por hora). A conexao usada e a do campo conexao de /api/numeros.",
     "operationId": "resumo_dos_numeros_api_atendimento_numeros_resumo_get",
     "parameters": [
      {
@@ -6298,7 +6298,7 @@
   },
   "/api/cliente/painel": {
    "get": {
-    "description": "O modo do painel, decidido no servidor (spec P, D3): cliente (chave assistente.painel-cliente.ativo ligada e sessão de cliente que não é o da instalação, ou acesso da equipe a ele) ou operacao. Com o menu (inclui envio-em-massa só se a equipe liberou a função para o cliente, spec O5), os primeiros passos e o link do suporte (WhatsApp da empresa, só link).",
+    "description": "O modo do painel, decidido no servidor (spec P, D3): cliente (chave assistente.painel-cliente.ativo ligada e sessão de cliente que não é o da instalação, ou acesso da equipe a ele) ou operacao. Com o menu (inclui envio-em-massa só se a equipe liberou a função para o cliente, spec O5), os primeiros passos e o link do suporte (WhatsApp da empresa, só link). Spec U5 lote 2: ia_por_numero (so no modo cliente) traz por numero ativo {numero_id, apelido, principal, conexao, com_servicos, responde, motivo, frase}, da regra unica; inclui o principal mesmo inativo (motivo inativo); motivos como no resumo, mais sem_provedor; os passos conectar, base e ia olham o numero principal e o passo novo ia (antes do teste) fica feito pelos fatos duradouros (conectado, modo com IA, Servicos e precos e provedor): dentro_do_horario, limite e limite_hora nao o desmarcam.",
     "operationId": "painel_do_cliente_api_cliente_painel_get",
     "parameters": [
      {
@@ -10479,6 +10479,7 @@
   },
   "/api/numeros": {
    "get": {
+    "description": "Cada numero traz conexao (spec U5 lote 2): conectado, conectando (so enquanto o QR esta em leitura, dentro do prazo do pareamento) ou desconectado. E o estado que as telas mostram; status continua o gravado (o que o envio usa) e pode dizer conectando depois de um logout.",
     "operationId": "listar_numeros_api_numeros_get",
     "parameters": [
      {

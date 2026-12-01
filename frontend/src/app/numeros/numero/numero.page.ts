@@ -14,7 +14,7 @@ import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router
 import { filter, interval, map } from 'rxjs';
 import { idDaRota } from '../../conversas/conversas.service';
 import { EuService } from '../../core/eu.service';
-import { NumerosService, ROTULO_STATUS } from '../numeros.service';
+import { NumerosService, rotuloDaConexao } from '../numeros.service';
 import { NumeroContexto, MODO_CURTO, RAIZ_DO_NUMERO } from './numero-contexto';
 import { respondeDeVerdade, textoDoMotivo } from './motivo-ia';
 
@@ -253,7 +253,7 @@ export class NumeroPage {
   protected readonly frase = computed(() => {
     const partes: string[] = [];
     const n = this.ctx.numero();
-    if (n) partes.push(Object.hasOwn(ROTULO_STATUS, n.status) ? ROTULO_STATUS[n.status] : n.status);
+    if (n) partes.push(rotuloDaConexao(n));
     if (n && !n.ativo) partes.push('Inativo');
     const c = this.ctx.config();
     if (c) partes.push(c.papel === 'comandos' ? 'Número de comandos' : MODO_CURTO[c.modo]);
@@ -268,7 +268,7 @@ export class NumeroPage {
   });
 
   protected textoMotivo(motivo: Parameters<typeof textoDoMotivo>[0]): string {
-    return textoDoMotivo(motivo, this.ctx.config()?.carencia_s);
+    return textoDoMotivo(motivo, this.ctx.config()?.carencia_s, this.ctx.resumo()?.frase);
   }
 
   constructor() {

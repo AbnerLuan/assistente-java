@@ -21,8 +21,9 @@ import { AtendimentoService } from '../atendimento/atendimento.service';
 import { AjudaImports } from '../shared/ajuda';
 import { AtualizacaoComponent } from '../shared/atualizacao';
 import { AcoesNumero, motivoSemExclusao } from './acoes-numero';
-import { NumerosService, ROTULO_STATUS, dicaDoMotivo } from './numeros.service';
-import { ROTULO_HORARIO, motivoEfetivo, textoDoMotivo } from './numero/motivo-ia';
+import { NumerosService, conexaoDoNumero, dicaDoMotivo, rotuloDaConexao } from './numeros.service';
+import { whatsappLegivel } from '../shared/formatos-da-equipe';
+import { ROTULO_HORARIO, textoDoMotivo } from './numero/motivo-ia';
 
 export { motivoSemExclusao };
 
@@ -175,13 +176,13 @@ const TAG_PADRAO = { classe: '', icone: 'pi-circle' };
                     </span>
                     <code class="numeros__instancia">{{ n.instancia }}</code>
                     @if (noAtendimento() && n.telefone) {
-                      <span class="numeros__instancia">{{ n.telefone }}</span>
+                      <span class="numeros__instancia">{{ legivel(n.telefone) }}</span>
                     }
                   </td>
                   @if (!noAtendimento()) {
                     <td class="numeros__sem-quebra" data-rotulo="Telefone">
                       @if (n.telefone) {
-                        {{ n.telefone }}
+                        {{ legivel(n.telefone) }}
                       } @else {
                         <em>Não pareado</em>
                       }
@@ -290,7 +291,7 @@ const TAG_PADRAO = { classe: '', icone: 'pi-circle' };
                           </button>
                         } @else {
                           <span class="numeros__botoes">
-                            @if (n.status !== 'conectado') {
+                            @if (conexaoDe(n) !== 'conectado') {
                               <button
                                 class="otz-botao otz-botao--secundario"
                                 type="button"
@@ -301,7 +302,7 @@ const TAG_PADRAO = { classe: '', icone: 'pi-circle' };
                                 <i class="pi pi-refresh" aria-hidden="true"></i>Reconectar
                               </button>
                             }
-                            @if (n.status === 'conectado' || n.status === 'conectando') {
+                            @if (conexaoDe(n) === 'conectado' || conexaoDe(n) === 'conectando') {
                               <button
                                 class="otz-botao otz-botao--secundario"
                                 type="button"
@@ -436,7 +437,7 @@ export class NumerosPage implements OnInit {
 
   protected quemResponde(n: Numero): string {
     const r = this.resumoDe(n.id);
-    return r ? textoDoMotivo(motivoEfetivo(r, n)) : '—';
+    return r ? textoDoMotivo(r.motivo, null, r.frase) : '—';
   }
 
   protected horarioAgora(id: number): string {
@@ -451,11 +452,19 @@ export class NumerosPage implements OnInit {
 
   protected tagStatus(n: Numero): { classe: string; icone: string } {
     // hasOwn: o status vem do servidor e não pode casar com constructor, toString etc. do protótipo.
-    return Object.hasOwn(TAG_STATUS, n.status) ? TAG_STATUS[n.status] : TAG_PADRAO;
+    const c = n.conexao ?? n.status;
+    return Object.hasOwn(TAG_STATUS, c) ? TAG_STATUS[c] : TAG_PADRAO;
+  }
+
+  // Um formatador só para o número (U5 lote 2): "(85) 98466-2609"
+  protected readonly legivel = whatsappLegivel;
+
+  protected conexaoDe(n: Numero) {
+    return conexaoDoNumero(n);
   }
 
   protected rotuloDoStatus(n: Numero): string {
-    return Object.hasOwn(ROTULO_STATUS, n.status) ? ROTULO_STATUS[n.status] : n.status;
+    return rotuloDaConexao(n);
   }
 
   protected dica(n: Numero): string | null {

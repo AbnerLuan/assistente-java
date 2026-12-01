@@ -18,7 +18,9 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
  * CAP.14 (spec P, P2, D14): {@code POST /api/cliente/primeiros-passos} com {@code revisei} e {@code dispensar}. "Revisei" é de quem configura a IA; "dispensar" só do responsável
  * ({@code 403 "responsavel"}); os passos aparecem no {@code GET /api/cliente/painel}, cada um conferido nos fatos do próprio cliente (nunca de outro). Sem rede, dados sintéticos.
  */
-@TestPropertySource(properties = "assistente.painel-cliente.ativo=true")
+// Provedor de IA configurado (nuvem): sem ele a IA "não responde" (sem_provedor) e o passo "ia" não fecha
+@TestPropertySource(properties = {"assistente.painel-cliente.ativo=true", "assistente.atendimento.provedor=nuvem",
+		"assistente.anthropic-api-key=chave-sintetica-de-teste"})
 class PrimeirosPassosTest extends BaseDoPainelDoCliente {
 
 	private static final String ROTA = "/api/cliente/primeiros-passos";
@@ -140,7 +142,7 @@ class PrimeirosPassosTest extends BaseDoPainelDoCliente {
 	@Test
 	void cap14_cada_passo_vira_feito_pelos_fatos_e_o_cartao_some_com_os_quatro() {
 		assertThat(passos(responsavelDeB)).isEqualTo("[" + passo("termo", "false") + "," + passo("conectar", "false") + "," + passo("base", "false") + ","
-				+ passo("instrucoes", "false") + "," + passo("teste", "false") + "]");
+				+ passo("instrucoes", "false") + "," + passo("ia", "false") + "," + passo("teste", "false") + "]");
 		aceitarOTermo(2);
 		assertThat(passos(responsavelDeB)).contains(passo("termo", "true")).contains(passo("conectar", "false"));
 		numeroDoCliente(2, 201, "atend-c2-1", "conectado");
@@ -153,11 +155,11 @@ class PrimeirosPassosTest extends BaseDoPainelDoCliente {
 		assertThat(passos(responsavelDeB)).contains(passo("base", "false"));
 		PostgresDeTeste.compartilhado().semearComoDono(2,
 				"UPDATE atendimento_config SET ia_base = E'## Serviços e preços\nLimpeza de pele: R$ 150' WHERE numero_id = 201");
-		assertThat(passos(responsavelDeB)).contains(passo("base", "true"));
+		assertThat(passos(responsavelDeB)).contains(passo("base", "true")).as("U5 lote 2: com tudo, a IA responde no principal").contains(passo("ia", "true"));
 		conversaComResposta(2, 291, 201, "55429999291@s.whatsapp.net", "2026-10-14T21:00:00", 2);
 		PostgresDeTeste.compartilhado().semearComoDono(2, "UPDATE mensagem SET wa_msg_id = 'w-b' WHERE conversa_id = 291 AND papel = 'assistant'",
 				"INSERT INTO mensagem_enviada (numero_id, wa_msg_id, conversa_id, enviada_em) VALUES (201, 'w-b', 291, now())");
-		assertThat(passos(responsavelDeB)).as("os cinco feitos: o cartão some").isEqualTo("null");
+		assertThat(passos(responsavelDeB)).as("os seis feitos: o cartão some").isEqualTo("null");
 	}
 
 	@Test
@@ -176,7 +178,7 @@ class PrimeirosPassosTest extends BaseDoPainelDoCliente {
 				"INSERT INTO mensagem_enviada (numero_id, wa_msg_id, conversa_id, enviada_em) VALUES (301, 'w-c', 391, now())");
 		assertThat(passos(deC)).as("C fez os quatro").isEqualTo("null");
 		assertThat(passos(responsavelDeB)).as("B não fez nenhum").isEqualTo("[" + passo("termo", "false") + "," + passo("conectar", "false") + ","
-				+ passo("base", "false") + "," + passo("instrucoes", "false") + "," + passo("teste", "false") + "]");
+				+ passo("base", "false") + "," + passo("instrucoes", "false") + "," + passo("ia", "false") + "," + passo("teste", "false") + "]");
 		// C dispensa; B continua com o cartão
 		assertThat(registrar(deC, "{\"acao\":\"dispensar\"}")).isEqualTo(204);
 		assertThat(passos(responsavelDeB)).isNotEqualTo("null");

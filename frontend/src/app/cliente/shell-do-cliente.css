@@ -231,7 +231,9 @@
 
 /* Q3, M2: no celular a situação do WhatsApp vai à direita do nome, curta */
 .cliente-whatsapp--topo {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 60%;
   min-height: var(--otz-control-height-lg);
   margin-inline-start: auto;
 }
@@ -254,7 +256,16 @@
   text-decoration: none;
 }
 
+/* U5 lote 2: "<apelido> desconectado" cabe no celular: o apelido longo termina em reticências */
+.cliente-whatsapp__texto {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .cliente-whatsapp__ponto {
+  flex: 0 0 auto;
   width: 0.625rem;
   height: 0.625rem;
   border-radius: var(--otz-radius-pill);

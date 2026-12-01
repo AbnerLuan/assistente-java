@@ -90,7 +90,7 @@ class VisaoDosNumerosTest extends BaseDoPainelDoAtendimento {
 		var r = get("/numeros/resumo");
 		assertThat(r.status()).isEqualTo(200);
 		assertThat(chaves(r.json().get(0))).containsExactly("numero_id", "modo", "papel", "horario", "grupo_configurado", "aguardando",
-				"sugestoes_sem_avaliacao", "ia_responde", "motivo");
+				"sugestoes_sem_avaliacao", "ia_responde", "motivo", "frase");
 		assertThat(linha(numA).get("grupo_configurado").asBoolean()).isTrue();
 		assertThat(r.corpo()).doesNotContain(GRUPO_A);
 		assertThat(evo.chamadas("grupos")).isEmpty();

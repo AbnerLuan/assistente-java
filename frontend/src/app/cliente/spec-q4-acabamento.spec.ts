@@ -199,8 +199,8 @@ describe('CAQ4.2: a situação do WhatsApp no topo (N18)', () => {
     }
     expect(lidas.map((l) => l.id)).toEqual(['nenhum', 'desconectado', 'conectado']);
     expect(lidas[0].texto).toContain('não conectado');
-    expect(lidas[1].texto).toContain('Desconectado');
-    expect(lidas[2].texto).toContain('Conectado');
+    expect(lidas[1].texto).toContain('desconectado');
+    expect(lidas[2].texto).toContain('conectado');
 
     const css = await lerArquivo('src/app/cliente/shell-do-cliente.css');
     const cor = (situacao: string): string => {

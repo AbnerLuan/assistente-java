@@ -134,22 +134,24 @@ describe('CA38.6 painel de Números (ATENDIMENTO): colunas e conteúdo', () => {
     f.destroy();
   });
 
-  it('CA38.6 "Quem responde agora" mostra o texto da D5 de cada código, cruzado com a conexão', async () => {
+  it('CA38.6 "Quem responde agora" mostra o texto da D5 de cada código (a conexão já vem na regra do servidor)', async () => {
     const casos: [MotivoIa, string, Partial<Numero>][] = [
       ['inativo', 'Não: o número está desativado', { ativo: false }],
       ['comandos', 'Não: é o número de comandos', {}],
       ['desligado', 'Não: modo Desligado', {}],
-      ['sombra', 'Não: modo sombra, a IA só sugere', {}],
+      ['sombra', 'Não: modo acompanhado, a IA só sugere', {}],
       ['sem_provedor', 'Não: a IA não está configurada no servidor', {}],
       ['dentro_do_horario', 'Não agora: dentro do horário comercial', {}],
       ['ia_primeiro', 'Sim: IA primeiro', {}],
       ['humano_primeiro', 'Sim, se o colaborador não responder em a carência', {}],
       ['fora_do_horario', 'Sim: fora do horário comercial', {}],
       ['fora_do_horario_sem_horario', 'Sim, a qualquer hora: não há horário cadastrado', {}],
-      // A conexão só o painel sabe: desconectado e conectando contam como "não conectado"
-      ['ia_primeiro', 'Não: o número está desconectado', { status: 'desconectado' }],
-      ['ia_primeiro', 'Não: o número está desconectado', { status: 'conectando' }],
-      ['desligado', 'Não: o número está desconectado', { status: 'desconectado' }],
+      // U5 lote 2: a conexão é da regra única do servidor (motivo "desconectado"), sem cruzamento no front
+      ['desconectado', 'Não: o número está desconectado', { status: 'desconectado' }],
+      ['sem_servicos', 'Não: faltam os Serviços e preços', {}],
+      ['limite', 'Não: o limite de uso da IA foi atingido', {}],
+      // O número cai, mas o servidor ainda diz ia_primeiro (servidor desatualizado): o texto é o do motivo, nada é cruzado
+      ['ia_primeiro', 'Sim: IA primeiro', { status: 'desconectado' }],
       // Inativo vem antes de desconectado
       ['inativo', 'Não: o número está desativado', { ativo: false, status: 'desconectado' }],
     ];

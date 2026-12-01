@@ -110,10 +110,10 @@ describe('CA38.7 cabeçalho da página do número', () => {
     }
   });
 
-  it('CA38.7 conexão manda: ia_primeiro com o número desconectado mostra "Não: o número está desconectado"', async () => {
+  it('CA38.7 a conexão já vem na regra do servidor: motivo "desconectado" mostra "Não: o número está desconectado" e não há cruzamento no front', async () => {
     const h = await abrirPagina(http, '/numeros/5', {
       numeros: [num(5, 'Loja Centro', { status: 'conectando' }), num(6, 'Loja Norte')],
-      resumos: [resumo(5, { motivo: 'ia_primeiro' }), resumo(6)],
+      resumos: [resumo(5, { motivo: 'desconectado', ia_responde: false }), resumo(6)],
     });
     expect(texto(q(h, '[data-motivo-ia]'))).toBe('Não: o número está desconectado');
     expect(q(h, '[data-motivo-ia]')!.classList.contains('numero__motivo--sim')).toBe(false);

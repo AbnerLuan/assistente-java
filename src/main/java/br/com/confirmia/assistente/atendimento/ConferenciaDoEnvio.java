@@ -38,6 +38,18 @@ public class ConferenciaDoEnvio {
 		return estado.respostasNaUltimaHora(numeroId) + reservas.reservadas(numeroId);
 	}
 
+	/** {@link #respostasNaHora} de todos os números numa consulta só (os sem resposta nem reserva ficam de fora). */
+	java.util.Map<Long, Integer> respostasNaHoraPorNumero(java.util.Collection<Long> numeros) {
+		var saida = new java.util.HashMap<>(estado.respostasNaUltimaHoraPorNumero());
+		for (Long id : numeros) {
+			int reservadas = reservas.reservadas(id);
+			if (reservadas > 0) {
+				saida.merge(id, reservadas, Integer::sum);
+			}
+		}
+		return saida;
+	}
+
 	/**
 	 * Conferido sob o lock antes de cada mensagem: o painel, o comando e o bloqueio mudam o estado e o modo sem o lock da conversa,
 	 * então uma mudança feita enquanto uma mensagem saía vale a partir da seguinte.

@@ -66,6 +66,16 @@ export function whatsappLegivel(texto: string | null | undefined): string {
   return local.length === 11 ? `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}` : `(${local.slice(0, 2)}) ${local.slice(2, 6)}-${local.slice(6)}`;
 }
 
+// O contato de uma conversa como a pessoa lê: "(85) 98466-2609" para o jid de pessoa, nunca "...@s.whatsapp.net"; @lid e grupo ganham um nome.
+export function contatoDoWhatsapp(jid: string | null | undefined): string {
+  const j = (jid ?? '').trim();
+  const pessoa = /^(\d{8,20})(?::\d+)?@s\.whatsapp\.net$/.exec(j);
+  if (pessoa) return whatsappLegivel(pessoa[1]);
+  if (j.endsWith('@lid')) return 'Contato sem telefone';
+  if (j.endsWith('@g.us')) return 'Grupo';
+  return j || '—';
+}
+
 // O endereço que abre a conversa no WhatsApp (nunca envia nada), ou null sem número válido
 export function linkDoWhatsapp(texto: string | null | undefined): string | null {
   const d = whatsappComPais(texto);

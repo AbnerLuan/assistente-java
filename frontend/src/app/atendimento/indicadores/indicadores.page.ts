@@ -930,9 +930,8 @@ export class IndicadoresPage {
   protected quemResponde(n: { numero_id: number; status: StatusNumero; modo?: string; papel?: string }): string {
     const r = this.resumos()?.get(n.numero_id);
     if (!r) return this.rotuloDoModo(n.modo, n.papel);
-    const motivo =
-      r.motivo !== 'inativo' && (n.status === 'desconectado' || n.status === 'conectando') ? 'desconectado' : r.motivo;
-    return textoDoMotivo(motivo);
+    // A conexão já entra na regra do servidor (U5 lote 2): nada a cruzar aqui
+    return textoDoMotivo(r.motivo, null, r.frase);
   }
 
   // Servidor anterior à spec 32 não manda modo nem papel.

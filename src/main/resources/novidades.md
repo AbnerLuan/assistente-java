@@ -1,5 +1,13 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-30 — A IA e o WhatsApp contam a mesma história em todas as telas
+- Para: clientes e equipe
+- O sistema agora decide num lugar só se a IA responde em cada número: desconectado, modo pausado, faltam "Serviços e preços", fora do horário (quando o modo é só fora do horário) ou limite de uso atingido. Início, Conversas, Meu WhatsApp e WhatsApp e IA mostram a mesma frase.
+- No Início, o passo "Deixar a IA respondendo no seu WhatsApp" fica feito quando o número principal está pronto para a IA responder (conectado, IA ligada e Serviços e preços preenchidos); se falta algo, mostra o motivo e o botão que resolve. Na conversa e na lista, o selo "IA respondendo" só aparece quando o número deixa; se a IA está pausada, diz "IA pausada neste número", e no modo só fora do horário, durante o expediente, diz "IA responde fora do horário".
+- O estado do WhatsApp deixou de mostrar "Conectando" depois que a sessão é encerrada no celular: o número aparece "Desconectado" até ler o QR de novo. O selo do topo diz "WhatsApp conectado" ou "<apelido> desconectado" (ou "2 números desconectados") e leva a Meu WhatsApp; se um número que não é o principal cair, o aviso aparece no Início, fora dos primeiros passos.
+- Os números aparecem sempre como (85) 98466-2609, inclusive na aba Técnico da ficha.
+- O que fazer: nada. Se a IA parecer parada, a frase em Meu WhatsApp ou em WhatsApp e IA diz o motivo.
+
 ## 2026-11-30 — Painel da equipe mais limpo e Pessoas
 - Para: equipe
 - O painel já abre com o nome Deu Retorno, as cores e o menu certos: não aparecem mais, por um ou dois segundos, o nome "Assistente", o menu antigo e as cores cinza e verde. Na Visão geral, a rolagem termina no último cartão.

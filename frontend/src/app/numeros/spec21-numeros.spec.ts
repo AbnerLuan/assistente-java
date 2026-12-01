@@ -341,7 +341,7 @@ describe('Números com diálogos falsos', () => {
       expect(ap.querySelector('app-ajuda[data-ajuda="numeros.principal"]')).not.toBeNull();
       expect(texto(ap.querySelector('code'))).toBe('atend-exemplo');
       expect(texto(ap)).not.toContain('· principal');
-      expect(texto(tel)).toBe('5511900000001');
+      expect(texto(tel)).toBe('(11) 90000-0001');
       expect(texto(desde)).toBe('16/10/2026 09:30');
       // As outras linhas sem Principal
       for (const id of [2, 3, 4, 5]) {

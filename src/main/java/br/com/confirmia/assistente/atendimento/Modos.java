@@ -16,8 +16,7 @@ public class Modos {
 
 	/** Modos em que a resposta do provedor é enviada ao cliente. */
 	public static final List<String> REAIS = List.of("ia_primeiro", "humano_primeiro", "so_fora_do_horario");
-	public static final List<String> MOTIVOS_QUE_RESPONDEM = List.of("ia_primeiro", "humano_primeiro", "fora_do_horario",
-			"fora_do_horario_sem_horario");
+	public static final List<String> MOTIVOS_QUE_RESPONDEM = RespostaDaIa.MOTIVOS_QUE_RESPONDEM;
 
 	private final HorarioComercial horario;
 
@@ -59,36 +58,12 @@ public class Modos {
 	}
 
 	/**
-	 * Spec 38 (D5): por que a IA responde, ou não, neste número, o primeiro motivo que vale. Só a regra do número; conversas
-	 * silenciadas ou com o colaborador são exceções por conversa.
+	 * Spec 38 (D5): por que a IA responde, ou não, neste número. Delega à {@link RespostaDaIa} (spec U5 lote 2), a regra única;
+	 * esta variante só traz o que a config e o banco do chamador já sabem (conexão boa, base com serviços, sem limite).
 	 */
 	public String motivoDaResposta(ConfigDoAtendimento.Config cfg, boolean ativo, boolean provedorOk, boolean dentro,
 			boolean semHorario) {
-		if (!ativo) {
-			return "inativo";
-		}
-		if ("comandos".equals(cfg.papel())) {
-			return "comandos";
-		}
-		String modo = cfg.modo();
-		if ("desligado".equals(modo)) {
-			return "desligado";
-		}
-		if ("sombra".equals(modo)) {
-			return "sombra";
-		}
-		if (!provedorOk) {
-			return "sem_provedor";
-		}
-		if ("ia_primeiro".equals(modo)) {
-			return "ia_primeiro";
-		}
-		if ("humano_primeiro".equals(modo)) {
-			return "humano_primeiro";
-		}
-		if (semHorario) {
-			return "fora_do_horario_sem_horario";
-		}
-		return dentro ? "dentro_do_horario" : "fora_do_horario";
+		return RespostaDaIa.motivo(new RespostaDaIa.Fatos(ativo, cfg.papel(), "conectado", cfg.modo(), true, provedorOk, dentro,
+				semHorario, false, false, cfg.carenciaS()));
 	}
 }

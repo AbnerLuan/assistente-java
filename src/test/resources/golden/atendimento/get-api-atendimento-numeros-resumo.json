@@ -9,7 +9,8 @@
     "aguardando" : 1,
     "sugestoes_sem_avaliacao" : 0,
     "ia_responde" : false,
-    "motivo" : "sem_provedor"
+    "motivo" : "sem_servicos",
+    "frase" : "Não: faltam os Serviços e preços"
   }, {
     "numero_id" : 2,
     "modo" : "desligado",
@@ -19,6 +20,7 @@
     "aguardando" : 0,
     "sugestoes_sem_avaliacao" : 0,
     "ia_responde" : false,
-    "motivo" : "desligado"
+    "motivo" : "desconectado",
+    "frase" : "Não: o número está desconectado"
   } ]
 }
