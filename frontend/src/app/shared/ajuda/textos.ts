@@ -971,6 +971,12 @@ export const TEXTOS = {
     texto:
       'A Equipe no painel do cliente: convidar, mudar o perfil (Recepção ou Gestão), desativar e gerar senha nova para as pessoas do cliente. Só o responsável da conta tem; nunca vale para funções técnicas.',
   },
+  'usuarios.funcao.agenda': {
+    nivel: 'apoio',
+    perfil: 'ATENDIMENTO',
+    texto:
+      'O calendário da Agenda no painel do cliente: ver os horários marcados, e, com editar, marcar, mover, cancelar, confirmar presença, marcar atendido ou falta, aprovar pendentes e bloquear horários.',
+  },
   'usuarios.funcao.atendimento_integracao': {
     nivel: 'apoio',
     perfil: 'ATENDIMENTO',

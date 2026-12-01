@@ -13,6 +13,7 @@ export type ItemDoMenuDoCliente =
   | 'indicadores'
   | 'conversas'
   | 'esperando'
+  | 'agenda'
   | 'configurar'
   | 'agenda-configurar'
   | 'whatsapp'

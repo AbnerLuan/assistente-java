@@ -84,3 +84,156 @@ export const LIMITE_DO_NOME_DO_SERVICO = 80;
 export const LIMITE_DO_NOME_DA_PESSOA = 60;
 export const LIMITE_DA_NOTA = 200;
 export const LIMITE_DE_PROFISSIONAIS = 20;
+
+// ---- Spec AG3: o calendário (rotas /api/cliente/agenda/... de leitura e de operação) ----
+export type SituacaoDoCompromisso = 'pendente' | 'marcado' | 'confirmado' | 'atendido' | 'faltou' | 'cancelado';
+export type OrigemDoCompromisso = 'ia' | 'painel' | 'grupo';
+// As ações válidas agora, pela máquina de estados do servidor (a tela não recalcula): o nome é o da rota
+export type AcaoDoCompromisso = 'aprovar' | 'confirmar' | 'mover' | 'cancelar' | 'atendido' | 'falta';
+export type AvisoDaPrevia = 'fora_do_expediente' | 'em_bloqueio' | 'fora_do_expediente_de_quem_atende';
+export type DesfechoDoAviso = 'enviado' | 'incerto' | 'falhou';
+
+export interface RecursoDoCalendario {
+  id: number;
+  tipo: TipoDeRecurso;
+  nome: string;
+  ordem: number;
+  expediente: HorarioDoCliente | null;
+}
+
+export interface ServicoDoCalendario {
+  id: number;
+  nome: string;
+  duracao_min: number;
+  recurso_ids: number[];
+}
+
+// GET /api/cliente/agenda
+export interface CalendarioDaAgenda {
+  agenda: { fuso: string; ativa: boolean; passo_min: number; expediente: HorarioDoCliente | null };
+  recursos: RecursoDoCalendario[];
+  servicos: ServicoDoCalendario[];
+  pode_configurar: boolean;
+  pode_avisar_contato: boolean;
+  pode_abrir_conversa: boolean;
+  // Hoje no fuso da agenda (AAAA-MM-DD)
+  hoje: string;
+}
+
+export interface CompromissoOut {
+  id: number;
+  // ISO-8601 com o deslocamento do fuso da agenda
+  inicio: string;
+  fim: string;
+  data_local: string;
+  hora_local: string;
+  hora_fim_local: string;
+  situacao: SituacaoDoCompromisso;
+  origem: OrigemDoCompromisso;
+  encaixe: boolean;
+  servico: { id: number; nome: string } | null;
+  titulo: string | null;
+  contato: { nome: string; telefone: string | null; conversa_id: number | null };
+  recursos: { id: number; tipo: TipoDeRecurso; nome: string }[];
+  observacao: string | null;
+  pendente_ate: string | null;
+  acoes: AcaoDoCompromisso[];
+}
+
+export interface BloqueioOut {
+  id: number;
+  recurso_id: number | null;
+  inicio: string;
+  fim: string;
+  motivo: string | null;
+  origem: string;
+}
+
+export interface HorarioSugerido {
+  inicio: string;
+  fim: string;
+  data_local: string;
+  hora_local: string;
+  recursos: { id: number; tipo: TipoDeRecurso; nome: string }[];
+  texto: string;
+}
+
+export interface MarcacaoIn {
+  servico_id: number | null;
+  titulo?: string;
+  duracao_min?: number;
+  // "AAAA-MM-DDTHH:MM", no fuso da agenda
+  inicio: string;
+  // Ids; ausente = qualquer um
+  recursos: Partial<Record<TipoDeRecurso, number>>;
+  contato: { conversa_id?: number; nome: string; telefone?: string };
+  observacao: string;
+  encaixe: boolean;
+}
+
+export type PreviaIn = MarcacaoIn & { compromisso_id?: number };
+
+export interface ConflitoDaPrevia {
+  compromisso_id: number;
+  inicio: string;
+  fim: string;
+  hora_local?: string;
+  contato_nome: string;
+  servico_nome: string | null;
+  recurso_nome: string;
+}
+
+export interface PreviaOut {
+  fim: string;
+  recursos: { id: number; tipo: TipoDeRecurso; nome: string }[];
+  conflitos: ConflitoDaPrevia[];
+  avisos: AvisoDaPrevia[];
+}
+
+export interface MoverIn {
+  inicio: string;
+  recursos?: Partial<Record<TipoDeRecurso, number>>;
+  encaixe: boolean;
+}
+
+export interface CancelarOut {
+  compromisso: CompromissoOut;
+  aviso: DesfechoDoAviso | null;
+}
+
+export interface BloqueioIn {
+  recurso_id: number | null;
+  dia_inteiro: boolean;
+  de: string;
+  ate?: string;
+  inicio?: string;
+  fim?: string;
+  motivo: string;
+}
+
+export interface PreviaDoBloqueio {
+  compromissos: CompromissoOut[];
+}
+
+export interface HojeNaAgenda {
+  data: string;
+  ativa: boolean;
+  total: number;
+  confirmados: number;
+  sem_confirmacao: number;
+  pendentes: {
+    total: number;
+    itens: { id: number; inicio: string; hora_local: string; data_local: string; contato_nome: string; servico_nome: string | null }[];
+  };
+  marcados_pela_ia_7_dias: number;
+}
+
+export const VISOES = ['dia', 'semana', 'lista'] as const;
+export type VisaoDaAgenda = (typeof VISOES)[number];
+
+export const LIMITE_DO_NOME_DO_CONTATO = 120;
+export const LIMITE_DO_TITULO = 80;
+export const LIMITE_DA_OBSERVACAO = 300;
+export const LIMITE_DO_MOTIVO = 80;
+export const MAXIMO_DE_DIAS_DO_BLOQUEIO = 60;
+export const AVISO_DE_SAUDE = 'Não escreva assunto de saúde aqui. Esta nota é só da equipe.';
