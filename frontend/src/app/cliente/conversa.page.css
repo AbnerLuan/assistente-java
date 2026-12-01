@@ -210,3 +210,21 @@
     max-width: calc(100vw - var(--otz-space-md) * 2);
   }
 }
+
+/* U16: a conversa aberta é um chat. A regra mora aqui (global por ::ng-deep, vale só com .conversa-chat na tela) porque o orçamento do shell-do-cliente.css está no teto: quem rola são as mensagens, não a página. No computador a reserva da Iza não vale
+   (o painel não monta o botão) e o rodapé sai; no celular fica a reserva da barra de baixo. O topo e a faixa do "ver como" ficam fora desta área, então a altura que sobra é do chat */
+::ng-deep body .cliente-conteudo:has(.conversa-chat) {
+  padding-bottom: var(--otz-space-md);
+  scroll-padding-block-end: var(--otz-space-md);
+}
+
+::ng-deep body .cliente-conteudo:has(.conversa-chat) .cliente-rodape {
+  display: none;
+}
+
+@media (max-width: 44.999rem) {
+  ::ng-deep body .cliente-conteudo:has(.conversa-chat) {
+    padding-bottom: var(--otz-iza-reserve);
+    scroll-padding-block-end: var(--otz-iza-reserve);
+  }
+}
