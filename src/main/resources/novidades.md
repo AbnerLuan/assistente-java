@@ -1,5 +1,11 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-12-01 — Um nome para cada coisa
+- Para: clientes e equipe
+- O painel passa a falar a mesma língua em todas as telas: "IA pausada" no lugar de "Desligado (só registra)", "equipe" no lugar de colaborador, atendente e pessoa (o modo "Colaborador primeiro" virou "Equipe primeiro"), e "a IA" no lugar de "a empresa" ou "IA na nuvem". O modelo da IA padrão aparece como "Modelo padrão" e "Ouvido: Ativo" como "Recebendo mensagens: Sim".
+- O gasto da IA e o limite diário aparecem em reais, pela mesma cotação da ficha do cliente. Sumiram da tela o nome técnico da conexão (atend-…) e as notas "(substitui …)" do quadro "Como ler esta tela". A explicação do fuso horário ficou só com o que importa.
+- O que fazer: nada.
+
 ## 2026-11-30 — Instruções e base da IA num lugar só
 - Para: clientes e equipe
 - Instruções e base de conhecimento agora se escrevem só em Configurar a IA, por seção. Em WhatsApp e IA (Quem responde) e em IA (avançado) elas aparecem montadas, só para ler, com o botão "Editar em Configurar a IA". Antes havia três lugares e cada um escrevia de um jeito.
