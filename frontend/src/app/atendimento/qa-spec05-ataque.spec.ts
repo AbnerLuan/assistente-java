@@ -413,7 +413,7 @@ describe('QA spec 05 volta 1: config em sombra sem endpoint', () => {
 
   it('mostra o aviso de sombra sem endpoint', async () => {
     const f = await abrirConfig(config({ modo: 'sombra', endpoint_configurado: false }));
-    expect(texto(el(f).querySelector('#config-modo-sem-endpoint'))).toContain('Desligado');
+    expect(texto(el(f).querySelector('#config-modo-sem-endpoint'))).toContain('IA pausada');
     f.destroy();
   });
 

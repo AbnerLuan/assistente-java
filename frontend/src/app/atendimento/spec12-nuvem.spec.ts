@@ -223,8 +223,8 @@ describe('Spec 12: configuração com o provedor empresa', () => {
   ] as const) {
     it(`CA12.11 ${nome}: sem a seção, sem /custos nem /api/opcoes`, async () => {
       const f = await abrir(c);
-      expect(titulos(f)).not.toContain('IA na nuvem');
-      expect(titulos(f)).not.toContain('Custos da IA na nuvem');
+      expect(titulos(f)).not.toContain('IA');
+      expect(titulos(f)).not.toContain('Custos da IA');
       expect(el(f).querySelector('#config-ia_instrucoes')).toBeNull();
       expect(el(f).querySelector('#config-ia_base')).toBeNull();
       expect(el(f).querySelector('#config-ia_modelo')).toBeNull();
@@ -254,8 +254,8 @@ describe('Spec 12: configuração com o provedor empresa', () => {
     const f = await abrir(
       config({ provedor: 'empresa', provedor_configurado: false, endpoint_configurado: false }),
     );
-    expect(texto(el(f))).toContain('endpoint da empresa não configurado no servidor');
-    expect(texto(el(f))).not.toContain('IA na nuvem');
+    expect(texto(el(f))).toContain('a IA não está configurada no servidor');
+    expect(texto(el(f))).not.toContain('Custos da IA');
     f.destroy();
   });
 });
@@ -267,16 +267,16 @@ describe('Spec 12: configuração com o provedor empresa', () => {
 describe('Spec 12: seção "IA na nuvem" (provedor nuvem)', () => {
   it('CA12.11 mostra a seção, o apoio da Anthropic e os custos formatados', async () => {
     const f = await abrir(nuvem({ ia_instrucoes: 'Seja cordial', ia_base: 'Abrimos às 8h' }));
-    expect(titulos(f)).toContain('IA na nuvem');
-    expect(titulos(f)).toContain('Custos da IA na nuvem');
+    expect(titulos(f)).toContain('IA');
+    expect(titulos(f)).toContain('Custos da IA');
     // Spec U14: instruções e base só leitura (a fonte são as seções do Configurar a IA)
     expect(el(f).querySelector('#config-ia_instrucoes')).toBeNull();
     expect(el(f).querySelector('#config-ia_base')).toBeNull();
     expect(texto(el(f).querySelector('[data-texto="instrucoes"]'))).toBe('Seja cordial');
     expect(texto(el(f).querySelector('[data-secao="outras"]'))).toContain('Abrimos às 8h');
     expect(texto(el(f))).toContain('Anthropic');
-    expect(texto(el(f).querySelector('[data-custo="hoje"]'))).toBe('US$ 0,30');
-    expect(texto(el(f).querySelector('[data-custo="30-dias"]'))).toBe('US$ 12,50');
+    expect(texto(el(f).querySelector('[data-custo="hoje"]'))).toBe('R$ 1,65');
+    expect(texto(el(f).querySelector('[data-custo="30-dias"]'))).toBe('R$ 68,75');
     // Uma chamada de cada, só para o número da tela
     expect(custosPedidos()).toEqual([]);
     expect(opcoesPedidos()).toEqual([]);
@@ -330,7 +330,7 @@ describe('Spec 12: seção "IA na nuvem" (provedor nuvem)', () => {
       el(f).querySelectorAll<HTMLOptionElement>('#config-ia_modelo option'),
     ).map((o) => [o.value, texto(o)]);
     expect(opcoes).toEqual([
-      ['', 'Padrão da instalação'],
+      ['', 'Modelo padrão'],
       ['claude-antigo-1', 'claude-antigo-1'],
       ['claude-sonnet-5', 'Claude Sonnet 5'],
       ['claude-haiku-4-5', 'Claude Haiku 4.5'],
@@ -360,6 +360,16 @@ describe('Spec 12: seção "IA na nuvem" (provedor nuvem)', () => {
     f.destroy();
   });
 
+  it('CAU5.15.8 o gasto vem em reais pela cotação que a tela Custos guardou (a mesma da ficha)', async () => {
+    localStorage.setItem('assistente.cotacao_usd_brl', '6');
+    const f = await abrir(nuvem());
+    expect(texto(el(f).querySelector('[data-custo="hoje"]'))).toBe('R$ 1,80');
+    expect(texto(el(f).querySelector('[data-custo="30-dias"]'))).toBe('R$ 75,00');
+    expect(texto(el(f))).not.toContain('US$');
+    f.destroy();
+    localStorage.removeItem('assistente.cotacao_usd_brl');
+  });
+
   it('custos: erro aparece no bloco (role=alert) e o resto da tela segue', async () => {
     const f = await abrir(nuvem(), { custos: 'erro' });
     const alerta = Array.from(el(f).querySelectorAll('[role="alert"]')).map(texto);
@@ -377,7 +387,7 @@ describe('Spec 12: seção "IA na nuvem" (provedor nuvem)', () => {
     expect(texto(el(f))).toContain('Carregando o gasto');
     custosPedidos().forEach((r) => r.flush({ ...CUSTOS, hoje: 0, ultimos_30_dias: 0 }));
     await bombear(f);
-    expect(texto(el(f).querySelector('[data-custo="hoje"]'))).toBe('US$ 0,00');
+    expect(texto(el(f).querySelector('[data-custo="hoje"]'))).toBe('R$ 0,00');
     f.destroy();
   });
 
@@ -389,10 +399,10 @@ describe('Spec 12: seção "IA na nuvem" (provedor nuvem)', () => {
     f.destroy();
   });
 
-  it('nuvem sem chave: a mensagem cita a IA na nuvem, não o endpoint', async () => {
+  it('nuvem sem chave: a mensagem cita a IA, não o endpoint', async () => {
     const f = await abrir(nuvem({ provedor_configurado: false, endpoint_configurado: false }));
     const t = texto(el(f));
-    expect(t).toContain('IA na nuvem não configurada no servidor');
+    expect(t).toContain('a IA não está configurada no servidor');
     expect(t).not.toContain('endpoint da empresa não configurado no servidor');
     // Spec 20 (CA20.18): o alerta não cita variável de ambiente
     expect(t).not.toContain('ANTHROPIC_API_KEY');
@@ -400,21 +410,21 @@ describe('Spec 12: seção "IA na nuvem" (provedor nuvem)', () => {
     const alerta = el(f).querySelector('#config-modo-sem-endpoint');
     expect(alerta).not.toBeNull();
     expect(alerta!.getAttribute('role')).toBe('status');
-    expect(texto(alerta)).toContain('a IA na nuvem configurada');
+    expect(texto(alerta)).toContain('sem a IA configurada no servidor');
     expect(texto(alerta)).not.toContain('endpoint da empresa');
     expect(texto(alerta)).not.toMatch(/[A-Z]+_[A-Z_]+/);
     const sufixos = Array.from(
       el(f).querySelectorAll<HTMLOptionElement>('#config-modo option'),
     ).map(texto);
     expect(
-      sufixos.filter((s) => s.includes('(IA na nuvem não configurada)')).length,
+      sufixos.filter((s) => s.includes('(IA não configurada)')).length,
     ).toBeGreaterThan(0);
     f.destroy();
   });
 
   it('provedor_configurado tem prioridade sobre o sinônimo endpoint_configurado', async () => {
     const f = await abrir(nuvem({ provedor_configurado: false, endpoint_configurado: true }));
-    expect(texto(el(f))).toContain('IA na nuvem não configurada no servidor');
+    expect(texto(el(f))).toContain('a IA não está configurada no servidor');
     f.destroy();
   });
 

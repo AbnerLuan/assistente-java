@@ -390,17 +390,17 @@ describe('CA20.1 config: só o design system em todos os estados', () => {
 
 // ==========================================================================================
 describe('CA20.16 config: seções, campos e salvar', () => {
-  it('empresa: um otz-card por seção com os h3; sem "IA na nuvem" nem h4; subtítulo sem nuvem', async () => {
+  it('empresa: um otz-card por seção com os h3; sem "IA" nem h4; subtítulo sem nuvem', async () => {
     const f = await abrir(config(), []);
     // Spec 38 (D8): "Agrupamento das mensagens" e "IA respondendo" viraram "Quando a IA responde", "Limites da IA" e
-    // "Passagem para o colaborador"; Contatos ganhou "Conversas silenciadas"
+    // "Passagem para a equipe"; Contatos ganhou "Conversas silenciadas"
     expect(titulosH3(f)).toEqual([
       'Modo',
       'Pediu para não ser atendido',
       'Conversas silenciadas',
       'Quando a IA responde',
       'Limites da IA',
-      'Passagem para o colaborador',
+      'Passagem para a equipe',
       'Horário comercial',
       'Avisos à equipe',
     ]);
@@ -413,27 +413,27 @@ describe('CA20.16 config: seções, campos e salvar', () => {
     f.destroy();
   });
 
-  it('nuvem: "IA na nuvem" depois de Modo, "Custos da IA na nuvem" em h4, tag do provedor e kpis', async () => {
+  it('nuvem: "IA" depois de Modo, "Custos da IA" em h4, tag do provedor e kpis', async () => {
     const f = await abrir(nuvem(), []);
     expect(titulosH3(f)).toEqual([
       'Modo',
-      'IA na nuvem',
+      'IA',
       'Pediu para não ser atendido',
       'Conversas silenciadas',
       'Quando a IA responde',
       'Limites da IA',
-      'Passagem para o colaborador',
+      'Passagem para a equipe',
       'Horário comercial',
       'Avisos à equipe',
     ]);
     const h4 = el(f).querySelectorAll('h4');
-    expect(Array.from(h4).map(texto)).toEqual(['Custos da IA na nuvem']);
+    expect(Array.from(h4).map(texto)).toEqual(['Custos da IA']);
     const tag = el(f).querySelector('[data-provedor="nuvem"]')!;
-    expect(texto(tag)).toBe('Quem responde: IA na nuvem');
+    expect(texto(tag)).toBe('Quem responde: IA');
     expect(tag.classList.contains('otz-tag--neutra')).toBe(true);
     const faixa = el(f).querySelector('.otz-kpi-faixa[role="group"]')!;
     expect(faixa.querySelectorAll('.otz-kpi.otz-kpi--compacto')).toHaveLength(2);
-    expect(texto(faixa.querySelector('[data-custo="hoje"]'))).toBe('US$ 0,25');
+    expect(texto(faixa.querySelector('[data-custo="hoje"]'))).toBe('R$ 1,38');
     f.destroy();
   });
 
@@ -490,7 +490,7 @@ describe('CA20.16 config: seções, campos e salvar', () => {
     expect(texto(el(f).querySelector('label[for="horario-seg-0-inicio"]'))).toBe('Início da faixa 1 de Segunda');
     expect(texto(el(f).querySelector('label[for="horario-seg-0-fim"]'))).toBe('Fim da faixa 1 de Segunda');
     expect(el(f).querySelector<HTMLInputElement>('#horario-seg-0-inicio')!.type).toBe('time');
-    expect(texto(el(f).querySelector('label[for="config-grupo_interno_jid"]'))).toBe('Grupo interno dos colaboradores');
+    expect(texto(el(f).querySelector('label[for="config-grupo_interno_jid"]'))).toBe('Grupo interno da equipe');
     f.destroy();
   });
 
@@ -733,7 +733,7 @@ describe('CA20.18 config: alerta de modo sem provedor', () => {
   const MODOS: [ModoAtendimento, string][] = [
     ['sombra', 'Sombra'],
     ['ia_primeiro', 'IA primeiro'],
-    ['humano_primeiro', 'Colaborador primeiro'],
+    ['humano_primeiro', 'Equipe primeiro'],
     ['so_fora_do_horario', 'Só fora do horário'],
   ];
   for (const provedor of ['empresa', 'nuvem'] as const) {
@@ -747,8 +747,8 @@ describe('CA20.18 config: alerta de modo sem provedor', () => {
         expect(alerta.classList.contains('otz-mensagem--alerta')).toBe(true);
         const t = texto(alerta);
         expect(t).toContain(`Este número está no modo ${rotulo}`);
-        expect(t).toContain(provedor === 'nuvem' ? 'a IA na nuvem configurada' : 'o endpoint da empresa configurado');
-        expect(t).toContain('Peça ao administrador do servidor para configurar ou passe o número para Desligado.');
+        expect(t).toContain('sem a IA configurada no servidor');
+        expect(t).toContain('Peça ao administrador do servidor para configurar ou deixe a IA pausada.');
         expect(t).not.toContain('ATENDIMENTO_LLM_URL');
         expect(t).not.toContain('ANTHROPIC_API_KEY');
         expect(t).not.toMatch(/[A-Z]+_[A-Z_]+/);
@@ -834,7 +834,7 @@ describe('CA20.19 config: "Desbloquear" sempre visível', () => {
 
 // ==========================================================================================
 describe('CA20.15 config: desbloquear pela Confirmacao', () => {
-  it('título, mensagem (jid, colaborador) e "Desbloquear"; "não" não faz requisição e o diálogo sai do body', async () => {
+  it('título, mensagem (jid, equipe) e "Desbloquear"; "não" não faz requisição e o diálogo sai do body', async () => {
     const f = await abrir(config(), [bloqueio(JID_A)]);
     const abridor = desbloquear(f, JID_A)!;
     abridor.focus();
@@ -843,7 +843,7 @@ describe('CA20.15 config: desbloquear pela Confirmacao', () => {
     expect(d.getAttribute('role')).toBe('alertdialog');
     expect(texto(document.getElementById(d.getAttribute('aria-labelledby')!))).toBe('Desbloquear contato');
     expect(texto(document.getElementById(d.getAttribute('aria-describedby')!))).toBe(
-      `${JID_A} volta a ser atendido neste número. A conversa fica com o colaborador até alguém passar para a IA.`,
+      `${JID_A} volta a ser atendido neste número. A conversa fica com a equipe até alguém passar para a IA.`,
     );
     expect(texto(d.querySelector('[data-resposta="sim"]'))).toBe('Desbloquear');
     expect(d.querySelector('.otz-botao--perigo')).toBeNull();
@@ -855,7 +855,7 @@ describe('CA20.15 config: desbloquear pela Confirmacao', () => {
     f.destroy();
   });
 
-  it('"sim": o mesmo DELETE (jid codificado), aviso com "colaborador" e recarga dos bloqueios', async () => {
+  it('"sim": o mesmo DELETE (jid codificado), aviso com "equipe" e recarga dos bloqueios', async () => {
     const jid = '5511900000003@example.com';
     const f = await abrir(config(), [bloqueio(jid)]);
     desbloquear(f, jid)!.click();
@@ -866,7 +866,7 @@ describe('CA20.15 config: desbloquear pela Confirmacao', () => {
     expect(hostsDialogo()).toHaveLength(0);
     del.flush(null);
     await bombear(f);
-    expect(avisos()).toContain('sucesso|Contato desbloqueado: a conversa fica com o colaborador.');
+    expect(avisos()).toContain('sucesso|Contato desbloqueado: a conversa fica com a equipe.');
     const recarga = pedidosBloqueios();
     expect(recarga).toHaveLength(1);
     recarga[0].flush([]);
@@ -933,7 +933,7 @@ describe('CA20.15 config: desbloquear pela Confirmacao', () => {
     await bombear(f);
     del.flush(null);
     await bombear(f);
-    expect(avisos()).toContain('sucesso|Loja Centro: Contato desbloqueado: a conversa fica com o colaborador.');
+    expect(avisos()).toContain('sucesso|Loja Centro: Contato desbloqueado: a conversa fica com a equipe.');
     expect(pedidosBloqueios(3)).toHaveLength(0);
     expect(pedidosBloqueios(2)).toHaveLength(0);
     f.destroy();

@@ -25,7 +25,7 @@ import { NumerosService } from '../numeros/numeros.service';
 class Vazio {}
 
 const BASE = '/api/atendimento';
-const SEM_GATEWAY = 'Sem o gateway da empresa, este número responde que a criação de tarefas não está disponível.';
+const SEM_GATEWAY = 'Sem a IA configurada, este número responde que a criação de tarefas não está disponível.';
 const EXPLICACAO = 'Os celulares corporativos cadastrados já podem mandar pedidos. Outros telefones, só os da lista.';
 
 function numero(id: number, extra: Partial<Numero> = {}): Numero {
@@ -284,7 +284,7 @@ describe('Spec 27: configuração do número de comandos', () => {
     // Spec 37 (D8): o Modo continua visível, desabilitado e com a explicação
     expect($(f, '#config-modo')).not.toBeNull();
     expect(($(f, '#config-modo') as HTMLSelectElement).disabled).toBe(true);
-    expect(texto($(f, '[data-modo-comandos]'))).toBe('O número de comandos não atende clientes: o modo fica Desligado.');
+    expect(texto($(f, '[data-modo-comandos]'))).toBe('O número de comandos não atende clientes: a IA fica pausada.');
     for (const t of ESCONDIDOS_EM_COMANDOS.filter((x) => x !== 'Modo')) expect(titulos(f)).not.toContain(t);
     expect(titulos(f)).toContain('Modo'); // Spec 37 (D8): a seção Modo continua, desabilitada
     expect(titulos(f)).toContain('Comandos de tarefas');

@@ -102,7 +102,7 @@ export const ROTULO_MOTIVO_ITEM: Record<string, string> = {
 };
 
 export const ROTULO_MOTIVO_PAUSA: Record<string, string> = {
-  manual: 'Pausado por uma pessoa.',
+  manual: 'Pausado pela equipe.',
   numero_desconectado: 'O número desconectou. Reconecte o número e retome.',
   falhas_seguidas: 'Cinco envios seguidos falharam. Confira o número e retome.',
 };

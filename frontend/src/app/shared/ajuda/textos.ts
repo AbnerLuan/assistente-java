@@ -324,7 +324,7 @@ export const TEXTOS = {
     perfil: 'ATENDIMENTO',
     rotulo: 'Comandos',
     texto:
-      'O número de comandos: recebe os pedidos de tarefa dos colaboradores e não atende clientes. O papel muda na ' +
+      'O número de comandos: recebe os pedidos de tarefa da equipe e não atende clientes. O papel muda na ' +
       'configuração do número.',
   },
   'numeros.status': {
@@ -405,16 +405,16 @@ export const TEXTOS = {
     tabela: {
       colunas: ['Modo', 'O que acontece'],
       linhas: [
-        ['Desligado', 'Só registra as mensagens do cliente e do colaborador. É o padrão de número novo.'],
-        ['Sombra', 'Junta as mensagens seguidas do cliente num pedido à empresa e mostra a resposta em Sugestões da IA, sem enviar nada.'],
+        ['IA pausada', 'A IA não responde; as mensagens do cliente e da equipe continuam guardadas. É o padrão de número novo.'],
+        ['Sombra', 'Junta as mensagens seguidas do cliente num pedido à IA e mostra a resposta em Sugestões da IA, sem enviar nada.'],
         [
           'IA primeiro',
           () => `A IA responde depois de agrupar as mensagens do cliente (padrão de ${duracao(P.agrupamento_s)}).`,
         ],
         [
-          'Colaborador primeiro',
+          'Equipe primeiro',
           () =>
-            `A IA espera a carência (padrão de ${duracao(P.carencia_s)}); se o colaborador responder nesse tempo, ela ` +
+            `A IA espera a carência (padrão de ${duracao(P.carencia_s)}); se a equipe responder nesse tempo, ela ` +
             'não fala.',
         ],
         ['Só fora do horário', 'Fora do horário comercial, como IA primeiro; dentro dele, a IA não fala.'],
@@ -426,11 +426,11 @@ export const TEXTOS = {
     nivel: 'como-funciona',
     titulo: 'Quando a IA para e volta',
     frases: [
-      'Qualquer mensagem do colaborador pelo celular passa a conversa para ele, e a IA para de responder.',
+      'Qualquer mensagem da equipe pelo celular passa a conversa para ela, e a IA para de responder.',
       () =>
-        `Sem o colaborador escrever por ${P.retorno_ia_min} min (o padrão), a próxima mensagem do cliente devolve a ` +
+        `Sem a equipe escrever por ${P.retorno_ia_min} min (o padrão), a próxima mensagem do cliente devolve a ` +
         'conversa à IA.',
-      'Enquanto o cliente aguarda um colaborador por transferência, esse tempo não devolve a conversa.',
+      'Enquanto o cliente aguarda a equipe por transferência, esse tempo não devolve a conversa.',
       'Para devolver antes, use Devolver à IA no painel, ou mande #ia e o telefone do cliente no chat do celular consigo mesmo.',
       'Com #silenciar e o telefone, a IA para de responder a esse contato até alguém mudar o estado.',
     ],
@@ -440,36 +440,36 @@ export const TEXTOS = {
     nivel: 'dica',
     rotulo: 'Modo do atendimento',
     texto:
-      'Define se a IA responde neste número e quando. O sombra e os modos com IA dependem do endpoint da empresa ' +
-      'configurado no servidor.',
+      'Define se a IA responde neste número e quando. O sombra e os modos com IA dependem da IA ' +
+      'configurada no servidor.',
   },
   'atendimento.config.endpoint': {
     nivel: 'dica',
-    rotulo: 'Sistema da empresa',
+    rotulo: 'A IA',
     texto:
-      'É o sistema da empresa que escreve as respostas, pelo gateway ou por chamada direta. O acesso a ele fica ' +
-      'no servidor, nunca no painel; sem ele, só Desligado.',
+      'É a IA que escreve as respostas, pelo gateway ou por chamada direta. O acesso a ela fica ' +
+      'no servidor, nunca no painel; sem ela, a IA fica pausada.',
   },
   'atendimento.modo.desligado': {
     nivel: 'apoio',
-    texto: 'Desligado: o sistema só registra as mensagens do cliente e do colaborador. Nada é enviado.',
+    texto: 'IA pausada: a IA não responde; as mensagens do cliente e da equipe continuam guardadas. Nada é enviado.',
   },
   'atendimento.modo.sombra': {
     nivel: 'apoio',
     texto:
-      'Sombra: as mensagens seguidas do cliente viram um pedido só à empresa, e a resposta que ela daria aparece ' +
-      'em Sugestões da IA, ao lado da do colaborador. Nada é enviado ao cliente.',
+      'Sombra: as mensagens seguidas do cliente viram um pedido só à IA, e a resposta que ela daria aparece ' +
+      'em Sugestões da IA, ao lado da resposta da equipe. Nada é enviado ao cliente.',
   },
   'atendimento.modo.ia_primeiro': {
     nivel: 'apoio',
     texto:
       'IA primeiro: a IA responde ao cliente logo depois do agrupamento, enquanto a conversa estiver com a IA. ' +
-      'Quando o colaborador escreve, a conversa passa para ele.',
+      'Quando a equipe escreve, a conversa passa para ela.',
   },
   'atendimento.modo.humano_primeiro': {
     nivel: 'apoio',
     texto: () =>
-      `Colaborador primeiro: o colaborador tem a carência (padrão de ${duracao(P.carencia_s)}) para responder; se não ` +
+      `Equipe primeiro: a equipe tem a carência (padrão de ${duracao(P.carencia_s)}) para responder; se não ` +
       'responder, a IA responde.',
   },
   'atendimento.modo.so_fora_do_horario': {
@@ -480,32 +480,32 @@ export const TEXTOS = {
   'atendimento.config.agrupamento': {
     nivel: 'apoio',
     texto: () =>
-      'Espera este tempo depois da última mensagem do cliente antes de pedir a resposta à empresa, para juntar as ' +
+      'Espera este tempo depois da última mensagem do cliente antes de pedir a resposta à IA, para juntar as ' +
       `mensagens seguidas num pedido só. Padrão: ${P.agrupamento_s}.`,
   },
   'atendimento.config.carencia': {
     nivel: 'apoio',
     texto: () =>
-      'Modo Colaborador primeiro: quanto o colaborador tem para responder antes da IA. ' +
+      'Modo Equipe primeiro: quanto a equipe tem para responder antes da IA. ' +
       `Padrão: ${P.carencia_s} (${duracao(P.carencia_s)}).`,
   },
   'atendimento.config.retorno': {
     nivel: 'apoio',
     texto: () =>
-      'Sem o colaborador escrever por este tempo, a próxima mensagem do cliente devolve a conversa à IA (menos quando ' +
-      `o cliente espera um colaborador por transferência). Padrão: ${P.retorno_ia_min}.`,
+      'Sem a equipe escrever por este tempo, a próxima mensagem do cliente devolve a conversa à IA (menos quando ' +
+      `o cliente espera a equipe por transferência). Padrão: ${P.retorno_ia_min}.`,
   },
   'atendimento.config.maxHora': {
     nivel: 'apoio',
     texto: () =>
-      'Somando as conversas deste número. Atingido, a conversa passa para o colaborador, sem mensagem ao cliente. ' +
+      'Somando as conversas deste número. Atingido, a conversa passa para a equipe, sem mensagem ao cliente. ' +
       `Padrão: ${P.max_respostas_hora}.`,
   },
   'atendimento.config.maxTurnos': {
     nivel: 'apoio',
     texto: () =>
-      'Respostas da IA na conversa sem o colaborador escrever. Atingido, a próxima mensagem do cliente passa a ' +
-      `conversa para o colaborador, sem perguntar à empresa. Padrão: ${P.max_turnos_ia}.`,
+      'Respostas da IA na conversa sem a equipe escrever. Atingido, a próxima mensagem do cliente passa a ' +
+      `conversa para a equipe, sem perguntar à IA. Padrão: ${P.max_turnos_ia}.`,
   },
   'atendimento.config.alerta': {
     nivel: 'apoio',
@@ -516,23 +516,22 @@ export const TEXTOS = {
   'atendimento.config.mensagemTransferencia': {
     nivel: 'apoio',
     texto:
-      'Enviada ao cliente quando a empresa transfere a conversa sem mandar a mensagem dela, e quando o bot transfere ' +
+      'Enviada ao cliente quando a IA transfere a conversa sem mandar a mensagem dela, e quando o bot transfere ' +
       'por falhas seguidas ou respostas demais.',
   },
   'atendimento.config.horario': {
     nivel: 'apoio',
     texto:
-      'A empresa recebe em cada pedido se ele está dentro do horário. Dia sem faixas fica fora do horário; a faixa ' +
+      'A IA recebe em cada pedido se ele está dentro do horário. Dia sem faixas fica fora do horário; a faixa ' +
       'inclui o início e exclui o fim.',
   },
   'atendimento.config.fuso': {
     nivel: 'apoio',
-    texto: () =>
-      `Nome do fuso (IANA), como ${P.fuso}. O horário comercial e os feriados acima valem neste fuso.`,
+    texto: 'O horário comercial e os feriados acima valem neste fuso.',
   },
   'atendimento.config.grupo': {
     nivel: 'dica',
-    rotulo: 'Grupo interno dos colaboradores',
+    rotulo: 'Grupo interno da equipe',
     texto:
       'Grupo do WhatsApp em que a equipe recebe o aviso de cada transferência e os realertas. O celular deste número ' +
       'precisa estar no grupo.',
@@ -543,8 +542,8 @@ export const TEXTOS = {
     nivel: 'dica',
     rotulo: 'Papel do número',
     texto:
-      'Comandos de tarefas recebe os pedidos de tarefa dos colaboradores. Só um número pode ter esse papel, e só no ' +
-      'modo Desligado.',
+      'Comandos de tarefas recebe os pedidos de tarefa da equipe. Só um número pode ter esse papel, e só com a ' +
+      'IA pausada.',
   },
   'atendimento.comandos.explicacao': {
     nivel: 'apoio',
@@ -558,8 +557,8 @@ export const TEXTOS = {
     nivel: 'como-funciona',
     titulo: 'Número de comandos',
     frases: [
-      'O colaborador manda o pedido em texto ou áudio, e a IA da empresa cria a tarefa e responde a confirmação.',
-      'Mensagem de outro telefone é ignorada, sem resposta e sem chegar à empresa.',
+      'Alguém da equipe manda o pedido em texto ou áudio, e a IA cria a tarefa e responde a confirmação.',
+      'Mensagem de outro telefone é ignorada, sem resposta e sem chegar à IA.',
       'Imagem e documento não valem: o número responde que só entende texto e áudio.',
       'O texto do pedido não fica guardado, e a conversa não aparece nas conversas do atendimento.',
     ],
@@ -571,29 +570,29 @@ export const TEXTOS = {
     nivel: 'dica',
     rotulo: 'Quem responde',
     texto:
-      'Escolhido no servidor para a instalação inteira: o sistema da empresa ou a IA na nuvem. Não muda pelo painel, ' +
-      'e um nunca substitui o outro.',
+      'Escolhido no servidor para a instalação inteira: a IA que responde. ' +
+      'Não muda pelo painel.',
   },
   'atendimento.nuvem.comoFunciona': {
     nivel: 'como-funciona',
-    titulo: 'IA na nuvem',
+    titulo: 'A IA',
     frases: [
       'A IA lê só a conversa do cliente com este número, as instruções e a base de conhecimento. Não consulta ' +
-        'sistemas da empresa nem a internet.',
-      'Ela não inventa preço, prazo nem política: o que não está na base, ela passa para o colaborador.',
-      'Também transfere quando o cliente pede uma pessoa ou quando o pedido depende de dados dele, como pedido, ' +
+        'outros sistemas nem a internet.',
+      'Ela não inventa preço, prazo nem política: o que não está na base, ela passa para a equipe.',
+      'Também transfere quando o cliente pede para falar com alguém da equipe ou quando o pedido depende de dados dele, como pedido, ' +
         'boleto ou cadastro.',
-      'Cada pedido tem um custo em dólar, somado por conversa. No limite do dia, a conversa passa para o colaborador; ' +
+      'Cada pedido tem um custo, somado por conversa e mostrado em reais. No limite do dia, a conversa passa para a equipe; ' +
         'no sombra, o pedido só não é feito.',
-      'As mensagens dos clientes, as instruções e a base são processadas pela Anthropic, fora da empresa.',
+      'As mensagens dos clientes, as instruções e a base são enviadas à Anthropic, que fornece a IA, para gerar cada resposta.',
     ],
     docs: { ATENDIMENTO: 'IA na nuvem' },
   },
   'atendimento.nuvem.dados': {
     nivel: 'apoio',
     texto:
-      'As mensagens dos clientes deste número, as instruções e a base de conhecimento são processadas pela ' +
-      'Anthropic, fora da empresa. Ligue só com a empresa de acordo.',
+      'As mensagens dos clientes deste número, as instruções e a base de conhecimento são enviadas à ' +
+      'Anthropic, que fornece a IA, para gerar as respostas.',
   },
   'atendimento.nuvem.modelo': {
     nivel: 'dica',
@@ -603,7 +602,7 @@ export const TEXTOS = {
   'atendimento.nuvem.custos': {
     nivel: 'apoio',
     texto:
-      'Gasto da IA na nuvem com as conversas deste número, em dólar. Uma conversa que atinge o limite do dia não ' +
+      'Gasto da IA com as conversas deste número, em reais, pela cotação da ficha. Uma conversa que atinge o limite do dia não ' +
       'chama mais a IA até o dia seguinte.',
   },
 
@@ -616,7 +615,7 @@ export const TEXTOS = {
       colunas: ['Estado', 'O que significa'],
       linhas: [
         [ROTULO_ESTADO.ia, 'A IA pode responder, conforme o modo do número.'],
-        [ROTULO_ESTADO.humano, 'Um colaborador está cuidando; a IA não responde.'],
+        [ROTULO_ESTADO.humano, 'A equipe está cuidando; a IA não responde.'],
         [ROTULO_ESTADO.silenciada, 'A IA nunca responde a este contato (colega, fornecedor, contato bloqueado).'],
       ],
     },
@@ -624,13 +623,13 @@ export const TEXTOS = {
   },
   'atendimento.transferencia': {
     nivel: 'como-funciona',
-    titulo: 'Transferência para um colaborador',
+    titulo: 'Transferência para a equipe',
     frases: [
       () =>
-        'A conversa passa para um colaborador quando a empresa pede, depois de ' +
-        `${R.falhasParaTransferir} falhas seguidas do sistema da empresa ou de respostas demais da IA sem o colaborador.`,
+        'A conversa passa para a equipe quando a IA pede, depois de ' +
+        `${R.falhasParaTransferir} falhas seguidas da IA ou de respostas demais dela sem a equipe.`,
       'O limite de respostas por hora do número e o cliente sem telefone identificado também transferem, sem mensagem ao cliente.',
-      'Nos outros casos, o cliente recebe a mensagem da empresa ou a mensagem de transferência do número.',
+      'Nos outros casos, o cliente recebe a mensagem da IA ou a mensagem de transferência do número.',
       () =>
         'A equipe é avisada no grupo interno e, sem resposta, recebe realertas, até ' +
         `${R.avisosPorTransferencia} avisos por transferência.`,
@@ -641,13 +640,13 @@ export const TEXTOS = {
   'atendimento.estado.ia': {
     nivel: 'dica',
     rotulo: ROTULO_ESTADO.ia,
-    texto: 'A IA pode responder, conforme o modo do número. Uma mensagem do colaborador passa a conversa para ele.',
+    texto: 'A IA pode responder, conforme o modo do número. Uma mensagem da equipe passa a conversa para ela.',
   },
   'atendimento.estado.humano': {
     nivel: 'dica',
     rotulo: ROTULO_ESTADO.humano,
     texto:
-      'Um colaborador está cuidando e a IA não responde. Volta à IA pelo tempo sem o colaborador (fora de ' +
+      'A equipe está cuidando e a IA não responde. Volta à IA pelo tempo sem a equipe (fora de ' +
       'transferência), pelo painel ou por #ia.',
   },
   'atendimento.estado.silenciada': {
@@ -655,25 +654,25 @@ export const TEXTOS = {
     rotulo: ROTULO_ESTADO.silenciada,
     texto:
       'A IA nunca responde a este contato. Sai daqui pelo painel; contato bloqueado só sai desbloqueando, e vai para ' +
-      'o colaborador.',
+      'a equipe.',
   },
   'atendimento.silenciar': {
     nivel: 'dica',
     rotulo: 'Silenciar',
     texto:
-      'A IA para de responder a este contato até alguém mudar o estado. Se o cliente aguardava um colaborador, ele sai ' +
+      'A IA para de responder a este contato até alguém mudar o estado. Se o cliente aguardava a equipe, ele sai ' +
       'da fila.',
   },
   'atendimento.envio.apoio': {
     nivel: 'apoio',
-    texto: 'A mensagem sai pelo celular do número, e a conversa passa para o colaborador.',
+    texto: 'A mensagem sai pelo celular do número, e a conversa passa para a equipe.',
   },
   'atendimento.bloquear': {
     nivel: 'dica',
     rotulo: 'Bloquear contato',
     texto:
       'Silencia o contato neste número de vez: a IA nunca o atende e as mensagens continuam registradas. Ao ' +
-      'desbloquear, a conversa fica com o colaborador.',
+      'desbloquear, a conversa fica com a equipe.',
   },
 
   // --- Atendimento: visão geral (spec 14) ---
@@ -682,9 +681,9 @@ export const TEXTOS = {
     perfil: 'ATENDIMENTO',
     titulo: 'Como os números são contados',
     frases: [
-      'Uma rodada são as mensagens seguidas do cliente até a próxima resposta da IA ou do colaborador. O tempo de resposta conta da primeira mensagem da rodada.',
-      'Rodada sem resposta conta como sem resposta, menos quando o sistema da empresa decidiu não responder.',
-      'Resolvida pela IA é a conversa que a IA respondeu sem passar para o colaborador; a taxa conta só os números com a IA respondendo (desligado e sombra ficam de fora).',
+      'Uma rodada são as mensagens seguidas do cliente até a próxima resposta da IA ou da equipe. O tempo de resposta conta da primeira mensagem da rodada.',
+      'Rodada sem resposta conta como sem resposta, menos quando a IA decidiu não responder.',
+      'Resolvida pela IA é a conversa que a IA respondeu sem passar para a equipe; a taxa conta só os números com a IA respondendo (IA pausada e sombra ficam de fora).',
       'Esperando a equipe é a conversa passada para a equipe e sem resposta dela: o mesmo número do menu e do Início. Sem resposta agora é outro: a última mensagem é do cliente.',
       'Mediana é o tempo do meio: metade foi mais rápida. O p90 mostra os casos ruins: 9 em cada 10 foram mais rápidos que ele.',
       () =>
@@ -704,21 +703,21 @@ export const TEXTOS = {
     perfil: 'ATENDIMENTO',
     rotulo: 'Resolvidas pela IA',
     texto:
-      'Parte das conversas com a IA ligada que a IA respondeu sem passar para o colaborador e sem ele escrever no período.',
+      'Parte das conversas com a IA ligada que a IA respondeu sem passar para a equipe e sem ela escrever no período.',
   },
   'indicadores.primeiraResposta': {
     nivel: 'dica',
     perfil: 'ATENDIMENTO',
     rotulo: 'Primeira resposta',
     texto:
-      'Mediana do tempo entre a primeira mensagem de cada rodada do cliente e a resposta, da IA ou do colaborador.',
+      'Mediana do tempo entre a primeira mensagem de cada rodada do cliente e a resposta, da IA ou da equipe.',
   },
   'indicadores.esperaTransferencia': {
     nivel: 'dica',
     perfil: 'ATENDIMENTO',
     rotulo: 'Espera depois da transferência',
     texto:
-      'Mediana do tempo entre a IA passar a conversa para o colaborador e a primeira mensagem dele. As sem resposta contam à parte.',
+      'Mediana do tempo entre a IA passar a conversa para a equipe e a primeira mensagem dela. As sem resposta contam à parte.',
   },
   'indicadores.semResposta': {
     nivel: 'dica',
@@ -726,7 +725,7 @@ export const TEXTOS = {
     rotulo: 'Sem resposta agora',
     texto: () =>
       `Clientes sem resposta há mais de ${L.semRespostaMin} min: a última mensagem é deles, ou a IA passou a ` +
-      'conversa e o colaborador não escreveu. Não é "Esperando a equipe".',
+      'conversa e a equipe não escreveu. Não é "Esperando a equipe".',
   },
 
   // --- Atendimento: sombra ---
@@ -734,10 +733,10 @@ export const TEXTOS = {
     nivel: 'como-funciona',
     titulo: 'Sugestões da IA',
     frases: [
-      'No modo sombra, as mensagens seguidas do cliente viram um pedido só ao sistema da empresa, como se a IA fosse responder.',
-      'Conversa silenciada não gera pedido; com o colaborador cuidando, gera, para comparar com o que ele respondeu.',
-      'A resposta aparece aqui, ao lado do que o colaborador respondeu de verdade. Nada é enviado ao cliente.',
-      'O colaborador continua atendendo pelo celular, como sempre.',
+      'No modo sombra, as mensagens seguidas do cliente viram um pedido só à IA, como se ela fosse responder.',
+      'Conversa silenciada não gera pedido; com a equipe cuidando, gera, para comparar com o que ela respondeu.',
+      'A resposta aparece aqui, ao lado do que a equipe respondeu de verdade. Nada é enviado ao cliente.',
+      'A equipe continua atendendo pelo celular, como sempre.',
       'Avalie as sugestões para medir a qualidade antes de ligar um modo com IA no número.',
     ],
     docs: { ATENDIMENTO: 'Sugestões da IA' },
@@ -746,7 +745,7 @@ export const TEXTOS = {
     nivel: 'dica',
     rotulo: 'Avaliação',
     texto:
-      'Compare o que a empresa faria com o que o colaborador respondeu e marque boa, aceitável ou ruim. A nota é ' +
+      'Compare o que a IA faria com o que a equipe respondeu e marque boa, aceitável ou ruim. A nota é ' +
       'opcional e vai junto.',
   },
 
@@ -774,10 +773,10 @@ export const TEXTOS = {
     nivel: 'como-funciona',
     titulo: 'Como a fila esvazia',
     frases: [
-      'Entra na fila o cliente que a empresa ou o sistema passou para um colaborador.',
-      'Sai quando um colaborador escreve para ele pelo celular.',
+      'Entra na fila o cliente que a IA ou o sistema passou para a equipe.',
+      'Sai quando a equipe escreve para ele pelo celular.',
       'Sai também quando alguém silencia a conversa, bloqueia o contato ou devolve à IA, no painel ou pelos comandos #silenciar e #ia.',
-      'O tempo sem o colaborador não tira ninguém da fila.',
+      'O tempo sem a equipe não tira ninguém da fila.',
     ],
     docs: { ATENDIMENTO: 'Aguardando atendente' },
   },
@@ -785,7 +784,7 @@ export const TEXTOS = {
     nivel: 'dica',
     rotulo: 'Tempo esperando',
     texto: () =>
-      'Minutos desde que a conversa passou para um colaborador, recalculados a cada ' +
+      'Minutos desde que a conversa passou para a equipe, recalculados a cada ' +
       `${INTERVALO_ATENDIMENTO_MS / 1000} segundos.`,
   },
   'aguardando.realerta': {
@@ -1060,11 +1059,11 @@ export function ancoraDoTitulo(titulo: string): string {
 
 // Spec 38, D10: o vocabulário do painel, na Documentação e no topo da aba Conexão.
 export const GLOSSARIO: [string, string][] = [
-  ['Ativo/Inativo', 'O número é ouvido ou não.'],
-  ['Conexão', 'Se o celular está ligado ao WhatsApp (substitui "Status").'],
+  ['Ativo/Inativo', 'Se o número está recebendo mensagens ou não.'],
+  ['Conexão', 'Se o celular está ligado ao WhatsApp.'],
   ['Modo', 'Quem responde ao cliente neste número.'],
   ['Silenciar', 'Vale para uma conversa.'],
   ['Bloquear', 'Vale para um contato, sempre.'],
-  ['Número', 'O celular conectado (substitui "Celular").'],
-  ['Estado', 'Só para conversa: IA, colaborador ou silenciada.'],
+  ['Número', 'O celular conectado.'],
+  ['Estado', 'Só para conversa: IA, equipe ou silenciada.'],
 ];

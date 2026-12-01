@@ -175,7 +175,7 @@ describe('CA26.15 detalhe: o que mostra', () => {
   });
 
   it.each([
-    ['manual', 'Pausado por uma pessoa.'],
+    ['manual', 'Pausado pela equipe.'],
     ['numero_desconectado', 'O número desconectou. Reconecte o número e retome.'],
     ['falhas_seguidas', 'Cinco envios seguidos falharam. Confira o número e retome.'],
     ['qualquer_outro', 'Envio pausado.'],

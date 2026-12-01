@@ -1423,7 +1423,7 @@ describe('Spec 21: CA21.21 textos de ajuda das três telas', () => {
     expect(visiveis()).toContain('numeros.apelido');
   });
 
-  it('test_ca21_21_textos_alterados: atendente → colaborador e bot → sistema, só nas chaves da seção', () => {
+  it('test_ca21_21_textos_alterados: atendente → colaborador (U15: → equipe) e bot → sistema, só nas chaves da seção', () => {
     const ALTERADAS = [
       'sombra.comoFunciona',
       'sombra.avaliacao',
@@ -1440,12 +1440,12 @@ describe('Spec 21: CA21.21 textos de ajuda das três telas', () => {
         expect(/\bbot\b/i.test(p), `${chave}: ${p}`).toBe(false);
       }
     }
-    expect(partes('sombra.comoFunciona').join(' ')).toContain('O colaborador continua atendendo pelo celular');
-    expect(partes('sombra.avaliacao').join(' ')).toContain('com o que o colaborador respondeu');
+    expect(partes('sombra.comoFunciona').join(' ')).toContain('A equipe continua atendendo pelo celular');
+    expect(partes('sombra.avaliacao').join(' ')).toContain('com o que a equipe respondeu');
     expect(partes('aguardando.comoFunciona').join(' ')).toContain(
-      'Entra na fila o cliente que a empresa ou o sistema passou para um colaborador.',
+      'Entra na fila o cliente que a IA ou o sistema passou para a equipe.',
     );
-    expect(partes('aguardando.tempo').join(' ')).toContain('passou para um colaborador');
+    expect(partes('aguardando.tempo').join(' ')).toContain('passou para a equipe');
     expect(partes('numeros.pareamento').join(' ')).toContain('chega ao sistema');
     expect(partes('numeros.pareamento').join(' ')).toContain('Por isso o sistema só responde');
     expect(partes('numeros.ativo').join(' ')).toContain('o sistema ignora o que chega por ele');

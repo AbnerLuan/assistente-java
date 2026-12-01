@@ -147,7 +147,7 @@ const MOTIVO_MAXIMO = 500;
         <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="qia-modo">Modo acompanhado dos números</h2></div>
         <p class="otz-campo__ajuda">
           No modo acompanhado (sombra) a IA sugere o que faria, ao lado do que a pessoa respondeu, e nada é enviado ao contato. Ligar tira o número do modo em que ele está; desligar o deixa
-          em "Desligado (só registra)".
+          em "IA pausada".
         </p>
         @if (dados.erro(); as e) {
           <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro-modo>
@@ -263,7 +263,7 @@ export class QualidadeDaIaDoCliente {
           ? respondendo
             ? `O número ${apelido} está respondendo aos contatos (${nomeDoAtual}); passará a só sugerir, sem responder. A mudança fica registrada na auditoria do cliente.`
             : `O número ${apelido} está em "${nomeDoAtual}" e passa a só sugerir, sem responder ao contato. A mudança fica registrada na auditoria do cliente.`
-          : `O número ${apelido} sai do modo acompanhado e fica em "Desligado (só registra)": a IA não sugere nem responde. A mudança fica registrada na auditoria do cliente.`,
+          : `O número ${apelido} sai do modo acompanhado e fica em "IA pausada": a IA não sugere nem responde. A mudança fica registrada na auditoria do cliente.`,
         confirmar: ligar ? 'Ligar' : 'Desligar',
         perigo: ligar ? respondendo : true,
       })
