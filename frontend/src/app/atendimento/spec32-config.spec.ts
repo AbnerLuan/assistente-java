@@ -129,6 +129,13 @@ function digitar(f: object, seletor: string, valor: string): void {
   i.dispatchEvent(new Event('input'));
 }
 
+// Colar um número inteiro num campo vazio (o evento de colagem do navegador): é o que tira o 55 do Brasil
+function colar(f: object, seletor: string, valor: string): void {
+  const i = (('routeNativeElement' in f ? f.routeNativeElement : (f as { nativeElement: unknown }).nativeElement) as HTMLElement).querySelector<HTMLInputElement>(seletor)!;
+  i.value = valor;
+  i.dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste' }));
+}
+
 function escolher(f: { nativeElement: unknown }, seletor: string, valor: string): void {
   const s = (f.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(seletor)!;
   s.value = valor;
@@ -251,7 +258,7 @@ describe('Spec 32 CA32.2: o que conta como alteração', () => {
   it('CA32_2_texto_nao_incluido_de_feriado_e_de_contato_a_bloquear_nao_conta', async () => {
     const f = await abrir();
     digitar(f, '#config-feriado', '2026-12-25');
-    digitar(f, '#bloqueio-jid', '5542999990000');
+    colar(f, '#bloqueio-jid', '5542999990000');
     digitar(f, '#bloqueio-motivo', 'colega');
     await bombear(f);
     expect(f.componentInstance.alteracoesPendentes()).toBe(false);
@@ -673,7 +680,7 @@ describe('Spec 32 CA32.4: confirmar antes de ligar a IA', () => {
 describe('Spec 32 CA32.5: bloquear confirma na configuração', () => {
   it('CA32_5_bloquear_pergunta_com_titulo_mensagem_e_botao_antes_do_post', async () => {
     const f = await abrir();
-    digitar(f, '#bloqueio-jid', '5542999990000');
+    colar(f, '#bloqueio-jid', '5542999990000');
     await bombear(f);
     enviarBloqueio(f);
     await bombear(f);
@@ -696,7 +703,7 @@ describe('Spec 32 CA32.5: bloquear confirma na configuração', () => {
 
   it('CA32_5_cancelar_nao_bloqueia_e_mantem_o_texto_dos_campos', async () => {
     const f = await abrir();
-    digitar(f, '#bloqueio-jid', '5542999990000');
+    colar(f, '#bloqueio-jid', '5542999990000');
     digitar(f, '#bloqueio-motivo', 'colega 👷');
     await bombear(f);
     enviarBloqueio(f);
@@ -704,7 +711,7 @@ describe('Spec 32 CA32.5: bloquear confirma na configuração', () => {
     confirmacao.responder(false);
     await bombear(f);
     http.expectNone((r) => r.method === 'POST');
-    expect(el(f).querySelector<HTMLInputElement>('#bloqueio-jid')!.value).toBe('5542999990000');
+    expect(el(f).querySelector<HTMLInputElement>('#bloqueio-jid')!.value).toBe('(42) 99999-0000'); // U5, lote 7 (U20c): o campo tem a máscara do telefone
     expect(el(f).querySelector<HTMLInputElement>('#bloqueio-motivo')!.value).toBe('colega 👷');
     // o botão não ficou preso
     enviarBloqueio(f);
@@ -725,7 +732,7 @@ describe('Spec 32 CA32.5: bloquear confirma na configuração', () => {
 
   it('CA32_5_bloquear_nao_conta_como_alteracao_da_configuracao', async () => {
     const f = await abrir();
-    digitar(f, '#bloqueio-jid', '5542999990000');
+    colar(f, '#bloqueio-jid', '5542999990000');
     await bombear(f);
     enviarBloqueio(f);
     await bombear(f);

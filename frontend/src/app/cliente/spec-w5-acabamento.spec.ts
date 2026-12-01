@@ -58,7 +58,7 @@ describe('W5, acabamento do casco', () => {
   it('CAW5.4: o rodapé é da coluna: à esquerda, com a largura máxima da coluna larga', async () => {
     const r = regra(await lerArquivo('src/app/cliente/shell-do-cliente.css'), '.cliente-rodape');
     expect(r).toContain('text-align: left');
-    expect(r).toContain('max-width: 75rem');
+    expect(r).toContain('max-width: var(--cliente-largura)');
     expect(r).not.toContain('text-align: center');
   });
 

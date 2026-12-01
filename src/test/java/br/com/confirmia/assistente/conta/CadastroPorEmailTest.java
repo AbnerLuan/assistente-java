@@ -74,6 +74,9 @@ class CadastroPorEmailTest extends BaseDoCadastro {
 		assertThat(usuario).containsEntry("login", "ana@clinica.com.br").containsEntry("trocar_senha", false).containsEntry("ativo", true);
 		long usuarioId = (Long) usuario.get("id");
 		assertThat(escalarNoCliente(clienteId, Long.class, "SELECT count(*) FROM painel_permissao")).isZero();
+		// U5, lote 7 (U21d): quem verificou o e-mail entrou com a sessão que recebeu; a lista da equipe não diz "Ainda não entrou"
+		assertThat(escalarNoCliente(clienteId, Long.class, "SELECT extract(epoch FROM ultimo_login_em)::bigint FROM painel_usuario WHERE id = ?", usuarioId))
+				.isEqualTo(relogio.instant().getEpochSecond());
 		var identidade = linhasNoCliente(clienteId, "SELECT tipo, valor, verificado_em IS NOT NULL AS verificada FROM identidade_do_usuario").getFirst();
 		assertThat(identidade).containsEntry("tipo", "email").containsEntry("valor", "ana@clinica.com.br").containsEntry("verificada", true);
 		var aceites = linhasNoCliente(clienteId,
@@ -88,6 +91,21 @@ class CadastroPorEmailTest extends BaseDoCadastro {
 		assertThat(status(situacao)).as(texto(situacao)).isEqualTo(200);
 		assertThat(corpo(situacao).get("situacao").asString()).isEqualTo("pendente");
 		assertThat(corpo(obter("/api/eu", sessao)).get("id").asLong()).isEqualTo(usuarioId);
+	}
+
+	@Test
+	void cau5_21d_falha_ao_gravar_o_ultimo_login_nao_derruba_a_verificacao() {
+		postDeIp("/api/conta/cadastro", cadastro("ana@clinica.com.br"), "203.0.113.7");
+		var banco = br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado();
+		banco.semearComoDono(1, "ALTER TABLE painel_usuario ADD CONSTRAINT sem_login_no_teste2 CHECK (ultimo_login_em IS NULL)");
+		try {
+			var r = verificarDeIp(carteiro.tokenDoUltimo(), SENHA, "198.51.100.5");
+			assertThat(status(r)).as(texto(r)).isEqualTo(200);
+			assertThat(corpo(r).get("token").asString()).isNotBlank();
+		}
+		finally {
+			banco.semearComoDono(1, "ALTER TABLE painel_usuario DROP CONSTRAINT sem_login_no_teste2");
+		}
 	}
 
 	@Test

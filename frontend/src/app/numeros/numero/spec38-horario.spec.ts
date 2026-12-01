@@ -1,4 +1,4 @@
-// Spec 38, CA38.11: na aba Horário, "Copiar para os dias úteis" e "Seg a sex, 08:00–18:00" preenchem as faixas, e o
+// Spec 38, CA38.11 (texto do botão emendado pelo U5, lote 7, CAU5.20.5): na aba Horário, "Copiar para os dias úteis" e "Preencher: seg a sex, 8h às 18h" preenchem as faixas, e o
 // fuso é um select que grava o mesmo valor IANA de antes; "Agora: aberto/fechado" vem do resumo. API simulada.
 import { HttpTestingController } from '@angular/common/http/testing';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -46,11 +46,11 @@ async function salvar(h: RouterTestingHarness) {
 const DIAS_UTEIS = ['seg', 'ter', 'qua', 'qui', 'sex'];
 
 describe('CA38.11 atalhos de horário', () => {
-  it('CA38.11 "Seg a sex, 08:00–18:00" preenche de segunda a sexta e deixa sábado, domingo e feriados como estavam', async () => {
+  it('CA38.11 "Preencher: seg a sex, 8h às 18h" preenche de segunda a sexta e deixa sábado, domingo e feriados como estavam', async () => {
     const h = await horario({
       horario_json: JSON.stringify({ sab: [['09:00', '12:00']], feriados: ['2026-12-25'] }),
     });
-    botao(h, 'Seg a sex, 08:00–18:00').click();
+    botao(h, 'Preencher: seg a sex, 8h às 18h').click();
     await bombear(h);
     for (const d of DIAS_UTEIS) expect(faixasDe(h, d), d).toEqual([['08:00', '18:00']]);
     expect(faixasDe(h, 'sab')).toEqual([['09:00', '12:00']]);
@@ -70,14 +70,14 @@ describe('CA38.11 atalhos de horário', () => {
 
   it('CA38.11 o atalho substitui faixas existentes dos dias úteis (não soma)', async () => {
     const h = await horario({ horario_json: JSON.stringify({ ter: [['07:00', '11:00'], ['13:00', '16:00']] }) });
-    botao(h, 'Seg a sex, 08:00–18:00').click();
+    botao(h, 'Preencher: seg a sex, 8h às 18h').click();
     await bombear(h);
     expect(faixasDe(h, 'ter')).toEqual([['08:00', '18:00']]);
   });
 
   it('CA38.11 o atalho sozinho conta como alteração (tag de alterações não salvas)', async () => {
     const h = await horario({ horario_json: '{}' });
-    botao(h, 'Seg a sex, 08:00–18:00').click();
+    botao(h, 'Preencher: seg a sex, 8h às 18h').click();
     await bombear(h);
     expect(q(h, '[data-alteracoes-pendentes]')).not.toBeNull();
   });
@@ -85,7 +85,7 @@ describe('CA38.11 atalhos de horário', () => {
   it('CA38.11 o atalho num horário que já é esse não gera alteração', async () => {
     const igual = JSON.stringify(Object.fromEntries(DIAS_UTEIS.map((d) => [d, [['08:00', '18:00']]])));
     const h = await horario({ horario_json: igual });
-    botao(h, 'Seg a sex, 08:00–18:00').click();
+    botao(h, 'Preencher: seg a sex, 8h às 18h').click();
     await bombear(h);
     expect(q(h, '[data-alteracoes-pendentes]')).toBeNull();
   });
@@ -196,7 +196,7 @@ describe('CA38.11 fuso em select', () => {
     expect(Array.from(s.options).map((o) => o.value)).toContain('UTC');
     expect(q(h, '[data-alteracoes-pendentes]')).toBeNull();
     // Salvar outra coisa não manda o fuso
-    botao(h, 'Seg a sex, 08:00–18:00').click();
+    botao(h, 'Preencher: seg a sex, 8h às 18h').click();
     await bombear(h);
     const p = await salvar(h);
     expect(Object.keys(p.request.body)).toEqual(['horario_json']);

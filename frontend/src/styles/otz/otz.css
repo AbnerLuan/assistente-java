@@ -1059,6 +1059,12 @@ button.otz-card-acao:hover {
   height: auto;
 }
 
+/* Estado vazio na marca (spec U5, lote 7, U20d): um ícone do tema no lugar da ilustração */
+.otz-estado__icone {
+  font-size: 2.5rem;
+  color: var(--otz-color-text-secondary);
+}
+
 /* Momento de marca: Exo 2 itálico (decisão 4.2). */
 .otz-estado__titulo {
   margin: 0;

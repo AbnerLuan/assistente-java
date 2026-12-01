@@ -129,7 +129,6 @@ export function fraseDoDestaque(n: number): string {
   selector: 'app-inicio-do-cliente',
   imports: [RouterLink, SeletorDeNumero],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'cliente-larga' },
   styleUrl: './cliente.css',
   styles: `
     ${TEXTO_MINIMO}
@@ -196,7 +195,7 @@ export function fraseDoDestaque(n: number): string {
           ></progress>
         }
         <ul class="cliente-passos">
-          @for (p of passos() ?? []; track p.passo) {
+          @for (p of passosOrdenados(); track p.passo) {
             <li
               class="cliente-passo inicio-passo"
               [attr.data-passo]="p.passo"
@@ -421,6 +420,11 @@ export class InicioPage {
   protected readonly passos = computed(() =>
     this.dispensado() ? null : (this.painel.painel()?.primeiros_passos ?? null),
   );
+  // Spec U5, lote 7 (U21f): o que falta vem primeiro (os "a confirmar" também), cada grupo na ordem que o servidor mandou; o contador e a barra seguem os mesmos números
+  protected readonly passosOrdenados = computed(() => {
+    const lista = this.passos() ?? [];
+    return [...lista.filter((p) => p.feito !== true), ...lista.filter((p) => p.feito === true)];
+  });
   protected readonly texto = (passo: PassoDoInicio['passo']): TextoDoPasso => {
     const texto = TEXTO_DOS_PASSOS[passo];
     return passo === 'termo' && !this.responsavel() ? { ...texto, apoio: APOIO_DO_TERMO_SEM_RESPONSAVEL } : texto;

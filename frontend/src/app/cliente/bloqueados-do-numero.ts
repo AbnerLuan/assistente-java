@@ -20,8 +20,8 @@ import { Avisos } from '../shared/avisos';
 import { Confirmacao } from '../shared/confirmacao';
 import { mensagemErro } from '../shared/erro';
 import { contatoLegivel, telefoneLegivel } from '../shared/telefone';
+import { erroDoNumero, mascararDigitado } from './mascara-do-telefone';
 
-const ILUSTRACOES = 'otz/ilustracoes';
 const JID_CONTATO = /^\d{8,20}(@s\.whatsapp\.net)?$/;
 
 export const TEXTO_PEDIU_PARA_NAO_SER_ATENDIDO =
@@ -33,7 +33,7 @@ export const TEXTO_PEDIU_PARA_NAO_SER_ATENDIDO =
   selector: 'app-bloqueados-do-numero',
   imports: [DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['../numeros/numero/aba.css'],
+  styleUrls: ['./cliente.css', '../numeros/numero/aba.css'],
   template: `
     @if (podeVer()) {
       <section class="otz-card" aria-labelledby="titulo-bloqueios" data-bloqueados>
@@ -60,21 +60,27 @@ export const TEXTO_PEDIU_PARA_NAO_SER_ATENDIDO =
           @if (podeBloquear()) {
             <form class="otz-filtros" aria-label="Bloquear contato" (submit)="bloquear($event)">
               <div class="otz-campo" [class.otz-campo--invalido]="jidInvalido()">
-                <label class="otz-campo__rotulo" for="bloqueio-jid">Número do contato</label>
+                <label class="otz-campo__rotulo" for="bloqueio-jid">Número com DDD</label>
                 <input
                   class="otz-campo__controle"
                   id="bloqueio-jid"
+                  type="tel"
+                  inputmode="tel"
+                  autocomplete="off"
                   data-fora-do-salvar
-                  placeholder="5542999990000"
+                  placeholder="(11) 99999-8888"
                   [value]="novoJid()"
-                  (input)="novoJid.set($any($event.target).value)"
+                  (input)="digitarNumero($event)"
+                  (blur)="tocado.set(true)"
                   [attr.aria-invalid]="jidInvalido() ? 'true' : null"
-                  [attr.aria-describedby]="jidInvalido() ? 'bloqueio-jid-erro' : null"
+                  [attr.aria-describedby]="jidInvalido() ? 'bloqueio-jid-erro' : 'bloqueio-jid-ajuda'"
                 />
+                <p class="otz-kpi__referencia" id="bloqueio-jid-ajuda">
+                  Brasil por padrão. Para outro país, comece com + e o código do país.
+                </p>
                 @if (jidInvalido()) {
-                  <p id="bloqueio-jid-erro" class="otz-campo__erro">
-                    <i class="pi pi-exclamation-circle" aria-hidden="true"></i>Use só os dígitos com DDI e DDD
-                    (5542999990000) ou o jid terminado em &#64;s.whatsapp.net.
+                  <p id="bloqueio-jid-erro" class="otz-campo__erro" role="alert">
+                    <i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ erroDoNumeroDigitado() }}
                   </p>
                 }
               </div>
@@ -89,7 +95,7 @@ export const TEXTO_PEDIU_PARA_NAO_SER_ATENDIDO =
                 />
               </div>
               <div class="otz-campo aba__enviar">
-                <button class="otz-botao" type="submit" [disabled]="ocupado() || !novoJid().trim() || jidInvalido()">
+                <button class="otz-botao otz-botao--secundario" type="submit" [disabled]="ocupado() || !novoJid().trim() || erroDoNumeroDigitado() !== null">
                   <i class="pi pi-ban" aria-hidden="true"></i>Bloquear
                 </button>
               </div>
@@ -97,7 +103,7 @@ export const TEXTO_PEDIU_PARA_NAO_SER_ATENDIDO =
           }
           @if (!bloqueios().length) {
             <div class="otz-estado" data-bloqueados-vazio>
-              <img class="otz-estado__ilustracao" [src]="ilustracoes + '/empty-state.svg'" alt="" />
+              <i class="pi pi-ban otz-estado__icone" aria-hidden="true"></i>
               <p class="otz-estado__titulo">Nenhum contato bloqueado</p>
               <p class="otz-estado__texto">
                 Quando alguém pedir, o contato aparece aqui e a IA nunca mais responde a ele neste número.
@@ -173,9 +179,29 @@ export class BloqueadosDoNumero {
   protected readonly ocupado = signal(false);
 
   protected readonly texto = TEXTO_PEDIU_PARA_NAO_SER_ATENDIDO;
-  protected readonly ilustracoes = ILUSTRACOES;
   protected readonly contato = contatoLegivel;
-  protected readonly jidInvalido = computed(() => !!this.novoJid().trim() && !JID_CONTATO.test(this.novoJid().trim()));
+  // U5, lote 7 (U20c): o mesmo campo de número dos "Números ignorados": máscara "(11) 99999-8888", Brasil por padrão, "+" e o código do país para outro país.
+  // O jid completo ("...@s.whatsapp.net", colado da conversa) continua valendo como está.
+  protected readonly tocado = signal(false);
+  protected readonly erroDoNumeroDigitado = computed(() => {
+    const t = this.novoJid().trim();
+    if (!t) return null;
+    if (t.includes('@')) return JID_CONTATO.test(t) ? null : 'Use o número com DDD ou o jid terminado em @s.whatsapp.net.';
+    return erroDoNumero(t);
+  });
+  protected readonly jidInvalido = computed(() => {
+    const t = this.novoJid().trim();
+    // O erro de um número ainda incompleto só aparece quando a pessoa sai do campo; o jid malformado, na hora
+    const demais = t.replace(/\D/g, '').length > 11 && !t.startsWith('+');
+    return !!t && this.erroDoNumeroDigitado() !== null && (t.includes('@') || demais || this.tocado());
+  });
+  // O que vai ao servidor: o jid como veio, ou os dígitos com o código do país (55 no Brasil)
+  private jidParaEnviar(): string {
+    const t = this.novoJid().trim();
+    if (t.includes('@')) return t;
+    const digitos = t.replace(/\D/g, '');
+    return t.startsWith('+') ? digitos : `55${digitos}`;
+  }
   protected readonly podeVer = computed(() => this.eu.pode('atendimento_bloqueios'));
   protected readonly podeBloquear = computed(() => this.equipe() && this.eu.podeEditar('atendimento_bloqueios'));
 
@@ -194,6 +220,7 @@ export class BloqueadosDoNumero {
         this.visita++;
         this.ocupado.set(false);
         this.novoJid.set('');
+        this.tocado.set(false);
         this.novoMotivo.set('');
         this.bloqueios.set([]);
         if (Number.isSafeInteger(id)) this.carregarBloqueios(id);
@@ -218,6 +245,16 @@ export class BloqueadosDoNumero {
     return this.mostrando(id) ? undefined : this.apelidoDe(id);
   }
 
+  protected digitarNumero(evento: Event): void {
+    const campo = evento.target as HTMLInputElement;
+    const texto = campo.value;
+    // O jid colado fica como veio; no telefone, ver mascararDigitado (o 55 só cai no número inteiro colado)
+    const colado = (evento as InputEvent).inputType === 'insertFromPaste';
+    const mascarado = texto.includes('@') ? texto : mascararDigitado(texto, this.novoJid(), colado);
+    campo.value = mascarado;
+    this.novoJid.set(mascarado);
+  }
+
   protected carregarBloqueios(id: number): void {
     if (!this.podeVer()) return;
     this.erroBloqueios.set(null);
@@ -235,8 +272,9 @@ export class BloqueadosDoNumero {
 
   protected bloquear(evento: Event): void {
     evento.preventDefault();
-    const jid = this.novoJid().trim();
-    if (this.ocupado() || !jid || this.jidInvalido() || !this.podeBloquear()) return;
+    this.tocado.set(true);
+    if (this.ocupado() || !this.novoJid().trim() || this.erroDoNumeroDigitado() !== null || !this.podeBloquear()) return;
+    const jid = this.jidParaEnviar();
     const id = this.numeroId();
     const visita = this.visita;
     const motivo = this.novoMotivo().trim() || null;
@@ -259,6 +297,7 @@ export class BloqueadosDoNumero {
             if (visita === this.visita) {
               this.ocupado.set(false);
               this.novoJid.set('');
+              this.tocado.set(false);
               this.novoMotivo.set('');
             }
             if (this.mostrando(id)) {

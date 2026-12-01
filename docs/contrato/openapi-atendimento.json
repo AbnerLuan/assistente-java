@@ -5544,7 +5544,7 @@
   },
   "/api/cliente/atendimento/{numero_id}": {
    "get": {
-    "description": "A configuração da IA que o cliente edita sozinho (spec P, P2, D6): como_responde (ia_primeiro, humano_primeiro, so_fora_do_horario, desligado; a sombra configurada pela equipe volta como acompanhado), instrucoes, informacoes, horario, fuso, mensagem_ao_passar e avisar_sem_resposta_min. Nenhum dado técnico. 404 para número de outro cliente ou inexistente, e com a chave assistente.painel-cliente.ativo desligada (antes da permissão).",
+    "description": "A configuração da IA que o cliente edita sozinho (spec P, P2, D6): como_responde (ia_primeiro, humano_primeiro, so_fora_do_horario, desligado; a sombra configurada pela equipe volta como acompanhado), instrucoes, informacoes, horario, fuso, mensagem_ao_passar e avisar_sem_resposta_min, mais exemplos_das_secoes (spec U5, lote 7, U19c): os exemplos do modelo do segmento da conta, por seção da base (servicos, perguntas, endereco, pagamento, outras), no formato de SecoesDaBase, só as seções que o modelo escreve; {} quando não há modelo (a tela usa os exemplos que já tem). Só o GET devolve esse campo (o PUT e a cópia, não). Nenhum dado técnico. 404 para número de outro cliente ou inexistente, e com a chave assistente.painel-cliente.ativo desligada (antes da permissão).",
     "operationId": "obter_atendimento_do_cliente_api_cliente_atendimento__numero_id__get",
     "parameters": [
      {
@@ -6738,7 +6738,7 @@
   },
   "/api/cliente/usuarios": {
    "get": {
-    "description": "A equipe da clínica (spec P, P4, D16; E): [{id, nome, login, perfil, ativo, ultimo_login_em, convite_pendente, convite_expira_em}], perfil = recepcao, gestao, responsavel ou personalizado. convite_pendente = a pessoa ainda não abriu o link do convite (convite_expira_em é o fim do prazo; vencido também conta como pendente). Só o responsável da conta (função cliente_equipe); 404 para a instalação e com a chave do painel do cliente desligada (antes da permissão). Só os usuários do próprio cliente.",
+    "description": "A equipe da clínica (spec P, P4, D16; E): [{id, nome, login, perfil, ativo, ultimo_login_em, convite_pendente, convite_expira_em, pode_desativar}], perfil = recepcao, gestao, responsavel ou personalizado. pode_desativar = falso para quem já está desativado e para a única pessoa responsável ativa da conta (o PUT recusa com 409 ultimo_responsavel); a tela só oferece Desativar quando é verdadeiro. convite_pendente = a pessoa ainda não abriu o link do convite (convite_expira_em é o fim do prazo; vencido também conta como pendente). Só o responsável da conta (função cliente_equipe); 404 para a instalação e com a chave do painel do cliente desligada (antes da permissão). Só os usuários do próprio cliente.",
     "operationId": "listar_equipe_da_clinica_api_cliente_usuarios_get",
     "parameters": [
      {

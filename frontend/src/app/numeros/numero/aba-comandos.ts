@@ -5,7 +5,6 @@ import { telefoneLegivel } from '../../shared/telefone';
 import { AjudaImports } from '../../shared/ajuda';
 import { AbaConfig } from './aba-base';
 
-const ILUSTRACOES = 'otz/ilustracoes';
 export const LIMITE_AUTORIZADOS = 100;
 
 // A mesma regra do servidor (comandos.normalizar_telefone): só os dígitos, com o 55 quando vier só DDD e
@@ -124,7 +123,7 @@ export function normalizarTelefone(texto: string): string | null {
               </div>
             } @else {
               <div class="otz-estado" data-sem-autorizados>
-                <img class="otz-estado__ilustracao" [src]="ilustracoes + '/empty-state.svg'" alt="" />
+                <i class="pi pi-mobile otz-estado__icone" aria-hidden="true"></i>
                 <p class="otz-estado__titulo">Nenhum telefone autorizado</p>
                 <p class="otz-estado__texto">Só os celulares corporativos cadastrados podem mandar pedidos.</p>
               </div>
@@ -152,7 +151,6 @@ export function normalizarTelefone(texto: string): string | null {
 export class AbaComandos extends AbaConfig {
   protected readonly autorizados = signal<string[]>([]);
   protected readonly novoAutorizado = signal('');
-  protected readonly ilustracoes = ILUSTRACOES;
   protected readonly limiteAutorizados = LIMITE_AUTORIZADOS;
   protected readonly telefone = telefoneLegivel;
   protected readonly gatewayAtivo = computed(() => this.ctx.config()?.gateway_ativo === true);

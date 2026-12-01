@@ -475,7 +475,8 @@ class ConviteDaEquipeTest extends BaseDoPainelDoCliente {
 		var lista = corpo(obterFora(ROTA, responsavelDeB));
 		var itens = new ArrayList<String>();
 		lista.get(0).propertyNames().forEach(itens::add);
-		assertThat(itens).containsExactly("id", "nome", "login", "perfil", "ativo", "ultimo_login_em", "convite_pendente", "convite_expira_em");
+		assertThat(itens).containsExactly("id", "nome", "login", "perfil", "ativo", "ultimo_login_em", "convite_pendente", "convite_expira_em",
+				"pode_desativar");
 		var porLogin = new LinkedHashMap<String, tools.jackson.databind.JsonNode>();
 		lista.forEach(p -> porLogin.put(p.get("login").asString(), p));
 		assertThat(porLogin.get("rita@clinica-b.example.com").get("convite_pendente").asBoolean()).isTrue();

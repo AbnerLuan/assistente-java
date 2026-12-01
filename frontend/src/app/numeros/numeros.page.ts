@@ -105,7 +105,7 @@ const TAG_PADRAO = { classe: '', icone: 'pi-circle' };
     } @else if (!servico.lista().length) {
       <section class="otz-card" aria-label="Números">
         <div class="otz-estado">
-          <img class="otz-estado__ilustracao" [src]="ilustracoes + '/empty-state.svg'" alt="" />
+          <i class="pi pi-whatsapp otz-estado__icone" aria-hidden="true"></i>
           <p class="otz-estado__titulo">Nenhum número cadastrado</p>
           <p class="otz-estado__texto">Conecte o primeiro número para começar a receber as mensagens dele aqui.</p>
           @if (podeEditar()) {

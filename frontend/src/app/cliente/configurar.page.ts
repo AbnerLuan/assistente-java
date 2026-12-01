@@ -35,6 +35,7 @@ import {
   preenchida,
 } from './base-da-ia';
 import { iaPorConfigurar } from './depois-de-conectar';
+import { CresceComOTexto } from './cresce-com-o-texto';
 import { LembrarDosContatos } from './lembrar-dos-contatos';
 import { NumerosIgnorados } from './numeros-ignorados';
 import { SeletorDeNumero } from './seletor-de-numero';
@@ -109,7 +110,7 @@ export function erroAmigavel(erro: unknown): string {
 // Configurar a IA (spec P, P2, D6): em passos curtos para o celular. Só os campos da D6; o resto da configuração é da equipe.
 @Component({
   selector: 'app-configurar-do-cliente',
-  imports: [RouterLink, NumerosIgnorados, LembrarDosContatos, SeletorDeNumero],
+  imports: [RouterLink, NumerosIgnorados, LembrarDosContatos, SeletorDeNumero, CresceComOTexto],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:beforeunload)': 'avisarAoFecharAba($event)' },
   styleUrl: './cliente.css',
@@ -127,6 +128,34 @@ export function erroAmigavel(erro: unknown): string {
 
     .cliente-troca {
       flex-wrap: wrap;
+    }
+
+    /* U5, lote 7 (U19a): a opção de "Como a IA responde" é um cartão inteiro clicável: o círculo e o título lado a lado, à esquerda, e a descrição embaixo */
+    .configurar-opcao {
+      cursor: pointer;
+      border: var(--otz-border-width-thin) solid var(--otz-color-border-subtle);
+    }
+
+    .configurar-opcao__topo {
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      gap: var(--otz-space-sm);
+    }
+
+    .configurar-opcao:hover {
+      background-color: var(--otz-color-bg-hover);
+    }
+
+    .configurar-opcao:has(input:checked) {
+      border-color: var(--otz-color-border-active);
+      background-color: var(--otz-color-bg-selected);
+    }
+
+    .configurar-opcao:has(input:focus-visible) {
+      outline-width: var(--otz-focus-width);
+      outline-style: solid;
+      outline-color: var(--otz-color-focus-ring);
+      outline-offset: var(--otz-focus-offset);
     }
 
     /* Spec U5, U1: o Salvar/Continuar da etapa fica preso ao pé da área que rola (o <main> do casco). O main tem padding-bottom de --otz-iza-reserve e o sticky
@@ -391,8 +420,8 @@ export function erroAmigavel(erro: unknown): string {
               } @else {
                 <div class="cliente-lista" role="radiogroup" aria-labelledby="cfg-como">
                   @for (m of modos; track m) {
-                    <label class="cliente-linha" [attr.data-modo]="m">
-                      <span class="cliente-linha__topo">
+                    <label class="cliente-linha configurar-opcao" [attr.data-modo]="m">
+                      <span class="cliente-linha__topo configurar-opcao__topo">
                         <input
                           type="radio"
                           name="como_responde"
@@ -418,7 +447,8 @@ export function erroAmigavel(erro: unknown): string {
               <div class="otz-campo">
                 <label class="otz-campo__rotulo" for="cfg-instrucoes">Instruções para a IA</label>
                 <textarea
-                  class="otz-campo__controle"
+                  class="otz-campo__controle cliente-cresce"
+                  appCresceComOTexto
                   id="cfg-instrucoes"
                   rows="6"
                   [maxLength]="limiteInstrucoes"
@@ -460,11 +490,12 @@ export function erroAmigavel(erro: unknown): string {
                     s.titulo
                   }}</label>
                   <textarea
-                    class="otz-campo__controle"
+                    class="otz-campo__controle cliente-cresce"
+                    appCresceComOTexto
                     [id]="'cfg-secao-' + s.id"
                     rows="4"
                     [maxLength]="limiteDaSecao"
-                    [attr.placeholder]="s.exemplo"
+                    [attr.placeholder]="exemploDa(s.id)"
                     [value]="textos()[s.id]"
                     (input)="mudarSecao(s.id, valorDe($event))"
                   ></textarea>
@@ -715,6 +746,8 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
   );
   // A base da tela veio com respostas do cadastro ainda não salvas: a etapa conta como alterada até salvar
   protected readonly sugerida = signal(false);
+  // U19c: o exemplo em cinza de cada seção vem do modelo do segmento da conta; sem ele (conta sem modelo), o da tela
+  private readonly exemplosDoModelo = signal<Partial<Record<SecaoDaBase, string>>>({});
   protected readonly dias = signal<DiaEditavel[]>([]);
   protected readonly fuso = signal('America/Sao_Paulo');
   protected readonly mensagemAoPassar = signal('');
@@ -855,8 +888,15 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
     });
   }
 
+  protected exemploDa(id: SecaoDaBase): string | null {
+    const doModelo = this.exemplosDoModelo()[id]?.trim();
+    return doModelo || (this.secoes.find((s) => s.id === id)?.exemplo ?? null);
+  }
+
   // preservarSabe: a resposta é de outra etapa; o texto sugerido ainda não salvo da etapa "sabe" fica na tela
   private aplicar(c: AtendimentoDoCliente, preservarSabe = false): void {
+    // Só o GET traz os exemplos; a resposta de uma gravação ou da cópia não os apaga
+    if (c.exemplos_das_secoes) this.exemplosDoModelo.set(c.exemplos_das_secoes);
     if (!preservarSabe) this.ultima = c;
     else if (this.ultima)
       this.ultima = {

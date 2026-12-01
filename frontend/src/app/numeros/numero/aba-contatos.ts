@@ -18,7 +18,6 @@ import { contatoLegivel, telefoneLegivel } from '../../shared/telefone';
 import { AjudaImports } from '../../shared/ajuda';
 import { NumeroContexto } from './numero-contexto';
 
-const ILUSTRACOES = 'otz/ilustracoes';
 
 // Spec 38, D8; spec O, O3: a lista "IA não responde" do número ("Não é cliente" e "Pediu para não ser atendido", a mesma tela do cliente, aqui com bloquear e desbloquear) e as
 // conversas silenciadas (uma conversa) deste número.
@@ -58,7 +57,7 @@ const ILUSTRACOES = 'otz/ilustracoes';
           }
           @if (!silenciadas().length) {
             <div class="otz-estado" data-sem-silenciadas>
-              <img class="otz-estado__ilustracao" [src]="ilustracoes + '/empty-state.svg'" alt="" />
+              <i class="pi pi-volume-off otz-estado__icone" aria-hidden="true"></i>
               <p class="otz-estado__titulo">Nenhuma conversa silenciada</p>
             </div>
           } @else {
@@ -127,7 +126,6 @@ export class AbaContatos {
   protected readonly erroSilenciadas = signal<string | null>(null);
   protected readonly ocupado = signal(false);
 
-  protected readonly ilustracoes = ILUSTRACOES;
   protected readonly contato = contatoLegivel;
 
   // Cada troca de número abre uma nova visita: a resposta de uma ação do número anterior não mexe na tela nova.

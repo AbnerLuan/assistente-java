@@ -135,6 +135,13 @@ function digitar(f: ComponentFixture<unknown>, seletor: string, valor: string): 
   i.dispatchEvent(new Event('input'));
 }
 
+// Colar um número inteiro num campo vazio (o evento de colagem do navegador): é o que tira o 55 do Brasil
+function colar(f: ComponentFixture<unknown>, seletor: string, valor: string): void {
+  const i = el(f).querySelector<HTMLInputElement>(seletor)!;
+  i.value = valor;
+  i.dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste' }));
+}
+
 function enviar(f: ComponentFixture<unknown>, indice: 0 | 1): void {
   // Spec O, O3: a lista "Não é cliente" também tem formulário; o do bloqueio se acha pelo nome
   const form = indice === 1 ? el(f).querySelector<HTMLFormElement>('form[aria-label="Bloquear contato"]')! : el(f).querySelectorAll<HTMLFormElement>('form')[indice];
@@ -411,7 +418,8 @@ describe('Spec 04 config: bloqueios', () => {
     f.destroy();
   });
 
-  for (const ruim of ['abc', '55 42 99999 0000', '5542999990000@g.us', '5542999990000@lid', '1234567', '+5542999990000', 'status@broadcast', '5542999990000@s.whatsapp.net.evil']) {
+  // U5, lote 7 (U20c): o campo tem a máscara do telefone; só o jid colado com "@" é conferido na hora (o número incompleto, ao sair do campo)
+  for (const ruim of ['5542999990000@g.us', '5542999990000@lid', 'status@broadcast', '5542999990000@s.whatsapp.net.evil']) {
     it(`jid malformado "${ruim}": aria-invalid, mensagem e Bloquear desabilitado`, async () => {
       const f = await abrir();
       digitar(f, '#bloqueio-jid', ruim);
@@ -426,6 +434,76 @@ describe('Spec 04 config: bloqueios', () => {
       f.destroy();
     });
   }
+
+  it('U20c: número incompleto fica inválido ao sair do campo e letras somem', async () => {
+    const f = await abrir();
+    digitar(f, '#bloqueio-jid', '1234567');
+    await bombear(f);
+    expect(el(f).querySelector('#bloqueio-jid')!.getAttribute('aria-invalid')).toBeNull();
+    el(f).querySelector('#bloqueio-jid')!.dispatchEvent(new Event('blur'));
+    await bombear(f);
+    expect(el(f).querySelector('#bloqueio-jid')!.getAttribute('aria-invalid')).toBe('true');
+    expect(texto(el(f).querySelector('#bloqueio-jid-erro'))).toContain('DDD');
+    digitar(f, '#bloqueio-jid', 'abc');
+    await bombear(f);
+    expect(el(f).querySelector<HTMLInputElement>('#bloqueio-jid')!.value).toBe('');
+    f.destroy();
+  });
+
+  it('U20c: digitado, a máscara segue o que foi digitado no limite de 11 dígitos (uma tecla a mais em "(55) 99999-8888" não muda o número) e o jid leva o 55', async () => {
+    const f = await abrir();
+    digitar(f, '#bloqueio-jid', '(55) 99999-88889');
+    await bombear(f);
+    expect(el(f).querySelector<HTMLInputElement>('#bloqueio-jid')!.value).toBe('(55) 99999-8888');
+    expect(el(f).querySelector('#bloqueio-jid')!.getAttribute('aria-invalid')).toBeNull();
+    await enviarBloqueioConfirmando(f);
+    expect(http.expectOne((x) => x.method === 'POST').request.body).toEqual({ jid: '5555999998888', motivo: null });
+    f.destroy();
+  });
+
+  for (const [colado, mascarado, jid] of [
+    ['5542999990000', '(42) 99999-0000', '5542999990000'],
+    ['55 42 99999 0000', '(42) 99999-0000', '5542999990000'],
+    ['554299990000', '(42) 9999-0000', '554299990000'],
+    ['+5542999990000', '+5542999990000', '5542999990000'],
+  ]) {
+    it(`U20c: "${colado}" colado vira "${mascarado}" e envia o jid ${jid} (o 55 só cai no número inteiro; o "+" leva só os dígitos)`, async () => {
+      const f = await abrir();
+      colar(f, '#bloqueio-jid', colado);
+      await bombear(f);
+      expect(el(f).querySelector<HTMLInputElement>('#bloqueio-jid')!.value, colado).toBe(mascarado);
+      expect(el(f).querySelector('#bloqueio-jid')!.getAttribute('aria-invalid'), colado).toBeNull();
+      await enviarBloqueioConfirmando(f);
+      expect(http.expectOne((x) => x.method === 'POST').request.body, colado).toEqual({ jid, motivo: null });
+      f.destroy();
+    });
+  }
+
+  for (const estrangeiro of ['351912345678', '00351912345678']) {
+    it(`U20c: "${estrangeiro}" colado (mais de 11 dígitos, sem + e sem 55) mostra erro e não envia nem corta o número`, async () => {
+      const f = await abrir();
+      colar(f, '#bloqueio-jid', estrangeiro);
+      await bombear(f);
+      expect(el(f).querySelector<HTMLInputElement>('#bloqueio-jid')!.value).toBe(estrangeiro);
+      expect(el(f).querySelector('#bloqueio-jid')!.getAttribute('aria-invalid')).toBe('true');
+      expect(texto(el(f).querySelector('#bloqueio-jid-erro'))).toContain('mais de 11 dígitos');
+      const formDoBloqueio = el(f).querySelector('form[aria-label="Bloquear contato"]')!;
+      expect(botao(f, 'Bloquear', formDoBloqueio).disabled).toBe(true);
+      enviar(f, 1);
+      await bombear(f);
+      http.expectNone((r) => r.method === 'POST');
+      f.destroy();
+    });
+  }
+
+  it('U20c: colar num campo já preenchido não tira o 55 (a máscara segue o limite de 11 dígitos)', async () => {
+    const f = await abrir();
+    digitar(f, '#bloqueio-jid', '4');
+    colar(f, '#bloqueio-jid', '45542999990000');
+    await bombear(f);
+    expect(el(f).querySelector<HTMLInputElement>('#bloqueio-jid')!.value).toBe('(45) 54299-9990');
+    f.destroy();
+  });
 
   it('jid vazio ou só espaços: Bloquear desabilitado, sem erro de formato', async () => {
     const f = await abrir();
@@ -442,7 +520,7 @@ describe('Spec 04 config: bloqueios', () => {
 
   it('bloquear: POST com jid aparado e motivo só de espaços como null; limpa os campos e recarrega', async () => {
     const f = await abrir();
-    digitar(f, '#bloqueio-jid', '  5542999990000  ');
+    colar(f, '#bloqueio-jid', '  5542999990000  ');
     digitar(f, '#bloqueio-motivo', '   ');
     await bombear(f);
     await enviarBloqueioConfirmando(f);
@@ -472,19 +550,19 @@ describe('Spec 04 config: bloqueios', () => {
 
   it('erro 409/422 ao bloquear: aviso com o detail e os campos ficam', async () => {
     const f = await abrir();
-    digitar(f, '#bloqueio-jid', '5542999990000');
+    colar(f, '#bloqueio-jid', '5542999990000');
     await bombear(f);
     await enviarBloqueioConfirmando(f);
     http.expectOne((x) => x.method === 'POST').flush({ detail: 'Contato já bloqueado' }, { status: 409, statusText: 'x' });
     await bombear(f);
     expect(avisos()).toContain('erro|Contato já bloqueado');
-    expect(el(f).querySelector<HTMLInputElement>('#bloqueio-jid')!.value).toBe('5542999990000');
+    expect(el(f).querySelector<HTMLInputElement>('#bloqueio-jid')!.value).toBe('(42) 99999-0000'); // U5, lote 7 (U20c): o campo tem a máscara do telefone
     f.destroy();
   });
 
   it('duplo envio do bloqueio: um POST só', async () => {
     const f = await abrir();
-    digitar(f, '#bloqueio-jid', '5542999990000');
+    colar(f, '#bloqueio-jid', '5542999990000');
     await bombear(f);
     enviar(f, 1);
     enviar(f, 1);
@@ -531,7 +609,7 @@ describe('Spec 04 config: bloqueios', () => {
 
   it('falha ao recarregar a lista depois de bloquear: recarrega a tela, sem travar', async () => {
     const f = await abrir();
-    digitar(f, '#bloqueio-jid', '5542999990000');
+    colar(f, '#bloqueio-jid', '5542999990000');
     await bombear(f);
     await enviarBloqueioConfirmando(f);
     http.expectOne((x) => x.method === 'POST').flush(bloqueio('5542999990000@s.whatsapp.net'));
@@ -543,7 +621,7 @@ describe('Spec 04 config: bloqueios', () => {
     http.expectNone((r) => r.url === `${BASE}/2/config`);
     // O formulário de bloquear segue livre
     expect(el(f).querySelector<HTMLButtonElement>('form[aria-label="Bloquear contato"] button[type=submit]')!.disabled).toBe(true); // campo vazio de novo
-    digitar(f, '#bloqueio-jid', '5542999990000');
+    colar(f, '#bloqueio-jid', '5542999990000');
     await bombear(f);
     expect(el(f).querySelector<HTMLButtonElement>('form[aria-label="Bloquear contato"] button[type=submit]')!.disabled).toBe(false);
     f.destroy();
@@ -698,17 +776,17 @@ describe('Spec 04 config: confirmação do desbloqueio e respostas atrasadas', (
 
   it('bloquear do 2 que volta depois de abrir o 3: aviso com o apelido e o campo do 3 intacto', async () => {
     const f = await abrir();
-    digitar(f, '#bloqueio-jid', '5542999990000');
+    colar(f, '#bloqueio-jid', '5542999990000');
     await bombear(f);
     await enviarBloqueioConfirmando(f);
     const post = http.expectOne((x) => x.method === 'POST');
     await trocarPara3(f);
-    digitar(f, '#bloqueio-jid', '5542999990333');
+    colar(f, '#bloqueio-jid', '5542999990333');
     await bombear(f);
     post.flush(bloqueio('5542999990000@s.whatsapp.net'));
     await bombear(f);
     expect(avisos()).toContain('sucesso|Loja 🏪 Centro: Contato bloqueado.');
-    expect(el(f).querySelector<HTMLInputElement>('#bloqueio-jid')!.value).toBe('5542999990333');
+    expect(el(f).querySelector<HTMLInputElement>('#bloqueio-jid')!.value).toBe('(42) 99999-0333'); // U5, lote 7 (U20c): o campo tem a máscara do telefone
     http.expectNone((x) => x.method === 'GET' && x.url === `${BASE}/2/bloqueios`);
     f.destroy();
   });

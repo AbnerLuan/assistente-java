@@ -49,7 +49,6 @@ const CHAVE_DO_FILTRO: Record<string, string[]> = {
   selector: 'app-conversas-do-cliente',
   imports: [RouterLink, DatePipe, SeletorDeNumero],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'cliente-larga' },
   // As duas etiquetas da linha (IA desligada e a situação) ficam juntas e quebram sem estourar a largura (o cliente.css está no teto do orçamento)
   styleUrls: ['./cliente.css', './conversas.page.css'],
   styles: [TEXTO_MINIMO],

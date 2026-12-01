@@ -63,6 +63,54 @@ class GoogleRegistroDeAcessoTest extends BaseDoGoogle {
 	}
 
 	@Test
+	void cau5_21d_a_entrada_com_google_grava_o_ultimo_login_no_momento_do_relogio_e_a_recusada_nao() {
+		var conta = contaPorEmail("duda@clinica.com.br");
+		ligarGoogle(conta, "sub-da-duda");
+		// a conta de teste nasce pela verificação do e-mail, que já grava a entrada: zera para provar só a do Google
+		PostgresDeTeste.compartilhado().semearComoDono(conta.clienteId(), "UPDATE painel_usuario SET ultimo_login_em = NULL WHERE id = " + conta.usuarioId());
+		assertThat(escalarNoCliente(conta.clienteId(), Boolean.class, "SELECT ultimo_login_em IS NULL FROM painel_usuario WHERE id = ?", conta.usuarioId()))
+				.isTrue();
+		long esperado = relogio.instant().getEpochSecond();
+
+		// código inválido: nada de sessão, nada de entrada
+		assertThat(status(trocarDeIp("A".repeat(43), IP))).isEqualTo(410);
+		assertThat(escalarNoCliente(conta.clienteId(), Boolean.class, "SELECT ultimo_login_em IS NULL FROM painel_usuario WHERE id = ?", conta.usuarioId()))
+				.isTrue();
+
+		assertThat(status(trocarDeIp(codigoDeTroca(entrarComGoogle("sub-da-duda", "duda@clinica.com.br")), IP))).isEqualTo(200);
+		assertThat(escalarNoCliente(conta.clienteId(), Long.class, "SELECT extract(epoch FROM ultimo_login_em)::bigint FROM painel_usuario WHERE id = ?",
+				conta.usuarioId())).isEqualTo(esperado);
+	}
+
+	@Test
+	void cau5_21d_falha_ao_gravar_o_ultimo_login_nao_cancela_a_sessao() {
+		var conta = contaPorEmail("edu@clinica.com.br");
+		ligarGoogle(conta, "sub-do-edu");
+		var banco = PostgresDeTeste.compartilhado();
+		banco.semearComoDono(conta.clienteId(), "UPDATE painel_usuario SET ultimo_login_em = NULL WHERE id = " + conta.usuarioId());
+		// simula a falha da gravação: a coluna recusa qualquer data
+		banco.semearComoDono(conta.clienteId(), "ALTER TABLE painel_usuario ADD CONSTRAINT sem_login_no_teste CHECK (ultimo_login_em IS NULL)");
+		try {
+			var troca = trocarDeIp(codigoDeTroca(entrarComGoogle("sub-do-edu", "edu@clinica.com.br")), IP);
+			assertThat(status(troca)).as(texto(troca)).isEqualTo(200);
+			assertThat(corpo(troca).get("token").asString()).isNotBlank();
+		}
+		finally {
+			banco.semearComoDono(conta.clienteId(), "ALTER TABLE painel_usuario DROP CONSTRAINT sem_login_no_teste");
+		}
+		assertThat(escalarNoCliente(conta.clienteId(), Boolean.class, "SELECT ultimo_login_em IS NULL FROM painel_usuario WHERE id = ?", conta.usuarioId()))
+				.isTrue();
+	}
+
+	@Test
+	void cau5_21d_o_usuario_novo_do_google_ja_nasce_com_o_ultimo_login() {
+		String codigo = codigoDeTroca(entrarComGoogle("sub-nova2", "nova2@clinica.com.br"));
+		assertThat(status(trocar(codigo, aceitesDoCadastro()))).isEqualTo(200);
+		long clienteId = escalarNaCamada(Long.class, "SELECT cliente_id FROM equipe.ativacao WHERE origem = 'autocadastro'");
+		assertThat(escalarNoCliente(clienteId, Boolean.class, "SELECT ultimo_login_em IS NOT NULL FROM painel_usuario")).isTrue();
+	}
+
+	@Test
 	void troca_recusada_nao_grava_acesso() {
 		var conta = contaPorEmail("cris@clinica.com.br");
 		ligarGoogle(conta, "sub-da-cris");

@@ -198,11 +198,40 @@ class EquipeDaClinicaTest extends BaseDoPainelDoCliente {
 		assertThat(status(r)).isEqualTo(200);
 		var nomes = new ArrayList<String>();
 		corpo(r).get(0).propertyNames().forEach(nomes::add);
-		assertThat(nomes).containsExactly("id", "nome", "login", "perfil", "ativo", "ultimo_login_em", "convite_pendente", "convite_expira_em");
+		assertThat(nomes).containsExactly("id", "nome", "login", "perfil", "ativo", "ultimo_login_em", "convite_pendente", "convite_expira_em",
+				"pode_desativar");
 		var perfis = new LinkedHashMap<String, String>();
 		corpo(r).forEach(u -> perfis.put(u.get("login").asString(), u.get("perfil").asString()));
 		assertThat(perfis).containsEntry("bia.b", "responsavel").containsEntry("rita@clinica-b.example.com", "recepcao")
 				.containsEntry("gil@clinica-b.example.com", "gestao").containsEntry("paulo.b", "personalizado").hasSize(4);
+	}
+
+	@Test
+	void cau5_21c_pode_desativar_e_falso_para_o_unico_responsavel_e_para_quem_ja_esta_desativado() {
+		convidarOk(responsavelDeB, "Rita Recepcao", "rita@clinica-b.example.com", "recepcao");
+		var unico = porLogin(obterFora(ROTA, responsavelDeB));
+		assertThat(unico.get("bia.b").get("pode_desativar").asBoolean()).as("único responsável").isFalse();
+		assertThat(unico.get("rita@clinica-b.example.com").get("pode_desativar").asBoolean()).as("recepção ativa").isTrue();
+
+		// com um segundo responsável, os dois podem sair (o servidor ainda trava o último na hora)
+		usuarioDoCliente(2, 291, "bia2.b", gradeDoResponsavel());
+		var dois = porLogin(obterFora(ROTA, responsavelDeB));
+		assertThat(dois.get("bia.b").get("pode_desativar").asBoolean()).isTrue();
+		assertThat(dois.get("bia2.b").get("pode_desativar").asBoolean()).isTrue();
+
+		// desativada: não há o que desativar; e quem sobra volta a ser o único
+		String acesso = tokenDaResposta(abrirAcesso(tokenDoDonoDaEquipe(), 2, "editar", "ajudar a clinica a mexer na equipe"));
+		assertThat(status(mudar(acesso, 291, "{\"ativo\":false}"))).isEqualTo(200);
+		var depois = porLogin(obterFora(ROTA, responsavelDeB));
+		assertThat(depois.get("bia2.b").get("pode_desativar").asBoolean()).as("desativada").isFalse();
+		assertThat(depois.get("bia.b").get("pode_desativar").asBoolean()).as("voltou a ser a única").isFalse();
+		assertThat(status(mudar(acesso, USUARIO_DE_B, "{\"ativo\":false}"))).as("o servidor segue recusando").isEqualTo(409);
+	}
+
+	private Map<String, tools.jackson.databind.JsonNode> porLogin(org.springframework.test.web.servlet.MvcResult r) {
+		var mapa = new LinkedHashMap<String, tools.jackson.databind.JsonNode>();
+		corpo(r).forEach(u -> mapa.put(u.get("login").asString(), u));
+		return mapa;
 	}
 
 	@Test

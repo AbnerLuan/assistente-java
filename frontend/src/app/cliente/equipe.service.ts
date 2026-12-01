@@ -17,6 +17,8 @@ export interface PessoaDaEquipe {
   // Spec E: a pessoa ainda não abriu o link do convite (vencido também conta; convite_expira_em é o fim do prazo)
   convite_pendente?: boolean;
   convite_expira_em?: string | null;
+  // Spec U5, lote 7 (U21c): falso para quem já está desativado e para a única pessoa responsável ativa da conta
+  pode_desativar?: boolean;
 }
 
 // O convite enviado: só o e-mail e o aviso de que saiu (nenhuma senha, nenhum link)

@@ -35,10 +35,14 @@ class EquipeDaClinica {
 	private static final String NAO_ENCONTRADO = "Usuário não encontrado";
 	private static final SecureRandom ALEATORIO = new SecureRandom();
 
-	/** Uma pessoa da equipe na lista. */
-	@JsonPropertyOrder({"id", "nome", "login", "perfil", "ativo", "ultimo_login_em", "convite_pendente", "convite_expira_em"})
+	/**
+	 * Uma pessoa da equipe na lista. {@code pode_desativar} (spec U5, lote 7, U21c): falso para quem já está desativada e para a única pessoa responsável ativa da conta (o 409
+	 * {@code ultimo_responsavel} de {@link #atualizar} continua valendo no servidor); a tela só mostra "Desativar" quando é verdadeiro.
+	 */
+	@JsonPropertyOrder({"id", "nome", "login", "perfil", "ativo", "ultimo_login_em", "convite_pendente", "convite_expira_em", "pode_desativar"})
 	record Pessoa(long id, String nome, String login, String perfil, boolean ativo, @JsonProperty("ultimo_login_em") @Nullable String ultimoLoginEm,
-			@JsonProperty("convite_pendente") boolean convitePendente, @JsonProperty("convite_expira_em") @Nullable String conviteExpiraEm) {
+			@JsonProperty("convite_pendente") boolean convitePendente, @JsonProperty("convite_expira_em") @Nullable String conviteExpiraEm,
+			@JsonProperty("pode_desativar") boolean podeDesativar) {
 	}
 
 	/** O convite enviado (spec E): só o e-mail e o aviso de que saiu. Nenhuma senha, nenhum token. */
@@ -65,7 +69,19 @@ class EquipeDaClinica {
 
 	java.util.List<Pessoa> listar() {
 		var pendentes = convites.pendentes();
-		return repositorio.listar().stream().map(u -> pessoa(u, pendentes)).toList();
+		var usuarios = repositorio.listar();
+		// O perfil de cada pessoa e a contagem de responsáveis ativos saem uma vez por listagem (nada de consulta por linha)
+		var perfis = new java.util.HashMap<Long, String>();
+		int responsaveisAtivos = 0;
+		for (var u : usuarios) {
+			String perfil = PerfisDaEquipe.perfilDe(permissoes.efetivas(u.id()));
+			perfis.put(u.id(), perfil);
+			if (u.ativo() && PerfisDaEquipe.RESPONSAVEL.equals(perfil)) {
+				responsaveisAtivos++;
+			}
+		}
+		int total = responsaveisAtivos;
+		return usuarios.stream().map(u -> pessoa(u, pendentes, java.util.Objects.requireNonNull(perfis.get(u.id())), total)).toList();
 	}
 
 	/** O que a transação do convite criou: o usuário e o código do convite. */
@@ -258,7 +274,10 @@ class EquipeDaClinica {
 				repositorio.gravarGrade(id, novaGrade);
 			}
 		});
-		return pessoa(repositorio.obter(id).orElseThrow(() -> new ErroHttp(404, NAO_ENCONTRADO)), convites.pendentes());
+		var atual = repositorio.obter(id).orElseThrow(() -> new ErroHttp(404, NAO_ENCONTRADO));
+		String perfilAtual = PerfisDaEquipe.perfilDe(permissoes.efetivas(id));
+		int responsaveisAtivos = repositorio.responsaveisAtivosAlemDe(id) + (atual.ativo() && PerfisDaEquipe.RESPONSAVEL.equals(perfilAtual) ? 1 : 0);
+		return pessoa(atual, convites.pendentes(), perfilAtual, responsaveisAtivos);
 	}
 
 	/** Senha temporária nova (troca obrigatória e sessões derrubadas), mostrada só na resposta. A própria senha troca-se por {@code /api/auth/senha}. */
@@ -288,10 +307,13 @@ class EquipeDaClinica {
 
 	// --- apoio ---
 
-	private Pessoa pessoa(RepositorioDaEquipeDaClinica.Usuario u, Map<Long, OffsetDateTime> pendentes) {
+	private Pessoa pessoa(RepositorioDaEquipeDaClinica.Usuario u, Map<Long, OffsetDateTime> pendentes, String perfil, int responsaveisAtivos) {
 		var expira = pendentes.get(u.id());
-		return new Pessoa(u.id(), u.nome(), u.login(), PerfisDaEquipe.perfilDe(permissoes.efetivas(u.id())), u.ativo(), u.ultimoLoginEm(), expira != null,
-				expira == null ? null : expira.toInstant().toString());
+		// Não se desativa quem já está desativado nem a única pessoa responsável ativa
+		boolean podeDesativar = u.ativo() && (!PerfisDaEquipe.RESPONSAVEL.equals(perfil) || responsaveisAtivos > 1);
+		return new Pessoa(u.id(), u.nome(), u.login(), perfil, u.ativo(), u.ultimoLoginEm(), expira != null,
+				expira == null ? null : expira.toInstant().toString(),
+				podeDesativar);
 	}
 
 	/** O que o ator tem: o responsável e os outros, pelas permissões gravadas; a equipe da operação ("ver como" em editar), tudo. */

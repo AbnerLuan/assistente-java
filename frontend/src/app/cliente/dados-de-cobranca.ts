@@ -72,7 +72,23 @@ type SituacaoDoCep = 'buscando' | 'achado' | 'nao_encontrado' | 'indisponivel' |
             }
           </dl>
           @if (faltantes().length) {
-            <p class="dados-faltam" data-faltam>Faltam: {{ faltantes().join(', ') }}</p>
+            <div class="dados-faltam-linha">
+              <p class="dados-faltam" data-faltam>Faltam: {{ faltantes().join(', ') }}</p>
+              @if (podeEditar()) {
+                <button
+                  type="button"
+                  class="otz-botao otz-botao--secundario cliente-alvo"
+                  data-completar
+                  [disabled]="outroAberto()"
+                  (click)="editar()"
+                >
+                  Completar
+                </button>
+              } @else if (emVerComo()) {
+                <!-- O "ver como" não edita os dados do cliente: a equipe faz isso pela ficha dele (U5, lote 7, U21b) -->
+                <span class="otz-kpi__referencia" data-faltam-equipe>A equipe edita estes dados pela ficha do cliente.</span>
+              }
+            </div>
           }
           @if (podeEditar()) {
             <div class="otz-secao__acoes">

@@ -127,6 +127,17 @@ import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from '.
           }
         }
       </section>
+    } @else if (painel.painel()?.responsavel && cobranca.semAssinatura()) {
+      <section class="otz-card" aria-labelledby="plano-assinatura" data-assinatura data-sem-assinatura>
+        <h2 class="otz-secao__titulo" id="plano-assinatura">Minha assinatura</h2>
+        <p>Seu plano ainda não foi ativado.
+          @if (painel.painel()?.suporte; as s) {
+            <a class="cliente-link" [href]="s.link" target="_blank" rel="noopener noreferrer" data-sem-assinatura-fale>Fale com a gente.</a>
+          } @else {
+            Fale com a gente.
+          }
+        </p>
+      </section>
     }
 
     @if (notaFiscal(); as nota) {
@@ -143,7 +154,7 @@ import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from '.
           <p data-nota-linha>
             Faltam dados para a sua nota fiscal.
             @if (!painel.painel()?.ver_como) {
-              <a class="cliente-link" routerLink="/cliente/conta" data-nota-completar>Completar</a>
+              <a class="cliente-link" routerLink="/cliente/conta" data-nota-completar>Completar em Minha conta</a>
             }
           </p>
         }

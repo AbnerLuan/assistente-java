@@ -35,6 +35,18 @@
   margin: var(--otz-space-none) var(--otz-space-none) var(--otz-space-sm);
 }
 
+.dados-faltam-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-xs) var(--otz-space-sm);
+  margin: var(--otz-space-xs) var(--otz-space-none) var(--otz-space-none);
+}
+
+.dados-faltam-linha .dados-faltam {
+  margin: var(--otz-space-none);
+}
+
 .dados-faltam {
   margin: var(--otz-space-xs) var(--otz-space-none) var(--otz-space-none);
   font: var(--otz-typography-label);

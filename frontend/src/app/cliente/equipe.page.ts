@@ -231,15 +231,18 @@ function erroDaEquipe(e: unknown, padrao: string): string {
                     </button>
                   } @else {
                     @if (p.ativo) {
-                      <button
-                        type="button"
-                        class="otz-botao otz-botao--secundario cliente-alvo"
-                        data-desativar
-                        [disabled]="ocupado()"
-                        (click)="confirmando.set(p.id)"
-                      >
-                        Desativar
-                      </button>
+                      <!-- U21c: a única pessoa responsável não se desativa (o servidor recusa com 409); a lista já diz quem pode -->
+                      @if (p.pode_desativar !== false) {
+                        <button
+                          type="button"
+                          class="otz-botao otz-botao--secundario cliente-alvo"
+                          data-desativar
+                          [disabled]="ocupado()"
+                          (click)="confirmando.set(p.id)"
+                        >
+                          Desativar
+                        </button>
+                      }
                     } @else {
                       <button
                         type="button"

@@ -15,6 +15,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { ContaService } from '../../conta/conta.service';
+import { AuthService } from '../../core/auth.service';
 import { TermoVigente } from '../../core/api';
 import { PainelDoClienteService } from '../../cliente/painel-do-cliente.service';
 import {
@@ -124,6 +125,7 @@ const INTERVALO_DA_LISTA_MS = 15_000;
             <button
               type="button"
               class="otz-botao cliente-alvo"
+              [class.otz-botao--secundario]="principal() !== 'aceitar'"
               data-aceitar
               [disabled]="aceitando() || !entendi()"
               (click)="aceitar(termo)"
@@ -143,7 +145,7 @@ const INTERVALO_DA_LISTA_MS = 15_000;
         <i class="pi pi-check-circle" aria-hidden="true"></i>
         <span>WhatsApp conectado! {{ textoPorConfigurar }}</span>
         @if (painel?.temNoMenu('configurar')) {
-          <a class="otz-botao cliente-alvo" [routerLink]="rotaConfigurar" [queryParams]="consultaDaBase" data-configurar-ia>Configurar a IA</a>
+          <a class="otz-botao cliente-alvo" [class.otz-botao--secundario]="principal() !== 'configurar'" [routerLink]="rotaConfigurar" [queryParams]="consultaDaBase" data-configurar-ia>Configurar a IA</a>
         }
       </div>
     }
@@ -152,6 +154,7 @@ const INTERVALO_DA_LISTA_MS = 15_000;
       <button
         type="button"
         class="otz-botao"
+        [class.otz-botao--secundario]="principal() !== 'reconectar:' + n.id"
         [class.cliente-alvo]="!completa()"
         id="conexao-reconectar"
         data-reconectar
@@ -278,6 +281,10 @@ const INTERVALO_DA_LISTA_MS = 15_000;
               <!-- U4: a mesma frase de WhatsApp e IA, uma vez por número -->
               <p class="otz-kpi__referencia" data-ia-frase>A IA responde neste número? {{ ia.frase }}</p>
             }
+            @if (abasDoNumero(n.id); as destino) {
+              <!-- U20a: o atalho da equipe ("ver como") é um link no cartão de cada número, não um botão -->
+              <a [routerLink]="destino" data-abrir-abas [attr.data-numero-abas]="n.id">Abrir todas as abas deste número</a>
+            }
             @if (n.status_em) {
               <p class="otz-kpi__referencia" data-desde>
                 {{ conexaoDe(n) === 'conectado' ? 'Conectado' : 'Neste estado' }} desde {{ n.status_em | date: 'dd/MM/yyyy HH:mm' }}
@@ -339,6 +346,7 @@ const INTERVALO_DA_LISTA_MS = 15_000;
               <button
                 type="button"
                 class="otz-botao cliente-alvo wa-mostrar"
+                [class.otz-botao--secundario]="principal() !== 'conectar'"
                 data-conectar
                 [disabled]="trabalhando()"
                 (click)="conectar()"
@@ -371,6 +379,7 @@ const INTERVALO_DA_LISTA_MS = 15_000;
           <button
             type="button"
             class="otz-botao cliente-alvo wa-mostrar"
+            [class.otz-botao--secundario]="principal() !== 'outro'"
             data-conectar-outro-botao
             [disabled]="trabalhando()"
             (click)="conectar(apelidoNovo().trim() || proximoApelido())"
@@ -443,6 +452,23 @@ export class AbaConexao {
   protected readonly podeConectarOutro = computed(() => {
     const limite = this.limite();
     return limite !== null && this.numeros.lista().filter((n) => n.ativo).length < limite && this.painel?.painel()?.ver_como?.modo !== 'ver';
+  });
+  // U20a: a página completa de cada número, só para a equipe no "ver como" (o servidor também barra o usuário do cliente nas rotas dela); a equipe operando um número já está nela
+  private readonly auth = this.ctx === null ? inject(AuthService) : null;
+  protected abasDoNumero(id: number): (string | number)[] | null {
+    return this.auth?.emModoAcesso() ? ['/cliente/whatsapp/numero', id] : null;
+  }
+
+  // U20a: um só botão principal (laranja) por tela, o passo que a pessoa precisa dar agora; os demais ficam com contorno
+  protected readonly principal = computed<string | null>(() => {
+    if (this.termoPendente()) return this.podeAceitar() ? 'aceitar' : null;
+    // No cliente só os números ativos pedem ação (o desativado não tem reconexão a destacar); na equipe, o número aberto é o que vale
+    if (this.numerosDaTela().length === 0) return this.completa() ? null : 'conectar';
+    const lista = this.completa() ? this.numerosDaTela() : this.numerosDaTela().filter((n) => n.ativo);
+    const fora = lista.find((n) => this.conexaoDe(n) !== 'conectado');
+    if (fora) return `reconectar:${fora.id}`;
+    if (this.proximoPasso() && this.painel?.temNoMenu('configurar')) return 'configurar';
+    return !this.completa() && this.podeConectarOutro() ? 'outro' : null;
   });
   protected readonly apelidoNovo = signal('');
   protected readonly erro = signal<string | null>(null);

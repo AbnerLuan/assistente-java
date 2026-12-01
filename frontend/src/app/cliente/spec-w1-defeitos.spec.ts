@@ -81,21 +81,19 @@ describe('CAW1.1 e CAW1.2: botões e campos com medida', () => {
     }
   });
 
-  it('o CSS limita o botão (40 px, 120 a 320 px; 48 px e largura cheia só na tela estreita), o campo (420 px) e o conteúdo (960 e 1.200 px)', async () => {
+  it('o CSS limita o botão (40 px, 120 a 320 px; 48 px e largura cheia só na tela estreita), o campo (420 px) e o conteúdo (uma largura só, 1.200 px, no casco: emenda do U5, lote 7, CAU5.18.1)', async () => {
     const css = await lerArquivo('src/app/cliente/cliente.css');
     expect(css).toMatch(/\.otz-botao:not\(\.otz-botao--icone\)\s*\{[^}]*width: fit-content;[^}]*min-width: 7\.5rem;[^}]*max-width: 20rem;[^}]*min-height: var\(--otz-control-height\);/);
     expect(css).toMatch(/@media \(max-width: 44.999rem\)\s*\{\s*\.otz-botao:not\(\.otz-botao--icone\)\s*\{[^}]*width: 100%;[^}]*var\(--otz-control-height-lg\)/);
     expect(css).toMatch(/input\.otz-campo__controle,\s*select\.otz-campo__controle\s*\{\s*max-width: 26\.25rem;/);
     expect(css).toMatch(/\.otz-grade\s*\{\s*grid-template-columns: minmax\(0, 1fr\);/);
-    expect(css).toMatch(/:host\s*\{\s*max-width: 60rem;/);
-    expect(css).toMatch(/:host\(\.cliente-larga\)\s*\{\s*max-width: 75rem;/);
+    // U5, lote 7 (U18): saem os 960 px e a classe cliente-larga; a largura única mora no casco (spec-u5-lote7-cliente.spec.ts)
+    expect(css).not.toMatch(/:host\s*\{\s*max-width/);
+    expect(css).not.toContain('cliente-larga');
   });
 
-  it('Início e Conversas usam a largura de 1.200 px; as telas de formulário ficam nos 960 px', async () => {
-    for (const arq of ['inicio.page.ts', 'conversas.page.ts']) {
-      expect(await lerArquivo(`src/app/cliente/${arq}`), arq).toContain("host: { class: 'cliente-larga' }");
-    }
-    for (const arq of ['conta.page.ts', 'equipe.page.ts', 'whatsapp.page.ts', 'configurar.page.ts', 'plano.page.ts', 'ajuda.page.ts']) {
+  it('nenhuma página escolhe a própria largura: sem a classe cliente-larga (U5, lote 7, CAU5.18.1)', async () => {
+    for (const arq of ['inicio.page.ts', 'conversas.page.ts', 'conta.page.ts', 'equipe.page.ts', 'whatsapp.page.ts', 'configurar.page.ts', 'plano.page.ts', 'ajuda.page.ts']) {
       expect(await lerArquivo(`src/app/cliente/${arq}`), arq).not.toContain('cliente-larga');
     }
   });

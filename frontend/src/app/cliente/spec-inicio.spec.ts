@@ -183,11 +183,12 @@ describe('Início: primeiros passos', () => {
       p.getAttribute('data-passo'),
       p.getAttribute('data-feito'),
     ]);
+    // U5, lote 7 (U21f): o que falta vem primeiro (o "a confirmar" também), na ordem do servidor; o que está feito vai para o fim
     expect(passos).toEqual([
       ['termo', 'a-confirmar'],
-      ['conectar', 'true'],
       ['instrucoes', 'false'],
       ['teste', 'false'],
+      ['conectar', 'true'],
     ]);
     // P2: cada passo leva à tela onde se faz (o termo e a conexão em Meu WhatsApp, as instruções em Configurar a IA); o teste é só conversar com o número
     expect(el.querySelector('[data-passo="termo"] a')?.getAttribute('href')).toBe('/cliente/whatsapp');

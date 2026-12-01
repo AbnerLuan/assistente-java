@@ -643,7 +643,9 @@ describe('CA20.17 config: estados, vazios e permissões', () => {
     expect(texto(vazio.querySelector('.otz-estado__texto'))).toBe(
       'Quando alguém pedir, o contato aparece aqui e a IA nunca mais responde a ele neste número.',
     );
-    expect(vazio.querySelector('img')!.getAttribute('src')).toContain('empty-state.svg');
+    // U5, lote 7 (U20d): ícone do tema no lugar da ilustração
+    expect(vazio.querySelector('img')).toBeNull();
+    expect(vazio.querySelector('.otz-estado__icone.pi')).not.toBeNull();
     expect(texto(el(f).querySelector('[data-contagem]'))).toBe('0 contatos');
     // Spec 37 (D7): a busca já foi feita sozinha ao abrir (aqui vazia)
     expect(texto(el(f).querySelector('#config-grupo-ajuda'))).toBe('Este número não participa de nenhum grupo.');

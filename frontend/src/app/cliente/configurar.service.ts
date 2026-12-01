@@ -19,6 +19,8 @@ export interface AtendimentoDoCliente {
   informacoes: string;
   // Spec I, I4: a base veio com as respostas do cadastro sugeridas nas seções vazias (ainda não salvas)
   base_sugerida?: boolean;
+  // Spec U5, lote 7 (U19c): os exemplos do modelo do segmento da conta, por seção (só no GET); sem a seção, a tela usa o exemplo que já tem
+  exemplos_das_secoes?: Partial<Record<'servicos' | 'perguntas' | 'endereco' | 'pagamento' | 'outras', string>>;
   horario: HorarioDoCliente | null;
   fuso: string;
   mensagem_ao_passar: string;
