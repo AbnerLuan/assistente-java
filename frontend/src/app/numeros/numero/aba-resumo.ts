@@ -138,9 +138,7 @@ export class AbaResumo {
       if (c.modo !== 'desligado' && !this.ctx.provedorConfigurado()) {
         itens.push({
           chave: 'ia-servidor',
-          texto: this.ctx.nuvem()
-            ? 'A IA não está configurada no servidor: peça ao administrador.'
-            : 'A IA não está configurada no servidor: peça ao administrador.',
+          texto: 'A IA não está configurada no servidor: peça ao administrador.',
         });
       }
     }

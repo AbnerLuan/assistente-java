@@ -447,8 +447,8 @@ export const TEXTOS = {
     nivel: 'dica',
     rotulo: 'A IA',
     texto:
-      'É a IA que escreve as respostas, pelo gateway ou por chamada direta. O acesso a ela fica ' +
-      'no servidor, nunca no painel; sem ela, a IA fica pausada.',
+      'É a IA que escreve as respostas. A ligação com ela é feita no servidor, nunca no painel; ' +
+      'enquanto ela não estiver configurada, a IA fica pausada.',
   },
   'atendimento.modo.desligado': {
     nivel: 'apoio',
@@ -570,7 +570,7 @@ export const TEXTOS = {
     nivel: 'dica',
     rotulo: 'Quem responde',
     texto:
-      'Escolhido no servidor para a instalação inteira: a IA que responde. ' +
+      'Escolhido no servidor para a instalação inteira; é a IA que responde as mensagens. ' +
       'Não muda pelo painel.',
   },
   'atendimento.nuvem.comoFunciona': {

@@ -9,10 +9,12 @@ interface Fonte {
 
 // Os termos que saíram. Cada regra é uma ideia da tabela do pedido.
 const PROIBIDOS: { id: string; re: RegExp }[] = [
-  { id: 'CAU5.15.1 modo Desligado', re: /\bDesligado\b|só registra|modo desligado/ },
+  { id: 'CAU5.15.1 modo Desligado', re: /\bDesligado\b|só registra/ },
+  // Em minúscula, só a frase que o cliente lê ("modo desligado", "começa desligado"); o valor `desligado` da API é identificador
+  { id: 'CAU5.15.1 frase com desligado', re: /\b(modo|fica|ficar|está|começa|nasce|número) desligad[oa]\b/i },
   { id: 'CAU5.15.2 colaborador', re: /colaborador/i },
-  { id: 'CAU5.15.2 atendente', re: /\b(o|um|do|ao|pelo|por|de) atendentes?\b|Por atendente|Aguardando atendente/ },
-  { id: 'CAU5.15.2 pessoa que responde', re: /pessoa da equipe|por uma pessoa|identificar a pessoa|resposta da pessoa|pede uma pessoa|Pessoa<\/th>/ },
+  { id: 'CAU5.15.2 atendente', re: /\b(o|um|do|ao|pelo|por|de) atendentes?\b|Por atendente|Aguardando atendente/i },
+  { id: 'CAU5.15.2 pessoa que responde', re: /pessoa da equipe|por uma pessoa|identificar a pessoa|resposta da pessoa|pede uma pessoa|Pessoa<\/th>/i },
   { id: 'CAU5.15.3 a empresa é a IA', re: /(à|a|da|do) empresa (decidiu|transfere|pede|recebe|faria|responderia)|sistema da empresa|endpoint da empresa|gateway da empresa|à empresa|pela empresa/ },
   { id: 'CAU5.15.4 nuvem', re: /IA na nuvem|fora da empresa|Padrão da instalação/ },
   { id: 'CAU5.15.5 ouvido', re: /Ouvido|é ouvido/ },
@@ -35,6 +37,9 @@ const EXCECOES: Record<string, { trecho: RegExp; motivo: string }[]> = {
       trecho: /humano: 'Colaborador',|humano: 'Um colaborador está cuidando/,
       motivo: 'estado da conversa nas telas da operação da equipe (/atendimento); o cliente lê rotulos-do-cliente.ts ("Com a equipe")',
     },
+  ],
+  'cliente/memoria-do-contato.ts': [
+    { trecho: /A memória está desligada/, motivo: 'é a chave de memória do contato, outra ideia: não é o modo da IA' },
   ],
   'numeros/numero/aba-horario.ts': [
     { trecho: /America\/Sao_Paulo/, motivo: 'valor padrão do campo, não texto visível' },
@@ -146,6 +151,9 @@ describe('Spec U5 U15: vocabulário do cliente', () => {
     expect(violacoes('x.ts', '<h2>Passagem para o colaborador</h2>')).toHaveLength(1);
     expect(violacoes('x.ts', "const t = 'Desligado (só registra)';")).toHaveLength(1);
     expect(violacoes('x.ts', '<dt>Ouvido</dt>')).toHaveLength(1);
+    expect(violacoes('x.ts', "texto: 'O número começa desligado.'")).toHaveLength(1);
+    expect(violacoes('x.ts', "texto: 'Pessoa da equipe'")).toHaveLength(1);
+    expect(violacoes('x.ts', "texto: 'O ATENDENTE responde'")).toHaveLength(1);
     expect(violacoes('x.ts', "rotulo: 'IA na nuvem',")).toHaveLength(1);
     expect(violacoes('x.ts', '<option value="">Padrão da instalação</option>')).toHaveLength(1);
     expect(violacoes('x.ts', 'return `US$ ${v}`;')).toHaveLength(1);

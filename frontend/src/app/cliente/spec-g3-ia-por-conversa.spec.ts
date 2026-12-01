@@ -190,9 +190,9 @@ describe('CAG3.5: configuração na conversa', () => {
 });
 
 describe('CAG3.7: situação agora e devolver para a IA', () => {
-  it('com a equipe: mostra "Pessoa da equipe" e "Devolver para a IA" chama o estado ia', async () => {
+  it('com a equipe: mostra "Com a equipe" e "Devolver para a IA" chama o estado ia', async () => {
     const { el, fixture } = await abrirConversa(COMPLETO, detalhe({ estado: 'humano' }));
-    expect(texto(el.querySelector('[data-situacao-agora-valor]'))).toBe('Pessoa da equipe');
+    expect(texto(el.querySelector('[data-situacao-agora-valor]'))).toBe('Com a equipe');
     const botao = el.querySelector('[data-config-devolver]') as HTMLButtonElement;
     expect(texto(botao)).toBe('Devolver para a IA');
     botao.click();
