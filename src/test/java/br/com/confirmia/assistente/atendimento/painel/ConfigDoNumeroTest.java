@@ -137,9 +137,8 @@ class ConfigDoNumeroTest extends BaseDoPainelDoAtendimento {
 
 	@Test
 	void ca14_10_ia_instrucoes_4000_ia_base_30000_e_modelo_de_1_a_100() {
-		assertThat(put(url(numA), "{\"ia_instrucoes\":\"" + EMOJI.repeat(4000) + "\"}").status()).isEqualTo(200);
+		// U14: o limite do campo ainda vale (o 422 do formato vem antes) e, dentro dele, a rota recusa gravar (CAU5.14.2)
 		exige422("{\"ia_instrucoes\":\"" + EMOJI.repeat(4001) + "\"}", "string_too_long", "[\"body\",\"ia_instrucoes\"]", null);
-		assertThat(put(url(numA), "{\"ia_base\":\"" + EMOJI.repeat(30000) + "\"}").status()).isEqualTo(200);
 		exige422("{\"ia_base\":\"" + EMOJI.repeat(30001) + "\"}", "string_too_long", "[\"body\",\"ia_base\"]", null);
 		exige422("{\"ia_modelo\":\"  \"}", "string_too_short", "[\"body\",\"ia_modelo\"]", null);
 		exige422("{\"ia_modelo\":\"" + "m".repeat(101) + "\"}", "string_too_long", "[\"body\",\"ia_modelo\"]", null);
@@ -215,12 +214,23 @@ class ConfigDoNumeroTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@Test
-	void ca14_11_ia_instrucoes_e_ia_base_vazios_depois_do_strip_viram_null() {
-		put(url(numA), "{\"ia_instrucoes\":\"  oi  \",\"ia_base\":\"base\"}");
-		assertThat(coluna(numA, "ia_instrucoes")).isEqualTo("oi");
-		var r = put(url(numA), "{\"ia_instrucoes\":\"   \",\"ia_base\":\"\"}");
-		assertThat(r.json().get("ia_instrucoes").isNull()).isTrue();
-		assertThat(r.json().get("ia_base").isNull()).isTrue();
+	void cau5_14_2_a_rota_recusa_ia_instrucoes_e_ia_base_com_422_e_nao_grava_nada_do_corpo() {
+		config(numA, "ia_instrucoes", "de antes", "ia_base", "## Serviços e preços\nde antes", "agrupamento_s", 8);
+		for (String corpo : List.of("{\"ia_instrucoes\":\"oi\"}", "{\"ia_base\":\"base\"}", "{\"ia_instrucoes\":null}", "{\"ia_base\":\"\"}",
+				"{\"agrupamento_s\":50,\"ia_instrucoes\":\"oi\"}")) {
+			var antes = tabela("atendimento_config");
+			var r = put(url(numA), corpo);
+			assertThat(r.status()).as(corpo).isEqualTo(422);
+			assertThat(r.detail()).contains("Configurar a IA");
+			assertThat(tabela("atendimento_config")).as("o 422 não grava nenhum campo: " + corpo).isEqualTo(antes);
+		}
+		assertThat(coluna(numA, "ia_instrucoes")).isEqualTo("de antes");
+		assertThat(coluna(numA, "agrupamento_s")).isEqualTo(8);
+		// Os outros campos da rota seguem aceitos
+		assertThat(put(url(numA), "{\"agrupamento_s\":50}").status()).isEqualTo(200);
+		assertThat(coluna(numA, "agrupamento_s")).isEqualTo(50);
+		// E a leitura continua devolvendo o texto montado, para a tela da equipe mostrar só leitura
+		assertThat(get(url(numA)).json().get("ia_instrucoes").asString()).isEqualTo("de antes");
 	}
 
 	@Test

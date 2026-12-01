@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
 import br.com.confirmia.assistente.atendimento.EmpresaDoAtendimento;
 import br.com.confirmia.assistente.base.seguranca.ComCorpoJson;
+import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.erro.Erros;
 import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
@@ -35,6 +36,7 @@ class ConfigDoNumeroController {
 
 	private static final String ROTA = "/api/atendimento";
 	private static final String ROTA_NUMERO = ROTA + "/numeros/{numero_id}";
+	static final String MENSAGEM_FONTE_UNICA = "as instruções e a base da IA são editadas em Configurar a IA (na equipe, pelo \"ver como\" do cliente); esta rota não as grava";
 
 	private final GravacaoDaConfig gravacao;
 	private final ResumoDosNumeros resumo;
@@ -84,6 +86,10 @@ class ConfigDoNumeroController {
 		var corpo = ModelosDoPainel.lerConfigIn(Pydantic.corpoJson(requisicao, erros), erros);
 		erros.lancarSeHouver();
 		doPerfil.numeroExistente(id);
+		// U14: as seções do Configurar a IA são a fonte única das instruções e da base; a equipe as lê aqui e as edita pelo "ver como" do cliente (o mesmo caminho do cliente)
+		if (corpo.campos().containsKey("ia_instrucoes") || corpo.campos().containsKey("ia_base")) {
+			throw new ErroHttp(422, MENSAGEM_FONTE_UNICA);
+		}
 		return gravacao.gravar(id, corpo.campos());
 	}
 

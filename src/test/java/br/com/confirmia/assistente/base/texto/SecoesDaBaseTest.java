@@ -101,4 +101,35 @@ class SecoesDaBaseTest {
 		// compor continua gravando o título canônico
 		assertThat(SecoesDaBase.compor(SecoesDaBase.ler("### Serviços\nA"))).isEqualTo("## Serviços e preços\nA");
 	}
+
+	@Test
+	void cau5_14_4_limite_de_5000_por_secao_conta_so_a_secao_que_passou() {
+		String cinco = "a".repeat(5000);
+		assertThat(SecoesDaBase.secaoAcimaDoLimite("## Serviços e preços\n" + cinco + "\n\n## Formas de pagamento\n" + cinco)).isNull();
+		assertThat(SecoesDaBase.secaoAcimaDoLimite("## Serviços e preços\n" + cinco + "\n\n## Formas de pagamento\n" + cinco + "b")).isEqualTo(Secao.PAGAMENTO);
+		assertThat(SecoesDaBase.secaoAcimaDoLimite("## Serviços e preços\n" + cinco + "b\n## Outras informações\n" + cinco + "b")).isEqualTo(Secao.SERVICOS);
+		// pontos de código, não unidades do UTF-16
+		assertThat(SecoesDaBase.secaoAcimaDoLimite("## Serviços e preços\n" + "\uD83D\uDE00".repeat(5000))).isNull();
+		assertThat(SecoesDaBase.secaoAcimaDoLimite(null)).isNull();
+		assertThat(SecoesDaBase.secaoAcimaDoLimite(" ")).isNull();
+	}
+
+	@Test
+	void cau5_14_5_bloco_unico_e_texto_todo_em_outras_ou_outras_acima_do_limite() {
+		// texto solto e título só de "Outras informações": bloco único
+		assertThat(SecoesDaBase.blocoUnico("Fazemos limpeza de pele por R$ 150. Aberto de seg a sex.")).isTrue();
+		assertThat(SecoesDaBase.blocoUnico("## Outras informações\nTudo junto")).isTrue();
+		// distribuído em seções, mesmo que "Outras" também tenha texto: não é bloco único
+		assertThat(SecoesDaBase.blocoUnico("## Serviços e preços\nA\n\n## Outras informações\nB")).isFalse();
+		assertThat(SecoesDaBase.blocoUnico("## Formas de pagamento\nPix")).isFalse();
+		// "Outras" acima de 5.000 é bloco único mesmo com outra seção preenchida
+		assertThat(SecoesDaBase.blocoUnico("## Serviços e preços\nA\n\n## Outras informações\n" + "x".repeat(5001))).isTrue();
+		assertThat(SecoesDaBase.blocoUnico("## Serviços e preços\nA\n\n## Outras informações\n" + "x".repeat(5000))).isFalse();
+		// vazio, só espaço (base apagada e salva) e nunca gravada não são bloco único
+		assertThat(SecoesDaBase.blocoUnico(null)).isFalse();
+		assertThat(SecoesDaBase.blocoUnico(" ")).isFalse();
+		assertThat(SecoesDaBase.blocoUnico("")).isFalse();
+		// a base antiga com "### Serviços" já é lida como seção (U14a): não é bloco único
+		assertThat(SecoesDaBase.blocoUnico("### Serviços\nLimpeza")).isFalse();
+	}
 }
