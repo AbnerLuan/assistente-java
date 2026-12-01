@@ -38,6 +38,12 @@ const EXCECOES: Record<string, { trecho: RegExp; motivo: string }[]> = {
       motivo: 'estado da conversa nas telas da operação da equipe (/atendimento); o cliente lê rotulos-do-cliente.ts ("Com a equipe")',
     },
   ],
+  'cliente/agenda/agenda.page.ts': [
+    { trecho: /A agenda está desligada/, motivo: 'é a agenda desligada pela chave da própria agenda (spec AG3, DAG3.15), outra ideia: não é o modo da IA' },
+  ],
+  'cliente/agenda/agenda-no-inicio.ts': [
+    { trecho: /A agenda está desligada/, motivo: 'é a agenda desligada pela chave da própria agenda (spec AG3, DAG3.13), outra ideia: não é o modo da IA' },
+  ],
   'cliente/memoria-do-contato.ts': [
     { trecho: /A memória está desligada/, motivo: 'é a chave de memória do contato, outra ideia: não é o modo da IA' },
   ],

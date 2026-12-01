@@ -280,6 +280,8 @@ const FUNCOES: Record<PerfilInstalacao, FuncaoDoCatalogo[]> = {
     { funcao: 'cliente_config', rotulo: 'Configurar a IA', niveis: ['ver', 'editar'] },
     // Spec P, P4: a equipe da clínica
     { funcao: 'cliente_equipe', rotulo: 'Equipe do cliente', niveis: ['ver', 'editar'] },
+    // Spec AG3: o calendário da agenda
+    { funcao: 'agenda', rotulo: 'Agenda', niveis: ['ver', 'editar'] },
     { funcao: 'atendimento_bloqueios', rotulo: 'Bloqueios', niveis: ['ver', 'editar'] },
     { funcao: 'atendimento_exclusao', rotulo: 'Exclusão de dados (LGPD)', niveis: ['editar'] },
     // Spec 17
@@ -1059,6 +1061,7 @@ const TELAS: Tela[] = [
       'usuarios.funcao.atendimento_config',
       'usuarios.funcao.cliente_config',
       'usuarios.funcao.cliente_equipe',
+      'usuarios.funcao.agenda',
       'usuarios.funcao.atendimento_bloqueios',
       'usuarios.funcao.atendimento_exclusao',
       'usuarios.funcao.atendimento_integracao',
