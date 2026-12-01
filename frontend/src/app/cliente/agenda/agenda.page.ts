@@ -208,6 +208,7 @@ export function desfechoDoAviso(saida: CancelarOut): string {
               [bloqueios]="bloqueios()"
               [recursos]="c.recursos"
               [podeAbrirConversa]="c.pode_abrir_conversa"
+              [podeEditar]="podeEditar()"
               (abrirCompromisso)="abrirDetalhe($event.compromisso)"
               (abrirBloqueio)="abrirBloqueio($event.bloqueio)"
               (acao)="fazer($event)"

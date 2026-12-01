@@ -36,6 +36,7 @@ interface DiaDaLista {
                   <app-cartao-do-compromisso [c]="c" [mostrarQuem]="true" (abrir)="abrirCompromisso.emit({ compromisso: c, evento: $event })" />
                   <div class="cal-lista__acoes" role="group" [attr.aria-label]="'Ações de ' + descricao(c)">
                     @for (a of acoesDe(c); track a) {
+                      @if (podeEditar()) {
                       <button
                         type="button"
                         class="otz-botao otz-botao--secundario cliente-alvo"
@@ -46,6 +47,7 @@ interface DiaDaLista {
                       >
                         <i class="pi" [class]="'pi ' + rotulos[a].icone" aria-hidden="true"></i>{{ rotulos[a].rotulo }}
                       </button>
+                      }
                     }
                     @if (podeAbrirConversa() && c.contato.conversa_id !== null) {
                       <a
@@ -85,6 +87,8 @@ export class ListaDaAgenda {
   readonly bloqueios = input.required<BloqueioOut[]>();
   readonly recursos = input<{ id: number; nome: string }[]>([]);
   readonly podeAbrirConversa = input(false);
+  // Sem agenda editar a Lista só mostra
+  readonly podeEditar = input(true);
 
   readonly abrirCompromisso = output<{ compromisso: CompromissoOut; evento: MouseEvent }>();
   readonly abrirBloqueio = output<{ bloqueio: BloqueioOut; evento: MouseEvent }>();
