@@ -1,12 +1,10 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
 ## 2026-11-30 — Acabamento do painel do cliente
-- Para: clientes
-- O conteúdo de todas as telas do painel agora tem a mesma largura e fica centralizado ao lado do menu (antes cada tela tinha a sua, e Indicadores e WhatsApp e IA ocupavam a tela toda).
-- Em Configurar a IA, cada opção de "Como a IA responde" é um cartão inteiro clicável, com o título ao lado do círculo. As caixas de "Instruções para a IA" e das seções crescem com o texto, sem rolagem própria, e os exemplos em cinza vêm do modelo do segmento da sua conta.
+- Para: clientes e equipe
+- Todas as telas do painel têm a mesma largura, centralizadas ao lado do menu. Em Configurar a IA, cada opção de "Como a IA responde" é um cartão inteiro clicável, com o título ao lado do círculo. As caixas de "Instruções para a IA" e das seções crescem com o texto, sem rolagem própria, e os exemplos em cinza vêm do modelo do segmento da sua conta.
 - Em Meu WhatsApp e em WhatsApp e IA, só o passo que você precisa dar agora fica em laranja (aceitar o termo, reconectar, configurar a IA ou conectar outro número); os outros botões têm contorno. Os dois formulários de contatos usam o mesmo campo de número, com máscara e exemplo (11) 99999-8888, e as telas vazias ganharam ícone no lugar do boneco. O botão do horário diz "Preencher: seg a sex, 8h às 18h".
-- Em Plano e pagamento, quem ainda não tem assinatura lê "Seu plano ainda não foi ativado. Fale com a gente." e "Faltam dados para a sua nota fiscal" leva a Minha conta. Em Minha conta, ao lado de "Faltam: …" há o botão "Completar". Na Equipe, a única pessoa responsável não tem "Desativar", e quem entrou pelo Google ou pelo link de verificação deixa de aparecer como "Ainda não entrou". Em Indicadores, os quatro números ficam em grade; no Início, os passos que faltam vêm primeiro.
-- Para a equipe: no "Ver como" os dados cadastrais continuam só para leitura; no lugar do botão aparece "A equipe edita estes dados pela ficha do cliente.". O atalho "Abrir todas as abas" agora é um link dentro do cartão de cada número em Meu WhatsApp.
+- Em Plano e pagamento, quem ainda não tem assinatura lê "Seu plano ainda não foi ativado. Fale com a gente." e "Faltam dados para a sua nota fiscal" leva a Minha conta. Em Minha conta, ao lado de "Faltam: …" há o botão "Completar". Na Equipe, a única pessoa responsável não tem "Desativar", e quem entrou pelo Google ou pelo link de verificação deixa de aparecer como "Ainda não entrou". Em Indicadores, os quatro números ficam em grade; no Início, os passos que faltam vêm primeiro. Para a equipe: no "Ver como" os dados cadastrais continuam só para leitura; no lugar do botão aparece "A equipe edita estes dados pela ficha do cliente.". O atalho "Abrir todas as abas" agora é um link dentro do cartão de cada número em Meu WhatsApp.
 - O que fazer: nada.
 
 ## 2026-11-30 — Os números batem em todas as telas
