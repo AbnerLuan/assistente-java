@@ -172,6 +172,7 @@ export class ConfigurarAgendaPage implements ComAlteracoesPendentes {
   private readonly painel = inject(PainelDoClienteService);
   private readonly confirmacao = inject(Confirmacao);
   private readonly router = inject(Router);
+  private etapaPedida = false;
 
   protected readonly passos = PASSOS_DO_ASSISTENTE;
   protected readonly abas = ABAS_DA_AGENDA;
@@ -193,14 +194,21 @@ export class ConfigurarAgendaPage implements ComAlteracoesPendentes {
 
   constructor() {
     const pedida = inject(ActivatedRoute).snapshot.queryParamMap.get('etapa');
-    if (this.passos.some((p) => p.nome === pedida)) this.etapa.set(pedida as EtapaDaAgenda);
+    if (this.passos.some((p) => p.nome === pedida)) {
+      this.etapa.set(pedida as EtapaDaAgenda);
+      this.etapaPedida = true;
+    }
     this.carregar();
   }
 
   protected carregar(): void {
     this.erroDeCarga.set(null);
     this.servico.obter().subscribe({
-      next: (c) => this.config.set(c),
+      next: (c) => {
+        // Sem ?etapa=, as abas abrem na primeira (Serviços); o assistente, no primeiro passo
+        if (this.config() === null && !this.etapaPedida && c.agenda.ligada_em != null) this.etapa.set('servicos');
+        this.config.set(c);
+      },
       error: (e: unknown) => this.aoFalharACarga(e),
     });
   }

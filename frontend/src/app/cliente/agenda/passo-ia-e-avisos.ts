@@ -24,7 +24,7 @@ const ANTECEDENCIAS: { valor: number; rotulo: string }[] = [
 ];
 const HORIZONTES = [7, 15, 30, 60, 90];
 const LEMBRETES: { valor: number | null; rotulo: string }[] = [
-  { valor: null, rotulo: 'Desligado' },
+  { valor: null, rotulo: 'Sem lembrete' },
   { valor: 60, rotulo: '1 hora antes' },
   { valor: 120, rotulo: '2 horas antes' },
   { valor: 180, rotulo: '3 horas antes' },
