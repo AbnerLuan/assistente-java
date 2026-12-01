@@ -278,6 +278,14 @@ atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'pedidoId' w
 atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'usage' where @NonNull is required
 atendimento/IaNaNuvem.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/IntegracaoDoPainel.java | NullAway | passing @Nullable parameter '(String) linha.get("erro")' where @NonNull is required
+atendimento/LeitorDaRespostaDaIa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/LeitorDaRespostaDaIa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/LeitorDaRespostaDaIa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/LeitorDaRespostaDaIa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/LeitorDaRespostaDaIa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/LeitorDaRespostaDaIa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/LeitorDaRespostaDaIa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/LeitorDaRespostaDaIa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/LeituraDaConfigDaEmpresa.java | NullAway | dereferenced expression 'partes' is @Nullable
 atendimento/LeituraDaConfigDaEmpresa.java | NullAway | passing @Nullable parameter 'ambiente.get("ATENDIMENTO_LLM_CONCORRENCIA")' where @NonNull is required
 atendimento/LeituraDaConfigDaEmpresa.java | NullAway | passing @Nullable parameter 'ambiente.get("ATENDIMENTO_LLM_URL")' where @NonNull is required
@@ -481,14 +489,6 @@ atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable express
 atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/painel/ResumoDosNumeros.java | NullAway | passing @Nullable parameter 'dias.get(dia)' where @NonNull is required
-atendimento/painel/ResumoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ResumoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ResumoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ResumoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ResumoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ResumoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ResumoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ResumoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/painel/ResumoDosNumeros.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/painel/infra/ConsultaDoPainel.java | NullAway | passing @Nullable parameter '(String) m.get("conteudo")' where @NonNull is required
 atendimento/painel/infra/ConsultaDoPainel.java | NullAway | passing @Nullable parameter '(String) m.get("papel")' where @NonNull is required
