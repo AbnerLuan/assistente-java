@@ -5,8 +5,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.regex.Pattern;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -94,7 +96,7 @@ class ConversasDoAtendimentoController {
 		return java.util.List.of(digitos, outra);
 	}
 
-	private static String ultimoValor(HttpServletRequest requisicao, String nome) {
+	private static @Nullable String ultimoValor(HttpServletRequest requisicao, String nome) {
 		String[] valores = requisicao.getParameterValues(nome);
 		return valores == null || valores.length == 0 ? null : valores[valores.length - 1];
 	}
@@ -161,15 +163,20 @@ class ConversasDoAtendimentoController {
 			saida.add(consulta.saida(linha));
 		}
 		// U17: a marca de não lida é da pessoa (usuário do cliente); a equipe vê tudo como lido
-		var naoLidas = consulta.naoLidas(usuarioDoCliente(requisicao), saida.stream().map(l -> ((Number) l.get("conversa_id")).longValue()).toList());
+		var naoLidas = consulta.naoLidas(usuarioDoCliente(requisicao), saida.stream().map(ConversasDoAtendimentoController::idDaConversa).toList());
 		for (var linha : saida) {
-			linha.put("nao_lida", naoLidas.contains(((Number) linha.get("conversa_id")).longValue()));
+			linha.put("nao_lida", naoLidas.contains(idDaConversa(linha)));
 		}
 		return saida;
 	}
 
+	/** O id de uma linha da lista; toda linha de conversa tem {@code conversa_id}. */
+	private static long idDaConversa(Map<String, Object> linha) {
+		return ((Number) Objects.requireNonNull(linha.get("conversa_id"))).longValue();
+	}
+
 	/** O usuário do cliente que fez o pedido; {@code null} para a equipe (inclusive "ver como") e para o dono do painel, que não têm marca de leitura (U17, D3). */
-	private static Long usuarioDoCliente(HttpServletRequest requisicao) {
+	private static @Nullable Long usuarioDoCliente(HttpServletRequest requisicao) {
 		var sessao = (Sessao) requisicao.getAttribute(Sessao.ATRIBUTO);
 		return sessao == null || sessao.equipe() != null ? null : sessao.usuarioId();
 	}
@@ -190,8 +197,8 @@ class ConversasDoAtendimentoController {
 		Long usuario = usuarioDoCliente(requisicao);
 		if (usuario != null) {
 			try {
-				var mostradas = (List<?>) detalhe.get("mensagens");
-				long ate = mostradas.isEmpty() ? 0 : ((Number) ((Map<?, ?>) mostradas.getLast()).get("id")).longValue();
+				var mostradas = (List<?>) Objects.requireNonNull(detalhe.get("mensagens"));
+				long ate = mostradas.isEmpty() ? 0 : ((Number) Objects.requireNonNull(((Map<?, ?>) mostradas.getLast()).get("id"))).longValue();
 				consulta.marcarLida(usuario, id, ate);
 			}
 			catch (RuntimeException falha) {

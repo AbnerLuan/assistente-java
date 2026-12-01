@@ -57,7 +57,7 @@ public class ConsultaDoPainel {
 	}
 
 	/** U17: das conversas dadas, as que têm mensagem do contato depois da última leitura do usuário do cliente; sem usuário (equipe), nenhuma. */
-	public java.util.Set<Long> naoLidas(Long usuarioId, List<Long> conversas) {
+	public java.util.Set<Long> naoLidas(@Nullable Long usuarioId, List<Long> conversas) {
 		return leitura.naoLidas(usuarioId, conversas);
 	}
 
