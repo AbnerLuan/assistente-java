@@ -39,15 +39,14 @@ public class BasesEmBlocoUnico {
 		var numeros = new ArrayList<Map<String, Object>>();
 		jdbc.sql(
 				"SELECT n.id, n.apelido, c.ia_base FROM numero n JOIN atendimento_config c ON c.numero_id = n.id WHERE c.papel IS DISTINCT FROM 'comandos' ORDER BY n.id")
-				.query((rs, i) -> {
+				.query(rs -> {
 					if (SecoesDaBase.blocoUnico(rs.getString("ia_base"))) {
 						var m = new LinkedHashMap<String, Object>();
 						m.put("numero_id", rs.getLong("id"));
 						m.put("apelido", rs.getString("apelido"));
 						numeros.add(m);
 					}
-					return null;
-				}).list();
+				});
 		return numeros;
 	}
 

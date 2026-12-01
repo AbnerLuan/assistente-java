@@ -285,7 +285,7 @@
         "type": "null"
        }
       ],
-      "description": "U14: recusado com 422 nesta rota (a fonte única da base são as seções do Configurar a IA: PUT /api/cliente/atendimento/{numero_id}, na equipe pelo \"ver como\"). A leitura (GET) segue devolvendo o texto montado.",
+      "description": "U14: com o painel do cliente ligado e o cliente fora da instalação, recusado com 422 nesta rota (a fonte única da base são as seções do Configurar a IA: PUT /api/cliente/atendimento/{numero_id}, na equipe pelo \"ver como\"); na instalação e com a chave desligada grava como antes. O GET devolve ia_editavel_aqui para a tela saber qual dos dois casos vale.",
       "title": "Ia Base"
      },
      "ia_instrucoes": {
@@ -298,7 +298,7 @@
         "type": "null"
        }
       ],
-      "description": "U14: recusado com 422 nesta rota (a fonte única das instruções é o Configurar a IA: PUT /api/cliente/atendimento/{numero_id}, na equipe pelo \"ver como\"). A leitura (GET) segue devolvendo o texto.",
+      "description": "U14: com o painel do cliente ligado e o cliente fora da instalação, recusado com 422 nesta rota (a fonte única das instruções é o Configurar a IA: PUT /api/cliente/atendimento/{numero_id}, na equipe pelo \"ver como\"); na instalação e com a chave desligada grava como antes. O GET devolve ia_editavel_aqui.",
       "title": "Ia Instrucoes"
      },
      "ia_modelo": {
@@ -4204,7 +4204,7 @@
     "summary": "Obter Config"
    },
    "put": {
-    "description": "Atualiza só os campos enviados. O limite vale para as conversas que nascerem depois. U14: ia_instrucoes e ia_base não são gravados por aqui (as seções do Configurar a IA são a fonte única): enviar qualquer um dos dois dá 422 {\"detail\": \"as instruções e a base da IA são editadas em Configurar a IA ...\"}, sem gravar nenhum outro campo do corpo. A aplicação do modelo do nicho grava direto, sem passar por esta rota.",
+    "description": "Atualiza só os campos enviados. O limite vale para as conversas que nascerem depois. U14: onde o Configurar a IA existe (painel do cliente ligado e cliente fora da instalação) ia_instrucoes e ia_base não são gravados por aqui (as seções dele são a fonte única): enviar qualquer um dos dois dá 422 {\"detail\": \"as instruções e a base da IA são editadas em Configurar a IA ...\"}, sem gravar nenhum outro campo do corpo. Na instalação e com a chave do painel do cliente desligada gravam como antes. O GET e o PUT devolvem ia_editavel_aqui (verdadeiro quando se editam aqui). A aplicação do modelo do nicho grava direto, sem passar por esta rota.",
     "operationId": "gravar_config_api_atendimento_numeros__numero_id__config_put",
     "parameters": [
      {

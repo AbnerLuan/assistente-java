@@ -7,6 +7,7 @@ import { LIMITES_SENHA, PerfilInstalacao } from '../../core/api';
 import { INTERVALO_STATUS_MS } from '../../core/status.service';
 import {
   INTERVALO_ATENDIMENTO_MS,
+  LIMITES_IA,
   PADROES_ATENDIMENTO,
   REGRAS_ATENDIMENTO,
   ROTULO_ESTADO,
@@ -72,6 +73,7 @@ export function duracao(segundos: number): string {
 const P = PADROES_ATENDIMENTO;
 const R = REGRAS_ATENDIMENTO;
 const L = LIMITES_INDICADORES;
+const caracteresIa = (n: number) => `${n.toLocaleString('pt-BR')} caracteres`;
 
 export const TEXTOS = {
   // --- Topo ---
@@ -594,6 +596,18 @@ export const TEXTOS = {
     texto:
       'As mensagens dos clientes deste número, as instruções e a base de conhecimento são processadas pela ' +
       'Anthropic, fora da empresa. Ligue só com a empresa de acordo.',
+  },
+  'atendimento.nuvem.instrucoes': {
+    nivel: 'apoio',
+    texto: () =>
+      'Como a IA atende neste número: o tom, o que pode e o que não pode fazer, quando passar para o colaborador. ' +
+      `Até ${caracteresIa(LIMITES_IA.instrucoes)}.`,
+  },
+  'atendimento.nuvem.base': {
+    nivel: 'apoio',
+    texto: () =>
+      'O que a IA sabe da empresa: produtos, preços, prazos, políticas e horário. Vai inteira em cada pedido, sem ' +
+      `busca. Até ${caracteresIa(LIMITES_IA.base)}.`,
   },
   'atendimento.nuvem.modelo': {
     nivel: 'dica',

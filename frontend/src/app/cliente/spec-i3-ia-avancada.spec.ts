@@ -104,7 +104,9 @@ describe('IA (avançado) na ficha (I3)', () => {
       '2.5 (próprio; padrão 1)',
     );
     expect(texto(el.querySelector('[data-ajuste=max_turnos_ia]'))).toBe('padrão: 12');
-    expect(texto(el.querySelector('[data-texto="instrucoes"]'))).toBe('Instruções do cliente');
+    expect((el.querySelector('#ia-instrucoes') as HTMLTextAreaElement).value).toBe(
+      'Instruções do cliente',
+    );
     expect(texto(el.querySelector('[data-historico]'))).toContain('equipe:ju');
   });
 
@@ -130,16 +132,39 @@ describe('IA (avançado) na ficha (I3)', () => {
     expect(el.querySelector('[data-aplicar]')).toBeNull();
   });
 
-  it('CAU5.14.3: instruções e base só leitura, sem campo de edição nem Salvar, e o botão leva ao Configurar a IA', async () => {
+  it('salva instruções e base pela rota de configuração do número e mostra o erro do servidor', async () => {
     const { el, fixture } = await abrir();
-    expect(el.querySelector('#ia-instrucoes')).toBeNull();
-    expect(el.querySelector('#ia-base')).toBeNull();
-    expect(el.querySelector('[data-bloco=textos] textarea')).toBeNull();
-    expect(el.querySelector('[data-salvar]')).toBeNull();
-    expect(texto(el.querySelector('[data-secao="outras"]'))).toContain('Base do cliente');
-    expect(el.querySelector('[data-bloco=textos] [data-editar-no-configurar]')).not.toBeNull();
+    const campo = el.querySelector('#ia-base') as HTMLTextAreaElement;
+    campo.value = 'Base nova';
+    campo.dispatchEvent(new Event('input', { bubbles: true }));
     await estabilizar(fixture);
-    // Nada é gravado por esta tela: nenhum PUT
+    expect(texto(el.querySelector('[data-contador=base]'))).toBe('9 caracteres');
+    (el.querySelector('[data-salvar]') as HTMLButtonElement).click();
+    const r = http.expectOne('/api/atendimento/numeros/7/config');
+    expect(r.request.method).toBe('PUT');
+    expect(r.request.body).toEqual({
+      ia_instrucoes: 'Instruções do cliente',
+      ia_base: 'Base nova',
+    });
+    r.flush({ detail: 'Acesso somente para leitura' }, { status: 403, statusText: 'Forbidden' });
+    await estabilizar(fixture, 2);
+    expect(texto(el.querySelector('[data-erro=acao]'))).toContain('Acesso somente para leitura');
+  });
+
+  it('CAU5.14.3 com ia_editavel_aqui falso: instruções e base só leitura, sem Salvar, e o botão leva ao Configurar a IA', async () => {
+    const fixture = TestBed.createComponent(IaAvancadaPage);
+    fixture.detectChanges();
+    await estabilizar(fixture, 2);
+    http.expectOne('/api/numeros').flush([NUMERO]);
+    await estabilizar(fixture, 3);
+    http.expectOne('/api/atendimento/numeros/7/agente').flush(COM_MODELO_NOVO);
+    http.expectOne('/api/atendimento/numeros/7/config').flush({ ia_instrucoes: 'Instruções do cliente', ia_base: 'Base do cliente', ia_editavel_aqui: false });
+    await estabilizar(fixture, 2);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('#ia-instrucoes')).toBeNull();
+    expect(el.querySelector('[data-salvar]')).toBeNull();
+    expect(texto(el.querySelector('[data-texto="instrucoes"]'))).toBe('Instruções do cliente');
+    expect(el.querySelector('[data-bloco=textos] [data-editar-no-configurar]')).not.toBeNull();
     http.expectNone((r) => r.method === 'PUT');
   });
 

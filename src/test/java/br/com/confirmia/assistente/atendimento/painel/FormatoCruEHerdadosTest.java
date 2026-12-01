@@ -56,7 +56,7 @@ class FormatoCruEHerdadosTest extends BaseDoPainelDoAtendimento {
 		var r = get("/numeros/" + numA + "/config");
 		assertThat(r.corpo()).startsWith("{\"numero_id\":" + numA + ",\"modo\":\"desligado\",\"agente_id\":null,\"limite_diario_usd\":1.0,")
 				.contains(",\"papel\":\"atendimento\",\"comandos_autorizados\":[],\"provedor\":\"empresa\",\"provedor_configurado\":true,"
-						+ "\"endpoint_configurado\":true,\"gateway_ativo\":false}");
+						+ "\"endpoint_configurado\":true,\"gateway_ativo\":false,\"ia_editavel_aqui\":true}");
 	}
 
 	@Test

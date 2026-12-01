@@ -33,6 +33,8 @@ function preparar(): void {
 }
 
 afterEach(() => {
+  // Spec U14: a lista de Clientes pede também a contagem de bases em bloco único; estas specs não a exercitam
+  http?.match((r) => r.url.endsWith('/bases-em-bloco-unico'));
   http?.verify();
   localStorage.clear();
   TestBed.resetTestingModule();

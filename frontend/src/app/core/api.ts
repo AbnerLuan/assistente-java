@@ -535,6 +535,8 @@ export interface ConfigAtendimento {
   // Telefones aceitos além dos celulares corporativos, só dígitos (normalizados no servidor).
   comandos_autorizados?: string[];
   gateway_ativo?: boolean;
+  // Spec U14: falso onde instruções e base só se editam no Configurar a IA (painel do cliente ligado, cliente fora da instalação); ausente (servidor anterior) vale verdadeiro
+  ia_editavel_aqui?: boolean;
 }
 
 // GET /api/atendimento/comandos (spec 27): qual é o número de comandos e se o gateway está ligado.

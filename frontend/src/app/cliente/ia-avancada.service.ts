@@ -31,6 +31,8 @@ export interface AplicacaoDoModeloNova {
 export interface ConfigDaIa {
   ia_instrucoes: string | null;
   ia_base: string | null;
+  // Spec U14: falso onde o Configurar a IA é a fonte (o servidor recusa gravar por aqui)
+  ia_editavel_aqui?: boolean;
 }
 
 export interface PreviaDoContexto {
@@ -57,6 +59,11 @@ export class IaAvancadaService {
 
   config(numeroId: number): Observable<ConfigDaIa> {
     return this.http.get<ConfigDaIa>(`/api/atendimento/numeros/${numeroId}/config`);
+  }
+
+  // A mesma rota e a mesma validação da configuração do número (a que o painel do cliente usa por trás)
+  gravarTextos(numeroId: number, corpo: ConfigDaIa): Observable<ConfigDaIa> {
+    return this.http.put<ConfigDaIa>(`/api/atendimento/numeros/${numeroId}/config`, corpo);
   }
 
   previa(numeroId: number): Observable<PreviaDoContexto> {

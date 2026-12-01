@@ -90,7 +90,20 @@ describe('IA (avançado) com dois números', () => {
     r7.flush({ ia_instrucoes: 'do 7', ia_base: 'b7' });
     r8.flush({ ia_instrucoes: 'do 8 atrasada', ia_base: 'b8' });
     await estabilizar(f, 2);
-    expect(el.querySelector('[data-texto="instrucoes"]')?.textContent?.trim()).toBe('do 7');
+    expect((el.querySelector('#ia-instrucoes') as HTMLTextAreaElement).value).toBe('do 7');
+  });
+
+  it('com alteração não salva a troca fica bloqueada', async () => {
+    preparar();
+    const { f, el } = await abrir();
+    const campo = el.querySelector('#ia-instrucoes') as HTMLTextAreaElement;
+    campo.value = 'mudei';
+    campo.dispatchEvent(new Event('input', { bubbles: true }));
+    await estabilizar(f);
+    expect((el.querySelector('[data-seletor-numero]') as HTMLSelectElement).disabled).toBe(true);
+    escolher(el, '8');
+    await estabilizar(f);
+    http.expectNone('/api/atendimento/numeros/8/config');
   });
 });
 

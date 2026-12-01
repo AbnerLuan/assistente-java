@@ -138,7 +138,7 @@ class AtendimentoDoClienteController {
 		}
 		var secao = SecoesDaBase.secaoAcimaDoLimite(texto);
 		if (secao != null) {
-			String doTexto = SecoesDaBase.ler(texto).get(secao);
+			String doTexto = SecoesDaBase.ler(texto).getOrDefault(secao, "");
 			int tem = doTexto.codePointCount(0, doTexto.length());
 			var br = java.util.Locale.of("pt", "BR");
 			throw new ErroHttp(422, String.format(br, "A seção \"%s\" passa de %,d caracteres (tem %,d). Reduza o texto ou passe parte dele para outra seção.",
