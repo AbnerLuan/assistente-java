@@ -18,6 +18,7 @@ import { ROTA_SEM_ACESSO, ROTA_TROCAR_SENHA, telaInicialDe } from '../core/permi
 import { StatusService } from '../core/status.service';
 import { routes } from '../app.routes';
 import { Shell } from './shell';
+import { abrirSistema } from '../test/spec40';
 
 @Component({ template: '<p data-tela>tela</p>' })
 class Vazio {}
@@ -92,16 +93,20 @@ const hrefsDoGrupo = (f: ComponentFixture<unknown>) =>
 
 // Spec 38 (D2): no ATENDIMENTO, Logs, Usuários e Auditoria saem do topo e vão para o grupo Administração da
 // barra lateral; no PESSOAL continuam no topo
-const hrefsAdm = (f: ComponentFixture<unknown>, perfil: string) =>
-  perfil === 'ATENDIMENTO'
-    ? Array.from((f.nativeElement as HTMLElement).querySelectorAll('aside .shell__administracao a')).map((a) =>
-        a.getAttribute('href'),
-      )
-    : hrefsDoGrupo(f);
-const logsEm = (f: ComponentFixture<unknown>, perfil: string) =>
-  perfil === 'ATENDIMENTO'
-    ? (f.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('aside .shell__administracao a[href="/logs"]')
+// Spec U5, U24: o grupo é o "Sistema" (recolhido; Usuários saiu para Pessoas): aqui só o que é administração
+const hrefsAdm = (f: ComponentFixture<unknown>, perfil: string) => {
+  if (perfil !== 'ATENDIMENTO') return hrefsDoGrupo(f);
+  abrirSistema(f);
+  return Array.from((f.nativeElement as HTMLElement).querySelectorAll('aside [data-grupo="sistema"] a'))
+    .map((a) => a.getAttribute('href'))
+    .filter((h) => ['/logs', '/usuarios', '/auditoria'].includes(h ?? ''));
+};
+const logsEm = (f: ComponentFixture<unknown>, perfil: string) => {
+  if (perfil === 'ATENDIMENTO') abrirSistema(f);
+  return perfil === 'ATENDIMENTO'
+    ? (f.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('aside [data-grupo="sistema"] a[href="/logs"]')
     : topo(f).querySelector<HTMLAnchorElement>('a[href="/logs"]');
+};
 
 function master(): Eu {
   return { tipo: 'master', id: null, login: null, nome: 'Administrador', trocar_senha: false, permissoes: {} };
@@ -121,6 +126,8 @@ afterEach(() => {
   http.match('/api/equipe/tema');
   // Spec H: a equipe (master) no ATENDIMENTO consulta as atualizações para o selo do menu
   http.match('/api/equipe/atualizacoes');
+  // Spec U5, U24: o contador de "Esperando a equipe" (todos os clientes) também consulta
+  http.match('/api/equipe/esperando');
   http.verify();
   localStorage.clear();
 });
@@ -128,11 +135,11 @@ afterEach(() => {
 // ==========================================================================================
 describe('Spec 30: item "Logs" na barra', () => {
   for (const perfil of ['PESSOAL', 'ATENDIMENTO']) {
-    it(`${perfil}: o dono vê Usuários, Auditoria e Logs, nessa ordem, e Logs é botão de ícone pi-list com nome`, async () => {
+    it(`${perfil}: o dono vê Logs e Auditoria (Usuários, no PESSOAL), nessa ordem, e Logs é botão de ícone pi-list com nome`, async () => {
       comoEu(master());
       const f = await abrir(perfil);
       expect(hrefsAdm(f, perfil)).toEqual(
-        perfil === 'ATENDIMENTO' ? ['/logs', '/usuarios', '/auditoria'] : ['/usuarios', '/auditoria', '/logs'],
+        perfil === 'ATENDIMENTO' ? ['/logs', '/auditoria'] : ['/usuarios', '/auditoria', '/logs'],
       );
       const a = logsEm(f, perfil)!;
       expect(a.classList.contains(perfil === 'ATENDIMENTO' ? 'otz-sidebar__item' : 'otz-botao--icone')).toBe(true);
@@ -180,14 +187,15 @@ describe('Spec 30: item "Logs" na barra', () => {
       f.destroy();
     });
 
-    it(`${perfil}: Logs ${perfil === 'ATENDIMENTO' ? 'está no grupo Administração da barra lateral e não no topo' : 'não é item da barra lateral'}`, async () => {
+    it(`${perfil}: Logs ${perfil === 'ATENDIMENTO' ? 'está no grupo Sistema da barra lateral e não no topo' : 'não é item da barra lateral'}`, async () => {
       comoEu(master());
       const f = await abrir(perfil);
+      abrirSistema(f);
       const lateral = (f.nativeElement as HTMLElement).querySelector('aside a[href="/logs"]');
       if (perfil === 'ATENDIMENTO') {
         expect(lateral).not.toBeNull();
         expect(topo(f).querySelector('a[href="/logs"]')).toBeNull();
-        expect(lateral!.closest('.shell__administracao')).not.toBeNull();
+        expect(lateral!.closest('[data-grupo="sistema"]')).not.toBeNull();
       } else {
         expect(lateral).toBeNull();
       }

@@ -126,9 +126,8 @@ interface Destaque {
   template: `
     <header class="otz-cabecalho-pagina">
       <div>
-        @if (ficha) {
-          <h2 class="otz-cabecalho-pagina__titulo">Visão geral</h2>
-        } @else {
+        @if (!ficha) {
+          <!-- Spec U5, U26: na ficha o título da página é "Indicadores"; o "Visão geral" não se repete embaixo dele -->
           <h1 class="otz-cabecalho-pagina__titulo">Visão geral</h1>
         }
         <p class="otz-cabecalho-pagina__subtitulo">

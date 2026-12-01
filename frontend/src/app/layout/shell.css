@@ -91,6 +91,8 @@
 
 .shell__conteudo {
   min-height: 0;
+  /* Spec U5, U23: é o bloco de referência dos .otz-sr-only (absolutos); sem isso eles escapam e alongam a rolagem além do último cartão */
+  position: relative;
   overflow: auto;
   border-top-left-radius: var(--otz-radius-card);
   background-color: var(--otz-color-bg-app);

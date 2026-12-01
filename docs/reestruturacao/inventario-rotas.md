@@ -105,7 +105,7 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | `/numeros/:numeroId/contatos` | nenhum | — | `atendimento_bloqueios` ou `atendimento_config` | Aba da página do número. |
 | `/numeros/:numeroId/comandos` | nenhum | — | `atendimento_config` | Aba da página do número. |
 | `/custos` | equipe (só PESSOAL): Custos | — | `custos`; `soPessoalGuard` | — |
-| `/usuarios` | equipe: ícone do topo (PESSOAL) ou grupo Administração (ATENDIMENTO) | — | `master` | — |
+| `/usuarios` | equipe: ícone do topo (PESSOAL); no ATENDIMENTO vive em Pessoas (U5) | — | `master` | — |
 | `/auditoria` | equipe: ícone do topo (PESSOAL) ou grupo Administração (ATENDIMENTO) | — | `master` | — |
 | `/conta/termos` | conta: link "Termos" do topo da barra larga (ATENDIMENTO) e menu Conta | — | qualquer usuário | — (antes só existia no menu Conta da tela estreita). |
 | `/docs` | equipe: Documentação | — | qualquer usuário | — |
@@ -121,9 +121,10 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | `/equipe/planos` | equipe: Deu Retorno > Planos e preços | — (só as rotas do Asaas dão 404 com `cobranca.asaas.ativo` desligada) | `master` | — |
 | `/equipe/cobranca/previa` | equipe: Deu Retorno > Prévia da régua | — (leitura; a régua em `desligada` só não envia) | `master` | — |
 | `/equipe/atualizacoes` | equipe: grupo Deu Retorno (ATENDIMENTO), com o selo "Novo": Atualizações | — (rota da spec H; 404 no PESSOAL) | `master` | — |
-| `/equipe/cores` | equipe: grupo Administração (ATENDIMENTO) e menu Conta da tela estreita: Cores do painel | — (rota da T2; 404 no PESSOAL) | `master` | — |
+| `/equipe/cores` | equipe: grupo Deu Retorno (ATENDIMENTO) e menu Conta da tela estreita: Cores do painel | — (rota da T2; 404 no PESSOAL) | `master` | — |
 | `/equipe/ia` | equipe: grupo Deu Retorno (ATENDIMENTO): Configurações da IA (regras fixas, modelos de segmento, ajustes padrão) | — (rota da I2; 404 no PESSOAL) | `master` | — |
-| `/equipe/membros` | equipe: grupo Deu Retorno (ATENDIMENTO): Membros da equipe (permissão de publicar a IA) | — (rota da I2c; 404 no PESSOAL) | `master` | — |
+| `/equipe/membros` | nenhum | — (rota da I2c; 404 no PESSOAL) | `master` | Botão "Quem pode publicar a IA" dentro da tela Pessoas (permissão de publicar a IA; spec U5). |
+| `/equipe/pessoas` | equipe: grupo Deu Retorno (ATENDIMENTO): Pessoas (equipe do Deu Retorno e usuários da conta da instalação) | — (rota da U5; 404 no PESSOAL) | `master` | — |
 | `/equipe/acessos` | equipe: grupo Deu Retorno (ATENDIMENTO): Acessos do cliente (funções extras liberadas por cliente) | — (rota da O5; 404 no PESSOAL) | `master` | — |
 | `/equipe/acessos/:id` | nenhum | — | `master` | Cliente escolhido na tela Acessos do cliente (spec O5) e botão da aba Envio em massa da ficha. |
 | `/equipe/clientes/novo` | nenhum | — | `master` | Botão "Novo cliente" da tela de Clientes (D12) e item do menu Conta da tela estreita. |

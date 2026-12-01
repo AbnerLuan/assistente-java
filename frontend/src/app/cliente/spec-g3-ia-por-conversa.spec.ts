@@ -100,6 +100,9 @@ async function abrirConversa(
   await estabilizar(fixture);
   http.expectOne('/api/atendimento/conversas/7').flush(d);
   await estabilizar(fixture);
+  // U16: o cartão de configuração vem recolhido e abre por "Opções da conversa"
+  (fixture.nativeElement.querySelector('[data-opcoes]') as HTMLButtonElement).click();
+  await estabilizar(fixture);
   return { el: fixture.nativeElement as HTMLElement, fixture };
 }
 

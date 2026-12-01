@@ -5,6 +5,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { Conversa, LinhaLog } from '../../core/api';
 import { bombear, el, limparBed, prepararBed, texto } from '../../test/spec39';
+import { FichaDoClienteRaiz } from '../ficha-do-cliente-raiz';
 import { TecnicoDoClientePage } from './tecnico-do-cliente.page';
 
 const TOKEN_EQUIPE = 'tok';
@@ -13,7 +14,7 @@ const TOKEN_VER = 'ACESSO.VER.sintetico';
 let http: HttpTestingController;
 
 beforeEach(() => {
-  http = prepararBed({ relogio: false, rotas: [{ path: 'equipe/clientes/:id/tecnico', component: TecnicoDoClientePage }] });
+  http = prepararBed({ relogio: false, rotas: [{ path: '', component: FichaDoClienteRaiz, children: [{ path: 'equipe/clientes/:id/tecnico', component: TecnicoDoClientePage }] }] });
 });
 afterEach(() => limparBed());
 

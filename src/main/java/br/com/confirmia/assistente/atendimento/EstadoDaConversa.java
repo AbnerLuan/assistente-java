@@ -496,10 +496,10 @@ public class EstadoDaConversa {
 		String desde = Tempo.mais(agora(), Duration.ofHours(-1));
 		var saida = new java.util.HashMap<Long, Integer>();
 		jdbc.sql("SELECT conversa.numero_id AS numero_id, count(*) AS n FROM mensagem JOIN conversa ON conversa.id = mensagem.conversa_id "
-				+ "WHERE mensagem.papel = 'assistant' AND mensagem.criado_em >= ? GROUP BY conversa.numero_id").param(desde).query((rs, i) -> {
+				+ "WHERE mensagem.papel = 'assistant' AND mensagem.criado_em >= ? GROUP BY conversa.numero_id").param(desde)
+				.query(rs -> {
 					saida.put(rs.getLong("numero_id"), rs.getInt("n"));
-					return null;
-				}).list();
+				});
 		return saida;
 	}
 

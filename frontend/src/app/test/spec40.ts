@@ -117,3 +117,12 @@ export async function tamanhoDe(relativo: string): Promise<number> {
 export function semComentarios(codigo: string): string {
   return codigo.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 }
+
+// Spec U5, U24: o grupo "Sistema" da barra do ATENDIMENTO nasce recolhido; os testes que listam o menu inteiro o abrem antes (idempotente).
+export function abrirSistema(f: ComponentFixture<unknown>): void {
+  const botao = (f.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-sistema-botao]');
+  if (botao && botao.getAttribute('aria-expanded') !== 'true') {
+    botao.click();
+    f.detectChanges();
+  }
+}

@@ -781,6 +781,8 @@ button.otz-card-acao:hover {
   display: flex;
   gap: var(--otz-space-xs);
   overflow-x: auto;
+  /* Spec U5, U27: a aba desce 1 px sobre a linha (margin-bottom negativo) e isso criava uma barrinha de rolagem vertical ao lado das abas */
+  overflow-y: hidden;
   padding: var(--otz-space-2xs) var(--otz-space-2xs) var(--otz-space-none);
   border-bottom-width: var(--otz-border-width-thin);
   border-bottom-style: solid;

@@ -66,3 +66,147 @@
   border-style: solid;
   border-color: currentColor;
 }
+
+/* ---- U16: a conversa aberta é um chat. Cabeçalho e ações no topo, as mensagens rolam sozinhas (abrem na última) e o campo de resposta fica embaixo.
+   O casco (shell-do-cliente.css) tira a reserva da Iza e o rodapé desta rota; o que sobra de altura é das mensagens ---- */
+:host {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: var(--otz-space-xs);
+}
+
+.conversa-chat__topo {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-xs);
+}
+
+.conversa-chat__nome {
+  flex: 1 1 8rem;
+  min-width: 0;
+  margin: var(--otz-space-none);
+  overflow-wrap: anywhere;
+}
+
+.conversa-chat__acoes {
+  flex: 0 0 auto;
+}
+
+/* "Opções da conversa" aberto: cartão de configuração e "O que aconteceu", com rolagem própria para nunca comer a conversa toda */
+.conversa-chat__opcoes {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  max-height: min(45dvh, 28rem);
+  overflow-y: auto;
+}
+
+.conversa-chat__rolagem {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  /* Em tela muito baixa as mensagens não somem: o conteúdo rola no lugar */
+  min-height: 8rem;
+  overflow-y: auto;
+  padding-inline-end: var(--otz-space-2xs);
+}
+
+.conversa-chat__rolagem > * {
+  flex-shrink: 0;
+}
+
+.conversa-chat__anteriores {
+  align-self: center;
+}
+
+.conversa-chat__envio {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+}
+
+.conversa-chat__campo {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--otz-space-xs);
+}
+
+.conversa-chat__campo textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--otz-control-height-lg);
+  resize: none;
+}
+
+.cliente-menu-separador {
+  align-self: stretch;
+  margin: var(--otz-space-2xs) var(--otz-space-none);
+  border: none;
+  border-top: var(--otz-border-width-thin) solid var(--otz-color-border-divider);
+}
+
+/* U16: voltar, nome, selo e as ações numa faixa só no computador; no celular, em duas (voltar, nome e selo; depois as ações) para sobrar altura às mensagens.
+   O container das ações some (display: contents): os botões entram na mesma linha do cabeçalho */
+.conversa-chat__acoes {
+  display: contents;
+}
+
+.conversa-chat__quebra {
+  display: none;
+}
+
+.conversa-chat__nome {
+  font: var(--otz-typography-section-title);
+}
+
+@media (max-width: 44.999rem) {
+  /* O botão de 100% de largura do painel não vale aqui */
+  .conversa-chat__topo .otz-botao:not(.otz-botao--icone),
+  .conversa-chat__campo .otz-botao:not(.otz-botao--icone) {
+    width: auto;
+  }
+
+  .conversa-chat__topo > .otz-botao {
+    min-width: var(--otz-control-height-lg);
+  }
+
+  .conversa-chat__quebra {
+    display: block;
+    flex-basis: 100%;
+    height: var(--otz-space-none);
+  }
+
+  .conversa-chat__topo > .otz-botao,
+  .conversa-chat__topo .cliente-mais-opcoes {
+    flex: 1 1 auto;
+  }
+
+  .conversa-chat__topo > .conversa-chat__voltar-link {
+    flex: 0 0 auto;
+  }
+
+  .conversa-chat__voltar,
+  .conversa-chat__rotulo-mais,
+  .conversa-chat__rotulo-longo {
+    display: none;
+  }
+
+  .conversa-chat__topo .cliente-mais-opcoes {
+    flex: 0 0 auto;
+  }
+
+  .conversa-chat__topo .cliente-mais-opcoes .otz-botao {
+    min-width: var(--otz-control-height-lg);
+  }
+
+  .conversa-chat__topo .cliente-mais-opcoes__menu {
+    right: var(--otz-space-none);
+    left: auto;
+    max-width: calc(100vw - var(--otz-space-md) * 2);
+  }
+}

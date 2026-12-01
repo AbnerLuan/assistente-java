@@ -110,6 +110,8 @@ afterEach(() => {
   http.match('/api/equipe/tema');
   // Spec H: a equipe (master) no ATENDIMENTO consulta as atualizações para o selo do menu
   http.match('/api/equipe/atualizacoes');
+  // Spec U5, U24: o contador de "Esperando a equipe" (todos os clientes) também consulta
+  http.match('/api/equipe/esperando');
   http.verify();
   localStorage.clear();
   if (original) Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: original });

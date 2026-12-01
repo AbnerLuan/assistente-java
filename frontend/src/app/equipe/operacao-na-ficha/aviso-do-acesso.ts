@@ -15,9 +15,10 @@ import { AcessoNaFicha } from '../qualidade-da-ia/acesso-na-ficha';
         <i class="pi pi-exclamation-triangle" aria-hidden="true"></i><span>Acesso encerrado. Reabra a aba para continuar.</span>
       </div>
     } @else if (acesso().modo()) {
-      <p class="otz-campo__ajuda" data-texto-acesso>
-        Você está vendo este cliente só para leitura. A abertura fica registrada na auditoria dele e o acesso se encerra ao sair desta aba.
-      </p>
+      <!-- Spec U5, U26: o mesmo formato da faixa das abas que editam (cartão com o aviso), sem o botão: aqui não há o que editar -->
+      <section class="otz-card" aria-label="Acesso da equipe a este cliente" data-acesso data-modo="ver">
+        <p data-texto-acesso>Você está vendo este cliente só para leitura. A abertura fica registrada na auditoria dele e o acesso se encerra ao sair desta aba.</p>
+      </section>
     } @else {
       <p role="status" data-abrindo>Abrindo o acesso ao cliente…</p>
     }

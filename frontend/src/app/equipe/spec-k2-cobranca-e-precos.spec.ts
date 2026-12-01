@@ -81,6 +81,9 @@ describe('K2: Planos e preços', () => {
     const f = TestBed.createComponent(PlanosPage);
     http.expectOne('/api/equipe/planos').flush(PLANOS);
     f.detectChanges();
+    // Spec U5, U27: o formulário "Preço novo" fica atrás de um botão por plano
+    (f.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('[data-abrir-preco-novo]').forEach((b) => b.click());
+    f.detectChanges();
     return f;
   }
 

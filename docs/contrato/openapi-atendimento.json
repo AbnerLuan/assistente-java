@@ -2251,7 +2251,7 @@
   },
   "/api/atendimento/conversas": {
    "get": {
-    "description": "As mais recentes primeiro. Para a próxima página, passe o conversa_id da última como antes_de.",
+    "description": "As mais recentes primeiro. Para a próxima página, passe o conversa_id da última como antes_de. A busca compara o apelido (sem acento) e o jid; se o termo é só número de telefone (dígitos e + ( ) - . espaço), os dígitos dele também são comparados com o jid, então \"(85) 98466-2609\" acha 5585984662609 e também 558584662609 (contato sem o 9 depois do DDD; um número brasileiro completo é procurado nas duas formas) (spec U5 lote 6, U17). Cada conversa traz nao_lida (boolean): verdadeiro quando há mensagem do contato depois da última leitura DA PESSOA que fez o pedido (usuário do cliente); a equipe, inclusive o ver como, recebe sempre falso. Não é o sem resposta dos indicadores.",
     "operationId": "listar_conversas_api_atendimento_conversas_get",
     "parameters": [
      {
@@ -2380,7 +2380,7 @@
   },
   "/api/atendimento/conversas/{conversa_id}": {
    "get": {
-    "description": "A conversa com as últimas `limite` mensagens e os últimos eventos, em ordem cronológica, e os\npedidos reais ao endpoint (o que a IA enviou, descartou ou não respondeu), do mais novo.",
+    "description": "A conversa com as últimas `limite` mensagens e os últimos eventos, em ordem cronológica, e os\npedidos reais ao endpoint (o que a IA enviou, descartou ou não respondeu), do mais novo. Para o usuário do cliente, ler o detalhe marca a conversa como lida para ELE, até a última mensagem devolvida (spec U5 lote 6, U17); a equipe, inclusive o ver como, nunca grava marca. nao_lida vem sempre falso aqui (acabou de ser lida).",
     "operationId": "obter_conversa_api_atendimento_conversas__conversa_id__get",
     "parameters": [
      {
@@ -10041,7 +10041,7 @@
   },
   "/api/equipe/suporte/clientes/{id}": {
    "get": {
-    "description": "A ficha do cliente para a equipe (spec Suporte, S2): conta, assinatura com as cobranças, a fotografia (números, limites), os avisos de limite do mês, os acessos da equipe e o suporte (minutos do mês e últimos atendimentos), mais o cadastro (clínica, responsável com nome, e-mail, o WhatsApp do formulário e telefone com telefone_origem: dados_cadastrais, ou formulario quando os dados não têm; só para exibir, nada é copiado para o banco; quem aprovou) e o proximo_passo da equipe (spec K1; aplicar_modelo ou preencher_servicos, U13). resumo traz esperando_agora e sem_resposta_agora (U9). Tudo da camada da equipe: abrir a ficha não é acesso ao cliente. Só a sessão da equipe, sem acesso a um cliente; 404 com assistente.suporte.ativo desligado.",
+    "description": "A ficha do cliente para a equipe (spec Suporte, S2): conta, assinatura com as cobranças, a fotografia (números, limites), os avisos de limite do mês, os acessos da equipe (as aberturas seguidas da mesma pessoa, no mesmo modo e com o mesmo motivo, a até 15 minutos uma da outra, vêm numa linha só: membro, modo, motivo, aberto_em, fim, aberturas e situacao aberto, encerrado ou vencido; spec U5, U7) e o suporte (minutos do mês e últimos atendimentos), mais o cadastro (clínica, responsável com nome, e-mail, o WhatsApp do formulário e telefone com telefone_origem: dados_cadastrais, ou formulario quando os dados não têm; só para exibir, nada é copiado para o banco; quem aprovou) e o proximo_passo da equipe (spec K1; aplicar_modelo ou preencher_servicos, U13). resumo traz esperando_agora e sem_resposta_agora (U9). Tudo da camada da equipe: abrir a ficha não é acesso ao cliente. Só a sessão da equipe, sem acesso a um cliente; 404 com assistente.suporte.ativo desligado.",
     "operationId": "ficha_do_cliente_api_equipe_suporte_clientes__id__get",
     "parameters": [
      {
@@ -14925,6 +14925,245 @@
      }
     },
     "summary": "Membros da equipe"
+   },
+   "post": {
+    "description": "Cria um membro da equipe com uma senha provisória, devolvida só nesta resposta (a troca é no primeiro acesso). Só o administrador (o dono). O login é único entre membros e usuários (spec U5, U24).",
+    "operationId": "api_equipe_membros_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Membro criado, com senha_provisoria"
+     },
+     "403": {
+      "description": "Só a equipe; só o administrador"
+     },
+     "409": {
+      "description": "Login já usado por um membro ou por um usuário"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Criar membro da equipe",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "MembroIn",
+        "type": "object",
+        "properties": {
+         "login": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 60
+         },
+         "nome": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+         }
+        },
+        "required": [
+         "login",
+         "nome"
+        ]
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/membros/todos": {
+   "get": {
+    "description": "Todos os membros da equipe, ativos ou não, o dono primeiro (a tela Pessoas, spec U5, U24). Só o administrador (o dono).",
+    "operationId": "api_equipe_membros_todos_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; só o administrador"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Todos os membros da equipe"
+   }
+  },
+  "/api/equipe/membros/{id}/ativo": {
+   "put": {
+    "description": "Desativa ou reativa um membro (derruba as sessões abertas dele). Só o administrador (o dono); o dono não se desativa (spec U5, U24).",
+    "operationId": "api_equipe_membros_id_ativo_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; só o administrador"
+     },
+     "404": {
+      "description": "Membro inexistente"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ativar ou desativar membro",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "AtivoIn",
+        "type": "object",
+        "properties": {
+         "ativo": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "ativo"
+        ]
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/membros/{id}/senha": {
+   "post": {
+    "description": "Gera uma senha provisória nova para o membro, devolvida só nesta resposta; derruba as sessões abertas e a troca é no próximo acesso. Só o administrador (o dono); nunca a do dono (spec U5, U24).",
+    "operationId": "api_equipe_membros_id_senha_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; só o administrador"
+     },
+     "404": {
+      "description": "Membro inexistente"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Redefinir a senha do membro"
    }
   },
   "/api/equipe/membros/{id}/publicar-ia": {

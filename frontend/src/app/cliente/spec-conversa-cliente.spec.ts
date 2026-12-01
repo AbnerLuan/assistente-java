@@ -150,6 +150,16 @@ async function abrir(
   return fixture.nativeElement as HTMLElement;
 }
 
+// U16: "Configurar esta conversa" e "O que aconteceu" vêm recolhidos e abrem por "Opções da conversa"
+async function abrirOpcoes(el: HTMLElement): Promise<void> {
+  (el.querySelector('[data-opcoes]') as HTMLButtonElement).click();
+  await estabilizar(fixture);
+  http.match('/api/atendimento/conversas/7/memoria').forEach((r) =>
+    r.flush({ chave_ativa: false, lembrar: false, nome_preferido: null, sobre: '', resumo: '', atualizado_em: null, fatos: [] }),
+  );
+  await estabilizar(fixture);
+}
+
 afterEach(() => {
   localStorage.clear();
   vi.restoreAllMocks();
@@ -166,7 +176,9 @@ describe('CAP.5: conversa no painel do cliente', () => {
     expect(texto(el.querySelector('[data-espera]'))).toContain(
       'A IA passou para a equipe: a IA teve um problema',
     );
-    // W3: "O que aconteceu" vem recolhido; abre ao clicar
+    // W3: "O que aconteceu" vem recolhido (dentro das opções); abre ao clicar
+    expect(el.querySelector('[data-eventos]')).toBeNull();
+    await abrirOpcoes(el);
     expect(el.querySelector('[data-historico-lista]')).toBeNull();
     (el.querySelector('[data-historico]') as HTMLButtonElement).click();
     await estabilizar(fixture);
@@ -235,7 +247,7 @@ describe('CAP.5: conversa no painel do cliente', () => {
 
   it('sem atendimento_conversas editar os botões de estado não aparecem; sem envio, bloqueio e exclusão, as outras ações também não', async () => {
     const el = await abrir({ atendimento_indicadores: 'ver', atendimento_conversas: 'ver' });
-    expect(el.querySelector('[data-acoes]')).toBeNull();
+    expect(el.querySelector('[data-acao]')).toBeNull();
     expect(el.querySelector('[data-envio]')).toBeNull();
     expect(el.querySelector('[data-mais-opcoes]')).toBeNull();
     // ver a conversa continua valendo
@@ -358,6 +370,7 @@ describe('CAW3.5: hierarquia das ações da conversa aberta', () => {
 
   it('"O que aconteceu" vem recolhido e abre pelo cabeçalho', async () => {
     const el = await abrir(FUNCOES_DO_CLIENTE);
+    await abrirOpcoes(el);
     const cabecalho = el.querySelector('[data-historico]') as HTMLButtonElement;
     expect(cabecalho.getAttribute('aria-expanded')).toBe('false');
     expect(el.querySelector('[data-historico-lista]')).toBeNull();
@@ -450,6 +463,7 @@ describe('CAU5.4.5: selo da conversa com a IA do número', () => {
   it('conversa "Sim" e número que não deixa: "IA pausada neste número", com a frase do número, uma vez', async () => {
     const el = await abrir(FUNCOES_DO_CLIENTE, detalhe({ estado: 'ia', aguardando_humano_desde: null }), true, IA_NAO);
     expect(texto(el.querySelector('[data-situacao]'))).toBe('IA pausada neste número');
+    await abrirOpcoes(el);
     expect(texto(el.querySelector('[data-situacao-agora-valor]'))).toBe('Pausada neste número');
     expect(el.querySelectorAll('[data-ia-numero-nao]').length).toBe(1);
     expect(texto(el.querySelector('[data-ia-numero-nao]'))).toBe('Não: o número está desconectado');

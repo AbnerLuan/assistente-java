@@ -1,15 +1,21 @@
 import { DOCUMENT, Injectable, InjectionToken, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, finalize, map, share, tap, throwError } from 'rxjs';
-import { LoginResposta, PasseResposta } from './api';
+import { Observable, ReplaySubject, finalize, map, of, share, tap, throwError } from 'rxjs';
+import { LoginResposta, ModoDoAcesso, PasseResposta } from './api';
 import { EuService } from './eu.service';
 
 const CHAVE_TOKEN = 'assistente.token';
 const CHAVE_EXPIRA = 'assistente.expira_em';
-// Spec Suporte, S3: marca (só uma marca, nunca o token) de que esta aba nasceu como "ver como". Com ela, um F5 não cai na sessão do membro guardada no localStorage:
-// a aba mostra "Acesso encerrado" (o token só existia na memória).
-const CHAVE_ABA_DE_ACESSO = 'assistente.aba_de_acesso';
+// Spec U5 lote 3, U6: o "ver como" guarda o acesso SÓ na sessionStorage da aba (nunca na localStorage, que é compartilhada com as outras abas): { token, cliente_id, modo, expira_em, tema }.
+// É o que deixa o F5 e um endereço direto continuarem no acesso; o servidor segue conferindo validade e expiração a cada pedido. Acabado o acesso (Encerrar, 401 ou expiração) o token
+// é apagado e fica só { encerrado, cliente_id, tema } (nada secreto), que a aba recarregada usa para mostrar "Acesso encerrado" no tema do cliente e o botão "Voltar à ficha".
+const CHAVE_ACESSO = 'assistente.acesso';
+// Quanto a aba espera a trava do acesso (tentativas de 500 ms). Se a navegação foi um "recarregar" a aba é a mesma e a trava antiga só está demorando a soltar: janela de 10 s. Nos outros casos
+// (endereço aberto, "Duplicar aba") a janela é de 3 s. Nesse tempo a aba não faz pedido nenhum com o token (o interceptor espera o veredito)
+const ESPERA_DA_TRAVA_MS = 500;
+const TENTATIVAS_APOS_RECARREGAR = 20;
+const TENTATIVAS_NORMAIS = 6;
 
 // Sem Bearer e com o 401 tratado pela própria tela, como o login (auth.interceptor.ts).
 export const URL_TROCAR_PASSE = '/api/auth/passe/trocar';
@@ -57,12 +63,27 @@ export class AuthService {
   private readonly router = inject(Router);
   private readonly euService = inject(EuService);
 
-  private readonly _sessao = signal<Sessao | null>(abaDeAcesso() ? null : lerSessaoValida());
+  // U6: o acesso guardado na sessionStorage desta aba (ou o que ficou dele depois de encerrado); null se a aba não nasceu como "ver como"
+  private readonly guardado = lerAcessoGuardado();
+  private readonly _sessao = signal<Sessao | null>(
+    this.guardado ? sessaoDoAcesso(this.guardado) : lerSessaoValida(),
+  );
   // Spec 40, D1: verdadeiro nos 2 min finais da sessão (o Shell mostra o aviso).
   readonly vaiExpirar = signal(false);
   private temporizadores: ReturnType<typeof setTimeout>[] = [];
 
   constructor() {
+    if (this.guardado) {
+      const sessao = this._sessao();
+      if (sessao) {
+        // F5 ou endereço direto dentro do acesso: segue valendo até expirar ou encerrar
+        this.travarAba(sessao.token);
+      } else {
+        // O token venceu (ou já tinha sido encerrado) antes de recarregar: a aba mostra o acesso encerrado
+        this.registro = { ...this.registro, encerrado: true };
+        this.persistirAcesso();
+      }
+    }
     this.agendarAvisos();
   }
 
@@ -163,39 +184,165 @@ export class AuthService {
   readonly renovando = signal(false);
   private renovacao: Observable<LoginResposta> | null = null;
 
-  // Spec Suporte, S3 (D8): a aba do "ver como" guarda o token de acesso só em memória (nunca em localStorage nem sessionStorage) e não mexe na sessão
-  // da equipe guardada pela outra aba. Quando o acesso acaba (o tempo ou o 401), o painel dela para de pedir dados.
-  private emAcesso = abaDeAcesso();
-  // A aba que nasceu como acesso e perdeu o token (recarregada) já começa encerrada
-  readonly acessoEncerrado = signal(abaDeAcesso());
+  // Spec Suporte, S3 (D8) e spec U5 lote 3, U6: a aba do "ver como" guarda o acesso só na sessionStorage dela (CHAVE_ACESSO) e não mexe na sessão da equipe guardada pelas outras abas
+  // na localStorage. Quando o acesso acaba (o tempo, o 401 ou "Encerrar"), o painel dela para de pedir dados.
+  // Signal, para o que depende de "estou no ver como" (topo, menu) reagir
+  private readonly _emAcesso = signal(this.guardado !== null);
+  private get emAcesso(): boolean {
+    return this._emAcesso();
+  }
+  private set emAcesso(v: boolean) {
+    this._emAcesso.set(v);
+  }
+  private conferencia: ReplaySubject<void> | null = null;
+  // A aba que nasceu como acesso e não tem mais token (encerrado, vencido ou duplicada) mostra "Acesso encerrado"
+  readonly acessoEncerrado = signal(this.guardado !== null && this._sessao() === null);
+  // O que a aba sabe do acesso além do token (a tela de encerrado e o "Voltar à ficha" usam)
+  private registro: RegistroDoAcesso = {
+    clienteId: this.guardado?.clienteId ?? null,
+    modo: this.guardado?.modo ?? null,
+    expiraEm: this.guardado?.expiraEm ?? null,
+    tema: this.guardado?.tema ?? null,
+    encerrado: this.guardado ? this._sessao() === null : false,
+  };
+  readonly clienteDoAcesso = signal<number | null>(this.guardado?.clienteId ?? null);
+  readonly temaDoAcesso = signal<string | null>(this.guardado?.tema ?? null);
+  private soltarTrava: (() => void) | null = null;
 
   emModoAcesso(): boolean {
-    return this.emAcesso;
+    return this._emAcesso();
   }
 
-  // O token vem do fragmento da URL (a página /acesso o apaga do endereço antes de chamar isto). Nada é gravado.
-  entrarComAcesso(token: string): void {
+  // Enquanto a aba não sabe se é a dona do acesso (trava), o interceptor segura os pedidos; sem conferência em curso responde na hora
+  aguardarConferencia(): Observable<void> {
+    return this.conferencia ? this.conferencia.asObservable() : of(undefined);
+  }
+
+  // O token vem do fragmento da URL (a página /acesso o apaga do endereço antes de chamar isto). Nunca vai para a URL nem para a localStorage; fica na memória e na sessionStorage desta aba.
+  entrarComAcesso(token: string, contexto: { clienteId?: number | null; modo?: ModoDoAcesso | null; expiraEm?: string | null } = {}): void {
     this.emAcesso = true;
-    marcarAbaDeAcesso(true);
     this.acessoEncerrado.set(false);
     this.euService.limpar();
-    this._sessao.set({ token, expiraEm: expiraDoJwt(token) });
+    const expiraEm = contexto.expiraEm ? Date.parse(contexto.expiraEm) : NaN;
+    this._sessao.set({ token, expiraEm: Number.isNaN(expiraEm) ? expiraDoJwt(token) : expiraEm });
+    this.registro = {
+      clienteId: contexto.clienteId ?? this.registro.clienteId,
+      modo: contexto.modo ?? this.registro.modo,
+      expiraEm: contexto.expiraEm ?? this.registro.expiraEm,
+      tema: this.registro.tema,
+      encerrado: false,
+    };
+    this.clienteDoAcesso.set(this.registro.clienteId);
+    this.persistirAcesso();
     this.agendarAvisos();
+    this.travarAba(token);
   }
 
-  // O acesso acabou: sem token, sem avisos e sem mais pedidos (o interceptor os recusa); o storage da outra aba fica como está.
+  // O acesso acabou: sem token, sem avisos e sem mais pedidos (o interceptor os recusa); a sessão da equipe, guardada pelas outras abas, fica como está.
   encerrarAcesso(): void {
     if (!this.emAcesso) return;
     this.pararAvisos();
     this._sessao.set(null);
     this.euService.limpar();
     this.acessoEncerrado.set(true);
+    this.soltarDaAba();
+    this.registro = { ...this.registro, encerrado: true };
+    this.persistirAcesso();
   }
 
-  // O "Passar a editar" troca o token pelo do acesso novo (mesmo caminho: só memória).
-  trocarTokenDeAcesso(token: string): void {
+  // O "Passar a editar" troca o token pelo do acesso novo (mesmo caminho: memória e a sessionStorage desta aba).
+  trocarTokenDeAcesso(token: string, contexto: { modo?: ModoDoAcesso | null; expiraEm?: string | null } = {}): void {
     if (!this.emAcesso) return;
-    this.entrarComAcesso(token);
+    this.entrarComAcesso(token, contexto);
+  }
+
+  // A faixa leu o acesso no servidor (GET /api/equipe/acesso-atual): guarda o cliente, o modo e a hora para o F5 e para a tela de encerrado.
+  registrarAcessoLido(clienteId: number, modo: ModoDoAcesso, expiraEm: string): void {
+    if (!this.emAcesso) return;
+    this.registro = { ...this.registro, clienteId, modo, expiraEm };
+    this.clienteDoAcesso.set(clienteId);
+    this.persistirAcesso();
+  }
+
+  // O tema do cliente (o do painel dele) vai junto, para a tela de encerrado nascer com ele sem pedir nada ao servidor.
+  guardarTemaDoAcesso(tema: string): void {
+    if (!this.emAcesso) return;
+    this.registro = { ...this.registro, tema };
+    this.temaDoAcesso.set(tema);
+    this.persistirAcesso();
+  }
+
+  // "Voltar à ficha do cliente": apaga o que a aba guardava do acesso (o token já se foi) e deixa a aba voltar a ser um painel comum.
+  esquecerAcesso(): void {
+    this.emAcesso = false;
+    this.soltarDaAba();
+    this.registro = { clienteId: null, modo: null, expiraEm: null, tema: null, encerrado: false };
+    this.clienteDoAcesso.set(null);
+    this.temaDoAcesso.set(null);
+    gravarAcessoGuardado(null);
+  }
+
+  private persistirAcesso(): void {
+    const sessao = this._sessao();
+    const r = this.registro;
+    gravarAcessoGuardado(
+      sessao && !r.encerrado
+        ? { token: sessao.token, cliente_id: r.clienteId, modo: r.modo, expira_em: r.expiraEm, tema: r.tema }
+        : { encerrado: true, cliente_id: r.clienteId, tema: r.tema },
+    );
+  }
+
+  // Uma aba por acesso: "Duplicar aba" copia a sessionStorage, então a aba que guarda o acesso segura uma trava (Web Locks) com o id dele; a cópia, que não consegue a trava, descarta o que
+  // herdou (sem fechar o acesso no servidor, que é da aba original) e mostra "Acesso encerrado". Sem Web Locks no navegador, vale o que a sessionStorage já dá (uma aba só).
+  private travarAba(token: string): void {
+    this.soltarDaAba();
+    const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+    if (!locks || typeof locks.request !== 'function') return;
+    const nome = 'acesso-' + idDoAcesso(token);
+    const conf = new ReplaySubject<void>(1);
+    this.conferencia = conf;
+    const concluir = (): void => {
+      conf.next();
+      conf.complete();
+      if (this.conferencia === conf) this.conferencia = null;
+    };
+    const tentar = (restantes: number): void => {
+      let soltar: () => void = () => undefined;
+      const segurando = new Promise<void>((r) => (soltar = r));
+      locks
+        .request(nome, { ifAvailable: true }, async (trava) => {
+          // O acesso mudou ou acabou enquanto se esperava a trava: não há o que segurar
+          if (this._sessao()?.token !== token) return concluir();
+          if (!trava) {
+            if (restantes > 0) setTimeout(() => tentar(restantes - 1), ESPERA_DA_TRAVA_MS);
+            else {
+              this.descartarHerdado(token);
+              concluir();
+            }
+            return;
+          }
+          this.soltarTrava = soltar;
+          concluir();
+          await segurando;
+        })
+        .catch(() => concluir());
+    };
+    tentar(recarregou() ? TENTATIVAS_APOS_RECARREGAR : TENTATIVAS_NORMAIS);
+  }
+
+  private soltarDaAba(): void {
+    this.soltarTrava?.();
+    this.soltarTrava = null;
+  }
+
+  private descartarHerdado(token: string): void {
+    if (this._sessao()?.token !== token) return;
+    this.pararAvisos();
+    this._sessao.set(null);
+    this.euService.limpar();
+    this.acessoEncerrado.set(true);
+    this.registro = { ...this.registro, encerrado: true };
+    this.persistirAcesso();
   }
 
   // Spec 09: pede ao backend desta instalação a URL do outro painel, com o passe de 60 s.
@@ -276,9 +423,8 @@ export class AuthService {
   limpar(): void {
     this.pararAvisos();
     if (this.emAcesso) {
-      // Sair da aba do "ver como": só a memória desta aba; a sessão da equipe, guardada pela outra aba, fica
-      this.emAcesso = false;
-      marcarAbaDeAcesso(false);
+      // Sair da aba do "ver como": só a memória e a sessionStorage desta aba; a sessão da equipe, guardada pelas outras abas, fica
+      this.esquecerAcesso();
       this._sessao.set(null);
       this.euService.limpar();
       return;
@@ -286,6 +432,8 @@ export class AuthService {
     try {
       localStorage.removeItem(CHAVE_TOKEN);
       localStorage.removeItem(CHAVE_EXPIRA);
+      // Spec U5, U22: a paleta guardada da equipe sai junto com a sessão
+      localStorage.removeItem('assistente.tema-da-equipe');
     } catch {
       // Sem armazenamento: a sessão some só desta aba.
     }
@@ -294,26 +442,106 @@ export class AuthService {
   }
 
   sair(): void {
+    if (this.emAcesso) {
+      // Spec U5 lote 3, U8: no "ver como" sair é encerrar o acesso, no servidor primeiro (a auditoria registra o encerramento), e só então a aba mostra "Acesso encerrado".
+      // Falhando o pedido, o acesso ainda vence sozinho e a aba encerra do mesmo jeito.
+      if (!this._sessao()) {
+        this.encerrarAcesso();
+        return;
+      }
+      this.http
+        .delete<void>('/api/equipe/acesso-atual')
+        .pipe(finalize(() => this.encerrarAcesso()))
+        .subscribe({ error: () => undefined });
+      return;
+    }
     this.limpar();
     void this.router.navigate(['/login']);
   }
 }
 
-function abaDeAcesso(): boolean {
+interface RegistroDoAcesso {
+  clienteId: number | null;
+  modo: ModoDoAcesso | null;
+  expiraEm: string | null;
+  tema: string | null;
+  encerrado: boolean;
+}
+
+interface AcessoGuardado {
+  token: string | null;
+  clienteId: number | null;
+  modo: ModoDoAcesso | null;
+  expiraEm: string | null;
+  tema: string | null;
+}
+
+// A sessionStorage da aba; o que não se lê como acesso (JSON quebrado, token que não é texto) é apagado e a aba segue como painel comum.
+function lerAcessoGuardado(): AcessoGuardado | null {
   try {
-    return sessionStorage.getItem(CHAVE_ABA_DE_ACESSO) === '1';
+    const bruto = sessionStorage.getItem(CHAVE_ACESSO);
+    if (!bruto) return null;
+    const o = JSON.parse(bruto) as Record<string, unknown> | null;
+    if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('acesso ilegível');
+    const token = typeof o['token'] === 'string' && o['token'].trim() ? o['token'] : null;
+    if (!token && o['encerrado'] !== true) throw new Error('acesso sem token');
+    const clienteId = typeof o['cliente_id'] === 'number' && Number.isSafeInteger(o['cliente_id']) && o['cliente_id'] > 0 ? o['cliente_id'] : null;
+    const modo = o['modo'] === 'ver' || o['modo'] === 'editar' ? o['modo'] : null;
+    return {
+      token,
+      clienteId,
+      modo,
+      expiraEm: typeof o['expira_em'] === 'string' ? o['expira_em'] : null,
+      tema: typeof o['tema'] === 'string' ? o['tema'] : null,
+    };
+  } catch {
+    try {
+      sessionStorage.removeItem(CHAVE_ACESSO);
+    } catch {
+      // Sem armazenamento: só a memória decide
+    }
+    return null;
+  }
+}
+
+function gravarAcessoGuardado(valor: Record<string, unknown> | null): void {
+  try {
+    if (valor) sessionStorage.setItem(CHAVE_ACESSO, JSON.stringify(valor));
+    else sessionStorage.removeItem(CHAVE_ACESSO);
+  } catch {
+    // Sem armazenamento: só a memória decide (o F5 encerra o acesso)
+  }
+}
+
+// Token guardado e ainda dentro da validade; vencido ou sem token: sem sessão (a aba mostra "Acesso encerrado")
+function sessaoDoAcesso(g: AcessoGuardado): Sessao | null {
+  if (!g.token) return null;
+  const doJwt = expiraDoJwt(g.token);
+  const guardada = g.expiraEm ? Date.parse(g.expiraEm) : NaN;
+  const expiraEm = Number.isNaN(doJwt) ? guardada : doJwt;
+  return expirou(expiraEm) ? null : { token: g.token, expiraEm };
+}
+
+// O id do acesso (claim acs do JWT) nomeia a trava da aba; sem ele (token ilegível), o fim do token.
+// A navegação que criou esta página foi um "recarregar" (F5): a aba é a mesma de antes. "Duplicar aba" e endereço aberto não são.
+function recarregou(): boolean {
+  try {
+    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    return nav?.type === 'reload';
   } catch {
     return false;
   }
 }
 
-function marcarAbaDeAcesso(sim: boolean): void {
+function idDoAcesso(token: string): string {
+  const meio = token.split('.')[1];
   try {
-    if (sim) sessionStorage.setItem(CHAVE_ABA_DE_ACESSO, '1');
-    else sessionStorage.removeItem(CHAVE_ABA_DE_ACESSO);
+    const acs = (JSON.parse(atob((meio ?? '').replace(/-/g, '+').replace(/_/g, '/'))) as { acs?: unknown } | null)?.acs;
+    if (typeof acs === 'number' || typeof acs === 'string') return String(acs);
   } catch {
-    // Sem armazenamento: só a memória decide
+    // cai no fim do token
   }
+  return token.slice(-24);
 }
 
 // O painel só lê o exp (segundos) do JWT; a assinatura é do servidor. Ilegível: NaN, e só o 401 encerra o acesso.
