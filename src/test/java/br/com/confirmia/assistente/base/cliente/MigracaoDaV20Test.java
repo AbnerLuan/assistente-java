@@ -119,7 +119,7 @@ class MigracaoDaV20Test {
 		int aplicadas = SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP);
 		assertThat(aplicadas)
 				.as("a V20, a V21 (R1), a V22 (C3), a V23 (P3) a V24 (P4), a V25 (S4) , a V26 (R3), a V27 (J) e a V28 (auditoria) e a V29 (cobrança) e a V30 (tema) e a V31 (convite da equipe) e a V32 (nome da clínica) e a V33 (dados cadastrais) e a V34 (camadas da IA) e a V35 (G3, números ignorados) e a V36 (I3, agente do cliente) são novas sobre a V19")
-				.isEqualTo(23);
+				.isEqualTo(24);
 
 		var depois = permissoes(banco.comoSuperusuario());
 		// a instalação (cliente 1): nada muda, nem o responsável nem o comum
@@ -231,8 +231,8 @@ class MigracaoDaV20Test {
 		var banco = PostgresDeTeste.vazio();
 		var dono = banco.comoDonoSemCliente();
 		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "19");
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(23);
-		assertThat(um(banco.comoSuperusuario(), "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("42");
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(24);
+		assertThat(um(banco.comoSuperusuario(), "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("43");
 	}
 
 	@Test

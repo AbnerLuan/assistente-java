@@ -60,6 +60,8 @@ afterEach(() => {
   http.match('/api/equipe/tema');
   http.match('/api/equipe/cadastros');
   http.match('/api/equipe/atualizacoes');
+  // Spec U5, U24: o contador de "Esperando a equipe" (todos os clientes) também consulta
+  http.match('/api/equipe/esperando');
   http.verify();
   localStorage.clear();
 });

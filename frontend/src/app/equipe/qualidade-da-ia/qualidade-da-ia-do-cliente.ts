@@ -23,8 +23,8 @@ const MOTIVO_MAXIMO = 500;
   selector: 'app-qualidade-da-ia-do-cliente',
   imports: [RouterLink, AbasDaFicha, SombraPage],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // O AcessoNaFicha vem do pai da ficha (FichaDoClienteRaiz): um acesso por visita, não por aba (spec U5 lote 3, U7)
   providers: [
-    AcessoNaFicha,
     QualidadeDaIaService,
     SombraService,
     {

@@ -15,6 +15,7 @@ import { Indicadores } from '../../core/api';
 import { TOKEN_DO_CONTEXTO } from '../../core/token-do-contexto';
 import { bombear, conversaLista, detalheConversa, el, limparBed, mensagem, prepararBed, texto } from '../../test/spec39';
 import { AbasDaFicha } from '../abas-da-ficha';
+import { AcessoNaFicha } from '../qualidade-da-ia/acesso-na-ficha';
 import { ConversasDoClientePage } from './conversas-do-cliente.page';
 import { IndicadoresDoClientePage } from './indicadores-do-cliente.page';
 
@@ -26,6 +27,11 @@ let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 let consulta: Record<string, string>;
 
 beforeEach(() => {
+  // Spec U5 lote 3, U7: em produção o AcessoNaFicha vem do pai da ficha (FichaDoClienteRaiz). Aqui a página é criada direto, então ela mesma o provê (destruí-la encerra o acesso,
+  // como a saída da ficha). O acesso compartilhado entre as abas, pelas rotas de verdade, está em spec-u5-um-acesso-por-visita.spec.ts.
+  for (const pagina of [ConversasDoClientePage, IndicadoresDoClientePage]) {
+    TestBed.overrideComponent(pagina, { add: { providers: [AcessoNaFicha] } });
+  }
   consulta = {};
   params = new BehaviorSubject(convertToParamMap({ id: '2' }));
   http = prepararBed({
@@ -43,6 +49,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => limparBed());
+
 
 const auth = (r: TestRequest) => r.request.headers.get('Authorization');
 const numeroDoCliente = { id: 201, instancia: 'i', apelido: 'Recepção', telefone: null, status: 'conectado', status_em: null, principal: true, ativo: true, destino_padrao: null, conversas: 0 };

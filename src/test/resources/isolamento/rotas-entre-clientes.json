@@ -954,6 +954,18 @@
   "PUT /api/equipe/membros/{id}/publicar-ia": {
    "classe": "equipe"
   },
+  "GET /api/equipe/membros/todos": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/membros": {
+   "classe": "equipe"
+  },
+  "PUT /api/equipe/membros/{id}/ativo": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/membros/{id}/senha": {
+   "classe": "equipe"
+  },
   "GET /api/equipe/planos": {
    "classe": "equipe"
   },

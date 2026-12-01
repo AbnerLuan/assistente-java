@@ -22,6 +22,7 @@ import { EuService } from '../core/eu.service';
 import { StatusService } from '../core/status.service';
 import { routes } from '../app.routes';
 import { Shell } from '../layout/shell';
+import { abrirSistema } from '../test/spec40';
 import { Avisos } from '../shared/avisos';
 import { UsuariosPage } from '../usuarios/usuarios.page';
 
@@ -97,6 +98,8 @@ describe('CA29.9 menu Conversas (técnico)', () => {
     f.detectChanges();
     await f.whenStable();
     f.detectChanges();
+    // Spec U5, U24: Conversas (técnico) e Documentação ficam no grupo Sistema, recolhido
+    abrirSistema(f);
     const itens = Array.from((f.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('aside nav a')).map(
       (a) => ({ rotulo: a.querySelector('.shell__rotulo--longo')?.textContent?.trim() ?? '', href: a.getAttribute('href') }),
     );

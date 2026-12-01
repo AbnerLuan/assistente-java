@@ -81,7 +81,7 @@ class EquipeDaClinica {
 			}
 		}
 		int total = responsaveisAtivos;
-		return usuarios.stream().map(u -> pessoa(u, pendentes, perfis.get(u.id()), total)).toList();
+		return usuarios.stream().map(u -> pessoa(u, pendentes, java.util.Objects.requireNonNull(perfis.get(u.id())), total)).toList();
 	}
 
 	/** O que a transação do convite criou: o usuário e o código do convite. */

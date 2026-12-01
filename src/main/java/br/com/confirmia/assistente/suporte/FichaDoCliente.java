@@ -1,5 +1,6 @@
 package br.com.confirmia.assistente.suporte;
 
+import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -40,10 +41,12 @@ public class FichaDoCliente {
 	private final Aprovacao aprovacao;
 	private final ProximoPassoDaEquipe proximoPasso;
 	private final BasesEmBlocoUnico blocoUnico;
+	private final Clock relogio;
 
 	FichaDoCliente(ResumosDosClientes resumos, FichasDosClientes fichas, AtendimentosDeSuporte atendimentos, ListaDeClientes lista, Aprovacao aprovacao,
-			ProximoPassoDaEquipe proximoPasso, BasesEmBlocoUnico blocoUnico) {
+			ProximoPassoDaEquipe proximoPasso, BasesEmBlocoUnico blocoUnico, Clock relogio) {
 		this.blocoUnico = blocoUnico;
+		this.relogio = relogio;
 		this.aprovacao = aprovacao;
 		this.proximoPasso = proximoPasso;
 		this.resumos = resumos;
@@ -77,7 +80,7 @@ public class FichaDoCliente {
 		ficha.put("avisos", avisos(resumo));
 		// U14: os números com a base num bloco só (id e apelido); a tela avisa "distribuir nas seções"
 		ficha.put("bases_em_bloco_unico", blocoUnico.doCliente(clienteId));
-		ficha.put("acessos", fichas.acessos(clienteId, ULTIMOS));
+		ficha.put("acessos", fichas.acessos(clienteId, ULTIMOS, relogio.instant()));
 		var suporte = new LinkedHashMap<String, Object>();
 		suporte.put("minutos_mes", atendimentos.minutosDoMes(clienteId));
 		suporte.put("ultimos", atendimentos.ultimos(clienteId, ULTIMOS).stream().map(FichaDoCliente::atendimento).toList());

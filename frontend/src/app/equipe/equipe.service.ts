@@ -31,6 +31,19 @@ export interface MembroDaEquipe {
   em: string | null;
 }
 
+// Spec U5, U24: uma linha da tela Pessoas (nunca a senha nem o hash). A senha provisória só vem na resposta que cria ou redefine.
+export interface PessoaDaEquipe {
+  id: number;
+  login: string;
+  nome: string;
+  papel: 'dono' | 'equipe';
+  ativo: boolean;
+  trocar_senha: boolean;
+  ultimo_login_em: string | null;
+}
+
+export type PessoaCriada = PessoaDaEquipe & { senha_provisoria: string };
+
 // Spec C1: rotas da equipe sobre clientes. Nada daqui guarda a resposta: a senha temporária fica só na tela que a pediu.
 @Injectable({ providedIn: 'root' })
 export class EquipeService {
@@ -133,5 +146,22 @@ export class EquipeService {
 
   publicarIa(id: number, ligada: boolean, motivo: string): Observable<MembroDaEquipe> {
     return this.http.put<MembroDaEquipe>(`/api/equipe/membros/${id}/publicar-ia`, { ligada, motivo });
+  }
+
+  // Spec U5, U24: a tela Pessoas (só o dono)
+  pessoas(): Observable<PessoaDaEquipe[]> {
+    return this.http.get<PessoaDaEquipe[]>('/api/equipe/membros/todos');
+  }
+
+  criarPessoa(login: string, nome: string): Observable<PessoaCriada> {
+    return this.http.post<PessoaCriada>('/api/equipe/membros', { login, nome });
+  }
+
+  mudarAtivo(id: number, ativo: boolean): Observable<PessoaDaEquipe> {
+    return this.http.put<PessoaDaEquipe>(`/api/equipe/membros/${id}/ativo`, { ativo });
+  }
+
+  novaSenhaDaPessoa(id: number): Observable<{ senha_provisoria: string }> {
+    return this.http.post<{ senha_provisoria: string }>(`/api/equipe/membros/${id}/senha`, {});
   }
 }

@@ -361,7 +361,9 @@ describe('Ficha do cliente (K1)', () => {
     const abrirComo = vi.spyOn(TestBed.inject(VerComoService), 'abrir').mockImplementation(() => undefined);
     el.querySelector<HTMLButtonElement>('[data-abrir-configuracao]')!.click();
     expect(abrirComo).toHaveBeenCalledWith(7, 'configurar');
-    expect(el.querySelector('[data-ver-respostas]')?.getAttribute('href')).toBe('/equipe/cadastros/7');
+    // Spec U5, U26: "Respostas do cadastro" uma vez só na ficha (o botão do cabeçalho); o cartão do próximo passo não o repete
+    expect(el.querySelector('[data-ver-respostas]')).toBeNull();
+    expect(el.querySelector('[data-respostas-do-cadastro]')?.getAttribute('href')).toBe('/equipe/cadastros/7');
     TestBed.resetTestingModule();
     const feito = abrir({ ...FICHA_DO_CLIENTE, proximo_passo: null });
     expect(feito.querySelector('[data-proximo-passo]')).toBeNull();
@@ -411,16 +413,16 @@ describe('"Ver como" com destino (K1)', () => {
     vi.spyOn(window, 'open').mockImplementation(() => aba as unknown as Window);
     TestBed.inject(VerComoService).abrir(7, 'configurar');
     http.expectOne('/api/equipe/clientes/7/acesso').flush({ token: 'TOK.EN', expira_em: 'x', cliente_id: 7, modo: 'ver' });
-    expect(aba.location.href).toContain('/acesso#acesso=TOK.EN&ir=configurar');
+    expect(aba.location.href).toContain('/acesso#acesso=TOK.EN&ir=configurar&cliente=7');
   });
 
-  it('CAK1.3: sem destino o endereço continua só com o token', () => {
+  it('CAK1.3: sem destino o endereço leva só o token e o cliente', () => {
     preparar();
     const aba = { location: { href: '' }, opener: 'x', close: vi.fn() };
     vi.spyOn(window, 'open').mockImplementation(() => aba as unknown as Window);
     TestBed.inject(VerComoService).abrir(7);
     http.expectOne('/api/equipe/clientes/7/acesso').flush({ token: 'TOK.EN', expira_em: 'x', cliente_id: 7, modo: 'ver' });
-    expect(aba.location.href).toMatch(/\/acesso#acesso=TOK\.EN$/);
+    expect(aba.location.href).toMatch(/\/acesso#acesso=TOK\.EN&cliente=7$/);
   });
 
   it('CAK1.3: a aba lê o destino da lista fechada e cai no Início para qualquer outro valor', () => {
@@ -437,7 +439,7 @@ describe('"Ver como" com destino (K1)', () => {
       const entrar = vi.spyOn(TestBed.inject(AuthService), 'entrarComAcesso').mockImplementation(() => undefined);
       const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
       TestBed.createComponent(AcessoPage);
-      expect(entrar).toHaveBeenCalledWith('tok');
+      expect(entrar).toHaveBeenCalledWith('tok', { clienteId: null, modo: 'ver' });
       expect(navegar).toHaveBeenCalledWith(esperado, { replaceUrl: true });
     }
   });

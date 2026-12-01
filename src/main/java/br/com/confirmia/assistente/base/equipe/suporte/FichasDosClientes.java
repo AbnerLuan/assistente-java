@@ -1,5 +1,8 @@
 package br.com.confirmia.assistente.base.equipe.suporte;
 
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,6 +29,10 @@ import br.com.confirmia.assistente.base.equipe.cadastral.RepositorioDosDados;
 public class FichasDosClientes {
 
 	private static final int COBRANCAS_NA_FICHA = 10;
+	/** Aberturas seguidas a até este tempo uma da outra (mesma pessoa, modo e motivo) viram uma linha só na lista de acessos. */
+	static final int INTERVALO_DO_GRUPO_MINUTOS = 15;
+	/** Quantas aberturas recentes o agrupamento lê (a lista mostra só as últimas linhas). */
+	private static final int JANELA_DE_LEITURA = 1000;
 
 	private final JdbcClient jdbc;
 	private final RepositorioDosDados dados;
@@ -124,19 +131,48 @@ public class FichasDosClientes {
 		});
 	}
 
-	/** Os últimos acessos da equipe ao cliente, o mais recente primeiro (quem, em que modo, com que motivo e quando). */
-	public List<Map<String, Object>> acessos(long clienteId, int limite) {
-		return ContextoDoCliente.naCamadaDaEquipe(() -> new ArrayList<>(jdbc
-				.sql("SELECT m.nome AS membro, a.modo, a.motivo, a.aberto_em, a.encerrado_em FROM equipe.acesso a "
-						+ "JOIN equipe.membro m ON m.id = a.membro_id WHERE a.cliente_id = ? ORDER BY a.aberto_em DESC, a.id DESC LIMIT ?")
-				.params(clienteId, limite)
-				.query((rs, i) -> {
+	/**
+	 * Os últimos acessos da equipe ao cliente, o mais recente primeiro, com as aberturas seguidas juntas (spec U5 lote 3, U7): a mesma pessoa, no mesmo modo e com o mesmo
+	 * motivo, cada abertura a até {@link #INTERVALO_DO_GRUPO_MINUTOS} minutos da anterior, vira uma linha ("ilha" de aberturas). Cada linha traz quem, o modo, o motivo, o começo
+	 * ({@code aberto_em}, a primeira abertura), o {@code fim} (o último encerramento ou vencimento; nulo enquanto algum acesso do grupo ainda vale), quantas {@code aberturas}
+	 * e a {@code situacao}: {@code aberto} (algum ainda vale agora), {@code vencido} (nenhum vale e algum passou da validade sem ser encerrado) ou {@code encerrado}.
+	 * A auditoria do cliente não muda: segue uma linha por abertura e por encerramento.
+	 */
+	public List<Map<String, Object>> acessos(long clienteId, int limite, Instant agora) {
+		OffsetDateTime referencia = agora.atOffset(ZoneOffset.UTC);
+		return ContextoDoCliente.naCamadaDaEquipe(() -> new ArrayList<>(jdbc.sql("""
+				WITH recentes AS (
+				  SELECT a.id, a.membro_id, m.nome AS membro, a.modo, a.motivo, a.aberto_em, a.expira_em, a.encerrado_em
+				    FROM equipe.acesso a JOIN equipe.membro m ON m.id = a.membro_id
+				   WHERE a.cliente_id = :cliente ORDER BY a.aberto_em DESC, a.id DESC LIMIT :janela
+				), marcados AS (
+				  SELECT r.*, CASE WHEN lag(r.aberto_em) OVER w IS NULL
+				                     OR r.aberto_em - lag(r.aberto_em) OVER w > make_interval(mins => :intervalo) THEN 1 ELSE 0 END AS comeco
+				    FROM recentes r
+				  WINDOW w AS (PARTITION BY r.membro_id, r.modo, r.motivo ORDER BY r.aberto_em, r.id)
+				), ilhas AS (
+				  SELECT marcados.*, sum(comeco) OVER (PARTITION BY membro_id, modo, motivo ORDER BY aberto_em, id) AS ilha FROM marcados
+				)
+				SELECT membro, modo, motivo, min(aberto_em) AS aberto_em, count(*) AS aberturas,
+				       bool_or(encerrado_em IS NULL AND expira_em > :agora) AS aberto,
+				       bool_or(encerrado_em IS NULL AND expira_em <= :agora) AS vencido,
+				       max(coalesce(encerrado_em, expira_em)) AS fim
+				  FROM ilhas GROUP BY membro_id, membro, modo, motivo, ilha
+				 ORDER BY min(aberto_em) DESC, max(id) DESC LIMIT :limite
+				""").param("cliente", clienteId).param("janela", JANELA_DE_LEITURA).param("intervalo", INTERVALO_DO_GRUPO_MINUTOS)
+				.param("agora", referencia).param("limite", limite).query((rs, i) -> {
+					boolean aberto = rs.getBoolean("aberto");
+					boolean vencido = rs.getBoolean("vencido");
+					String situacao = aberto ? "aberto" : vencido ? "vencido" : "encerrado";
 					var m = new LinkedHashMap<String, Object>();
 					m.put("membro", rs.getString("membro"));
 					m.put("modo", rs.getString("modo"));
 					m.put("motivo", rs.getString("motivo"));
 					m.put("aberto_em", rs.getString("aberto_em"));
-					m.put("encerrado_em", rs.getString("encerrado_em"));
+					m.put("fim", aberto ? null : rs.getString("fim"));
+					m.put("aberturas", rs.getInt("aberturas"));
+					m.put("situacao", situacao);
+					m.put("encerrado_em", "encerrado".equals(situacao) ? rs.getString("fim") : null);
 					return (Map<String, Object>) m;
 				}).list()));
 	}

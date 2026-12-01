@@ -7,6 +7,7 @@ import { EuService } from '../core/eu.service';
 import { ContaService } from '../conta/conta.service';
 import { mensagemErro } from '../shared/erro';
 import { DadosCadastraisBlocos } from './dados-cadastrais-blocos';
+import { DadosCadastraisService } from './dados-cadastrais.service';
 import { IdentidadeDoClienteCard } from './identidade-do-cliente';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 
@@ -34,9 +35,17 @@ function dataDoAceite(iso: string): string {
     <section class="cliente-secao" aria-labelledby="secao-dados" data-secao="dados">
       <h2 class="cliente-secao__titulo" id="secao-dados">Seus dados</h2>
       <div class="otz-card" data-quem>
-        <h3 class="otz-secao__titulo">{{ euService.eu()?.nome }}</h3>
-        @if (euService.eu()?.login; as login) {
-          <p class="otz-kpi__referencia">E-mail de acesso: {{ login }}</p>
+        @if (painel.painel()?.ver_como) {
+          <!-- Spec U5 lote 3, U8: no "ver como" o /api/eu é o da equipe ("Administrador"); aqui vai quem o cliente vê, o responsável dos dados cadastrais -->
+          <h3 class="otz-secao__titulo" data-responsavel-nome>{{ responsavelNome() }}</h3>
+          @if (responsavelEmail(); as email) {
+            <p class="otz-kpi__referencia" data-responsavel-email>E-mail: {{ email }}</p>
+          }
+        } @else {
+          <h3 class="otz-secao__titulo">{{ euService.eu()?.nome }}</h3>
+          @if (euService.eu()?.login; as login) {
+            <p class="otz-kpi__referencia">E-mail de acesso: {{ login }}</p>
+          }
         }
         @if (!painel.painel()?.ver_como && !euService.trocarSenha()) {
           <form class="otz-grade" novalidate (submit)="$event.preventDefault(); salvarNome()" data-nome>
@@ -289,6 +298,12 @@ export class ContaPage {
   protected readonly salvandoNome = signal(false);
   protected readonly nomeSalvo = signal(false);
   protected readonly erroDoNome = signal<string | null>(null);
+  private readonly dadosCadastrais = inject(DadosCadastraisService);
+  // Spec U5 lote 3, U8: o responsável da conta, lido dos dados cadastrais (o que o cliente vê no lugar do membro da equipe)
+  protected readonly responsavelNome = computed(
+    () => this.dadosCadastrais.visao()?.dados.responsavel_nome?.trim() || 'Responsável ainda não informado',
+  );
+  protected readonly responsavelEmail = computed(() => this.dadosCadastrais.visao()?.dados.responsavel_email?.trim() || '');
   protected readonly nomeNoCampo = computed(() => this.nomeEditado() ?? this.euService.eu()?.nome ?? '');
   // O servidor conta pontos de código, não unidades UTF-16 (um emoji vale 1): por isso não há maxLength rígido no campo
   protected readonly nomeLongo = computed(() => [...this.nomeNoCampo().trim()].length > this.limiteDoNome);
