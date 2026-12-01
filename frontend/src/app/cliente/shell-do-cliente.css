@@ -205,24 +205,6 @@
   }
 }
 
-/* U16: a conversa aberta é um chat (conversa.page marca a classe conversa-chat): quem rola são as mensagens, não a página. No computador a reserva da Iza não vale
-   (o painel não monta o botão) e o rodapé sai; no celular fica a reserva da barra de baixo. O topo e a faixa do "ver como" ficam fora desta área, então a altura que sobra é do chat */
-:host ::ng-deep .cliente-conteudo:has(.conversa-chat) {
-  padding-bottom: var(--otz-space-md);
-  scroll-padding-block-end: var(--otz-space-md);
-}
-
-:host ::ng-deep .cliente-conteudo:has(.conversa-chat) .cliente-rodape {
-  display: none;
-}
-
-@media (max-width: 44.999rem) {
-  :host ::ng-deep .cliente-conteudo:has(.conversa-chat) {
-    padding-bottom: var(--otz-iza-reserve);
-    scroll-padding-block-end: var(--otz-iza-reserve);
-  }
-}
-
 /* W1: nada abaixo de 14 px (a etiqueta pequena e o ícone dela eram 12) */
 .otz-tag--pequena,
 .otz-tag--pequena .pi {
