@@ -41,6 +41,8 @@ public class Aprovacao {
 	private static final long DIAS_DO_RITMO = 7;
 	/** O código do "próximo passo da equipe" depois de aprovar (spec K1, G4); o texto e o botão são do painel. */
 	public static final String PASSO_APLICAR_MODELO = "aplicar_modelo";
+	/** O modelo já foi aplicado, mas a base ainda não tem "Serviços e preços" (spec U5, U13). */
+	public static final String PASSO_PREENCHER_SERVICOS = "preencher_servicos";
 
 	/** A pessoa que se cadastrou (o primeiro usuário do cliente). */
 	public record Responsavel(String nome, String email) {
@@ -136,16 +138,21 @@ public class Aprovacao {
 		return ContextoDoCliente.naCamadaDaEquipe(() -> ativacoes.registroDoCliente(clienteId).flatMap(this::carregar));
 	}
 
-	/**
-	 * Aprovado e ainda sem o modelo do nicho aplicado em nenhum número (spec K1, G4): o "próximo passo da equipe". A aplicação grava {@code nicho_aplicado_em} na configuração do número
-	 * (VE, D10); sem número ainda, o passo continua pendente. Lê de dentro do cliente, como o resto da ficha.
-	 */
-	public boolean faltaAplicarOModelo(Cadastro cadastro) {
-		if (cadastro.aprovadoEm() == null || !"ativo".equals(cadastro.situacao())) {
-			return false;
-		}
+	/** O que o "próximo passo" lê de cada número do cliente (spec U5, U13): o segmento gravado, as instruções, a base e se o modelo já foi aplicado. */
+	public record ConfigDoNumero(@Nullable String nicho, @Nullable Integer nichoVersao, @Nullable String instrucoes, @Nullable String base,
+			boolean modeloAplicado) {
+	}
+
+	/** As configurações dos números ativos de um cliente aprovado e ativo (de dentro dele, como o resto da ficha); vazio se ainda não há número ou o cadastro não está nesse ponto. */
+	public List<ConfigDoNumero> configsParaOProximoPasso(Cadastro cadastro) {
 		return ContextoDoCliente.naCamadaDaEquipe(() -> ContextoDoCliente.entrarNoCliente(new IdDoCliente(cadastro.id()),
-				() -> !jdbc.sql("SELECT EXISTS (SELECT 1 FROM atendimento_config WHERE nicho_aplicado_em IS NOT NULL)").query(Boolean.class).single()));
+				() -> jdbc.sql(
+						"SELECT c.nicho, c.nicho_versao, c.ia_instrucoes, c.ia_base, c.nicho_aplicado_em IS NOT NULL AS aplicado FROM atendimento_config c "
+								+ "JOIN numero n ON n.id = c.numero_id WHERE n.ativo ORDER BY c.numero_id")
+						.query((rs, i) -> new ConfigDoNumero(rs.getString("nicho"), (Integer) rs.getObject("nicho_versao"), rs.getString("ia_instrucoes"),
+								rs.getString("ia_base"),
+								rs.getBoolean("aplicado")))
+						.list()));
 	}
 
 	/**

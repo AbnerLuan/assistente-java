@@ -67,12 +67,14 @@ public class LeituraDoResumo {
 		String ultimaRecebida = jdbc.sql("SELECT max(criado_em) FROM mensagem WHERE papel = 'user'").query(String.class).optional().orElse(null);
 		LocalDateTime agora = LocalDateTime.now(relogio);
 		int falhas = saude.falhas(agora.minus(JANELA_DAS_FALHAS), agora);
-		int esperando = ((Number) Objects.requireNonNull(semResposta.listar(null, 0).get("total"))).intValue();
+		// "esperando a equipe" (definição única) e "sem resposta agora" (outro indicador): a fotografia guarda os dois (spec U5, U9)
+		int esperando = (int) EsperandoAEquipe.contar(jdbc, null);
+		int semRespostaAgora = ((Number) Objects.requireNonNull(semResposta.listar(null, 0).get("total"))).intValue();
 		BigDecimal custo = consumo.custoDoMes();
 		BigDecimal limite = limites.doCliente().custoIaMesUsd();
 		return new ResumoDoCliente.Medidas(numeros.total(), numeros.conectados(), pior == null ? null : pior.status(), pior == null ? null : pior.desde(),
 				ultimaRecebida,
-				falhas, esperando, custo, limite, percentual(custo, limite), avisosDoMes(agora));
+				falhas, esperando, semRespostaAgora, custo, limite, percentual(custo, limite), avisosDoMes(agora));
 	}
 
 	/** Os avisos de limite do mês (F3b) por tipo: só o total e a data do último, em JSON ({@code {tipo: {total, ultimo_em}}}). */

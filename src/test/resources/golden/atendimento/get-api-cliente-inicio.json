@@ -11,10 +11,12 @@
     "esperando_agora" : 1,
     "sem_resposta_agora" : 1,
     "passadas_para_a_equipe" : 0,
+    "passadas_em_conversas" : 0,
     "anterior" : {
       "atendidas" : 0,
       "fora_do_horario" : null,
-      "primeira_resposta_mediana_s" : null
+      "primeira_resposta_mediana_s" : null,
+      "existe" : false
     },
     "retomadas" : null,
     "proximos_passos" : null

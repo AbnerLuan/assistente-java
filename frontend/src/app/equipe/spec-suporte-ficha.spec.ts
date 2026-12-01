@@ -110,6 +110,16 @@ afterEach(() => {
 });
 
 describe('Ficha do cliente (S2)', () => {
+  // CAU5.9.2: "esperando a equipe" e "sem resposta agora" são dois indicadores, cada um no seu campo
+  it('a ficha mostra "Esperando a equipe" (1) e "Sem resposta agora" (3) em linhas separadas', () => {
+    criar();
+    http.expectOne('/api/equipe/suporte/clientes/1').flush({ ...FICHA, resumo: { ...FICHA.resumo!, esperando_agora: 1, sem_resposta_agora: 3 } });
+    f.detectChanges();
+    expect(texto(q('[data-bloco=numeros] [data-esperando]'))).toBe('1');
+    expect(texto(q('[data-bloco=numeros] [data-sem-resposta]'))).toBe('3');
+    expect(texto(q('[data-bloco=numeros]'))).toContain('Esperando a equipe');
+  });
+
   it('pede a ficha do cliente da rota e mostra os seis blocos', () => {
     criar();
     const r = http.expectOne('/api/equipe/suporte/clientes/1');

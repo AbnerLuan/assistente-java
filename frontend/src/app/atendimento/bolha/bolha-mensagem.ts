@@ -5,7 +5,8 @@ import { ItemDaConversa, LadoDaMensagem } from '../../conversas/memoria/linha-do
 // (docs/pendencias.md, seção 10).
 
 // Só o que a bolha mostra: a conversa passa o item inteiro, o Modo sombra monta um só com o texto.
-export type ItemDeBolha = Pick<ItemDaConversa, 'lado' | 'tipo' | 'texto' | 'criadoEm'>;
+export type ItemDeBolha = Pick<ItemDaConversa, 'lado' | 'tipo' | 'texto' | 'criadoEm'> &
+  Partial<Pick<ItemDaConversa, 'inicioDeSequencia'>>;
 
 // Spec 25, só no atendimento: a imagem da bolha, aberta sob demanda. `disponivel` é a mensagem ter
 // wa_msg_id (o backend manda imagem: true); sem ele a bolha diz "Imagem indisponível".
@@ -34,11 +35,13 @@ const AUTOR: Record<LadoDaMensagem, { rotulo: string; classe: string; icone: str
       [attr.data-lado]="item().lado"
     >
       <div class="bolha-mensagem__cabecalho">
-        <span class="otz-tag otz-tag--pequena" [class]="autor().classe" data-autor>
-          <i class="pi" [class]="autor().icone" aria-hidden="true"></i>{{ autor().rotulo }}
-        </span>
-        @if (nome(); as n) {
-          <span class="bolha-mensagem__autor">{{ n }}</span>
+        @if (mostraAutor()) {
+          <span class="otz-tag otz-tag--pequena" [class]="autor().classe" data-autor>
+            <i class="pi" [class]="autor().icone" aria-hidden="true"></i>{{ autor().rotulo }}
+          </span>
+          @if (nome(); as n) {
+            <span class="bolha-mensagem__autor">{{ n }}</span>
+          }
         }
         @if (hora(); as h) {
           <time class="bolha-mensagem__hora" [attr.datetime]="item().criadoEm">{{ h }}</time>
@@ -92,6 +95,14 @@ export class BolhaMensagem {
   // Spec 25: a mensagem do colaborador que saiu pelo painel
   readonly peloPainel = input(false, { transform: booleanAttribute });
   readonly rotulos = input<Partial<Record<LadoDaMensagem, string>>>({});
+  // U16: o rótulo de autor só aparece quando muda quem fala (início de sequência); a IA sempre se identifica. Desligado (o padrão), a bolha é a de sempre:
+  // a equipe, o Modo sombra e a Memória não mudam.
+  readonly agruparAutor = input(false, { transform: booleanAttribute });
+
+  protected readonly mostraAutor = computed(() => {
+    const item = this.item();
+    return !this.agruparAutor() || item.lado === 'ia' || item.inicioDeSequencia !== false;
+  });
 
   protected readonly autor = computed(() => {
     const lado = this.item().lado;

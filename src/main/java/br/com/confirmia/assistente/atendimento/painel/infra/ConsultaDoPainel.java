@@ -48,10 +48,22 @@ public class ConsultaDoPainel {
 
 	private final JdbcClient jdbc;
 	private final ProximosPassos proximosPassos;
+	private final LeituraDaConversa leitura;
 
-	public ConsultaDoPainel(JdbcClient jdbc, ProximosPassos proximosPassos) {
+	public ConsultaDoPainel(JdbcClient jdbc, ProximosPassos proximosPassos, LeituraDaConversa leitura) {
 		this.jdbc = jdbc;
 		this.proximosPassos = proximosPassos;
+		this.leitura = leitura;
+	}
+
+	/** U17: das conversas dadas, as que têm mensagem do contato depois da última leitura do usuário do cliente; sem usuário (equipe), nenhuma. */
+	public java.util.Set<Long> naoLidas(@Nullable Long usuarioId, List<Long> conversas) {
+		return leitura.naoLidas(usuarioId, conversas);
+	}
+
+	/** U17: marca a conversa como lida pelo usuário do cliente até a mensagem dada. */
+	public void marcarLida(Long usuarioId, long conversaId, long ateMensagemId) {
+		leitura.marcarLida(usuarioId, conversaId, ateMensagemId);
 	}
 
 	/** O {@code " ".join(texto.split())} do Python. */

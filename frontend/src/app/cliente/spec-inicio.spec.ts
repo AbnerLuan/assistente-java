@@ -35,7 +35,8 @@ const INICIO: InicioDoCliente = {
   esperando_agora: 2,
   sem_resposta_agora: 1,
   passadas_para_a_equipe: 3,
-  anterior: { atendidas: 8, fora_do_horario: 2, primeira_resposta_mediana_s: 40 },
+  passadas_em_conversas: 2,
+  anterior: { atendidas: 8, fora_do_horario: 2, primeira_resposta_mediana_s: 40, existe: true },
   retomadas: null,
   proximos_passos: null,
 };
@@ -92,7 +93,7 @@ describe('Início: os números da promessa', () => {
     preparar();
     const { el, fixture } = await abrirInicio();
     expect(texto(el.querySelector('[data-destaque]'))).toContain(
-      '5 clientes foram atendidos fora do horário de atendimento',
+      '5 conversas foram atendidas fora do horário de atendimento',
     );
     expect(texto(el.querySelector('[data-cartao="atendidas"]'))).toContain('12');
     expect(texto(el.querySelector('[data-cartao="atendidas"]'))).toContain('4 a mais que no período anterior');
@@ -140,15 +141,15 @@ describe('Início: os números da promessa', () => {
       .flush({ ...INICIO, fora_do_horario: 1 });
     await estabilizar(fixture);
     expect(texto(el.querySelector('[data-destaque]'))).toContain(
-      '1 cliente foi atendido fora do horário de atendimento',
+      '1 conversa foi atendida fora do horário de atendimento',
     );
     fixture.destroy();
   });
 
   it('a frase e a duração ficam na língua da dona', () => {
-    expect(fraseDoDestaque(0)).toContain('Nenhum cliente');
-    expect(fraseDoDestaque(1)).toBe('1 cliente foi atendido fora do horário de atendimento');
-    expect(fraseDoDestaque(7)).toBe('7 clientes foram atendidos fora do horário de atendimento');
+    expect(fraseDoDestaque(0)).toContain('Nenhuma conversa');
+    expect(fraseDoDestaque(1)).toBe('1 conversa foi atendida fora do horário de atendimento');
+    expect(fraseDoDestaque(7)).toBe('7 conversas foram atendidas fora do horário de atendimento');
     expect(duracaoLegivel(null)).toBe('—');
     expect(duracaoLegivel(45)).toBe('45 s');
     expect(duracaoLegivel(120)).toBe('2 min');
@@ -380,7 +381,7 @@ describe('U2: primeira experiência', () => {
     esperando_agora: 0,
     sem_resposta_agora: 0,
     passadas_para_a_equipe: 0,
-    anterior: { atendidas: 0, fora_do_horario: null, primeira_resposta_mediana_s: null },
+    anterior: { atendidas: 0, fora_do_horario: null, primeira_resposta_mediana_s: null, existe: false },
   };
   const PASSOS_NOVOS: PainelDoCliente = {
     ...PAINEL,
@@ -507,6 +508,28 @@ describe('U2: primeira experiência', () => {
     expect(comparacaoComAnterior(3, 3)).toBe('Igual ao período anterior');
     expect(comparacaoDoTempo(40, 95)).toBe('55 s mais rápido que no período anterior');
     expect(comparacaoDoTempo(null, 95)).toBe('Sem período anterior para comparar');
+  });
+
+  // CAU5.10.3: sem período anterior, os dois cartões dizem a mesma frase (antes um dizia "7 a mais que no período anterior" e o outro "Sem período anterior")
+  it('sem período anterior, os dois cartões dizem "Sem período anterior para comparar"', async () => {
+    expect(comparacaoComAnterior(7, 0, false)).toBe('Sem período anterior para comparar');
+    expect(comparacaoDoTempo(76, 40, false)).toBe('Sem período anterior para comparar');
+    preparar();
+    const semAnterior = { ...INICIO, atendidas: 7, anterior: { atendidas: 0, fora_do_horario: null, primeira_resposta_mediana_s: null, existe: false } };
+    const { el, fixture } = await abrirInicio(semAnterior);
+    expect(texto(el.querySelector('[data-cartao="atendidas"]'))).toContain('Sem período anterior para comparar');
+    expect(texto(el.querySelector('[data-cartao="atendidas"]'))).not.toContain('a mais');
+    expect(texto(el.querySelector('[data-cartao="primeira-resposta"]'))).toContain('Sem período anterior para comparar');
+    fixture.destroy();
+  });
+
+  // CAU5.11.1 e CAU5.12.1: o nome diz o que mede, e o cartão de passagens diz "N passagens em M conversas"
+  it('o cartão da primeira resposta diz que inclui a IA e o de passadas conta passagens e conversas', async () => {
+    preparar();
+    const { el, fixture } = await abrirInicio({ ...INICIO, passadas_para_a_equipe: 11, passadas_em_conversas: 5 });
+    expect(texto(el.querySelector('[data-cartao="primeira-resposta"]'))).toContain('Primeira resposta (IA ou equipe)');
+    expect(texto(el.querySelector('[data-cartao="passadas"] [data-passagens]'))).toBe('11 passagens em 5 conversas');
+    fixture.destroy();
   });
 
   it('Esperando você: subtítulo fixo e ícone de "tudo em dia" no vazio', async () => {

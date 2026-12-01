@@ -121,6 +121,7 @@ public class ListaDeClientes {
 		corpo.put("ultima_recebida_em", resumo == null ? null : resumo.ultimaRecebidaEm());
 		corpo.put("falhas_24h", resumo == null ? null : resumo.falhas24h());
 		corpo.put("esperando_agora", resumo == null ? null : resumo.esperandoAgora());
+		corpo.put("sem_resposta_agora", resumo == null ? null : resumo.semRespostaAgora());
 		corpo.put("custo_ia_mes_usd", resumo == null ? null : resumo.custoIaMesUsd());
 		corpo.put("limite_custo_ia_usd", resumo == null ? null : resumo.limiteCustoIaUsd());
 		corpo.put("custo_ia_percentual", resumo == null ? null : resumo.custoIaPercentual());

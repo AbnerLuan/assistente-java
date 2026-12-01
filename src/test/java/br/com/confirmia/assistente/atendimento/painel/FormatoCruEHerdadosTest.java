@@ -29,7 +29,7 @@ class FormatoCruEHerdadosTest extends BaseDoPainelDoAtendimento {
 		assertThat(r.corpo()).isEqualTo("{\"conversa_id\":" + c + ",\"numero_id\":" + numA + ",\"numero_apelido\":\"João - Vendas\","
 				+ "\"jid\":\"" + CLI + "\",\"nome\":\"Zé Ñandu\",\"estado\":\"ia\",\"ultimo_cliente_em\":null,\"ultimo_humano_em\":null,"
 				+ "\"aguardando_humano_desde\":null,\"ultima_mensagem_em\":null,\"bloqueado\":false,\"ia_desligada\":false,\"ultima_mensagem\":null,"
-				+ "\"motivo_transferencia\":null,\"pedidos\":[],\"mensagens\":[],\"mensagens_anteriores\":false,\"eventos\":[]}");
+				+ "\"motivo_transferencia\":null,\"pedidos\":[],\"mensagens\":[],\"mensagens_anteriores\":false,\"eventos\":[],\"nao_lida\":false}");
 		assertThat(r.bytes()).isEqualTo(r.corpo().getBytes(StandardCharsets.UTF_8));
 		assertThat(r.corpo()).doesNotContain("\\u00");
 	}

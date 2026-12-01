@@ -12,7 +12,8 @@ export interface IndicadoresDoCliente {
   mapa_hora: number[][];
   por_dia: { dia: string; conversas: number; respondidas_ia: number; respondidas_equipe: number }[];
   resolvidas_pela_ia: { ligada: boolean; conversas: number; resolvidas: number; taxa: number | null };
-  transferencias: { total: number; por_motivo: { motivo: string; texto: string; total: number }[] };
+  // total = passagens; conversas = as conversas distintas que passaram (11 passagens em 5 conversas)
+  transferencias: { total: number; conversas?: number; por_motivo: { motivo: string; texto: string; total: number }[] };
   espera_apos_transferencia: { mediana_s: number | null; amostras: number };
 }
 

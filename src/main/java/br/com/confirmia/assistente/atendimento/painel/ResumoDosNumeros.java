@@ -12,6 +12,7 @@ import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.atendimento.EsperandoAEquipe;
 import br.com.confirmia.assistente.atendimento.EscolhaDoProvedor;
 import br.com.confirmia.assistente.atendimento.HorarioComercial;
 import br.com.confirmia.assistente.atendimento.LeitorDaRespostaDaIa;
@@ -101,7 +102,7 @@ public class ResumoDosNumeros {
 
 	public List<Map<String, Object>> resumo() {
 		var aguardando = contagem("SELECT c.numero_id, count(*) AS n FROM atendimento_conversa a JOIN conversa c "
-				+ "ON c.id = a.conversa_id WHERE a.estado = 'humano' AND a.aguardando_humano_desde IS NOT NULL "
+				+ "ON c.id = a.conversa_id WHERE " + EsperandoAEquipe.condicao("a", "c") + " "
 				+ "GROUP BY c.numero_id");
 		var sugestoes = contagem("SELECT c.numero_id, count(*) AS n FROM atendimento_pedido p JOIN conversa c "
 				+ "ON c.id = p.conversa_id WHERE p.modo = 'sombra' AND p.concluido_em IS NOT NULL AND p.avaliacao IS NULL "

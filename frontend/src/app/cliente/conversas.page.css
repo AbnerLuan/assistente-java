@@ -1,0 +1,121 @@
+/* ---- U17: lista de conversas, uma linha por conversa (nome, trecho da última mensagem, selo e hora). Só tokens do design system ---- */
+.conversas-busca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-xs);
+}
+
+.conversas-busca .otz-campo__controle {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.conversas-lista {
+  gap: var(--otz-space-2xs);
+}
+
+.conversas-linha {
+  display: grid;
+  grid-template-columns: minmax(8rem, 14rem) auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--otz-space-2xs) var(--otz-space-sm);
+  min-height: var(--otz-control-height-lg);
+  padding: var(--otz-space-2xs) var(--otz-space-sm);
+  border-radius: var(--otz-radius-card);
+  background-color: var(--otz-color-bg-surface);
+  box-shadow: var(--otz-shadow-card);
+  color: inherit;
+  text-decoration: none;
+}
+
+.conversas-linha:hover {
+  background-color: var(--otz-color-bg-hover);
+}
+
+.conversas-linha__nome {
+  display: flex;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+  min-width: 0;
+  overflow: hidden;
+  font: var(--otz-typography-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Não lida: o nome em negrito e um ponto (forma, não só cor); o texto "Não lida" vai para o leitor de tela */
+.conversas-linha--nao-lida .conversas-linha__nome {
+  font-weight: 700;
+}
+
+.conversas-linha__ponto {
+  flex: 0 0 auto;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--otz-radius-pill);
+  background-color: var(--otz-color-text-link-strong);
+}
+
+.conversas-linha__numero {
+  font: var(--otz-typography-dense);
+  color: var(--otz-color-text-secondary);
+  white-space: nowrap;
+}
+
+.conversas-linha__previa {
+  min-width: 0;
+  overflow: hidden;
+  font: var(--otz-typography-dense);
+  color: var(--otz-color-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversas-linha--nao-lida .conversas-linha__previa {
+  color: var(--otz-color-text-default);
+}
+
+.conversas-linha__tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--otz-space-2xs);
+}
+
+.conversas-linha__hora {
+  font: var(--otz-typography-dense);
+  font-variant-numeric: tabular-nums;
+  color: var(--otz-color-text-secondary);
+  white-space: nowrap;
+}
+
+/* Celular: duas faixas na mesma linha de toque, nome e hora em cima, trecho e selo embaixo; sem rolagem horizontal */
+@media (max-width: 44.999rem) {
+  .conversas-linha {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .conversas-linha__nome {
+    grid-column: 1;
+  }
+
+  .conversas-linha__numero {
+    grid-column: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .conversas-linha__hora {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .conversas-linha__previa {
+    grid-column: 1;
+  }
+
+  .conversas-linha__tags {
+    grid-column: 2;
+    justify-content: flex-end;
+  }
+}

@@ -36,6 +36,7 @@ const DADOS: IndicadoresDoCliente = {
   resolvidas_pela_ia: { ligada: true, conversas: 3, resolvidas: 1, taxa: 0.3333 },
   transferencias: {
     total: 2,
+    conversas: 2,
     por_motivo: [
       { motivo: 'ia', texto: 'A IA achou melhor passar para uma pessoa', total: 1 },
       { motivo: 'limite_hora', texto: 'Muitas mensagens em pouco tempo', total: 1 },
@@ -98,6 +99,27 @@ describe('Indicadores do cliente (CAO4.2)', () => {
     expect(texto(el.querySelector('[data-cartao="ia-resolveu"]'))).toContain('1 de 3 conversas, sem passar para a equipe');
     expect(texto(el.querySelector('[data-cartao="passadas"]'))).toContain('2');
     expect(texto(el.querySelector('[data-cartao="espera"]'))).toContain('20 min');
+  });
+
+  // CAU5.11.2, CAU5.12.1 e CAU5.12.2: nomes que dizem o que medem, "N passagens em M conversas" e a coluna do dia com o nome do que conta
+  it('os nomes dizem o que medem e o cartão de passadas conta passagens e conversas', async () => {
+    preparar();
+    const { el } = await abrir();
+    expect(texto(el.querySelector('[data-cartao="espera"]'))).toContain('Espera pela equipe depois da passagem');
+    expect(texto(el.querySelector('[data-cartao="passadas"] [data-passagens]'))).toBe('2 passagens em 2 conversas');
+    const cabecalho = Array.from(el.querySelectorAll('[data-bloco="por-dia"] thead th')).map((th) => texto(th));
+    expect(cabecalho).toContain('Respondidas pela IA');
+    expect(cabecalho).toContain('Respondidas pela equipe');
+    expect(texto(el.querySelector('[data-ajuda-dia]'))).toContain('Resolvidas pela IA sozinha');
+  });
+
+  it('as mensagens enviadas pelo celular aparecem como "Pelo celular (sem identificar a pessoa)"', async () => {
+    preparar();
+    const semNome: PorAtendente = { ...ATENDENTES, atendentes: [{ nome: 'Sem identificação', conversas: 3, respostas: 3, tempo_de_resposta_mediana_s: 60 }] };
+    const { el } = await abrir(DADOS, semNome);
+    const linha = texto(el.querySelector('[data-atendente]'));
+    expect(linha).toContain('Pelo celular (sem identificar a pessoa)');
+    expect(linha).not.toContain('Sem identificação');
   });
 
   it('mostra o mapa por dia e hora, as conversas por dia e os motivos como o dono entende', async () => {

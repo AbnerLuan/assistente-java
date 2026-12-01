@@ -40,6 +40,10 @@ const LIMIAR_MIN = 10;
           Conversas que a IA ou o sistema passou para a equipe e que ninguém respondeu ainda, de todos os clientes, a espera mais longa primeiro. Aparecem só o nome do cliente, o nome do contato e há
           quanto tempo ele espera.
         </p>
+        <p class="otz-cabecalho-pagina__subtitulo" data-nota-definicao>
+          Só conta conversa que foi passada para a equipe e ainda não teve resposta dela: é o mesmo número do menu, do Início de cada cliente e da lista de Clientes. Quem está só sem resposta (a
+          última mensagem é do contato) aparece como "Sem resposta agora" na Visão geral, que é outro indicador. A conta de demonstração fica aqui só se tiver uma passagem sem resposta.
+        </p>
       </div>
     </header>
 

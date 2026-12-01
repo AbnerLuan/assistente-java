@@ -172,6 +172,21 @@ afterEach(() => {
 });
 
 describe('D3 — dados cadastrais na ficha da equipe', () => {
+  // CAU5.13.3: sem telefone nos dados, só o do formulário de ativação aparece (sem o traço na frente)
+  it('sem telefone cadastrado mostra só o do formulário, dito como tal', () => {
+    configurar();
+    const fx = TestBed.createComponent(DadosCadastraisDaEquipeComponent);
+    fx.componentRef.setInput('clienteId', 1);
+    fx.componentRef.setInput('telefoneDoFormulario', '5542987654321');
+    f = fx;
+    f.detectChanges();
+    http.expectOne(URL_DADOS).flush(visao({ dados: { ...V1, responsavel_telefone: null } }));
+    f.detectChanges();
+    const dd = texto(q('[data-grupo=responsavel] [data-campo=responsavel_telefone]'));
+    expect(dd).toBe('(42) 98765-4321 (do formulário de ativação)');
+    expect(dd).not.toContain('—');
+  });
+
   it('CAD3.1: mostra os três grupos com os valores formatados e o selo com o que falta', () => {
     bloco();
     expect(el().querySelectorAll('[data-grupo]').length).toBe(3);

@@ -17,6 +17,7 @@ import br.com.confirmia.assistente.atendimento.indicadores.CalculoDosIndicadores
 import br.com.confirmia.assistente.atendimento.indicadores.PeriodoDosIndicadores;
 import br.com.confirmia.assistente.atendimento.indicadores.PeriodoDosIndicadores.Periodo;
 import br.com.confirmia.assistente.atendimento.indicadores.SemRespostaAgora;
+import br.com.confirmia.assistente.atendimento.painel.ResumoDosNumeros;
 import br.com.confirmia.assistente.atendimento.retomada.NumerosDasRetomadas;
 import br.com.confirmia.assistente.atendimento.retomada.PropriedadesDaRetomada;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
@@ -32,10 +33,11 @@ public class NumerosDaPromessa {
 
 	/**
 	 * Os números de um período; {@code foraDoHorario} são as conversas respondidas fora do horário (o "aha" do Início), {@code null} quando nenhum número ativo do cliente tem horário
-	 * configurado (sem horário, tudo contaria como fora e o destaque inflaria).
+	 * configurado (sem horário, tudo contaria como fora e o destaque inflaria). {@code existe}: o período tem alguma conversa atendida; sem isso as comparações com ele não valem (a
+	 * conta é nova, ou o período é anterior ao primeiro contato) e as telas dizem "Sem período anterior para comparar" (spec U5, U10).
 	 */
 	public record Periodos(long atendidas, @JsonProperty("fora_do_horario") @Nullable Long foraDoHorario,
-			@JsonProperty("primeira_resposta_mediana_s") @Nullable Double primeiraRespostaMedianaS) {
+			@JsonProperty("primeira_resposta_mediana_s") @Nullable Double primeiraRespostaMedianaS, boolean existe) {
 	}
 
 	/** O período da conta (datas ISO, o dia de hoje incluído). */
@@ -51,11 +53,12 @@ public class NumerosDaPromessa {
 	}
 
 	@JsonPropertyOrder({"periodo", "atendidas", "fora_do_horario", "primeira_resposta_mediana_s", "esperando_agora", "sem_resposta_agora",
-			"passadas_para_a_equipe", "anterior",
+			"passadas_para_a_equipe", "passadas_em_conversas", "anterior",
 			"retomadas", "proximos_passos"})
 	public record Inicio(Janela periodo, long atendidas, @JsonProperty("fora_do_horario") @Nullable Long foraDoHorario,
 			@JsonProperty("primeira_resposta_mediana_s") @Nullable Double primeiraRespostaMedianaS, @JsonProperty("esperando_agora") long esperandoAgora,
-			@JsonProperty("sem_resposta_agora") long semRespostaAgora, @JsonProperty("passadas_para_a_equipe") long passadasParaAEquipe, Periodos anterior,
+			@JsonProperty("sem_resposta_agora") long semRespostaAgora, @JsonProperty("passadas_para_a_equipe") long passadasParaAEquipe,
+			@JsonProperty("passadas_em_conversas") long passadasEmConversas, Periodos anterior,
 			@Nullable Retomadas retomadas, @JsonProperty("proximos_passos") @Nullable ProximosPassosDoInicio proximosPassos) {
 	}
 
@@ -96,14 +99,12 @@ public class NumerosDaPromessa {
 		}
 		var atual = calculo.totais(periodo, comHorario, numeroId);
 		var anterior = calculo.totais(PeriodoDosIndicadores.anterior(periodo), comHorario, numeroId);
-		String filtroDoNumero = numeroId == null ? "" : " AND conversa_id IN (SELECT id FROM conversa WHERE numero_id = ?)";
-		var consulta = jdbc.sql("SELECT count(*) FROM atendimento_conversa WHERE estado = 'humano' AND aguardando_humano_desde IS NOT NULL" + filtroDoNumero);
-		long esperando = (numeroId == null ? consulta : consulta.param(numeroId)).query(Long.class).single();
+		long esperando = EsperandoAEquipe.contar(jdbc, numeroId);
 		long semResposta = inteiro(this.semResposta.listar(numeroId, 1), "total");
 		boolean contaOForaDoHorario = !comHorario.isEmpty();
 		return new Inicio(new Janela(periodo.desde().toString(), periodo.ate().toString()), atendidas(atual), contaOForaDoHorario ? foraDoHorario(atual) : null,
-				mediana(atual), esperando, semResposta, transferencias(atual),
-				new Periodos(atendidas(anterior), contaOForaDoHorario ? foraDoHorario(anterior) : null, mediana(anterior)),
+				mediana(atual), esperando, semResposta, transferencias(atual), conversasTransferidas(atual),
+				new Periodos(atendidas(anterior), contaOForaDoHorario ? foraDoHorario(anterior) : null, mediana(anterior), atendidas(anterior) > 0),
 				numeroId == null ? retomadas(periodo) : null,
 				numeroId == null ? proximosPassos() : null);
 	}
@@ -132,7 +133,7 @@ public class NumerosDaPromessa {
 	private Set<Long> numerosComHorario() {
 		return jdbc.sql("SELECT c.numero_id, c.horario_json FROM atendimento_config c JOIN numero n ON n.id = c.numero_id WHERE n.ativo")
 				.query((rs, n) -> new Object[]{rs.getLong(1), rs.getString(2)}).list().stream()
-				.filter(l -> l[1] instanceof String json && json.matches("(?s).*\\[\\s*\\[.*"))
+				.filter(l -> !ResumoDosNumeros.semHorario((String) l[1]))
 				.map(l -> (Long) l[0]).collect(Collectors.toSet());
 	}
 
@@ -150,11 +151,15 @@ public class NumerosDaPromessa {
 	}
 
 	private static long foraDoHorario(Map<String, Object> totais) {
-		return inteiro(grupo(totais, "fora_do_horario"), "respondidas");
+		return inteiro(grupo(totais, "fora_do_horario"), "conversas");
 	}
 
 	private static long transferencias(Map<String, Object> totais) {
 		return inteiro(grupo(totais, "transferencias"), "total");
+	}
+
+	private static long conversasTransferidas(Map<String, Object> totais) {
+		return inteiro(grupo(totais, "transferencias"), "conversas");
 	}
 
 	@SuppressWarnings("unchecked")

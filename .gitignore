@@ -53,3 +53,4 @@ deploy/vps/caddy/estado/
 frontend/node_modules/
 frontend/.angular/
 static/
+mvn-*.log

@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.atendimento.ProximoPassoDaEquipe;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.equipe.provisionamento.Aprovacao;
 import br.com.confirmia.assistente.base.equipe.provisionamento.FormularioDeAtivacao;
@@ -38,12 +39,14 @@ public class FichaDoCliente {
 	private final AtendimentosDeSuporte atendimentos;
 	private final ListaDeClientes lista;
 	private final Aprovacao aprovacao;
+	private final ProximoPassoDaEquipe proximoPasso;
 	private final Clock relogio;
 
 	FichaDoCliente(ResumosDosClientes resumos, FichasDosClientes fichas, AtendimentosDeSuporte atendimentos, ListaDeClientes lista, Aprovacao aprovacao,
-			Clock relogio) {
+			ProximoPassoDaEquipe proximoPasso, Clock relogio) {
 		this.relogio = relogio;
 		this.aprovacao = aprovacao;
+		this.proximoPasso = proximoPasso;
 		this.resumos = resumos;
 		this.fichas = fichas;
 		this.atendimentos = atendimentos;
@@ -68,8 +71,8 @@ public class FichaDoCliente {
 		ficha.put("cliente", dados);
 		ficha.put("conta", conta);
 		var cadastro = aprovacao.doCliente(clienteId);
-		ficha.put("cadastro", cadastro.map(FichaDoCliente::cadastro).orElse(null));
-		ficha.put("proximo_passo", cadastro.filter(aprovacao::faltaAplicarOModelo).map(c -> Aprovacao.PASSO_APLICAR_MODELO).orElse(null));
+		ficha.put("cadastro", cadastro.map(c -> cadastro(c, fichas.telefoneDoResponsavelNosDados(clienteId))).orElse(null));
+		ficha.put("proximo_passo", cadastro.map(proximoPasso::de).orElse(null));
 		ficha.put("assinatura", fichas.assinatura(clienteId));
 		ficha.put("resumo", resumo == null ? null : lista.medidas(resumo, lista.atencao(resumo)));
 		ficha.put("avisos", avisos(resumo));
@@ -85,12 +88,18 @@ public class FichaDoCliente {
 	 * Quem é a clínica e quem responde por ela (spec K1, G2/G3/G4), lido do cadastro: o nome da clínica do formulário, o responsável (nome, e-mail e o WhatsApp do formulário), quem
 	 * aprovou e o "próximo passo da equipe". {@code null} sem ativação (o cliente da instalação).
 	 */
-	private static Map<String, Object> cadastro(Aprovacao.Cadastro c) {
+	private static Map<String, Object> cadastro(Aprovacao.Cadastro c, @Nullable String telefoneDosDados) {
 		var respostas = c.formulario().respostas();
 		var responsavel = new LinkedHashMap<String, Object>();
 		responsavel.put("nome", c.responsavel().nome());
 		responsavel.put("email", c.responsavel().email());
 		responsavel.put("whatsapp", respostas.get(FormularioDeAtivacao.WHATSAPP));
+		// Uma fonte só para exibir o telefone do responsável (spec U5, U13): os dados cadastrais; sem eles, o do formulário de ativação, dito como tal. Nada é copiado para o banco (o
+		// Asaas lê responsavel_telefone dos dados cadastrais como o telefone de cobrança).
+		String doFormulario = respostas.get(FormularioDeAtivacao.WHATSAPP);
+		responsavel.put("telefone", telefoneDosDados != null ? telefoneDosDados : doFormulario);
+		responsavel.put("telefone_origem",
+				telefoneDosDados != null ? "dados_cadastrais" : doFormulario != null && !doFormulario.isBlank() ? "formulario" : null);
 		var saida = new LinkedHashMap<String, Object>();
 		saida.put("clinica", respostas.get(FormularioDeAtivacao.NOME_DA_CLINICA));
 		saida.put("responsavel", responsavel);

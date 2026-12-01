@@ -308,6 +308,8 @@ export interface ConversaAtendimento {
   ia_desligada?: boolean;
   // Trecho de até 120 caracteres; null sem mensagens.
   ultima_mensagem: string | null;
+  // U5 lote 6 (U17): há mensagem do contato depois da última leitura DA PESSOA que fez o pedido; a equipe (e o "ver como") recebe sempre falso. Ausente num backend anterior.
+  nao_lida?: boolean;
 }
 
 // Spec G (G3): um contato que a IA não responde. contato = só dígitos com DDI (ou "<id>@lid"); apelido pode vir da conversa.
@@ -1139,6 +1141,7 @@ export interface ClienteDoSuporte {
   ultima_recebida_em: string | null;
   falhas_24h: number | null;
   esperando_agora: number | null;
+  sem_resposta_agora?: number | null;
   custo_ia_mes_usd: number | null;
   limite_custo_ia_usd: number | null;
   custo_ia_percentual: number | null;
@@ -1214,12 +1217,14 @@ export interface AtendimentoDeSuporte {
 // Spec K1: o cadastro por trás do cliente (clínica e responsável, do formulário) e o que a equipe ainda precisa fazer depois de aprovar.
 export interface FichaCadastro {
   clinica: string | null;
-  responsavel: { nome: string; email: string; whatsapp: string | null };
+  // telefone: a única fonte para exibir (dados cadastrais, ou o do formulário de ativação quando eles não têm); telefone_origem diz qual
+  responsavel: { nome: string; email: string; whatsapp: string | null; telefone?: string | null; telefone_origem?: 'dados_cadastrais' | 'formulario' | null };
   formulario_estado: 'nenhum' | 'rascunho' | 'enviado';
   aprovado_por: string | null;
 }
 
-export type ProximoPassoDaEquipe = 'aplicar_modelo';
+// aplicar_modelo: o cliente não recebeu o modelo do segmento; preencher_servicos: o modelo foi aplicado e falta "Serviços e preços" (U13)
+export type ProximoPassoDaEquipe = 'aplicar_modelo' | 'preencher_servicos';
 
 export interface FichaDoCliente {
   cliente: { id: number; nome: string; situacao: string; criado_em: string | null };

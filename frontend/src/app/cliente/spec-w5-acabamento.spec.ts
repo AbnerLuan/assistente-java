@@ -46,7 +46,8 @@ describe('W5, acabamento do casco', () => {
     async (tela) => {
       const ts = await lerArquivo(`src/app/cliente/${tela}.page.ts`);
       expect(ts).toContain('class="otz-estado"');
-      expect(ts).toContain("styleUrl: './cliente.css'");
+      // U17: a lista de conversas soma o próprio css (conversas.page.css) ao cliente.css
+      expect(ts).toMatch(/styleUrls?: \[?'\.\/cliente\.css'/);
       const r = regra(await lerArquivo('src/app/cliente/cliente.css'), '.otz-estado');
       expect(r).toContain('align-items: flex-start');
       expect(r).toContain('text-align: left');

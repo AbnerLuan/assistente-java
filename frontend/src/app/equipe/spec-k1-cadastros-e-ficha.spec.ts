@@ -370,6 +370,42 @@ describe('Ficha do cliente (K1)', () => {
   });
 });
 
+describe('Telefone do responsável e próximo passo (U13)', () => {
+  function abrir(ficha: FichaDoCliente): HTMLElement {
+    preparar('7');
+    const f = TestBed.createComponent(FichaClientePage);
+    f.detectChanges();
+    http.expectOne('/api/equipe/suporte/clientes/7').flush(ficha);
+    f.detectChanges();
+    return f.nativeElement as HTMLElement;
+  }
+  const comResponsavel = (responsavel: Record<string, unknown>): FichaDoCliente => ({
+    ...FICHA_DO_CLIENTE,
+    cadastro: { ...FICHA_DO_CLIENTE.cadastro!, responsavel: { nome: 'Ana Souza', email: 'ana@clinica.example', whatsapp: '5542987654321', ...responsavel } },
+  });
+
+  // CAU5.13.3: o topo e Dados cadastrais leem a mesma fonte: o servidor manda o telefone e de onde ele veio
+  it('o topo mostra o telefone dos dados cadastrais, sem o aviso do formulário', () => {
+    const el = abrir(comResponsavel({ telefone: '21988887777', telefone_origem: 'dados_cadastrais' }));
+    expect(texto(el.querySelector('[data-responsavel] [data-whatsapp]'))).toBe('(21) 98888-7777');
+    expect(el.querySelector('[data-origem-telefone]')).toBeNull();
+  });
+
+  it('sem telefone nos dados cadastrais, o topo mostra o do formulário e diz que veio dele', () => {
+    const el = abrir(comResponsavel({ telefone: '5542987654321', telefone_origem: 'formulario' }));
+    expect(texto(el.querySelector('[data-responsavel] [data-whatsapp]'))).toBe('(42) 98765-4321');
+    expect(texto(el.querySelector('[data-origem-telefone]'))).toBe('(do formulário de ativação)');
+  });
+
+  // CAU5.13.1 e CAU5.13.2: o texto do cartão depende do passo; sem passo, sem cartão
+  it('o passo "preencher_servicos" pede "Serviços e preços" e não fala do modelo', () => {
+    const el = abrir({ ...FICHA_DO_CLIENTE, proximo_passo: 'preencher_servicos' });
+    expect(texto(el.querySelector('[data-passo-titulo]'))).toBe('Preencher "Serviços e preços"');
+    expect(texto(el.querySelector('[data-passo-ajuda]'))).toContain('a base ainda não tem "Serviços e preços"');
+    expect(texto(el.querySelector('[data-passo-ajuda]'))).not.toContain('ainda não tem o modelo');
+  });
+});
+
 describe('"Ver como" com destino (K1)', () => {
   it('CAK1.3: o endereço da aba leva o destino no fragmento, ao lado do token', () => {
     preparar();
