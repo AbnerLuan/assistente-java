@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.agenda.DadosIniciaisDaAgenda;
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
@@ -50,8 +51,8 @@ class DadosIniciaisParaAAgenda implements DadosIniciaisDaAgenda {
 
 	@Override
 	public String nomeDoNegocio() {
-		String nome = jdbc.sql("SELECT COALESCE(NULLIF(p.nome_exibicao, ''), c.nome) FROM cliente c LEFT JOIN painel_do_cliente p ON p.tenant_id = c.id WHERE c.id = app_cliente_atual()")
-				.query(String.class).optional().orElse("");
+		String exibicao = jdbc.sql("SELECT nome_exibicao FROM painel_do_cliente").query(String.class).optional().orElse("");
+		String nome = exibicao.isBlank() ? jdbc.sql("SELECT nome FROM cliente WHERE id = ?").param(ContextoDoCliente.exigir().valor()).query(String.class).optional().orElse("") : exibicao;
 		int pontos = nome.codePointCount(0, nome.length());
 		return pontos <= NOME_MAXIMO ? nome : nome.substring(0, nome.offsetByCodePoints(0, NOME_MAXIMO));
 	}
