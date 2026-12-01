@@ -285,6 +285,7 @@
         "type": "null"
        }
       ],
+      "description": "U14: com o painel do cliente ligado e o cliente fora da instalação, recusado com 422 nesta rota (a fonte única da base são as seções do Configurar a IA: PUT /api/cliente/atendimento/{numero_id}, na equipe pelo \"ver como\"); na instalação e com a chave desligada grava como antes. O GET devolve ia_editavel_aqui para a tela saber qual dos dois casos vale.",
       "title": "Ia Base"
      },
      "ia_instrucoes": {
@@ -297,6 +298,7 @@
         "type": "null"
        }
       ],
+      "description": "U14: com o painel do cliente ligado e o cliente fora da instalação, recusado com 422 nesta rota (a fonte única das instruções é o Configurar a IA: PUT /api/cliente/atendimento/{numero_id}, na equipe pelo \"ver como\"); na instalação e com a chave desligada grava como antes. O GET devolve ia_editavel_aqui.",
       "title": "Ia Instrucoes"
      },
      "ia_modelo": {
@@ -4202,7 +4204,7 @@
     "summary": "Obter Config"
    },
    "put": {
-    "description": "Atualiza só os campos enviados. O limite vale para as conversas que nascerem depois.",
+    "description": "Atualiza só os campos enviados. O limite vale para as conversas que nascerem depois. U14: onde o Configurar a IA existe (painel do cliente ligado e cliente fora da instalação) ia_instrucoes e ia_base não são gravados por aqui (as seções dele são a fonte única): enviar qualquer um dos dois dá 422 {\"detail\": \"as instruções e a base da IA são editadas em Configurar a IA ...\"}, sem gravar nenhum outro campo do corpo. Na instalação e com a chave do painel do cliente desligada gravam como antes. O GET e o PUT devolvem ia_editavel_aqui (verdadeiro quando se editam aqui). A aplicação do modelo do nicho grava direto, sem passar por esta rota.",
     "operationId": "gravar_config_api_atendimento_numeros__numero_id__config_put",
     "parameters": [
      {
@@ -5595,7 +5597,7 @@
     "summary": "Obter Atendimento Do Cliente"
    },
    "put": {
-    "description": "Atualiza só os campos enviados dentre os da D6 (o resto da config do número não muda), com as validações da config de hoje; como_responde aceita ia_primeiro, humano_primeiro, so_fora_do_horario e desligado (sombra e acompanhado dão 422); fuso só da lista de fusos do Brasil; sem provedor configurado, como_responde diferente de desligado dá 422. A primeira gravação do cliente marca as instruções como revisadas. 404 para número de outro cliente ou inexistente, e com a chave desligada.",
+    "description": "Atualiza só os campos enviados dentre os da D6 (o resto da config do número não muda), com as validações da config de hoje; como_responde aceita ia_primeiro, humano_primeiro, so_fora_do_horario e desligado (sombra e acompanhado dão 422); fuso só da lista de fusos do Brasil; sem provedor configurado, como_responde diferente de desligado dá 422. A primeira gravação do cliente marca as instruções como revisadas. U14: informacoes tem no máximo 5.000 caracteres por seção (a mesma regra da tela) e 30.000 no total; a seção que passar dá 422 {\"detail\": \"A seção \\\"<título>\\\" passa de 5.000 caracteres (tem N). ...\"} e instrucoes passa de 4.000 dá 422 (loc body.instrucoes), sem gravar nenhum campo. 404 para número de outro cliente ou inexistente, e com a chave desligada.",
     "operationId": "gravar_atendimento_do_cliente_api_cliente_atendimento__numero_id__put",
     "parameters": [
      {
@@ -9978,6 +9980,35 @@
     "summary": "Abrir Acesso"
    }
   },
+  "/api/equipe/suporte/bases-em-bloco-unico": {
+   "get": {
+    "description": "A contagem de contas com a base em bloco único (spec U14, a Visão geral da equipe): clientes ativos e suspensos com ao menos um número cuja base é um texto só em \"Outras informações\" (ou acima de 5.000 nessa seção). 200 {total, contas: [{cliente_id, nome, numeros}], clientes_com_falha}, as contas com mais números primeiro; só ids, nomes de cliente e contagens, nunca o texto da base. Nada é migrado: a distribuição nas seções é manual. Só a sessão da equipe, sem acesso a um cliente; só com assistente.suporte.ativo ligado (desligada, 404).",
+    "operationId": "bases_em_bloco_unico_api_equipe_suporte_bases_em_bloco_unico_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Bases Em Bloco Unico"
+   }
+  },
   "/api/equipe/suporte/clientes": {
    "get": {
     "description": "A lista de clientes da equipe na ordem de atenção, lida da fotografia dos clientes (spec Suporte, S1): situação, assinatura, números, última mensagem recebida, falhas, custo de IA do mês e dia do teste (esperando_agora é a conversa passada para a equipe e sem resposta dela; sem_resposta_agora é outro indicador, spec U5 lote 4, U9), com o selo de atenção de cada um. Só a sessão da equipe, sem acesso a um cliente; só com assistente.suporte.ativo ligado (desligada, 404).",
@@ -10041,7 +10072,7 @@
   },
   "/api/equipe/suporte/clientes/{id}": {
    "get": {
-    "description": "A ficha do cliente para a equipe (spec Suporte, S2): conta, assinatura com as cobranças, a fotografia (números, limites), os avisos de limite do mês, os acessos da equipe (as aberturas seguidas da mesma pessoa, no mesmo modo e com o mesmo motivo, a até 15 minutos uma da outra, vêm numa linha só: membro, modo, motivo, aberto_em, fim, aberturas e situacao aberto, encerrado ou vencido; spec U5, U7) e o suporte (minutos do mês e últimos atendimentos), mais o cadastro (clínica, responsável com nome, e-mail, o WhatsApp do formulário e telefone com telefone_origem: dados_cadastrais, ou formulario quando os dados não têm; só para exibir, nada é copiado para o banco; quem aprovou) e o proximo_passo da equipe (spec K1; aplicar_modelo ou preencher_servicos, U13). resumo traz esperando_agora e sem_resposta_agora (U9). Tudo da camada da equipe: abrir a ficha não é acesso ao cliente. Só a sessão da equipe, sem acesso a um cliente; 404 com assistente.suporte.ativo desligado.",
+    "description": "A ficha do cliente para a equipe (spec Suporte, S2): conta, assinatura com as cobranças, a fotografia (números, limites), os avisos de limite do mês, os acessos da equipe (as aberturas seguidas da mesma pessoa, no mesmo modo e com o mesmo motivo, a até 15 minutos uma da outra, vêm numa linha só: membro, modo, motivo, aberto_em, fim, aberturas e situacao aberto, encerrado ou vencido; spec U5, U7) e o suporte (minutos do mês e últimos atendimentos), mais o cadastro (clínica, responsável com nome, e-mail, o WhatsApp do formulário e telefone com telefone_origem: dados_cadastrais, ou formulario quando os dados não têm; só para exibir, nada é copiado para o banco; quem aprovou) e o proximo_passo da equipe (spec K1; aplicar_modelo ou preencher_servicos, U13). resumo traz esperando_agora e sem_resposta_agora (U9). bases_em_bloco_unico (U14) lista os números (numero_id, apelido) cuja base ainda é um texto só em \"Outras informações\" (ou acima de 5.000 nessa seção): a tela avisa \"Base em bloco único: distribuir nas seções\"; só id e apelido, nunca o texto. Tudo da camada da equipe: abrir a ficha não é acesso ao cliente. Só a sessão da equipe, sem acesso a um cliente; 404 com assistente.suporte.ativo desligado.",
     "operationId": "ficha_do_cliente_api_equipe_suporte_clientes__id__get",
     "parameters": [
      {

@@ -111,6 +111,7 @@ class AtendimentoDoClienteController {
 		if (java.util.Objects.requireNonNull(corpo).campos().containsKey("modo") && !sessao.dono() && "sombra".equals(gravacao.saida(id).get("modo"))) {
 			throw new ErroHttp(422, "número acompanhado pela equipe: só a equipe muda como a IA responde");
 		}
+		conferirLimiteDasSecoes(corpo.campos().get("ia_base"));
 		// Corpo vazio: nada a gravar (o caso de uso de hoje não aceita um UPDATE sem coluna)
 		Map<String, Object> saida;
 		try {
@@ -128,6 +129,21 @@ class AtendimentoDoClienteController {
 		// A primeira vez que o cliente salva, o passo "revisar as instruções" fica feito (D14)
 		painel.instrucoesRevisadas(sessao);
 		return doCliente(saida);
+	}
+
+	/** U14: as 5.000 letras por seção valem no servidor (antes só a tela conferia); o 422 diz qual seção passou. O total da base segue até 30.000. */
+	private static void conferirLimiteDasSecoes(@Nullable Object base) {
+		if (!(base instanceof String texto)) {
+			return;
+		}
+		var secao = SecoesDaBase.secaoAcimaDoLimite(texto);
+		if (secao != null) {
+			String doTexto = SecoesDaBase.ler(texto).getOrDefault(secao, "");
+			int tem = doTexto.codePointCount(0, doTexto.length());
+			var br = java.util.Locale.of("pt", "BR");
+			throw new ErroHttp(422, String.format(br, "A seção \"%s\" passa de %,d caracteres (tem %,d). Reduza o texto ou passe parte dele para outra seção.",
+					secao.titulo(), SecoesDaBase.LIMITE_DA_SECAO, tem));
+		}
 	}
 
 	/**

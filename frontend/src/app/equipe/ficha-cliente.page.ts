@@ -156,6 +156,22 @@ const RESUMO_MAXIMO = 500;
       @if (f.proximo_passo; as passo) {
         <app-proximo-passo-da-equipe [clienteId]="clienteId" [nicho]="f.conta?.nicho ?? null" [comLinkDasRespostas]="false" [passo]="passo" />
       }
+      @if (f.bases_em_bloco_unico?.length) {
+        <div class="otz-mensagem otz-mensagem--alerta" role="status" data-aviso-bloco-unico>
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <span>
+            <strong>Base em bloco único: distribuir nas seções.</strong>
+            O texto está todo em "Outras informações", então a IA não acha os serviços. Números:
+            @for (n of f.bases_em_bloco_unico; track n.numero_id; let ultimo = $last) {
+              <span data-numero-bloco-unico>{{ n.apelido ?? 'Número ' + n.numero_id }}</span>{{ ultimo ? '.' : ', ' }}
+            }
+            Abra o Configurar a IA e passe cada parte para a sua seção.
+            <button type="button" class="otz-botao otz-botao--secundario" data-abrir-configurar [disabled]="verComo.abrindo() !== null" (click)="verComo.abrir(clienteId, 'configurar')">
+            Abrir o Configurar a IA
+          </button>
+          </span>
+        </div>
+      }
       <div class="ficha__grade">
         <section class="otz-card" aria-labelledby="ficha-conta" data-bloco="conta">
           <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ficha-conta">Conta</h2></div>
@@ -250,13 +266,13 @@ const RESUMO_MAXIMO = 500;
 
         <section class="otz-card" aria-labelledby="ficha-ia" data-bloco="ia-avancada">
           <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ficha-ia">IA (avançado)</h2></div>
-          <p>Prévia do contexto completo, instruções e base, ajustes próprios, o modelo do segmento (versão nova disponível e "Aplicar") e o histórico de alterações.</p>
+          <p>Prévia do contexto completo, instruções e base (só leitura), ajustes próprios, o modelo do segmento (versão nova disponível e "Aplicar") e o histórico de alterações.</p>
           <div class="otz-secao__acoes">
             <button type="button" class="otz-botao" data-abrir-ia [disabled]="verComo.abrindo() !== null" (click)="verComo.abrir(clienteId, 'ia')">
               Abrir IA (avançado)
             </button>
           </div>
-          <p class="otz-campo__ajuda">Abre o "Ver como" do cliente nesta tela. Para salvar instruções e base ou aplicar o modelo, passe a editar na faixa do topo.</p>
+          <p class="otz-campo__ajuda">Abre o "Ver como" do cliente nesta tela. Para aplicar o modelo, passe a editar na faixa do topo. Instruções e base se editam no Configurar a IA, por seção.</p>
         </section>
 
         <section class="otz-card" aria-labelledby="ficha-limites" data-bloco="limites">

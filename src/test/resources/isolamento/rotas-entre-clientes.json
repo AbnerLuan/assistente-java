@@ -662,6 +662,9 @@
   "GET /api/equipe/esperando": {
    "classe": "equipe"
   },
+  "GET /api/equipe/suporte/bases-em-bloco-unico": {
+   "classe": "equipe"
+  },
   "GET /api/equipe/acesso-atual": {
    "classe": "equipe"
   },

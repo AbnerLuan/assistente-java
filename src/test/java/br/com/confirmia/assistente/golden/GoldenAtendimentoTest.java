@@ -194,6 +194,7 @@ class GoldenAtendimentoTest extends GoldenBase {
 		m.put("POST /api/cliente/primeiros-passos", "rota da P2: só existe para cliente que não é o da instalação: coberta por PrimeirosPassosTest");
 		m.put("GET /api/equipe/suporte/clientes", "rota nova do suporte (spec S, S1), só da equipe: coberta por FotografiaDosClientesTest");
 		m.put("GET /api/equipe/suporte/clientes/{id}", "rota nova do suporte (spec S, S1), só da equipe: coberta por FichaDoClienteTest");
+		m.put("GET /api/equipe/suporte/bases-em-bloco-unico", "rota nova da U14, só da equipe: coberta por BasesEmBlocoUnicoTest");
 		m.put("POST /api/equipe/suporte/clientes/{id}/atendimentos", "rota nova do suporte (spec S, S2), só da equipe: coberta por AtendimentoDeSuporteTest");
 		for (String rota : new String[]{"GET /api/equipe/acesso-atual", "DELETE /api/equipe/acesso-atual", "POST /api/equipe/acesso-atual/editar"}) {
 			m.put(rota, "rota nova do suporte (spec S, S3), só da equipe em acesso ao cliente, com prazo e id gerados: coberta por AcessoAtualTest");
@@ -282,6 +283,7 @@ class GoldenAtendimentoTest extends GoldenBase {
 				"rota nova da cobrança (spec A, Asaas): recebe o evento do Asaas com o token dele e responde 200 sempre: coberta por ReceptorDoAsaasTest");
 		m.put("GET /api/equipe/suporte/clientes", "rota nova do suporte (spec S, S1), só da equipe: coberta por FotografiaDosClientesTest");
 		m.put("GET /api/equipe/suporte/clientes/{id}", "rota nova do suporte (spec S, S1), só da equipe: coberta por FichaDoClienteTest");
+		m.put("GET /api/equipe/suporte/bases-em-bloco-unico", "rota nova da U14, só da equipe: coberta por BasesEmBlocoUnicoTest");
 		m.put("POST /api/equipe/suporte/clientes/{id}/atendimentos", "rota nova do suporte (spec S, S2), só da equipe: coberta por AtendimentoDeSuporteTest");
 		for (String rota : new String[]{"GET /api/equipe/acesso-atual", "DELETE /api/equipe/acesso-atual", "POST /api/equipe/acesso-atual/editar"}) {
 			m.put(rota, "rota nova do suporte (spec S, S3), só da equipe em acesso ao cliente, com prazo e id gerados: coberta por AcessoAtualTest");

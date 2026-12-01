@@ -151,6 +151,23 @@ describe('IA (avançado) na ficha (I3)', () => {
     expect(texto(el.querySelector('[data-erro=acao]'))).toContain('Acesso somente para leitura');
   });
 
+  it('CAU5.14.3 com ia_editavel_aqui falso: instruções e base só leitura, sem Salvar, e o botão leva ao Configurar a IA', async () => {
+    const fixture = TestBed.createComponent(IaAvancadaPage);
+    fixture.detectChanges();
+    await estabilizar(fixture, 2);
+    http.expectOne('/api/numeros').flush([NUMERO]);
+    await estabilizar(fixture, 3);
+    http.expectOne('/api/atendimento/numeros/7/agente').flush(COM_MODELO_NOVO);
+    http.expectOne('/api/atendimento/numeros/7/config').flush({ ia_instrucoes: 'Instruções do cliente', ia_base: 'Base do cliente', ia_editavel_aqui: false });
+    await estabilizar(fixture, 2);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('#ia-instrucoes')).toBeNull();
+    expect(el.querySelector('[data-salvar]')).toBeNull();
+    expect(texto(el.querySelector('[data-texto="instrucoes"]'))).toBe('Instruções do cliente');
+    expect(el.querySelector('[data-bloco=textos] [data-editar-no-configurar]')).not.toBeNull();
+    http.expectNone((r) => r.method === 'PUT');
+  });
+
   it('a prévia mostra os blocos do contexto como a IA os recebe, com as versões', async () => {
     const { el, fixture } = await abrir();
     (el.querySelector('[data-ver-previa]') as HTMLButtonElement).click();

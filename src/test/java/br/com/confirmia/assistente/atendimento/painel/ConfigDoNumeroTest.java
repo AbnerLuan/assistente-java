@@ -23,7 +23,7 @@ class ConfigDoNumeroTest extends BaseDoPainelDoAtendimento {
 	private static final List<String> CHAVES = List.of("numero_id", "modo", "agente_id", "limite_diario_usd", "agrupamento_s",
 			"carencia_s", "retorno_ia_min", "horario_json", "fuso", "max_respostas_hora", "max_turnos_ia", "grupo_interno_jid",
 			"alerta_sem_resposta_min", "mensagem_transferencia", "atualizado_em", "ia_instrucoes", "ia_base", "ia_modelo", "papel",
-			"comandos_autorizados", "provedor", "provedor_configurado", "endpoint_configurado", "gateway_ativo");
+			"comandos_autorizados", "provedor", "provedor_configurado", "endpoint_configurado", "gateway_ativo", "ia_editavel_aqui");
 
 	private String url(long n) {
 		return "/numeros/" + n + "/config";
@@ -221,6 +221,16 @@ class ConfigDoNumeroTest extends BaseDoPainelDoAtendimento {
 		var r = put(url(numA), "{\"ia_instrucoes\":\"   \",\"ia_base\":\"\"}");
 		assertThat(r.json().get("ia_instrucoes").isNull()).isTrue();
 		assertThat(r.json().get("ia_base").isNull()).isTrue();
+	}
+
+	@Test
+	void cau5_14_2_na_instalacao_sem_o_configurar_a_ia_a_rota_segue_gravando_instrucoes_e_base() {
+		// Sem o painel do cliente (a instalação, ou a chave desligada) esta rota é o único jeito de editar: grava como antes e o GET diz que é editável aqui
+		assertThat(get(url(numA)).json().get("ia_editavel_aqui").asBoolean()).isTrue();
+		var r = put(url(numA), "{\"ia_instrucoes\":\"Fale com carinho\",\"ia_base\":\"## Serviços e preços\\nLimpeza\"}");
+		assertThat(r.status()).isEqualTo(200);
+		assertThat(r.json().get("ia_editavel_aqui").asBoolean()).isTrue();
+		assertThat(coluna(numA, "ia_instrucoes")).isEqualTo("Fale com carinho");
 	}
 
 	@Test

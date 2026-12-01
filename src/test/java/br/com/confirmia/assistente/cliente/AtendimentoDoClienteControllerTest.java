@@ -247,9 +247,10 @@ class AtendimentoDoClienteControllerTest extends BaseDoPainelDoCliente {
 
 	@Test
 	void cap11_limites_exatos_passam_e_o_texto_unicode_volta_inteiro() {
+		// U14: a base vai até 5.000 por seção (o texto solto é "Outras informações"); o total de 30.000 do campo segue conferido no formato
 		String base = "Atendemos às terças — 日本語 ñ ç 🚀 \\\"aspas\\\" e \\\\ barra";
 		var r = put(tokenDeB, NUMERO_DE_B,
-				"{\"instrucoes\":\"" + "i".repeat(4000) + "\",\"informacoes\":\"" + "b".repeat(30000) + "\",\"mensagem_ao_passar\":\"" + "m".repeat(500)
+				"{\"instrucoes\":\"" + "i".repeat(4000) + "\",\"informacoes\":\"" + "b".repeat(5000) + "\",\"mensagem_ao_passar\":\"" + "m".repeat(500)
 						+ "\",\"avisar_sem_resposta_min\":240}");
 		assertThat(status(r)).as(texto(r).length() > 200 ? "corpo grande" : texto(r)).isEqualTo(200);
 		assertThat(corpo(r).get("instrucoes").asString()).hasSize(4000);
@@ -479,6 +480,70 @@ class AtendimentoDoClienteControllerTest extends BaseDoPainelDoCliente {
 		assertThat(config(NUMERO_DE_A)).isEqualTo(antesA);
 		assertThat(config(NUMERO_DE_B).get("ia_instrucoes").asString()).isEqualTo("instrucoes de antes");
 		assertThat(comoSuperusuario("SELECT count(*) FROM painel_do_cliente")).isEqualTo("0");
+	}
+
+	// --- U14: os mesmos limites no servidor e na tela ---
+
+	@Test
+	void cau5_14_4_secao_acima_de_5000_da_422_com_o_nome_da_secao_e_nao_grava_nada() {
+		String cinco = "a".repeat(5000);
+		String base = "## Serviços e preços\\n" + cinco + "\\n\\n## Perguntas frequentes\\n" + cinco + "b";
+		var r = put(tokenDeB, NUMERO_DE_B, "{\"instrucoes\":\"nao grava\",\"informacoes\":\"" + base + "\"}");
+		assertThat(status(r)).as(texto(r)).isEqualTo(422);
+		assertThat(corpo(r).get("detail").asString()).contains("\"Perguntas frequentes\"").contains("5.000").contains("5.001");
+		var c = config(NUMERO_DE_B);
+		assertThat(c.get("ia_instrucoes").asString()).as("o 422 não grava nenhum campo do corpo").isEqualTo("instrucoes de antes");
+		assertThat(c.get("ia_base").asString()).isEqualTo("base de antes");
+		// o bloco único acima de 5.000 (tudo em "Outras informações") também é recusado
+		var bloco = put(tokenDeB, NUMERO_DE_B, "{\"informacoes\":\"" + "b".repeat(5001) + "\"}");
+		assertThat(status(bloco)).isEqualTo(422);
+		assertThat(corpo(bloco).get("detail").asString()).contains("\"Outras informações\"");
+	}
+
+	@Test
+	void cau5_14_4_exatamente_5000_por_secao_passa_e_o_total_do_campo_acima_de_30000_da_422() {
+		String cinco = "a".repeat(5000);
+		var secoes = new StringBuilder();
+		for (String titulo : List.of("Serviços e preços", "Perguntas frequentes", "Endereço e como chegar", "Formas de pagamento", "Outras informações")) {
+			secoes.append("## ").append(titulo).append("\\n").append(cinco).append("\\n\\n");
+		}
+		var r = put(tokenDeB, NUMERO_DE_B, "{\"informacoes\":\"" + secoes + "\"}");
+		assertThat(status(r)).as(texto(r).length() > 200 ? "corpo grande" : texto(r)).isEqualTo(200);
+		assertThat(config(NUMERO_DE_B).get("ia_base").asString()).hasSizeGreaterThan(25000);
+		// o total do campo segue 30.000 (o formato do campo vem antes da conferência das seções)
+		assertThat(status(put(tokenDeB, NUMERO_DE_B, "{\"informacoes\":\"" + "c".repeat(30001) + "\"}"))).isEqualTo(422);
+	}
+
+	@Test
+	void cau5_14_4_instrucoes_acima_de_4000_da_422_e_4000_passa() {
+		assertThat(status(put(tokenDeB, NUMERO_DE_B, "{\"instrucoes\":\"" + "i".repeat(4000) + "\"}"))).isEqualTo(200);
+		var r = put(tokenDeB, NUMERO_DE_B, "{\"instrucoes\":\"" + "i".repeat(4001) + "\"}");
+		assertThat(status(r)).isEqualTo(422);
+		assertThat(config(NUMERO_DE_B).get("ia_instrucoes").asString()).hasSize(4000);
+	}
+
+	@Test
+	void cau5_14_4_base_apagada_e_sem_a_base_no_corpo_nao_passam_pela_conferencia_das_secoes() {
+		assertThat(status(put(tokenDeB, NUMERO_DE_B, "{\"informacoes\":\"\"}"))).isEqualTo(200);
+		assertThat(status(put(tokenDeB, NUMERO_DE_B, "{\"fuso\":\"America/Bahia\"}"))).isEqualTo(200);
+	}
+
+	@Test
+	void cau5_14_2_com_o_painel_do_cliente_a_rota_da_equipe_recusa_instrucoes_e_base_e_o_get_diz_que_nao_e_editavel_aqui() {
+		// A rota é da equipe: ela chega ao cliente pelo "ver como" em edição
+		String token = tokenDaResposta(abrirAcesso(tokenDoDonoDaEquipe(), 2, "editar", "conferir a rota da equipe no cliente com painel"));
+		String rota = "/api/atendimento/numeros/" + NUMERO_DE_B + "/config";
+		var antes = config(NUMERO_DE_B);
+		for (var envio : List.of(Map.of("ia_instrucoes", "x"), Map.of("ia_base", "## Serviços e preços"))) {
+			var r = pedirFora("PUT", rota, token, JSON.writeValueAsString(envio));
+			assertThat(status(r)).as(texto(r)).isEqualTo(422);
+			assertThat(corpo(r).get("detail").asString()).contains("Configurar a IA");
+		}
+		assertThat(config(NUMERO_DE_B)).as("o 422 não grava nada").isEqualTo(antes);
+		assertThat(corpo(pedirFora("GET", rota, token, null)).get("ia_editavel_aqui").asBoolean()).isFalse();
+		// os outros campos da rota seguem aceitos
+		assertThat(status(pedirFora("PUT", rota, token, JSON.writeValueAsString(Map.of("agrupamento_s", 50))))).isEqualTo(200);
+		assertThat(config(NUMERO_DE_B).get("agrupamento_s").asInt()).isEqualTo(50);
 	}
 
 	// --- segurança da sombra (D6) ---

@@ -130,6 +130,35 @@ public final class SecoesDaBase {
 		return preenchida(ler(base).get(Secao.SERVICOS));
 	}
 
+	/** O máximo de caracteres de cada seção da base (o mesmo do Configurar a IA, no front); o total da base segue o limite do campo. */
+	public static final int LIMITE_DA_SECAO = 5000;
+
+	/** A primeira seção (na ordem) acima de {@link #LIMITE_DA_SECAO} caracteres, ou {@code null}. Conta pontos de código, como o limite dos outros campos de texto. */
+	public static @Nullable Secao secaoAcimaDoLimite(@Nullable String base) {
+		for (var par : ler(base).entrySet()) {
+			if (par.getValue().codePointCount(0, par.getValue().length()) > LIMITE_DA_SECAO) {
+				return par.getKey();
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * A base num bloco só (U14): tem texto, mas ele está todo em "Outras informações" (as outras quatro seções vazias), ou "Outras informações" passa do limite da seção. É a base antiga,
+	 * escrita antes das seções: a IA não acha os serviços e o Configurar a IA não deixa salvar sem distribuir o texto.
+	 */
+	public static boolean blocoUnico(@Nullable String base) {
+		var secoes = ler(base);
+		String outras = secoes.getOrDefault(Secao.OUTRAS, "");
+		if (outras.isEmpty()) {
+			return false;
+		}
+		if (outras.codePointCount(0, outras.length()) > LIMITE_DA_SECAO) {
+			return true;
+		}
+		return secoes.entrySet().stream().filter(e -> e.getKey() != Secao.OUTRAS).allMatch(e -> e.getValue().isEmpty());
+	}
+
 	/**
 	 * As respostas antigas do cadastro nas seções vazias ou com marcador (I4): serviços e perguntas, e o horário em "Outras informações" enquanto não há grade. Nunca troca o que
 	 * está escrito; sem nada a acrescentar devolve a base como veio.

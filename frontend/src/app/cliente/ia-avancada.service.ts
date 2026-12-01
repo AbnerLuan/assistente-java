@@ -31,6 +31,8 @@ export interface AplicacaoDoModeloNova {
 export interface ConfigDaIa {
   ia_instrucoes: string | null;
   ia_base: string | null;
+  // Spec U14: falso onde o Configurar a IA é a fonte (o servidor recusa gravar por aqui)
+  ia_editavel_aqui?: boolean;
 }
 
 export interface PreviaDoContexto {

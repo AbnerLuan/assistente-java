@@ -27,6 +27,8 @@ describe('Clientes: botões da equipe', () => {
     expect(novo.getAttribute('href')).toBe('/equipe/clientes/novo');
     expect(aceite.textContent!.trim()).toBe('Registrar aceite');
     expect(aceite.getAttribute('href')).toBe('/equipe/clientes/aceite');
+    // Spec U14: a lista pede também a contagem de bases em bloco único; estas specs não a exercitam
+    http.match((r) => r.url.endsWith('/bases-em-bloco-unico'));
     http.verify();
     localStorage.clear();
   });

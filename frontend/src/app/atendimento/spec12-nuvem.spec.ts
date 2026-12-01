@@ -331,6 +331,33 @@ describe('Spec 12: seção "IA na nuvem" (provedor nuvem)', () => {
     f.destroy();
   });
 
+  it('CAU5.14.2 com ia_editavel_aqui falso: instruções e base só leitura e o salvar nunca as manda', async () => {
+    const f = await abrir(nuvem({ ia_instrucoes: 'Seja cordial', ia_base: 'Abrimos às 8h', ia_modelo: 'claude-haiku-4-5', ia_editavel_aqui: false }));
+    expect(el(f).querySelector('#config-ia_instrucoes')).toBeNull();
+    expect(el(f).querySelector('#config-ia_base')).toBeNull();
+    expect(texto(el(f).querySelector('[data-texto="instrucoes"]'))).toBe('Seja cordial');
+    expect(el(f).querySelector('[data-editar-no-configurar]')).not.toBeNull();
+    const select = el(f).querySelector<HTMLSelectElement>('#config-ia_modelo')!;
+    select.value = '';
+    select.dispatchEvent(new Event('change'));
+    await bombear(f);
+    const [put] = await salvar(f);
+    const corpo = put.request.body as Record<string, unknown>;
+    expect(Object.keys(corpo)).not.toContain('ia_instrucoes');
+    expect(Object.keys(corpo)).not.toContain('ia_base');
+    put.flush(nuvem({ ia_editavel_aqui: false }));
+    f.destroy();
+  });
+
+  it('CAU5.14.2 com ia_editavel_aqui verdadeiro ou ausente (a instalação, ou o painel do cliente desligado): editável como antes', async () => {
+    for (const extra of [{ ia_editavel_aqui: true }, {}]) {
+      const f = await abrir(nuvem({ ia_instrucoes: 'Seja cordial', ...extra }));
+      expect(area(f, 'config-ia_instrucoes').value).toBe('Seja cordial');
+      expect(el(f).querySelector('[data-textos-so-leitura]')).toBeNull();
+      f.destroy();
+    }
+  });
+
   it('salvar manda só os campos ia_* alterados, aparados; esvaziar manda ""; modelo padrão vira null', async () => {
     const f = await abrir(
       nuvem({ ia_instrucoes: 'velhas', ia_base: 'BASE', ia_modelo: 'claude-haiku-4-5' }),

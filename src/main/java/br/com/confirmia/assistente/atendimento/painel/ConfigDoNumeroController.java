@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RestController;
 import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
 import br.com.confirmia.assistente.atendimento.EmpresaDoAtendimento;
 import br.com.confirmia.assistente.base.seguranca.ComCorpoJson;
+import br.com.confirmia.assistente.base.erro.ErroHttp;
+import br.com.confirmia.assistente.cliente.PainelDoCliente;
 import br.com.confirmia.assistente.base.erro.Erros;
 import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
@@ -35,6 +37,7 @@ class ConfigDoNumeroController {
 
 	private static final String ROTA = "/api/atendimento";
 	private static final String ROTA_NUMERO = ROTA + "/numeros/{numero_id}";
+	static final String MENSAGEM_FONTE_UNICA = "as instruções e a base da IA são editadas em Configurar a IA (na equipe, pelo \"ver como\" do cliente); esta rota não as grava";
 
 	private final GravacaoDaConfig gravacao;
 	private final ResumoDosNumeros resumo;
@@ -42,9 +45,11 @@ class ConfigDoNumeroController {
 	private final EmpresaDoAtendimento empresa;
 	private final NumerosDoPerfil doPerfil;
 	private final ClienteEvolution evolution;
+	private final PainelDoCliente painel;
 
 	ConfigDoNumeroController(GravacaoDaConfig gravacao, ResumoDosNumeros resumo, ConfigDoAtendimento configs,
-			EmpresaDoAtendimento empresa, NumerosDoPerfil doPerfil, ClienteEvolution evolution) {
+			EmpresaDoAtendimento empresa, NumerosDoPerfil doPerfil, ClienteEvolution evolution, PainelDoCliente painel) {
+		this.painel = painel;
 		this.gravacao = gravacao;
 		this.resumo = resumo;
 		this.configs = configs;
@@ -71,7 +76,7 @@ class ConfigDoNumeroController {
 	Map<String, Object> obter(@PathVariable("numero_id") String idBruto) {
 		long id = idDoCaminho(idBruto);
 		doPerfil.numeroExistente(id);
-		return gravacao.saida(id);
+		return comEditavelAqui(gravacao.saida(id));
 	}
 
 	@PutMapping(ROTA_NUMERO + "/config")
@@ -84,7 +89,19 @@ class ConfigDoNumeroController {
 		var corpo = ModelosDoPainel.lerConfigIn(Pydantic.corpoJson(requisicao, erros), erros);
 		erros.lancarSeHouver();
 		doPerfil.numeroExistente(id);
-		return gravacao.gravar(id, corpo.campos());
+		// U14: onde o Configurar a IA existe (painel do cliente ligado e cliente fora da instalação), as seções dele são a fonte única das instruções e da base: a equipe as lê aqui e as edita pelo
+		// "ver como". Onde ele não existe (a instalação, ou a chave desligada), esta rota segue sendo o único jeito de editar e grava como antes.
+		if (painel.modoCliente() && (corpo.campos().containsKey("ia_instrucoes") || corpo.campos().containsKey("ia_base"))) {
+			throw new ErroHttp(422, MENSAGEM_FONTE_UNICA);
+		}
+		return comEditavelAqui(gravacao.gravar(id, corpo.campos()));
+	}
+
+	/** U14: {@code ia_editavel_aqui} diz à tela se instruções e base se editam por esta rota (verdadeiro) ou só pelo Configurar a IA (falso): a mesma regra do painel do cliente. */
+	private Map<String, Object> comEditavelAqui(Map<String, Object> config) {
+		var saida = new LinkedHashMap<>(config);
+		saida.put("ia_editavel_aqui", !painel.modoCliente());
+		return saida;
 	}
 
 	/** Qual número é o de comandos (spec 27), para a marca na tela Números, e se o gateway está ligado. */

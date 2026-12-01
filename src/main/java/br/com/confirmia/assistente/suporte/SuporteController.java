@@ -48,8 +48,10 @@ class SuporteController {
 	private final FichaDoCliente ficha;
 	private final AtendimentosDeSuporte atendimentos;
 	private final Clock relogio;
+	private final BasesEmBlocoUnico blocoUnico;
 
-	SuporteController(ListaDeClientes lista, FichaDoCliente ficha, AtendimentosDeSuporte atendimentos, Clock relogio) {
+	SuporteController(ListaDeClientes lista, FichaDoCliente ficha, AtendimentosDeSuporte atendimentos, Clock relogio, BasesEmBlocoUnico blocoUnico) {
+		this.blocoUnico = blocoUnico;
 		this.lista = lista;
 		this.ficha = ficha;
 		this.atendimentos = atendimentos;
@@ -64,6 +66,14 @@ class SuporteController {
 		String situacao = Pydantic.literalDaConsulta(requisicao, erros, "situacao", SITUACOES);
 		erros.lancarSeHouver();
 		return lista.listar(situacao);
+	}
+
+	/** U14: a contagem de contas com a base em bloco único (a Visão geral da equipe); só ids, nomes de cliente e contagens, nunca o texto da base. */
+	@GetMapping("/api/equipe/suporte/bases-em-bloco-unico")
+	@SoNoAtendimento
+	@ExigePermissao(funcao = CatalogoDePermissoes.EQUIPE)
+	Map<String, Object> basesEmBlocoUnico() {
+		return blocoUnico.contas();
 	}
 
 	@GetMapping("/api/equipe/suporte/clientes/{id}")

@@ -13,6 +13,7 @@ import { mensagemErro } from '../../shared/erro';
 import { apararComoServidor, caracteres } from '../../shared/aparar';
 import { formatarUsd } from '../../shared/moeda';
 import { AjudaImports } from '../../shared/ajuda';
+import { TextosDaIaSoLeitura } from '../../cliente/textos-da-ia-so-leitura';
 import { AbaConfig } from './aba-base';
 import { MODOS_COM_IA } from './numero-contexto';
 
@@ -22,7 +23,7 @@ const PAPEIS: PapelNumero[] = ['atendimento', 'comandos'];
 // Spec 38: o papel e o modo juntos, a IA na nuvem (provedor, modelo, instruções, base) e o custo.
 @Component({
   selector: 'app-aba-quem-responde',
-  imports: [AjudaImports],
+  imports: [AjudaImports, TextosDaIaSoLeitura],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './aba.css',
   template: `
@@ -147,59 +148,64 @@ const PAPEIS: PapelNumero[] = ['atendimento', 'comandos'];
                 <i class="pi pi-info-circle" aria-hidden="true"></i>
                 <app-apoio id="config-ia-dados" chave="atendimento.nuvem.dados" />
               </div>
-              <div class="otz-campo" [class.otz-campo--invalido]="instrucoesInvalidas()">
-                <div class="aba__rotulo">
-                  <label class="otz-campo__rotulo" for="config-ia_instrucoes">Instruções</label>
-                  <span class="aba__contador">{{ caracteresInstrucoes() }}/{{ limitesIa.instrucoes }}</span>
-                </div>
-                <textarea
-                  id="config-ia_instrucoes"
-                  class="otz-campo__controle aba__texto"
-                  rows="6"
-                  [readonly]="soLeitura()"
-                  [value]="iaInstrucoes()"
-                  (input)="iaInstrucoes.set($any($event.target).value)"
-                  [attr.aria-invalid]="instrucoesInvalidas() ? 'true' : null"
-                  [attr.aria-describedby]="
-                    (instrucoesInvalidas() ? 'config-ia_instrucoes-erro ' : '') + 'config-ia_instrucoes-ajuda config-ia-dados'
-                  "
-                ></textarea>
-                @if (instrucoesInvalidas()) {
-                  <p id="config-ia_instrucoes-erro" class="otz-campo__erro">
-                    <i class="pi pi-exclamation-circle" aria-hidden="true"></i>As instruções têm até
-                    {{ limitesIa.instrucoes }} caracteres.
-                  </p>
-                }
-                <app-apoio id="config-ia_instrucoes-ajuda" chave="atendimento.nuvem.instrucoes" />
-              </div>
-              <div class="otz-campo" [class.otz-campo--invalido]="baseInvalida()">
-                <div class="aba__rotulo">
-                  <label class="otz-campo__rotulo" for="config-ia_base">Base de conhecimento</label>
-                  <span class="aba__contador">{{ caracteresBase() }}/{{ limitesIa.base }}</span>
-                </div>
-                <textarea
-                  id="config-ia_base"
-                  class="otz-campo__controle aba__texto"
-                  rows="12"
-                  [readonly]="soLeitura()"
-                  [value]="iaBase()"
-                  (input)="iaBase.set($any($event.target).value)"
-                  [attr.aria-invalid]="baseInvalida() ? 'true' : null"
-                  [attr.aria-describedby]="(baseInvalida() ? 'config-ia_base-erro ' : '') + 'config-ia_base-ajuda config-ia-dados'"
-                ></textarea>
-                @if (baseInvalida()) {
-                  <p id="config-ia_base-erro" class="otz-campo__erro">
-                    <i class="pi pi-exclamation-circle" aria-hidden="true"></i>A base de conhecimento tem até
-                    {{ limitesIa.base }} caracteres.
-                  </p>
-                } @else if (!caracteresBase()) {
-                  <div id="config-ia_base-vazia" class="otz-mensagem otz-mensagem--alerta" role="status">
-                    <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-                    <span>A base está vazia: a IA não sabe nada da empresa e passa quase tudo para o colaborador.</span>
+              @if (iaEditavel()) {
+                <div class="otz-campo" [class.otz-campo--invalido]="instrucoesInvalidas()">
+                  <div class="aba__rotulo">
+                    <label class="otz-campo__rotulo" for="config-ia_instrucoes">Instruções</label>
+                    <span class="aba__contador">{{ caracteresInstrucoes() }}/{{ limitesIa.instrucoes }}</span>
                   </div>
-                }
-                <app-apoio id="config-ia_base-ajuda" chave="atendimento.nuvem.base" />
-              </div>
+                  <textarea
+                    id="config-ia_instrucoes"
+                    class="otz-campo__controle aba__texto"
+                    rows="6"
+                    [readonly]="soLeitura()"
+                    [value]="iaInstrucoes()"
+                    (input)="iaInstrucoes.set($any($event.target).value)"
+                    [attr.aria-invalid]="instrucoesInvalidas() ? 'true' : null"
+                    [attr.aria-describedby]="
+                      (instrucoesInvalidas() ? 'config-ia_instrucoes-erro ' : '') + 'config-ia_instrucoes-ajuda config-ia-dados'
+                    "
+                  ></textarea>
+                  @if (instrucoesInvalidas()) {
+                    <p id="config-ia_instrucoes-erro" class="otz-campo__erro">
+                      <i class="pi pi-exclamation-circle" aria-hidden="true"></i>As instruções têm até
+                      {{ limitesIa.instrucoes }} caracteres.
+                    </p>
+                  }
+                  <app-apoio id="config-ia_instrucoes-ajuda" chave="atendimento.nuvem.instrucoes" />
+                </div>
+                <div class="otz-campo" [class.otz-campo--invalido]="baseInvalida()">
+                  <div class="aba__rotulo">
+                    <label class="otz-campo__rotulo" for="config-ia_base">Base de conhecimento</label>
+                    <span class="aba__contador">{{ caracteresBase() }}/{{ limitesIa.base }}</span>
+                  </div>
+                  <textarea
+                    id="config-ia_base"
+                    class="otz-campo__controle aba__texto"
+                    rows="12"
+                    [readonly]="soLeitura()"
+                    [value]="iaBase()"
+                    (input)="iaBase.set($any($event.target).value)"
+                    [attr.aria-invalid]="baseInvalida() ? 'true' : null"
+                    [attr.aria-describedby]="(baseInvalida() ? 'config-ia_base-erro ' : '') + 'config-ia_base-ajuda config-ia-dados'"
+                  ></textarea>
+                  @if (baseInvalida()) {
+                    <p id="config-ia_base-erro" class="otz-campo__erro">
+                      <i class="pi pi-exclamation-circle" aria-hidden="true"></i>A base de conhecimento tem até
+                      {{ limitesIa.base }} caracteres.
+                    </p>
+                  } @else if (!caracteresBase()) {
+                    <div id="config-ia_base-vazia" class="otz-mensagem otz-mensagem--alerta" role="status">
+                      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                      <span>A base está vazia: a IA não sabe nada da empresa e passa quase tudo para o colaborador.</span>
+                    </div>
+                  }
+                  <app-apoio id="config-ia_base-ajuda" chave="atendimento.nuvem.base" />
+                </div>
+              } @else {
+                <!-- Spec U14: onde o Configurar a IA existe, instruções e base vêm das seções dele; aqui só leitura -->
+                <app-textos-da-ia-so-leitura [instrucoes]="c.ia_instrucoes ?? null" [base]="c.ia_base ?? null" />
+              }
               <div class="otz-campo aba__campo-curto">
                 <div class="aba__rotulo">
                   <label class="otz-campo__rotulo" for="config-ia_modelo">Modelo</label>
@@ -289,10 +295,12 @@ export class AbaQuemResponde extends AbaConfig {
   protected readonly modoExibido = computed<ModoAtendimento>(() => (this.comandos() ? 'desligado' : this.modo()));
   protected readonly caracteresInstrucoes = computed(() => caracteres(apararComoServidor(this.iaInstrucoes())));
   protected readonly caracteresBase = computed(() => caracteres(apararComoServidor(this.iaBase())));
+  // Spec U14: false onde as instruções e a base só se editam no Configurar a IA (o servidor recusa gravá-las por esta rota)
+  protected readonly iaEditavel = computed(() => this.ctx.config()?.ia_editavel_aqui !== false);
   protected readonly instrucoesInvalidas = computed(
-    () => this.ctx.nuvem() && this.caracteresInstrucoes() > LIMITES_IA.instrucoes,
+    () => this.ctx.nuvem() && this.iaEditavel() && this.caracteresInstrucoes() > LIMITES_IA.instrucoes,
   );
-  protected readonly baseInvalida = computed(() => this.ctx.nuvem() && this.caracteresBase() > LIMITES_IA.base);
+  protected readonly baseInvalida = computed(() => this.ctx.nuvem() && this.iaEditavel() && this.caracteresBase() > LIMITES_IA.base);
   // A lista do servidor e, se não estiver nela (ou antes de carregar), o modelo atual.
   protected readonly opcoesDeModelo = computed(() => {
     const lista = this.modelos();
@@ -355,10 +363,12 @@ export class AbaQuemResponde extends AbaConfig {
     }
     // Os campos da IA na nuvem só vão com o provedor nuvem, e só quando mudaram ('' esvazia).
     if (this.ctx.nuvem()) {
-      const instrucoes = apararComoServidor(this.iaInstrucoes());
-      if (instrucoes !== (atual?.ia_instrucoes ?? '')) alteracao.ia_instrucoes = instrucoes;
-      const base = apararComoServidor(this.iaBase());
-      if (base !== (atual?.ia_base ?? '')) alteracao.ia_base = base;
+      if (this.iaEditavel()) {
+        const instrucoes = apararComoServidor(this.iaInstrucoes());
+        if (instrucoes !== (atual?.ia_instrucoes ?? '')) alteracao.ia_instrucoes = instrucoes;
+        const base = apararComoServidor(this.iaBase());
+        if (base !== (atual?.ia_base ?? '')) alteracao.ia_base = base;
+      }
       if (this.iaModelo() !== (atual?.ia_modelo ?? '')) alteracao.ia_modelo = this.iaModelo() || null;
     }
     return alteracao;

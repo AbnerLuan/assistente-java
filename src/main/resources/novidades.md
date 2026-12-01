@@ -1,5 +1,12 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-30 — Instruções e base da IA num lugar só
+- Para: clientes e equipe
+- Instruções e base de conhecimento agora se escrevem só em Configurar a IA, por seção. Em WhatsApp e IA (Quem responde) e em IA (avançado) elas aparecem montadas, só para ler, com o botão "Editar em Configurar a IA". Antes havia três lugares e cada um escrevia de um jeito.
+- Cada seção da base tem até 5.000 caracteres, e agora o sistema confere isso ao salvar: se passar, a mensagem diz qual seção. As instruções seguem com até 4.000.
+- Para a equipe: a ficha do cliente avisa "Base em bloco único: distribuir nas seções" quando o texto da base está todo em "Outras informações" (a IA não acha os serviços), e a lista de Clientes mostra quantas contas estão assim.
+- O que fazer: abrir as contas avisadas no "Ver como", em Configurar a IA, e passar cada parte do texto para a sua seção.
+
 ## 2026-11-30 — Acabamento do painel do cliente
 - Para: clientes e equipe
 - Todas as telas do painel têm a mesma largura, centralizadas ao lado do menu. Em Configurar a IA, cada opção de "Como a IA responde" é um cartão inteiro clicável, com o título ao lado do círculo. As caixas de "Instruções para a IA" e das seções crescem com o texto, sem rolagem própria, e os exemplos em cinza vêm do modelo do segmento da sua conta.

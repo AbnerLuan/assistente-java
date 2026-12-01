@@ -240,6 +240,8 @@ public final class CatalogoDePermissoes {
 				"GET /api/equipe/atualizacoes",
 				// Spec O, O4: a fila única de conversas esperando a equipe, de todos os clientes
 				"GET /api/equipe/esperando",
+				// Spec U5, U14: a contagem de contas com a base em bloco único (a Visão geral da equipe)
+				"GET /api/equipe/suporte/bases-em-bloco-unico",
 				"GET /api/equipe/cadastros/{id}",
 				"POST /api/equipe/cadastros/{id}/aprovar",
 				"POST /api/equipe/cadastros/{id}/recusar",

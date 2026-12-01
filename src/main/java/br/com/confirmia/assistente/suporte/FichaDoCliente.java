@@ -23,7 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * A ficha do cliente (spec Suporte, S2, D5): conta, assinatura com as cobranças, a fotografia (números, limites e avisos), os acessos da equipe e o suporte (os minutos do mês e os
- * últimos atendimentos). Tudo vem da camada da equipe: a ficha nunca entra no contexto do cliente, então abri-la não é acesso a ele e não vai à auditoria dele. As ações de cobrança
+ * últimos atendimentos). Tudo vem da camada da equipe, menos o aviso de base em bloco único (U14: só o id e o apelido dos números, lidos pelo caminho explícito da equipe, {@link BasesEmBlocoUnico}): abrir a ficha não é acesso ao cliente e não vai à auditoria dele. As ações de cobrança
  * não moram aqui: são as rotas da assinatura (D5).
  */
 @Component
@@ -40,10 +40,12 @@ public class FichaDoCliente {
 	private final ListaDeClientes lista;
 	private final Aprovacao aprovacao;
 	private final ProximoPassoDaEquipe proximoPasso;
+	private final BasesEmBlocoUnico blocoUnico;
 	private final Clock relogio;
 
 	FichaDoCliente(ResumosDosClientes resumos, FichasDosClientes fichas, AtendimentosDeSuporte atendimentos, ListaDeClientes lista, Aprovacao aprovacao,
-			ProximoPassoDaEquipe proximoPasso, Clock relogio) {
+			ProximoPassoDaEquipe proximoPasso, BasesEmBlocoUnico blocoUnico, Clock relogio) {
+		this.blocoUnico = blocoUnico;
 		this.relogio = relogio;
 		this.aprovacao = aprovacao;
 		this.proximoPasso = proximoPasso;
@@ -76,6 +78,8 @@ public class FichaDoCliente {
 		ficha.put("assinatura", fichas.assinatura(clienteId));
 		ficha.put("resumo", resumo == null ? null : lista.medidas(resumo, lista.atencao(resumo)));
 		ficha.put("avisos", avisos(resumo));
+		// U14: os números com a base num bloco só (id e apelido); a tela avisa "distribuir nas seções"
+		ficha.put("bases_em_bloco_unico", blocoUnico.doCliente(clienteId));
 		ficha.put("acessos", fichas.acessos(clienteId, ULTIMOS, relogio.instant()));
 		var suporte = new LinkedHashMap<String, Object>();
 		suporte.put("minutos_mes", atendimentos.minutosDoMes(clienteId));
