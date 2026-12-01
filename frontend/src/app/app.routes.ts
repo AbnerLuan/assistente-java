@@ -162,6 +162,13 @@ export const routes: Routes = [
         canDeactivate: [alteracoesPendentesGuard],
       },
       {
+        path: 'agenda/configurar',
+        title: 'Agenda',
+        data: { funcao: 'cliente_config' },
+        loadComponent: () => import('./cliente/agenda/configurar-agenda.page').then((m) => m.ConfigurarAgendaPage),
+        canDeactivate: [alteracoesPendentesGuard],
+      },
+      {
         path: 'ia-avancada',
         title: 'IA (avançado)',
         canActivate: [soNoVerComoGuard],

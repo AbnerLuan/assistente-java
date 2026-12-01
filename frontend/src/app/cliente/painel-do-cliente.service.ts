@@ -14,6 +14,7 @@ export type ItemDoMenuDoCliente =
   | 'conversas'
   | 'esperando'
   | 'configurar'
+  | 'agenda-configurar'
   | 'whatsapp'
   | 'relatorios'
   | 'envio-em-massa'
