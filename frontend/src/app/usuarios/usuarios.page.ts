@@ -8,6 +8,7 @@ import {
   afterNextRender,
   computed,
   inject,
+  input,
   signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -93,12 +94,14 @@ type AcaoUsuario = 'salvar' | 'redefinir' | 'excluir';
   host: { '(window:beforeunload)': 'avisarAoFecharAba($event)' },
   template: `
     <header class="otz-cabecalho-pagina">
-      <div>
-        <h1 class="otz-cabecalho-pagina__titulo">Usuários</h1>
-        <p class="otz-cabecalho-pagina__subtitulo">
-          Cadastre quem usa este painel e escolha o que cada pessoa vê e edita.
-        </p>
-      </div>
+      @if (!embutida()) {
+        <div>
+          <h1 class="otz-cabecalho-pagina__titulo">Usuários</h1>
+          <p class="otz-cabecalho-pagina__subtitulo">
+            Cadastre quem usa este painel e escolha o que cada pessoa vê e edita.
+          </p>
+        </div>
+      }
       <div class="otz-cabecalho-pagina__acoes">
         <button class="otz-botao" id="usuarios-novo" type="button" (click)="novo()">
           <i class="pi pi-plus" aria-hidden="true"></i>Novo usuário
@@ -465,6 +468,8 @@ type AcaoUsuario = 'salvar' | 'redefinir' | 'excluir';
   `,
 })
 export class UsuariosPage implements OnInit, ComAlteracoesPendentes {
+  // Spec U5, U24: dentro da tela Pessoas a seção tem o título dela; aqui some só o título da página (o botão "Novo usuário" fica)
+  readonly embutida = input(false);
   protected readonly servico = inject(UsuariosService);
   protected readonly euService = inject(EuService);
   private readonly avisos = inject(Avisos);

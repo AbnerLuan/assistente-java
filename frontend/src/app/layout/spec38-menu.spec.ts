@@ -17,6 +17,7 @@ import { StatusService } from '../core/status.service';
 import { routes } from '../app.routes';
 import { TEXTOS } from '../shared/ajuda/textos';
 import { Shell } from './shell';
+import { abrirSistema } from '../test/spec40';
 
 @Component({ template: '<p>tela</p>' })
 class Vazio {}
@@ -94,6 +95,8 @@ afterEach(() => {
   http.match('/api/equipe/tema');
   // Spec H: a equipe (master) no ATENDIMENTO consulta as atualizações para o selo do menu
   http.match('/api/equipe/atualizacoes');
+  // Spec U5, U24: o contador de "Esperando a equipe" (todos os clientes) também consulta
+  http.match('/api/equipe/esperando');
   http.verify();
   localStorage.clear();
 });
@@ -110,13 +113,16 @@ async function abrir(perfil: string, eu: Eu, url = '/'): Promise<ComponentFixtur
 }
 
 const el = (f: ComponentFixture<unknown>) => f.nativeElement as HTMLElement;
-const links = (f: ComponentFixture<unknown>) => Array.from(el(f).querySelectorAll<HTMLAnchorElement>('aside nav a'));
+const links = (f: ComponentFixture<unknown>) => {
+  abrirSistema(f);
+  return Array.from(el(f).querySelectorAll<HTMLAnchorElement>('aside nav a'));
+};
 const longo = (a: Element) => (a.querySelector('.shell__rotulo--longo')?.textContent ?? '').trim();
 const curto = (a: Element) => (a.querySelector('.shell__rotulo--curto')?.textContent ?? '').trim();
-const grupoAdm = (f: ComponentFixture<unknown>) => el(f).querySelector('aside .shell__administracao');
+const grupoAdm = (f: ComponentFixture<unknown>) => el(f).querySelector('aside [data-grupo="sistema"]');
 
 describe('CA38.4 menu: rótulo visível e ordem da D2', () => {
-  it('CA38.4 ATENDIMENTO: Visão geral, Números, Atendimento, Aguardando, Sugestões da IA, Envio em massa, Conversas (técnico), Documentação', async () => {
+  it('CA38.4 ATENDIMENTO: Visão geral, Números, Atendimento, Aguardando, Sugestões da IA, Envio em massa; o grupo Sistema: Conversas (técnico), Documentação', async () => {
     const f = await abrir('ATENDIMENTO', usuario(TUDO));
     const principal = links(f).filter((a) => !a.closest('.shell__administracao'));
     expect(principal.map(longo)).toEqual([
@@ -126,10 +132,9 @@ describe('CA38.4 menu: rótulo visível e ordem da D2', () => {
       'Esperando a equipe',
       'Sugestões da IA',
       'Envio em massa',
-      'Conversas (técnico)',
-      'Documentação',
     ]);
-    expect(grupoAdm(f)).toBeNull(); // sem logs e sem ser o dono
+    // Spec U5, U24: Conversas (técnico) e Documentação vão para o grupo Sistema (recolhido), que existe para todos no ATENDIMENTO
+    expect(hrefsDoGrupo(f)).toEqual(['/conversas', '/docs']);
     f.destroy();
   });
 
@@ -159,69 +164,84 @@ describe('CA38.4 menu: rótulo visível e ordem da D2', () => {
   });
 });
 
-describe('CA38.4 menu: grupo Administração conforme as permissões', () => {
-  it('CA38.4 o dono vê Logs, Usuários e Auditoria no fim da barra, com o título do grupo, e não no topo', async () => {
+// Spec U5, U24 (CAU5.24.7): o grupo Administração virou "Sistema" (recolhido por padrão); Usuários saiu (vive em Pessoas)
+const hrefsDoGrupo = (f: ComponentFixture<unknown>) => {
+  abrirSistema(f);
+  return Array.from(grupoAdm(f)!.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+};
+
+describe('CA38.4 menu: grupo Sistema conforme as permissões', () => {
+  it('CA38.4 o dono vê Conversas (técnico), Documentação, Logs e Auditoria no fim da barra, recolhidos, e não no topo', async () => {
     const f = await abrir('ATENDIMENTO', master());
     const g = grupoAdm(f)!;
     expect(g).not.toBeNull();
     expect(g.getAttribute('role')).toBe('group');
-    expect((g.querySelector('.shell__grupo-titulo')?.textContent ?? '').trim()).toBe('Administração');
-    expect(document.getElementById(g.getAttribute('aria-labelledby')!)).toBe(g.querySelector('.shell__grupo-titulo'));
-    expect(Array.from(g.querySelectorAll('a')).map((a) => a.getAttribute('href'))).toEqual(['/logs', '/usuarios', '/auditoria']);
-    // É o último bloco da barra e vem depois da Documentação
+    const botao = g.querySelector('[data-sistema-botao]')!;
+    expect((botao.textContent ?? '').replace(/\s+/g, ' ').trim()).toContain('Sistema');
+    expect(botao.getAttribute('aria-expanded')).toBe('false');
+    expect(g.querySelectorAll('a').length).toBe(0);
+    expect(hrefsDoGrupo(f)).toEqual(['/conversas', '/docs', '/logs', '/auditoria']);
+    expect(botao.getAttribute('aria-expanded')).toBe('true');
+    // É o último bloco da barra
     const todos = links(f).map(longo);
-    expect(todos.slice(-4)).toEqual(['Documentação', 'Logs', 'Usuários', 'Auditoria']);
+    expect(todos.slice(-4)).toEqual(['Conversas (técnico)', 'Documentação', 'Logs', 'Auditoria']);
     expect(el(f).querySelector('header nav[aria-label="Administração do painel"]')).toBeNull();
     expect(el(f).querySelector('header a[href="/logs"], header a[href="/usuarios"], header a[href="/auditoria"]')).toBeNull();
+    // O mesmo botão recolhe de novo
+    (botao as HTMLButtonElement).click();
+    f.detectChanges();
+    expect(botao.getAttribute('aria-expanded')).toBe('false');
     f.destroy();
   });
 
-  it('CA38.4 usuário com a função logs vê só Logs no grupo', async () => {
+  it('CA38.4 usuário com a função logs vê Documentação e Logs no grupo', async () => {
     const f = await abrir('ATENDIMENTO', usuario(['logs', 'numeros']));
-    const g = grupoAdm(f)!;
-    expect(Array.from(g.querySelectorAll('a')).map((a) => a.getAttribute('href'))).toEqual(['/logs']);
+    expect(hrefsDoGrupo(f)).toEqual(['/docs', '/logs']);
     f.destroy();
   });
 
-  it('CA38.4 usuário sem logs e sem ser o dono: o grupo não existe (nem o título)', async () => {
+  it('CA38.4 usuário sem logs e sem ser o dono: o grupo só tem a Documentação', async () => {
     const f = await abrir('ATENDIMENTO', usuario(['numeros', 'atendimento_conversas']));
-    expect(grupoAdm(f)).toBeNull();
+    expect(hrefsDoGrupo(f)).toEqual(['/docs']);
     expect(el(f).textContent).not.toContain('Administração');
     f.destroy();
   });
 
-  it('CA38.4 sem o /api/eu carregado (null): sem grupo Administração', async () => {
+  it('CA38.4 sem o /api/eu carregado (null): sem Logs nem Auditoria no grupo', async () => {
     TestBed.inject(EuService).eu.set(null);
     falso.status.set(status('ATENDIMENTO'));
     const f = TestBed.createComponent(Shell);
     f.detectChanges();
     await f.whenStable();
     f.detectChanges();
-    expect(grupoAdm(f)).toBeNull();
+    const hrefs = hrefsDoGrupo(f);
+    expect(hrefs).not.toContain('/logs');
+    expect(hrefs).not.toContain('/auditoria');
     f.destroy();
   });
 
-  it('CA38.4 permissão trocada na hora: o grupo aparece e some conforme o /api/eu', async () => {
+  it('CA38.4 permissão trocada na hora: Logs aparece e some conforme o /api/eu', async () => {
     const f = await abrir('ATENDIMENTO', usuario(['numeros']));
-    expect(grupoAdm(f)).toBeNull();
+    expect(hrefsDoGrupo(f)).not.toContain('/logs');
     TestBed.inject(EuService).eu.set(usuario(['numeros', 'logs']));
     f.detectChanges();
     await f.whenStable();
     f.detectChanges();
-    expect(grupoAdm(f)).not.toBeNull();
+    expect(hrefsDoGrupo(f)).toContain('/logs');
     TestBed.inject(EuService).eu.set(usuario(['numeros']));
     f.detectChanges();
     await f.whenStable();
     f.detectChanges();
-    expect(grupoAdm(f)).toBeNull();
+    expect(hrefsDoGrupo(f)).not.toContain('/logs');
     f.destroy();
   });
 
-  it('CA38.4 item do grupo fica ativo (aria-current) na própria rota e só ele', async () => {
+  it('CA38.4 item do grupo fica ativo (aria-current) na própria rota e só ele; o grupo abre sozinho', async () => {
     const f = await abrir('ATENDIMENTO', master(), '/logs');
     const ativos = Array.from(el(f).querySelectorAll('[aria-current="page"]'));
     expect(ativos.length).toBe(1);
     expect(ativos[0].getAttribute('href')).toBe('/logs');
+    expect(grupoAdm(f)!.querySelector('[data-sistema-botao]')!.getAttribute('aria-expanded')).toBe('true');
     f.destroy();
   });
 });

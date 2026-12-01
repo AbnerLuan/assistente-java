@@ -46,8 +46,8 @@ export class NumerosDoClienteDaFicha {
   selector: 'app-envio-em-massa-do-cliente',
   imports: [RouterLink, RouterOutlet, AbasDaFicha, FaixaDoAcessoDaFicha],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // O AcessoNaFicha vem do pai da ficha (FichaDoClienteRaiz): um acesso por visita, não por aba (spec U5 lote 3, U7)
   providers: [
-    AcessoNaFicha,
     NumerosDoClienteDaFicha,
     EnviosService,
     {
@@ -60,6 +60,7 @@ export class NumerosDoClienteDaFicha {
             return `/equipe/clientes/${acesso.clienteId()}/envio-em-massa`;
           },
           conversas: null,
+          semTituloNaLista: true,
           httpContext: () => acesso.httpContext(),
           podeEditar: computed(() => acesso.modo() === 'editar'),
           numeros: numeros.lista,

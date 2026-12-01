@@ -7,6 +7,7 @@ import {
   OnInit,
   afterNextRender,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -214,7 +215,9 @@ export function tagDoResultado(status: number): 'concluido' | 'erro' {
                       }
                       <details data-detalhes-tecnicos>
                         <summary>Detalhes técnicos</summary>
+                        <!-- Spec U5, U27: a rota fica aqui, não na frase da ação -->
                         <code>{{ l.status }}</code>
+                        <code data-rota>{{ l.metodo }} {{ l.rota }}</code>
                       </details>
                     </span>
                   </td>
@@ -290,14 +293,19 @@ export class AuditoriaPage implements OnInit {
 
   ngOnInit(): void {
     this.usuarios.carregar();
-    if (this.statusService.status()?.recursos?.suporte === true) {
-      this.equipe
-        .clientesDoSuporte()
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({ next: (lista) => this.clientes.set(Array.isArray(lista) ? lista : []), error: () => this.clientes.set([]) });
-    }
     this.filtrar();
   }
+
+  // Spec U5, U27: a lista de clientes (o filtro e os nomes das frases) carrega assim que o /api/status diz que o suporte está ligado, mesmo que ele chegue depois de abrir a tela
+  private clientesPedidos = false;
+  private readonly carregarClientes = effect(() => {
+    if (this.statusService.status()?.recursos?.suporte !== true || this.clientesPedidos) return;
+    this.clientesPedidos = true;
+    this.equipe
+      .clientesDoSuporte()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (lista) => this.clientes.set(Array.isArray(lista) ? lista : []), error: () => this.clientes.set([]) });
+  });
 
   protected clienteDe(evento: Event): number | null {
     const id = Number(this.valorDe(evento));
@@ -377,13 +385,19 @@ export class AuditoriaPage implements OnInit {
       });
   }
 
+  // Spec U5, U27: o nome do cliente sai da lista que o filtro já carrega (só a equipe a tem)
+  private readonly nomePorId = (id: number): string | null => {
+    const c = this.clientes().find((x) => x.id === id);
+    return c ? nomeDoCliente(c) : null;
+  };
+
   protected acao(l: LinhaAuditoria): string {
-    return acaoDaAuditoria(l);
+    return acaoDaAuditoria(l, this.nomePorId);
   }
 
   // Sem frase no mapa, a ação aparece como veio (MÉTODO /rota).
   protected acaoCrua(l: LinhaAuditoria): boolean {
-    return acaoDaAuditoria(l) === `${l.metodo} ${l.rota}`;
+    return acaoDaAuditoria(l, this.nomePorId) === `${l.metodo} ${l.rota}`;
   }
 
   protected alvo(l: LinhaAuditoria): string {

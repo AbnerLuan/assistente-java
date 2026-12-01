@@ -15,6 +15,7 @@ import { AuthService, NAVEGAR_PARA_FORA } from '../core/auth.service';
 import { Status } from '../core/api';
 import { StatusService, perfilDoStatus } from '../core/status.service';
 import { Shell } from './shell';
+import { abrirSistema } from '../test/spec40';
 
 @Component({ template: '' })
 class Vazio {}
@@ -113,6 +114,7 @@ function el(f: ComponentFixture<unknown>): HTMLElement {
 }
 
 function itens(f: ComponentFixture<unknown>): string[] {
+  abrirSistema(f);
   // Spec 38 (D1): rótulo inteiro (o curto fica ao lado, escondido por CSS), mais o contador se houver
   return Array.from(el(f).querySelectorAll('aside nav a')).map((a) => {
     const longo = (a.querySelector('.shell__rotulo--longo')?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -123,12 +125,14 @@ function itens(f: ComponentFixture<unknown>): string[] {
 
 // Rótulo sem o contador (o link do Aguardando pode ter o número no fim).
 function rotulos(f: ComponentFixture<unknown>): string[] {
+  abrirSistema(f);
   return Array.from(el(f).querySelectorAll('aside nav a')).map((a) =>
     (a.querySelector('.shell__rotulo--longo')?.textContent ?? '').replace(/\s+/g, ' ').trim(),
   );
 }
 
 function hrefs(f: ComponentFixture<unknown>): (string | null)[] {
+  abrirSistema(f);
   return Array.from(el(f).querySelectorAll('aside nav a')).map((a) => a.getAttribute('href'));
 }
 
@@ -411,17 +415,20 @@ describe('Spec 10: troca de perfil na mesma aba', () => {
     responderStatus(status('ATENDIMENTO'));
     await bombear(f);
     // Sessão do dono: o grupo "Deu Retorno" abre a barra (spec U3, D12 e K3; Clientes só com a chave do suporte; Cores do painel junto) e o grupo Administração (Spec 38, D2) fecha
-    expect(rotulos(f)).toEqual(['Esperando a equipe (todos os clientes)', 'Cadastros', 'Planos e preços', 'Prévia dos avisos de cobrança', 'Atualizações', 'Cores do painel', 'Configurações da IA', 'Membros da equipe', 'Acessos do cliente', ...MENU_ATENDIMENTO_DO_ADMINISTRADOR, 'Logs', 'Usuários', 'Auditoria']);
+    expect(rotulos(f)).toEqual(['Esperando a equipe', 'Cadastros', 'Planos e preços', 'Prévia dos avisos de cobrança', 'Atualizações', 'Cores do painel', 'Configurações da IA', 'Pessoas', 'Acessos do cliente', ...MENU_ATENDIMENTO_DO_ADMINISTRADOR, 'Logs', 'Auditoria']);
     // Spec U3, CAU3.2: a equipe no ATENDIMENTO acompanha a fila de cadastros
     http.expectOne('/api/equipe/cadastros').flush({ aprovados_na_semana: 0, cadastros: [] });
+    // Spec U5, U24: e a fila de todos os clientes, para o contador de "Esperando a equipe"
+    http.expectOne('/api/equipe/esperando').flush({ total: 0, clientes: [], conversas: [], clientes_com_falha: 0 });
     // Spec H: e as atualizações, para o selo do menu
     http.expectOne('/api/equipe/atualizacoes').flush({ atualizacoes: [] });
     http.expectOne(URL_AGUARDANDO).flush([{ conversa_id: 5 }]);
     await bombear(f);
-    // Spec O, O6 (D8): para o administrador a fila saiu do grupo da demonstração (ela é a aba Conversas da ficha e o item "Esperando a equipe (todos os clientes)"): nenhum contador no menu.
+    // Spec O, O6 (D8): para o administrador a fila saiu do grupo da demonstração (ela é a aba Conversas da ficha e o item "Esperando a equipe"): nenhum contador no menu.
     // O número no aria-label e no title (Spec 18) segue coberto para quem não é administrador, nos testes de contador deste arquivo e do spec18-casca
     expect(contador(f)).toBeNull();
-    expect(rotulos(f)).not.toContain('Esperando a equipe');
+    // Spec U5, U24: o item da fila geral (Deu Retorno) é o único "Esperando a equipe" do administrador
+    expect(rotulos(f).filter((r) => r === 'Esperando a equipe')).toHaveLength(1);
     f.destroy();
   });
 

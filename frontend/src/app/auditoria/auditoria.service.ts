@@ -73,8 +73,53 @@ const ACOES: Record<string, string> = {
   'DELETE /api/atendimento/contatos/{numero_id}/{jid}': 'Apagou os dados de um cliente',
 };
 
-export function acaoDaAuditoria(linha: Pick<LinhaAuditoria, 'metodo' | 'rota'>): string {
+// Spec U5, U27 (CAU5.27.2): as ações da equipe sobre um cliente, em frase com o nome dele ("Mudou o acesso de <cliente>: Números de WhatsApp"). O nome vem de quem hospeda (a lista de clientes
+// da equipe, pelo id do caminho que a linha guarda no alvo); sem ele, "o cliente nº N". O que mudou ("Números de WhatsApp") é a função do caminho, que já fica gravada no alvo.
+const FUNCOES_DO_CLIENTE: Record<string, string> = {
+  envio_em_massa: 'Envio em massa',
+  numeros_whatsapp: 'Números de WhatsApp',
+};
+
+type FraseDoCliente = (cliente: string, alvo: Record<string, unknown>) => string;
+
+const ACOES_DA_EQUIPE: Record<string, FraseDoCliente> = {
+  'PUT /api/equipe/clientes/{id}/acessos/{funcao}': (c, a) => {
+    const funcao = typeof a['funcao'] === 'string' ? a['funcao'] : '';
+    const rotulo = Object.hasOwn(FUNCOES_DO_CLIENTE, funcao) ? FUNCOES_DO_CLIENTE[funcao] : funcao;
+    return rotulo ? `Mudou o acesso de ${c}: ${rotulo}` : `Mudou o acesso de ${c}`;
+  },
+  'POST /api/equipe/clientes/{id}/acesso': (c) => `Abriu o acesso da equipe a ${c}`,
+  'POST /api/equipe/clientes/{id}/aceites': (c) => `Registrou um aceite de ${c}`,
+  'PUT /api/equipe/clientes/{id}/dados-cadastrais': (c) => `Alterou os dados cadastrais de ${c}`,
+  'POST /api/equipe/clientes/{id}/dados-cadastrais/asaas': (c) => `Atualizou ${c} no Asaas`,
+  'POST /api/equipe/clientes/{id}/assinatura': (c) => `Criou a assinatura de ${c}`,
+  'POST /api/equipe/clientes/{id}/assinatura/cancelar': (c) => `Cancelou a assinatura de ${c}`,
+  'POST /api/equipe/clientes/{id}/assinatura/suspender': (c) => `Suspendeu a assinatura de ${c}`,
+  'POST /api/equipe/clientes/{id}/assinatura/reativar': (c) => `Reativou a assinatura de ${c}`,
+  'POST /api/equipe/clientes/{id}/pagamentos/manual': (c) => `Registrou um pagamento manual de ${c}`,
+  'POST /api/equipe/suporte/clientes/{id}/atendimentos': (c) => `Registrou um atendimento de suporte a ${c}`,
+};
+
+// Fora do cliente: a equipe e os planos
+Object.assign(ACOES, {
+  'POST /api/equipe/clientes': 'Criou um cliente',
+  'PUT /api/equipe/tema': 'Trocou as cores do painel da equipe',
+  'POST /api/equipe/membros': 'Criou um membro da equipe',
+  'PUT /api/equipe/membros/{id}/ativo': 'Ativou ou desativou um membro da equipe',
+  'POST /api/equipe/membros/{id}/senha': 'Gerou uma senha nova para um membro da equipe',
+  'PUT /api/equipe/membros/{id}/publicar-ia': 'Mudou quem publica a IA',
+});
+
+export type NomeDoClientePorId = (id: number) => string | null;
+
+export function acaoDaAuditoria(linha: Pick<LinhaAuditoria, 'metodo' | 'rota'> & Partial<Pick<LinhaAuditoria, 'alvo'>>, nomeDoCliente?: NomeDoClientePorId): string {
   const chave = `${linha.metodo} ${linha.rota}`;
+  if (Object.hasOwn(ACOES_DA_EQUIPE, chave)) {
+    const alvo = linha.alvo && typeof linha.alvo === 'object' ? (linha.alvo as Record<string, unknown>) : {};
+    const id = Number(alvo['id']);
+    const nome = Number.isSafeInteger(id) ? (nomeDoCliente?.(id) ?? null) : null;
+    return ACOES_DA_EQUIPE[chave](nome ?? (Number.isSafeInteger(id) ? `cliente nº ${id}` : 'um cliente'), alvo);
+  }
   return Object.hasOwn(ACOES, chave) ? ACOES[chave] : chave;
 }
 

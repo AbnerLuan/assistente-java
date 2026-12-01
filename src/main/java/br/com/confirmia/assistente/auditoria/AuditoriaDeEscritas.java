@@ -46,6 +46,8 @@ class AuditoriaDeEscritas extends OncePerRequestFilter {
 	private static final java.time.Duration JANELA_DA_LEITURA = java.time.Duration.ofMinutes(30);
 	private static final Pattern PARAMETRO_DE_ID = Pattern.compile("id|[a-z_]+_id");
 	private static final Pattern VALOR_DE_ID = Pattern.compile("[0-9]{1,18}");
+	/** Spec U5, U27: a função extra do caminho das rotas de acesso da equipe ({@code .../acessos/{funcao}}): texto curto do catálogo, nunca dado do cliente. */
+	private static final Pattern VALOR_DE_FUNCAO = Pattern.compile("[a-z][a-z0-9_]{0,39}");
 
 	private final Auditoria auditoria;
 
@@ -140,6 +142,9 @@ class AuditoriaDeEscritas extends OncePerRequestFilter {
 			if (PARAMETRO_DE_ID.matcher(nome).matches() && valor != null && VALOR_DE_ID.matcher(valor).matches()) {
 				json.append(json.isEmpty() ? "{" : ", ").append('"').append(nome).append("\": ")
 						.append(Long.parseLong(valor));
+			}
+			else if (nome.equals("funcao") && valor != null && VALOR_DE_FUNCAO.matcher(valor).matches()) {
+				json.append(json.isEmpty() ? "{" : ", ").append("\"funcao\": \"").append(valor).append('"');
 			}
 		});
 		return json.isEmpty() ? null : json.append('}').toString();

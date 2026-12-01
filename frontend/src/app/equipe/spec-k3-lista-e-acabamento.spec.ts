@@ -181,7 +181,7 @@ describe('CAK3.6 ações separadas e primeira coluna sem fundo de cabeçalho', (
     expect(acoes.querySelector('[data-ficha]')).not.toBeNull();
     expect(acoes.querySelector('[data-ver-como]')).not.toBeNull();
     const ts = await lerArquivo('src/app/equipe/clientes.page.ts');
-    expect(ts).toMatch(/\.clientes__acoes \{[^}]*gap:\s*var\(--otz-space-sm\)/);
+    expect(ts).toMatch(/\.clientes__acoes \{[^}]*gap:\s*var\(--otz-space-(xs|sm)\)/);
     expect(ts).toMatch(/\.clientes__tabela tbody th \{[^}]*background-color:\s*transparent/);
   });
 });

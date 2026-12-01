@@ -50,6 +50,24 @@
   border-top: var(--otz-border-width-thin) solid var(--otz-color-border-subtle);
 }
 
+/* Spec U5, U24: o botão do grupo "Sistema" (recolhido) e a seta; o miolo não repete a divisória */
+.shell__grupo-botao {
+  cursor: pointer;
+}
+
+.shell__seta {
+  position: absolute;
+  top: var(--otz-space-2xs);
+  right: var(--otz-space-2xs);
+  font-size: var(--otz-font-size-xs);
+}
+
+.shell__administracao .shell__administracao {
+  margin-top: var(--otz-space-none);
+  padding-top: var(--otz-space-none);
+  border-top: none;
+}
+
 /* Spec K3: o grupo da equipe abre a barra; a divisória fica embaixo, separando-o do menu comum. */
 .shell__equipe {
   margin-top: var(--otz-space-none);
@@ -91,6 +109,11 @@
   .shell__grupo-titulo {
     display: block;
     padding: var(--otz-space-none) var(--otz-space-sm);
+  }
+
+  .shell__seta {
+    position: static;
+    margin-left: auto;
   }
 
   .shell__item .shell__contador {

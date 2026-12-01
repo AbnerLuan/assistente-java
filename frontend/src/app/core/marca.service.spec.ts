@@ -102,3 +102,18 @@ describe('CAU2.2 favicon por perfil', () => {
     expect(href(doc, '[type="image/x-icon"]')).toBe('favicon.ico');
   });
 });
+
+describe('CAU5.22.6 ATENDIMENTO conhecido pelo <html>', () => {
+  afterEach(() => document.documentElement.removeAttribute('data-perfil'));
+
+  it('com data-perfil, o /api/conta/config em erro não desfaz o perfil e os ícones da marca trocam mesmo assim', async () => {
+    document.documentElement.setAttribute('data-perfil', 'ATENDIMENTO');
+    const { doc, http, marca } = preparar(ICONES);
+    expect(marca.perfil()).toBe('ATENDIMENTO');
+    marca.iniciar();
+    http.expectOne('/api/conta/config').flush({ detail: 'x' }, { status: 500, statusText: 'x' });
+    await new Promise((r) => setTimeout(r));
+    expect(marca.perfil()).toBe('ATENDIMENTO');
+    expect(href(doc, '[type="image/svg+xml"]')).toBe('marca/favicon.svg');
+  });
+});

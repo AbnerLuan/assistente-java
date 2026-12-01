@@ -15,7 +15,7 @@ import { EuService } from '../core/eu.service';
 import { StatusService } from '../core/status.service';
 import { TEXTOS } from '../shared/ajuda/textos';
 import { Shell } from './shell';
-import { lerArquivo } from '../test/spec40';
+import { lerArquivo, abrirSistema } from '../test/spec40';
 import { nomeDoCliente } from '../core/nome-do-cliente';
 
 @Component({ template: '<p>tela</p>' })
@@ -94,6 +94,8 @@ afterEach(() => {
   http.match('/api/equipe/tema');
   // Spec H: a equipe (master) no ATENDIMENTO consulta as atualizações para o selo do menu
   http.match('/api/equipe/atualizacoes');
+  // Spec U5, U24: o contador de "Esperando a equipe" (todos os clientes) também consulta
+  http.match('/api/equipe/esperando');
   http.verify();
   localStorage.clear();
 });
@@ -110,26 +112,36 @@ async function abrir(perfil: string, eu: Eu, url = '/'): Promise<ComponentFixtur
 }
 
 const el = (f: ComponentFixture<unknown>) => f.nativeElement as HTMLElement;
-const links = (f: ComponentFixture<unknown>) => Array.from(el(f).querySelectorAll<HTMLAnchorElement>('aside nav a'));
+const links = (f: ComponentFixture<unknown>) => {
+  abrirSistema(f);
+  return Array.from(el(f).querySelectorAll<HTMLAnchorElement>('aside nav a'));
+};
 const longo = (a: Element) => (a.querySelector('.shell__rotulo--longo')?.textContent ?? '').trim();
 const curto = (a: Element) => (a.querySelector('.shell__rotulo--curto')?.textContent ?? '').trim();
 const grupoAdm = (f: ComponentFixture<unknown>) => el(f).querySelector('aside .shell__administracao');
 
 describe('CAO1.1 menu da equipe', () => {
   for (const [quem, criar, esperados] of [
-    // Spec O, O6 (D8): o administrador (a equipe) opera os outros itens pelas abas da ficha; só ficou Conversas (técnico)
-    ['o administrador', () => master(), ['Conversas (técnico)']],
-    // Quem não é administrador não alcança a ficha: continua com todos os itens que a permissão deixa ver
-    ['quem não é administrador', () => usuario(TUDO), ['Visão geral', 'Números', 'Atendimento', 'Esperando a equipe', 'Sugestões da IA', 'Envio em massa', 'Conversas (técnico)']],
+    // Spec U5, U24 (CAU5.24.8): o administrador (a equipe) opera os itens pelas abas da ficha e o grupo da demonstração some (Conversas (técnico) foi para o grupo Sistema)
+    ['o administrador', () => master(), null],
+    // Quem não é administrador não alcança a ficha: continua com os itens que a permissão deixa ver (Conversas (técnico) agora no grupo Sistema)
+    ['quem não é administrador', () => usuario(TUDO), ['Visão geral', 'Números', 'Atendimento', 'Esperando a equipe', 'Sugestões da IA', 'Envio em massa']],
   ] as const) {
-    it(`o grupo "Deu Retorno (demonstração)" de ${quem}: ${esperados.join(', ')}; Documentação fica fora`, async () => {
+    it(`o grupo "Deu Retorno (demonstração)" de ${quem}: ${esperados ? esperados.join(', ') : 'não existe'}; Conversas (técnico) e Documentação ficam no Sistema`, async () => {
       const f = await abrir('ATENDIMENTO', criar());
-      const grupo = el(f).querySelector('aside [data-grupo="demonstracao"]')!;
-      expect(grupo).not.toBeNull();
-      expect((grupo.querySelector('.shell__grupo-titulo')?.textContent ?? '').trim()).toBe('Deu Retorno (demonstração)');
-      expect(Array.from(grupo.querySelectorAll('a')).map(longo)).toEqual(esperados);
-      const fora = links(f).filter((a) => !grupo.contains(a) && !a.closest('[data-grupo="deu-retorno"]') && !a.closest('.shell__administracao'));
-      expect(fora.map(longo)).toEqual(['Documentação']);
+      const grupo = el(f).querySelector('aside [data-grupo="demonstracao"]');
+      if (esperados) {
+        expect(grupo).not.toBeNull();
+        expect((grupo!.querySelector('.shell__grupo-titulo')?.textContent ?? '').trim()).toBe('Deu Retorno (demonstração)');
+        expect(Array.from(grupo!.querySelectorAll('a')).map(longo)).toEqual(esperados);
+      } else {
+        expect(grupo).toBeNull();
+      }
+      const sistema = el(f).querySelector('aside [data-grupo="sistema"]')!;
+      links(f);
+      expect(Array.from(sistema.querySelectorAll('a')).map(longo).slice(0, 2)).toEqual(['Conversas (técnico)', 'Documentação']);
+      const fora = links(f).filter((a) => !(grupo?.contains(a) ?? false) && !a.closest('[data-grupo="deu-retorno"]') && !a.closest('[data-grupo="sistema"]'));
+      expect(fora.map(longo)).toEqual([]);
       http.match('/api/equipe/atualizacoes');
       f.destroy();
     });

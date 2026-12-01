@@ -1,5 +1,6 @@
 package br.com.confirmia.assistente.suporte;
 
+import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -39,9 +40,11 @@ public class FichaDoCliente {
 	private final ListaDeClientes lista;
 	private final Aprovacao aprovacao;
 	private final ProximoPassoDaEquipe proximoPasso;
+	private final Clock relogio;
 
 	FichaDoCliente(ResumosDosClientes resumos, FichasDosClientes fichas, AtendimentosDeSuporte atendimentos, ListaDeClientes lista, Aprovacao aprovacao,
-			ProximoPassoDaEquipe proximoPasso) {
+			ProximoPassoDaEquipe proximoPasso, Clock relogio) {
+		this.relogio = relogio;
 		this.aprovacao = aprovacao;
 		this.proximoPasso = proximoPasso;
 		this.resumos = resumos;
@@ -73,7 +76,7 @@ public class FichaDoCliente {
 		ficha.put("assinatura", fichas.assinatura(clienteId));
 		ficha.put("resumo", resumo == null ? null : lista.medidas(resumo, lista.atencao(resumo)));
 		ficha.put("avisos", avisos(resumo));
-		ficha.put("acessos", fichas.acessos(clienteId, ULTIMOS));
+		ficha.put("acessos", fichas.acessos(clienteId, ULTIMOS, relogio.instant()));
 		var suporte = new LinkedHashMap<String, Object>();
 		suporte.put("minutos_mes", atendimentos.minutosDoMes(clienteId));
 		suporte.put("ultimos", atendimentos.ultimos(clienteId, ULTIMOS).stream().map(FichaDoCliente::atendimento).toList());

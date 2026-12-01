@@ -61,6 +61,15 @@ class AcessosDoClienteTest extends TesteDaEquipe {
 		return texto(r);
 	}
 
+	/** Spec U5, U27: a auditoria guarda a função do caminho no alvo (a frase "Mudou o acesso de X: Números de WhatsApp" depende disso). */
+	@Test
+	void a_auditoria_da_liberacao_guarda_a_funcao_no_alvo() {
+		ligar(B, true, "motivo de teste");
+		var alvo = comoSuperusuario(
+				"SELECT alvo::text FROM painel_auditoria WHERE rota = '/api/equipe/clientes/{id}/acessos/{funcao}' ORDER BY id DESC LIMIT 1");
+		assertThat(alvo).contains("\"id\": " + B).contains("\"funcao\": \"envio_em_massa\"");
+	}
+
 	private JsonNode menuDe(String token) {
 		var r = obterFora("/api/cliente/painel", token);
 		assertThat(status(r)).isEqualTo(200);

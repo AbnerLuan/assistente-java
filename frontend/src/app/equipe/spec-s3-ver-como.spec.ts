@@ -106,6 +106,8 @@ describe('"Ver como" na lista de clientes', () => {
     });
     expect(aba.location.href).toContain('/acesso#acesso=');
     expect(aba.location.href).toContain(encodeURIComponent(TOKEN_DO_ACESSO));
+    // U6: o cliente do acesso vai junto no fragmento (a tela de encerrado volta à ficha dele)
+    expect(aba.location.href).toContain('&cliente=2');
     // o token não fica neste painel
     expect(localStorage.getItem('assistente.token')).toBe('tok-da-equipe');
     expect(localStorage.length).toBe(2);
