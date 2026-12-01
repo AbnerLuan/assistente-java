@@ -163,7 +163,13 @@ public class EntradaComGoogle {
 			ContextoDoCliente.executar(new IdDoCliente(sessao.clienteId()), () -> {
 				acessos.registrar(sessao.usuarioId(), sessao.login(), ip == null ? "" : ip);
 				// Quem entrou com o Google entrou: a lista da equipe não diz "Ainda não entrou" (spec U5, lote 7, U21d)
-				repositorio.registrarEntrada(sessao.usuarioId(), agora);
+				try {
+					repositorio.registrarEntrada(sessao.usuarioId(), agora);
+				}
+				catch (RuntimeException falha) {
+					// A data da última entrada é informativa: a falha nunca cancela a sessão já decidida
+					LOG.warn("Último login do usuário {} não gravado ({})", sessao.usuarioId(), falha.getClass().getSimpleName());
+				}
 			});
 		}
 		return resultado;

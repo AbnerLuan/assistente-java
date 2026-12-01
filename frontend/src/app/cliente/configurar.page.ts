@@ -788,12 +788,12 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
     });
   }
 
-  // preservarSabe: a resposta é de outra etapa; o texto sugerido ainda não salvo da etapa "sabe" fica na tela
   protected exemploDa(id: SecaoDaBase): string | null {
     const doModelo = this.exemplosDoModelo()[id]?.trim();
     return doModelo || (this.secoes.find((s) => s.id === id)?.exemplo ?? null);
   }
 
+  // preservarSabe: a resposta é de outra etapa; o texto sugerido ainda não salvo da etapa "sabe" fica na tela
   private aplicar(c: AtendimentoDoCliente, preservarSabe = false): void {
     // Só o GET traz os exemplos; a resposta de uma gravação ou da cópia não os apaga
     if (c.exemplos_das_secoes) this.exemplosDoModelo.set(c.exemplos_das_secoes);

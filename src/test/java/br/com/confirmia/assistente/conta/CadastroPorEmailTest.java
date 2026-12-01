@@ -94,6 +94,21 @@ class CadastroPorEmailTest extends BaseDoCadastro {
 	}
 
 	@Test
+	void cau5_21d_falha_ao_gravar_o_ultimo_login_nao_derruba_a_verificacao() {
+		postDeIp("/api/conta/cadastro", cadastro("ana@clinica.com.br"), "203.0.113.7");
+		var banco = br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado();
+		banco.semearComoDono(1, "ALTER TABLE painel_usuario ADD CONSTRAINT sem_login_no_teste2 CHECK (ultimo_login_em IS NULL)");
+		try {
+			var r = verificarDeIp(carteiro.tokenDoUltimo(), SENHA, "198.51.100.5");
+			assertThat(status(r)).as(texto(r)).isEqualTo(200);
+			assertThat(corpo(r).get("token").asString()).isNotBlank();
+		}
+		finally {
+			banco.semearComoDono(1, "ALTER TABLE painel_usuario DROP CONSTRAINT sem_login_no_teste2");
+		}
+	}
+
+	@Test
 	void cac9_o_mesmo_token_de_novo_ou_vencido_ou_malformado_da_410() {
 		cadastrar("ana@clinica.com.br");
 		String token = carteiro.tokenDoUltimo();
