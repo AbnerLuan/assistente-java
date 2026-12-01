@@ -50,7 +50,7 @@ const CHAVE_DO_FILTRO: Record<string, string[]> = {
   imports: [RouterLink, DatePipe, SeletorDeNumero],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './cliente.css',
-  // As duas etiquetas da linha (IA desligada e a situação) ficam juntas e quebram sem estourar a largura (o cliente.css está no teto do orçamento)
+  // As duas etiquetas da linha (IA pausada e a situação) ficam juntas e quebram sem estourar a largura (o cliente.css está no teto do orçamento)
   styles: [
     TEXTO_MINIMO,
     '.cliente-linha__tags { display: inline-flex; flex-wrap: wrap; gap: var(--otz-space-2xs); }',

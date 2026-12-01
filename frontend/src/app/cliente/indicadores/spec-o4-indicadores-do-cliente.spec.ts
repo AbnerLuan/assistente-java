@@ -113,12 +113,12 @@ describe('Indicadores do cliente (CAO4.2)', () => {
     expect(texto(el.querySelector('[data-ajuda-dia]'))).toContain('Resolvidas pela IA sozinha');
   });
 
-  it('as mensagens enviadas pelo celular aparecem como "Pelo celular (sem identificar a pessoa)"', async () => {
+  it('as mensagens enviadas pelo celular aparecem como "Pelo celular (sem identificar quem respondeu)"', async () => {
     preparar();
     const semNome: PorAtendente = { ...ATENDENTES, atendentes: [{ nome: 'Sem identificação', conversas: 3, respostas: 3, tempo_de_resposta_mediana_s: 60 }] };
     const { el } = await abrir(DADOS, semNome);
     const linha = texto(el.querySelector('[data-atendente]'));
-    expect(linha).toContain('Pelo celular (sem identificar a pessoa)');
+    expect(linha).toContain('Pelo celular (sem identificar quem respondeu)');
     expect(linha).not.toContain('Sem identificação');
   });
 

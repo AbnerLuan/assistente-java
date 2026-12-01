@@ -168,6 +168,13 @@ describe('CAO3.1 a página do número na ficha do cliente (raiz do painel do cli
     expect(q(pagina, '#numero-aba-limites')!.getAttribute('aria-selected')).toBe('true');
   });
 
+  it('CAU5.15.6 o nome da conexão (atend-...) não aparece no "ver como": fica na operação dos números da equipe', async () => {
+    const { http: h } = configurarPagina(ROTAS);
+    const pagina = await abrirPagina(h, `${RAIZ}/5/conexao`, { numeros: [num(5, 'Loja Centro', { telefone: '5585984662609' })] });
+    expect(texto(q(pagina, '.aba__nota'))).toContain('(85) 98466-2609');
+    expect(texto(q(pagina, '.aba__nota'))).not.toContain('atend-loja-centro');
+  });
+
   it('o número de comandos troca Limites, Horário e Equipe por Comandos: as abas valem pelo papel do número', async () => {
     const { http: h } = configurarPagina(ROTAS);
     const pagina = await abrirPagina(h, `${RAIZ}/5`, { numeros: [num(5, 'Loja Centro')], configs: { 5: cfg({ numero_id: 5, papel: 'comandos' }) } });

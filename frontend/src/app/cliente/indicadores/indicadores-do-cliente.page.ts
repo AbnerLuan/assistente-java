@@ -211,15 +211,15 @@ const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
 
       @if (responsavel()) {
         <section class="otz-card" aria-labelledby="ind-atendentes" data-bloco="por-atendente">
-          <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ind-atendentes">Por atendente</h2></div>
-          <p class="otz-campo__ajuda">Só você, como responsável da conta, vê esta lista. O tempo é o que o cliente esperou, desde a última mensagem dele, pela primeira resposta da pessoa.</p>
+          <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ind-atendentes">Por membro da equipe</h2></div>
+          <p class="otz-campo__ajuda">Só você, como responsável da conta, vê esta lista. O tempo é o que o cliente esperou, desde a última mensagem dele, pela primeira resposta de cada membro da equipe.</p>
           @if (servico.atendentes(); as a) {
             @if (a.atendentes.length) {
               <div class="otz-tabela-rolagem">
-                <table class="otz-tabela otz-tabela--compacta" aria-label="Atendimento por pessoa da equipe">
+                <table class="otz-tabela otz-tabela--compacta" aria-label="Atendimento por membro da equipe">
                   <thead>
                     <tr>
-                      <th scope="col">Pessoa</th>
+                      <th scope="col">Membro da equipe</th>
                       <th scope="col" class="otz-num">Conversas</th>
                       <th scope="col" class="otz-num">Tempo de resposta (metade das vezes)</th>
                     </tr>
@@ -267,7 +267,7 @@ export class IndicadoresDoClientePage {
   protected readonly fraseDasPassagens = fraseDasPassagens;
   // O servidor agrupa as mensagens enviadas pelo celular (sem identificar quem) sob o nome fixo "Sem identificação"
   protected nomeDaPessoa(nome: string): string {
-    return nome === 'Sem identificação' ? 'Pelo celular (sem identificar a pessoa)' : nome;
+    return nome === 'Sem identificação' ? 'Pelo celular (sem identificar quem respondeu)' : nome;
   }
   protected readonly fraseDaIa = computed(() => {
     const ia = this.servico.dados()?.resolvidas_pela_ia;

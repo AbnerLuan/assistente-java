@@ -18,7 +18,7 @@ export function textoDoMotivo(motivo: MotivoIa, carenciaS?: number | null, frase
     case 'comandos':
       return 'Não: é o número de comandos';
     case 'desligado':
-      return 'Não: modo Desligado';
+      return 'Não: a IA está pausada';
     case 'sombra':
       return 'Não: modo acompanhado, a IA só sugere';
     case 'sem_servicos':
@@ -34,7 +34,7 @@ export function textoDoMotivo(motivo: MotivoIa, carenciaS?: number | null, frase
     case 'ia_primeiro':
       return 'Sim: IA primeiro';
     case 'humano_primeiro':
-      return `Sim, se o colaborador não responder em ${typeof carenciaS === 'number' ? carenciaLegivel(carenciaS) : 'a carência'}`;
+      return `Sim, se a equipe não responder em ${typeof carenciaS === 'number' ? carenciaLegivel(carenciaS) : 'a carência'}`;
     case 'fora_do_horario':
       return 'Sim: fora do horário comercial';
     case 'fora_do_horario_sem_horario':

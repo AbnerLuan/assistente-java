@@ -12,10 +12,10 @@ import { conexaoDoNumero } from '../numeros.service';
 export const MODOS_COM_IA: ModoAtendimento[] = ['ia_primeiro', 'humano_primeiro', 'so_fora_do_horario'];
 
 export const MODO_CURTO: Record<ModoAtendimento, string> = {
-  desligado: 'Desligado',
+  desligado: 'IA pausada',
   sombra: 'Sombra',
   ia_primeiro: 'IA primeiro',
-  humano_primeiro: 'Colaborador primeiro',
+  humano_primeiro: 'Equipe primeiro',
   so_fora_do_horario: 'Só fora do horário',
 };
 

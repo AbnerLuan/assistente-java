@@ -35,7 +35,7 @@ export const CAMPOS: Record<CampoNumerico, DefinicaoCampo> = {
   },
   retorno_ia_min: {
     campo: 'retorno_ia_min',
-    rotulo: 'Volta para a IA sem o colaborador (minutos)',
+    rotulo: 'Volta para a IA sem a equipe responder (minutos)',
     min: 1,
     max: 1440,
     ajuda: 'atendimento.config.retorno',

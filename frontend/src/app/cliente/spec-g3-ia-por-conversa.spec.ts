@@ -138,7 +138,7 @@ describe('CAG3.5: configuração na conversa', () => {
     expect(texto(el.querySelector('[data-ia-nao-texto]'))).toBe(
       'Não: as mensagens continuam chegando aqui, mas a IA não responde este contato.',
     );
-    expect(texto(el.querySelector('[data-ia-desligada]'))).toBe('IA desligada');
+    expect(texto(el.querySelector('[data-ia-desligada]'))).toBe('IA pausada para este contato');
     expect((el.querySelector('[data-ia-nao]') as HTMLElement).getAttribute('aria-checked')).toBe(
       'true',
     );
@@ -225,11 +225,11 @@ describe('CAG3.7: situação agora e devolver para a IA', () => {
         dados: {},
         criado_em: '2026-10-15T13:00:00',
       }),
-    ).toBe('IA desligada para este contato');
+    ).toBe('IA pausada para este contato');
   });
 });
 
-describe('a marca "IA desligada" na lista de conversas', () => {
+describe('a marca "IA pausada para este contato" na lista de conversas', () => {
   it('só quem está na lista de números ignorados leva a marca', async () => {
     preparar(COMPLETO);
     const fixture = TestBed.createComponent(ConversasPage);
@@ -258,7 +258,7 @@ describe('a marca "IA desligada" na lista de conversas', () => {
     const el = fixture.nativeElement as HTMLElement;
     const linhas = Array.from(el.querySelectorAll('[data-conversa]'));
     expect(linhas[0].querySelector('[data-ia-desligada]')).toBeNull();
-    expect(texto(linhas[1].querySelector('[data-ia-desligada]'))).toBe('IA desligada');
+    expect(texto(linhas[1].querySelector('[data-ia-desligada]'))).toBe('IA pausada para este contato');
     fixture.destroy();
   });
 });

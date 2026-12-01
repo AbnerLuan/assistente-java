@@ -96,11 +96,11 @@ import { NumeroContexto } from './numero-contexto';
                             class="otz-botao otz-botao--secundario"
                             type="button"
                             data-tirar-silencio="humano"
-                            [attr.aria-label]="'Tirar do silêncio e passar para o colaborador: ' + nomeDaConversa(c)"
+                            [attr.aria-label]="'Tirar do silêncio e passar para a equipe: ' + nomeDaConversa(c)"
                             [disabled]="ocupado()"
                             (click)="tirarDoSilencio(c, 'humano')"
                           >
-                            Passar para o colaborador
+                            Passar para a equipe
                           </button>
                         }
                       </td>
@@ -180,7 +180,7 @@ export class AbaContatos {
     const id = this.ctx.numeroId();
     const visita = this.visita;
     const nome = this.nomeDaConversa(c);
-    const para = destino === 'ia' ? 'a IA' : 'o colaborador';
+    const para = destino === 'ia' ? 'a IA' : 'a equipe';
     this.confirmacao
       .perguntar({
         titulo: 'Tirar do silêncio',
@@ -188,8 +188,8 @@ export class AbaContatos {
           `A conversa com ${nome} sai do silêncio e passa para ${para}. ` +
           (destino === 'ia'
             ? 'A IA volta a responder, conforme o modo do número.'
-            : 'A IA não responde: um colaborador cuida dela.'),
-        confirmar: destino === 'ia' ? 'Passar para a IA' : 'Passar para o colaborador',
+            : 'A IA não responde: a equipe cuida dela.'),
+        confirmar: destino === 'ia' ? 'Passar para a IA' : 'Passar para a equipe',
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((sim) => {

@@ -59,6 +59,11 @@ describe('Conexão: botões conforme o estado', () => {
     expect(texto(botao(h, 'ativo'))).toBe('Desativar');
   });
 
+  it('CAU5.15.6 na operação dos números da equipe, o nome da conexão aparece no cartão', async () => {
+    const h = await conexao({ telefone: '5585984662609' });
+    expect(texto(q(h, '.aba__nota'))).toContain('atend-loja-centro');
+  });
+
   it('desconectado ou sem verificação: Reconectar (sem Desconectar)', async () => {
     for (const status of ['desconectado', 'desconhecido'] as const) {
       TestBed.resetTestingModule();

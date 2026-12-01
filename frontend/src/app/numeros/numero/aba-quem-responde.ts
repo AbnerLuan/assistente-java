@@ -10,7 +10,8 @@ import {
 } from '../../core/api';
 import { AtendimentoService, ROTULO_MODO, ROTULO_PAPEL } from '../../atendimento/atendimento.service';
 import { mensagemErro } from '../../shared/erro';
-import { formatarUsd } from '../../shared/moeda';
+import { cotacaoDoDolar } from '../../shared/formatos-da-equipe';
+import { formatarBrl } from '../../shared/moeda';
 import { AjudaImports } from '../../shared/ajuda';
 import { TextosDaIaSoLeitura } from '../../cliente/textos-da-ia-so-leitura';
 import { AbaConfig } from './aba-base';
@@ -85,7 +86,7 @@ const PAPEIS: PapelNumero[] = ['atendimento', 'comandos'];
               </select>
               @if (comandos()) {
                 <p id="config-modo-comandos" class="aba__nota" data-modo-comandos>
-                  O número de comandos não atende clientes: o modo fica Desligado.
+                  O número de comandos não atende clientes: a IA fica pausada.
                 </p>
               }
               @switch (modoExibido()) {
@@ -109,10 +110,10 @@ const PAPEIS: PapelNumero[] = ['atendimento', 'comandos'];
             @if (!comandos() && !ctx.provedorConfigurado()) {
               <div class="aba__apoio">
                 @if (ctx.nuvem()) {
-                  <p id="config-modo-endpoint">Sombra e modos com IA: IA na nuvem não configurada no servidor.</p>
+                  <p id="config-modo-endpoint">Sombra e modos com IA: a IA não está configurada no servidor.</p>
                   <app-ajuda chave="atendimento.config.provedor" />
                 } @else {
-                  <p id="config-modo-endpoint">Sombra e modos com IA: endpoint da empresa não configurado no servidor.</p>
+                  <p id="config-modo-endpoint">Sombra e modos com IA: a IA não está configurada no servidor.</p>
                   <app-ajuda chave="atendimento.config.endpoint" />
                 }
               </div>
@@ -120,10 +121,8 @@ const PAPEIS: PapelNumero[] = ['atendimento', 'comandos'];
                 <div id="config-modo-sem-endpoint" class="otz-mensagem otz-mensagem--alerta" role="status">
                   <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
                   <span>
-                    Este número está no modo {{ rotuloModo[c.modo] }}, mas sem
-                    {{ ctx.nuvem() ? 'a IA na nuvem configurada' : 'o endpoint da empresa configurado' }} no servidor
-                    nenhum pedido é feito. Peça ao administrador do servidor para configurar ou passe o número para
-                    Desligado.
+                    Este número está no modo {{ rotuloModo[c.modo] }}, mas sem a IA configurada no servidor nenhum
+                    pedido é feito. Peça ao administrador do servidor para configurar ou deixe a IA pausada.
                   </span>
                 </div>
               }
@@ -133,12 +132,12 @@ const PAPEIS: PapelNumero[] = ['atendimento', 'comandos'];
         </section>
 
         @if (ctx.nuvem() && !comandos()) {
-          <!-- Spec 12: só com o provedor nuvem; com o da empresa a tela fica como antes -->
+          <!-- Spec 12: só com o provedor nuvem; com o outro a tela fica como antes -->
           <section class="otz-card" aria-labelledby="config-titulo-nuvem">
             <div class="otz-secao__cabecalho">
-              <h3 class="otz-secao__titulo" id="config-titulo-nuvem">IA na nuvem</h3>
+              <h3 class="otz-secao__titulo" id="config-titulo-nuvem">IA</h3>
               <div class="otz-secao__contadores">
-                <span class="otz-tag otz-tag--neutra" data-provedor="nuvem">Quem responde: IA na nuvem</span>
+                <span class="otz-tag otz-tag--neutra" data-provedor="nuvem">Quem responde: IA</span>
                 <app-ajuda chave="atendimento.config.provedor" />
               </div>
             </div>
@@ -161,14 +160,14 @@ const PAPEIS: PapelNumero[] = ['atendimento', 'comandos'];
                   [disabled]="soLeitura()"
                   (change)="iaModelo.set($any($event.target).value)"
                 >
-                  <option value="" [selected]="iaModelo() === ''">Padrão da instalação</option>
+                  <option value="" [selected]="iaModelo() === ''">Modelo padrão</option>
                   @for (m of opcoesDeModelo(); track m.id) {
                     <option [value]="m.id" [selected]="iaModelo() === m.id">{{ m.nome }}</option>
                   }
                 </select>
               </div>
 
-              <h4 id="titulo-custos-ia" class="aba__subtitulo">Custos da IA na nuvem</h4>
+              <h4 id="titulo-custos-ia" class="aba__subtitulo">Custos da IA</h4>
               <!-- O grupo existe também carregando ou com erro: o apoio fica sempre ligado a ele -->
               <div
                 class="otz-kpi-faixa"
@@ -179,11 +178,11 @@ const PAPEIS: PapelNumero[] = ['atendimento', 'comandos'];
                 @if (custos(); as g) {
                   <article class="otz-kpi otz-kpi--compacto">
                     <span class="otz-kpi__rotulo">Hoje</span>
-                    <span class="otz-kpi__valor" data-custo="hoje">{{ usd(g.hoje) }}</span>
+                    <span class="otz-kpi__valor" data-custo="hoje">{{ reais(g.hoje) }}</span>
                   </article>
                   <article class="otz-kpi otz-kpi--compacto">
                     <span class="otz-kpi__rotulo">Últimos 30 dias</span>
-                    <span class="otz-kpi__valor" data-custo="30-dias">{{ usd(g.ultimos_30_dias) }}</span>
+                    <span class="otz-kpi__valor" data-custo="30-dias">{{ reais(g.ultimos_30_dias) }}</span>
                   </article>
                 } @else if (erroCustos()) {
                   <p class="otz-campo__erro" role="alert">
@@ -229,7 +228,10 @@ export class AbaQuemResponde extends AbaConfig {
   protected readonly papeis = PAPEIS;
   protected readonly rotuloModo = ROTULO_MODO;
   protected readonly rotuloPapel = ROTULO_PAPEL;
-  protected readonly usd = formatarUsd;
+  // O gasto chega em dólar; a tela mostra em reais, pela mesma cotação da ficha (formatos-da-equipe)
+  protected reais(usd: number | null | undefined): string {
+    return typeof usd === 'number' ? formatarBrl(usd * cotacaoDoDolar()) : formatarBrl(null);
+  }
 
   protected readonly comandos = computed(() => this.ctx.temPapel() && this.papel() === 'comandos');
   // O número de comandos fica sempre Desligado
@@ -247,7 +249,7 @@ export class AbaQuemResponde extends AbaConfig {
 
   protected sufixoModo(m: ModoAtendimento): string {
     if (this.disponivel(m)) return '';
-    return this.ctx.nuvem() ? ' (IA na nuvem não configurada)' : ' (endpoint da empresa não configurado)';
+    return ' (IA não configurada)';
   }
 
   protected aplicar(config: ConfigAtendimento): void {
@@ -274,7 +276,7 @@ export class AbaQuemResponde extends AbaConfig {
       },
       error: (e: unknown) => {
         if (this.ctx.mostrando(id)) {
-          this.erroCustos.set(mensagemErro(e, 'Não foi possível carregar o gasto da IA na nuvem.'));
+          this.erroCustos.set(mensagemErro(e, 'Não foi possível carregar o gasto da IA.'));
         }
       },
     });

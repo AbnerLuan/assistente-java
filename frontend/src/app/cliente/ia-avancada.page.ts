@@ -11,7 +11,8 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Ajuda } from '../shared/ajuda/ajuda';
 import { mensagemErro } from '../shared/erro';
-import { dataHoraSp } from '../shared/formatos-da-equipe';
+import { cotacaoDoDolar, dataHoraSp } from '../shared/formatos-da-equipe';
+import { formatarBrl } from '../shared/moeda';
 import { NumerosService } from '../numeros/numeros.service';
 import { SeletorDeNumero } from './seletor-de-numero';
 import { TextosDaIaSoLeitura } from './textos-da-ia-so-leitura';
@@ -31,9 +32,9 @@ const ROTULOS: Record<string, string> = {
 
 const ROTULOS_DOS_AJUSTES: Record<string, string> = {
   ia_modelo: 'Modelo de IA',
-  limite_diario_usd: 'Limite diário (US$)',
+  limite_diario_usd: 'Limite diário (R$)',
   agrupamento_s: 'Juntar mensagens (s)',
-  carencia_s: 'Espera depois de um humano (s)',
+  carencia_s: 'Espera depois da equipe (s)',
   retorno_ia_min: 'Tempo para a IA voltar (min)',
   max_respostas_hora: 'Respostas por hora',
   max_turnos_ia: 'Turnos por conversa',
@@ -138,9 +139,9 @@ const ROTULOS_DOS_AJUSTES: Record<string, string> = {
             <dt>{{ rotuloDoAjuste(chave) }}</dt>
             <dd [attr.data-ajuste]="chave">
               @if (a.ajustes.proprios[chave] !== null && a.ajustes.proprios[chave] !== undefined) {
-                {{ a.ajustes.proprios[chave] }} (próprio; padrão {{ a.ajustes.padrao[chave] }})
+                {{ valorDoAjuste(chave, a.ajustes.proprios[chave]) }} (próprio; padrão {{ valorDoAjuste(chave, a.ajustes.padrao[chave]) }})
               } @else {
-                padrão: {{ a.ajustes.padrao[chave] }}
+                padrão: {{ valorDoAjuste(chave, a.ajustes.padrao[chave]) }}
               }
             </dd>
           }
@@ -270,6 +271,14 @@ export class IaAvancadaPage {
 
   protected rotuloDoAjuste(chave: string): string {
     return ROTULOS_DOS_AJUSTES[chave] ?? chave;
+  }
+
+  // O limite diário chega em dólar (contrato da API); o cliente o vê em reais, pela mesma cotação da ficha da equipe
+  protected valorDoAjuste(chave: string, valor: unknown): string {
+    if (chave === 'limite_diario_usd' && valor !== null && valor !== undefined && Number.isFinite(Number(valor))) {
+      return formatarBrl(Number(valor) * cotacaoDoDolar());
+    }
+    return String(valor);
   }
 
   protected chavesDosAjustes(a: AgenteDoNumero): string[] {

@@ -101,7 +101,7 @@ const ABAS: { aba: AbaNumero; rotulo: string }[] = [
             <i class="pi" [class]="responde() ? 'pi-check-circle' : 'pi-minus-circle'" aria-hidden="true"></i>
             {{ textoMotivo(motivo) }}
           </p>
-          <p class="numero__nota">Conversas silenciadas ou com o colaborador não recebem resposta da IA</p>
+          <p class="numero__nota">Conversas silenciadas ou com a equipe não recebem resposta da IA</p>
         </section>
       }
 
