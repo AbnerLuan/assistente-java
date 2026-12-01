@@ -64,6 +64,8 @@ class BancoDeTesteTest extends TesteBase {
 		esperadas.add("contato_ignorado");
 		// V37 (M): a memória do contato e do número
 		esperadas.addAll(java.util.List.of("memoria_numero", "memoria_contato", "memoria_fato"));
+		// V43 (U5, U17): a leitura da conversa por pessoa (não lida)
+		esperadas.add("conversa_leitura");
 		var existentes = jdbc.sql("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' "
 				+ "AND table_name <> 'flyway_schema_history'").query(String.class).list();
 		assertThat(existentes).containsExactlyInAnyOrderElementsOf(esperadas);
