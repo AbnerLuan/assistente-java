@@ -109,4 +109,29 @@ class MotorDeHorariosIntegracaoTest {
 		t.configuracao.salvarRecurso(new Recurso(t.carlaId, t.agendaId, Tipo.PROFISSIONAL, "Carla", null, 0, false));
 		assertThat(dia(t, t.corteId, "2026-10-13")).isEmpty();
 	}
+
+	@Test
+	void cag1_16_texto_com_o_nome_so_com_mais_de_um_profissional_e_distribuicao_pelo_banco() {
+		var t = AgendaDeTeste.nova();
+		long livre = t.servico("Sem lista", 60, null, null, 0, true);
+		var sozinha = t.livres(livre, terca("09:00"), terca("10:00"), 1).get(0);
+		assertThat(sozinha.texto()).as("quem atende sozinha não ouve o próprio nome").isEqualTo("terça, 13/10, às 09:00");
+
+		long bia = t.recurso(Tipo.PROFISSIONAL, "Bia", 1);
+		assertThat(t.livres(livre, terca("09:00"), terca("10:00"), 1).get(0).texto()).endsWith(", com Carla");
+		// equilíbrio: com Carla já com 60 minutos no dia, o horário das 11:00 fica com Bia
+		t.operacoes.marcar(t.com(t.pedido(livre, terca("10:00"), Origem.PAINEL), java.util.Map.of(Tipo.PROFISSIONAL, t.carlaId), false, false, null, null));
+		var onze = t.livres(livre, terca("11:00"), terca("11:30"), 1).get(0);
+		assertThat(onze.recursos()).extracting(RecursoEscolhido::id).containsExactly(bia);
+		assertThat(onze.texto()).isEqualTo("terça, 13/10, às 11:00, com Bia");
+		assertThat(t.operacoes.marcar(t.pedido(livre, terca("11:00"), Origem.PAINEL)).recursos()).extracting(RecursoEscolhido::id).containsExactly(bia);
+
+		// prioridade: a de menor ordem, mesmo mais carregada
+		var atual = t.repositorio.agenda(t.agendaId).orElseThrow();
+		t.configuracao.salvarAgenda(new Agenda(atual.id(), atual.nome(), atual.fuso(), atual.expedienteJson(), atual.ativa(), atual.modoIa(), atual.antecedenciaMin(), atual.horizonteDias(),
+				atual.passoMin(), atual.ofertas(), atual.maxFuturosPorContato(), atual.iaAlteraAteHoras(), "prioridade", atual.sugerirAposFaltas(), atual.pendenteValidadeMin(),
+				atual.confirmacaoAtiva(), atual.confirmacaoHora(), atual.lembreteMinAntes(), atual.listaDeEspera(), atual.textoConfirmacao(), atual.textoLembrete()));
+		var tarde = t.livres(livre, terca("15:00"), terca("15:30"), 1).get(0);
+		assertThat(tarde.recursos()).extracting(RecursoEscolhido::id).containsExactly(t.carlaId);
+	}
 }
