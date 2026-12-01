@@ -1,0 +1,28 @@
+package br.com.confirmia.assistente.agenda;
+
+import java.util.List;
+
+/** O erro de domínio da agenda: o código (agenda_desligada, nao_encontrado, horario_ocupado, fora_da_oferta, no_passado, transicao_invalida, ...) e, no horário ocupado, as alternativas do motor. */
+public class ErroDaAgenda extends RuntimeException {
+
+	private final String codigo;
+	private final List<Opcao> alternativas;
+
+	public ErroDaAgenda(String codigo) {
+		this(codigo, List.of());
+	}
+
+	public ErroDaAgenda(String codigo, List<Opcao> alternativas) {
+		super(codigo);
+		this.codigo = codigo;
+		this.alternativas = List.copyOf(alternativas);
+	}
+
+	public String codigo() {
+		return codigo;
+	}
+
+	public List<Opcao> alternativas() {
+		return alternativas;
+	}
+}
