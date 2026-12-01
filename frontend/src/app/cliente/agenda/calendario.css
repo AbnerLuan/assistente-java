@@ -1,0 +1,349 @@
+/* Spec AG3: o calendário. Celular primeiro (360 px): nada com largura fixa, tudo quebra linha e encolhe, nenhuma rolagem horizontal. Só tokens do design system. */
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cal-navegacao,
+.cal-filtros,
+.cal-visoes,
+.cal-sugestoes,
+.cal-lista__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--otz-space-xs);
+  min-width: 0;
+}
+
+.cal-navegacao__data {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.cal-filtros {
+  gap: var(--otz-space-sm);
+}
+
+.cal-filtros > .otz-campo {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.cal-periodo {
+  margin: var(--otz-space-none);
+  font: var(--otz-typography-label);
+  overflow-wrap: anywhere;
+}
+
+.cal-dialogo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-sm);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cal-dialogo .otz-campo,
+.cal-dialogo .otz-campo__controle {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cal-resultados,
+.cal-conflitos,
+.cal-pendentes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  margin: var(--otz-space-none);
+  padding: var(--otz-space-none);
+  list-style: none;
+}
+
+.cal-pendentes__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--otz-space-xs);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cal-aviso-previa {
+  padding: var(--otz-space-sm);
+  border-radius: var(--otz-radius-control);
+  background-color: var(--otz-color-bg-subtle);
+  overflow-wrap: anywhere;
+}
+
+.cal-detalhe {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: var(--otz-space-xs) var(--otz-space-md);
+  margin: var(--otz-space-none);
+}
+
+.cal-detalhe dt {
+  font: var(--otz-typography-label);
+}
+
+.cal-detalhe dd {
+  margin: var(--otz-space-none);
+  overflow-wrap: anywhere;
+}
+
+/* A grade: a coluna das horas e uma coluna por profissional (ou por dia) */
+.cal-grade {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-border-subtle);
+  border-radius: var(--otz-radius-card);
+  background-color: var(--otz-color-bg-surface);
+  overflow: hidden;
+}
+
+.cal-grade__cabecalho,
+.cal-grade__corpo {
+  display: grid;
+  grid-template-columns: var(--otz-space-2xl) repeat(var(--cal-colunas, 1), minmax(0, 1fr));
+  min-width: 0;
+}
+
+.cal-grade__titulo {
+  padding: var(--otz-space-xs) var(--otz-space-2xs);
+  font: var(--otz-typography-label);
+  text-align: center;
+  overflow-wrap: anywhere;
+  border-left-width: var(--otz-border-width-thin);
+  border-left-style: solid;
+  border-left-color: var(--otz-color-border-subtle);
+}
+
+.cal-grade__titulo--hoje {
+  background-color: var(--otz-color-bg-tint);
+}
+
+.cal-grade__corpo {
+  position: relative;
+  height: calc(var(--cal-linhas, 1) * var(--otz-space-4xl));
+  border-top-width: var(--otz-border-width-thin);
+  border-top-style: solid;
+  border-top-color: var(--otz-color-border-subtle);
+}
+
+.cal-horas {
+  position: relative;
+  min-width: 0;
+}
+
+.cal-horas__hora {
+  position: absolute;
+  right: var(--otz-space-2xs);
+  font: var(--otz-typography-dense);
+  color: var(--otz-color-text-secondary);
+}
+
+.cal-coluna {
+  position: relative;
+  min-width: 0;
+  border-left-width: var(--otz-border-width-thin);
+  border-left-style: solid;
+  border-left-color: var(--otz-color-border-subtle);
+}
+
+.cal-traco {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: var(--otz-border-width-thin);
+  background-color: var(--otz-color-border-divider);
+  pointer-events: none;
+}
+
+.cal-posicao {
+  position: absolute;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--otz-border-width-thin);
+}
+
+.cal-agora {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: var(--otz-border-width-thick);
+  background-color: var(--otz-color-border-danger);
+  pointer-events: none;
+}
+
+/* O cartão do compromisso */
+.cal-cartao {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: var(--otz-space-2xs) var(--otz-space-xs);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-border-control);
+  border-radius: var(--otz-radius-control);
+  background-color: var(--otz-color-bg-tint);
+  color: var(--otz-color-text-default);
+  font: var(--otz-typography-dense);
+  text-align: left;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+:host-context(app-lista-da-agenda) .cal-cartao,
+.cal-lista .cal-cartao {
+  height: auto;
+  min-height: var(--otz-control-height-lg);
+}
+
+.cal-cartao:focus-visible,
+.cal-bloqueio:focus-visible {
+  outline-width: var(--otz-border-width-thick);
+  outline-style: solid;
+  outline-color: var(--otz-color-border-active);
+  outline-offset: var(--otz-space-none);
+}
+
+.cal-cartao--pendente {
+  background-color: var(--otz-color-status-pendente-bg);
+  color: var(--otz-color-status-pendente-text);
+}
+
+.cal-cartao--confirmado,
+.cal-cartao--atendido {
+  background-color: var(--otz-color-status-concluido-bg);
+  color: var(--otz-color-status-concluido-text);
+}
+
+.cal-cartao--faltou {
+  background-color: var(--otz-color-feedback-error-bg);
+  color: var(--otz-color-feedback-error-text);
+}
+
+.cal-cartao--cancelado {
+  background-color: var(--otz-color-bg-subtle);
+  color: var(--otz-color-text-secondary);
+  text-decoration: line-through;
+}
+
+.cal-cartao__hora {
+  font: var(--otz-typography-label);
+}
+
+.cal-cartao__nome {
+  font: var(--otz-typography-label);
+}
+
+.cal-cartao__selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--otz-space-2xs);
+}
+
+.cal-selo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+  padding: var(--otz-space-none) var(--otz-space-xs);
+  border-radius: var(--otz-radius-pill);
+  background-color: var(--otz-color-bg-surface);
+  color: var(--otz-color-text-default);
+}
+
+/* Compromisso de 30 minutos ou menos na grade: só a hora e o nome, o resto está no nome acessível e no detalhe */
+.cal-cartao--compacto .cal-cartao__servico,
+.cal-cartao--compacto .cal-cartao__quem,
+.cal-cartao--compacto .cal-cartao__selos {
+  display: none;
+}
+
+.cal-cartao--compacto {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--otz-space-xs);
+}
+
+/* Bloqueio: faixa listrada com o motivo e o texto "Bloqueado" */
+.cal-bloqueio {
+  position: absolute;
+  right: 0;
+  left: 0;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: var(--otz-space-2xs) var(--otz-space-xs);
+  border: none;
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--otz-color-bg-subtle) 0,
+    var(--otz-color-bg-subtle) var(--otz-space-xs),
+    var(--otz-color-bg-surface) var(--otz-space-xs),
+    var(--otz-color-bg-surface) var(--otz-space-sm)
+  );
+  color: var(--otz-color-text-default);
+  font: var(--otz-typography-dense);
+  text-align: left;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.cal-bloqueio--lista {
+  position: static;
+  display: block;
+  width: 100%;
+  min-height: var(--otz-control-height-lg);
+  border-radius: var(--otz-radius-control);
+}
+
+/* A Lista */
+.cal-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-md);
+  min-width: 0;
+}
+
+.cal-lista__dia {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  min-width: 0;
+}
+
+.cal-lista__titulo {
+  margin: var(--otz-space-none);
+  font: var(--otz-typography-section-title);
+}
+
+.cal-lista__itens {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-sm);
+  margin: var(--otz-space-none);
+  padding: var(--otz-space-none);
+  list-style: none;
+}
+
+.cal-lista__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  min-width: 0;
+}
