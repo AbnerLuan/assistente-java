@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { EuService } from '../../core/eu.service';
 import { NaoEncontradaPage } from '../../layout/nao-encontrada.page';
@@ -36,7 +36,7 @@ export const AVISO_DO_TELEFONE = 'Com a agenda ligada, marque aqui também o que
 // Configurar a agenda (spec AG2): na primeira vez (agenda nunca ligada) um assistente em 4 passos; depois, as mesmas telas em abas, com o liga/desliga no topo.
 @Component({
   selector: 'app-configurar-agenda',
-  imports: [NaoEncontradaPage, PassoQuemAtende, PassoServicos, PassoHorarios, PassoIaEAvisos],
+  imports: [RouterLink, NaoEncontradaPage, PassoQuemAtende, PassoServicos, PassoHorarios, PassoIaEAvisos],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:beforeunload)': 'avisarAoFecharAba($event)' },
   styleUrls: ['../cliente.css', './agenda.css'],
@@ -89,6 +89,10 @@ export const AVISO_DO_TELEFONE = 'Com a agenda ligada, marque aqui também o que
               />
               <span>Agenda ligada</span>
             </label>
+            <!-- Spec AG3: quem tem a função agenda volta ao calendário -->
+            @if (temCalendario()) {
+              <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/agenda" data-ver-calendario>Ver o calendário</a>
+            }
           </div>
           @if (erroDaLigacao(); as mensagem) {
             <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="ligar">
@@ -187,6 +191,7 @@ export class ConfigurarAgendaPage implements ComAlteracoesPendentes {
   protected readonly erroDaLigacao = signal<string | null>(null);
 
   // Sem a permissão de editar (ou no "ver como" só leitura), os campos aparecem sem "Salvar"
+  protected readonly temCalendario = computed(() => this.painel.temNoMenu('agenda'));
   protected readonly editavel = computed(() => this.eu.podeEditar('cliente_config') && this.painel.painel()?.ver_como?.modo !== 'ver');
   // Primeira vez = a agenda nunca foi ligada (DAG2.6)
   protected readonly guiado = computed(() => this.config()?.agenda.ligada_em == null);

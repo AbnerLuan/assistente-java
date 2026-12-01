@@ -1,0 +1,97 @@
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { RouterLink } from '@angular/router';
+import { EuService } from '../../core/eu.service';
+import { PainelDoClienteService } from '../painel-do-cliente.service';
+import { AgendaService } from './agenda.service';
+import { HojeNaAgenda } from './agenda.tipos';
+
+// Os números da agenda no Início (spec AG3, DAG3.13). Só existe com o item `agenda` no menu: sem ele não aparece nada e a rota não é chamada.
+// A rota do Início não muda; esta é a /api/cliente/agenda/hoje.
+@Component({
+  selector: 'app-agenda-no-inicio',
+  imports: [RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['../cliente.css', './calendario.css'],
+  template: `
+    @if (hoje(); as h) {
+      @if (!h.ativa) {
+        <section class="otz-card cliente-caixa" aria-labelledby="ag-inicio-desligada" data-agenda-desligada>
+          <h2 class="otz-secao__titulo" id="ag-inicio-desligada">A agenda está desligada</h2>
+          <p class="otz-kpi__referencia">A IA não marca horários. O que você marcar continua valendo.</p>
+          @if (podeConfigurar()) {
+            <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/agenda/configurar" data-configurar>Configurar</a>
+          }
+        </section>
+      } @else {
+        <section class="cliente-grade" aria-label="Agenda" data-agenda-no-inicio>
+          <article class="otz-card cliente-caixa" aria-labelledby="ag-inicio-hoje" data-cartao="hoje">
+            <h2 class="otz-secao__titulo" id="ag-inicio-hoje">Hoje na agenda</h2>
+            <p class="cliente-destaque__numero" data-total>{{ h.total }}</p>
+            <p class="otz-kpi__referencia" data-confirmados>{{ h.confirmados }} confirmados</p>
+            <p class="otz-kpi__referencia" data-sem-confirmacao>{{ h.sem_confirmacao }} sem confirmação</p>
+            <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/agenda" data-ver-agenda>Ver a agenda</a>
+          </article>
+          <article class="otz-card cliente-caixa" aria-labelledby="ag-inicio-pendentes" data-cartao="pendentes">
+            <h2 class="otz-secao__titulo" id="ag-inicio-pendentes">Pendentes de aprovação</h2>
+            <p class="cliente-destaque__numero" data-total>{{ h.pendentes.total }}</p>
+            @if (h.pendentes.itens.length) {
+              <ul class="cal-pendentes">
+                @for (p of h.pendentes.itens.slice(0, 5); track p.id) {
+                  <li class="cal-pendentes__item" data-pendente>
+                    <span>{{ diaMes(p.data_local) }} às {{ p.hora_local }}, {{ p.contato_nome }}{{ p.servico_nome ? ', ' + p.servico_nome : '' }}</span>
+                    <a
+                      class="otz-botao otz-botao--secundario cliente-alvo"
+                      [routerLink]="['/cliente/agenda']"
+                      [queryParams]="{ visao: 'lista', data: p.data_local }"
+                      [attr.aria-label]="'Ver o pedido de ' + p.contato_nome + ' em ' + diaMes(p.data_local) + ' às ' + p.hora_local"
+                      >Ver</a
+                    >
+                  </li>
+                }
+              </ul>
+            }
+          </article>
+          <article class="otz-card cliente-caixa" aria-labelledby="ag-inicio-ia" data-cartao="ia">
+            <h2 class="otz-secao__titulo" id="ag-inicio-ia">Marcados pela IA nos últimos 7 dias</h2>
+            <p class="cliente-destaque__numero" data-total>{{ h.marcados_pela_ia_7_dias }}</p>
+          </article>
+        </section>
+      }
+    }
+  `,
+})
+export class AgendaNoInicio {
+  private readonly servico = inject(AgendaService);
+  private readonly painel = inject(PainelDoClienteService);
+  private readonly eu = inject(EuService);
+  private pedida = false;
+
+  protected readonly hoje = signal<HojeNaAgenda | null>(null);
+
+  constructor() {
+    effect(() => {
+      if (!this.painel.temNoMenu('agenda') || this.pedida) return;
+      this.pedida = true;
+      untracked(() => this.carregar());
+    });
+  }
+
+  protected podeConfigurar(): boolean {
+    return this.eu.podeEditar('cliente_config');
+  }
+
+  protected diaMes(data: string): string {
+    return data.split('-').reverse().slice(0, 2).join('/');
+  }
+
+  private carregar(): void {
+    this.servico.hoje().subscribe({
+      next: (h) => this.hoje.set(h),
+      // Chave desligada ou função tirada (404) ou qualquer falha: o Início segue sem os cartões
+      error: (e: unknown) => {
+        if (!(e instanceof HttpErrorResponse)) this.hoje.set(null);
+      },
+    });
+  }
+}
