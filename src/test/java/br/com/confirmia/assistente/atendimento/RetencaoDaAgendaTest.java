@@ -72,7 +72,8 @@ class RetencaoDaAgendaTest extends BaseDoAtendimento {
 		espera(2, "expirada", -1, c);
 		espera(3, "saiu", 0, c);
 		espera(4, "ativa", -86400, c);
-		espera(5, "ofertada", -86400, c);
+		// outra conversa: o índice parcial (conversa, serviço) só admite uma entrada aberta (ativa ou ofertada) por conversa
+		espera(5, "ofertada", -86400, semearConversa(numA, "5542999990099@s.whatsapp.net", "Bia", "ia"));
 		envioSemCompromisso(4, "oferta_da_espera", -1);
 		envioSemCompromisso(4, "aviso_da_equipe", 0);
 

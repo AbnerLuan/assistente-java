@@ -59,8 +59,15 @@ class ConfirmacaoEEsperaJuntasTest extends BaseDaEspera {
 		}
 	}
 
+	private String linhasDeEnvio() {
+		return jdbc.sql("SELECT string_agg(tipo || '/' || estado || '/' || coalesce(compromisso_id::text, 'e' || espera_id), ', ') FROM agenda_envio")
+				.query(String.class).single();
+	}
+
+	/** As mensagens ao contato que contam no teto do número (os mesmos tipos do teto); {@code efeitos_aplicados}, por exemplo, é só a marca de que os efeitos da IA foram entregues, não uma mensagem. */
 	private long mensagensDeHoje(long numeroId) {
-		return jdbc.sql("SELECT count(*) FROM agenda_envio WHERE numero_id = ? AND estado IN ('reservada', 'enviada', 'incerta') AND reservada_em >= ?")
+		return jdbc.sql("SELECT count(*) FROM agenda_envio WHERE numero_id = ? AND estado IN ('reservada', 'enviada', 'incerta') "
+				+ "AND tipo IN ('confirmacao', 'lembrete', 'oferta_da_espera', 'aprovado', 'expirado') AND reservada_em >= ?")
 				.params(numeroId, java.time.OffsetDateTime.ofInstant(emSp(15, 0, 0), java.time.ZoneOffset.UTC)).query(Long.class).single();
 	}
 
@@ -78,7 +85,7 @@ class ConfirmacaoEEsperaJuntasTest extends BaseDaEspera {
 	void os_dois_lacos_juntos_no_mesmo_numero_mandam_uma_mensagem_so_por_espacamento() throws Exception {
 		prepararConfirmacoesEVagas();
 		osDoisJuntos();
-		assertThat(mensagensDeHoje(numA)).as("a vez do número é uma só: confirmação ou oferta, nunca as duas juntas").isEqualTo(1);
+		assertThat(mensagensDeHoje(numA)).as("a vez do número é uma só: confirmação ou oferta, nunca as duas juntas; linhas: " + linhasDeEnvio()).isEqualTo(1);
 		assertThat(envios()).hasSize(1);
 	}
 
