@@ -138,14 +138,14 @@ public class EfeitosDaAgenda {
 		switch (ev.tipo()) {
 			case "criado" -> {
 				if (pelaIa) {
-					grupo.avisar(eventoId, conversa.numeroId(),
+					grupo.avisarSe(pendente ? "pendente" : "marcado_ia", eventoId, conversa.numeroId(),
 							pendente ? TextosDaAgenda.avisoAguardando(servico, texto, nome) : TextosDaAgenda.avisoMarcado(servico, texto, nome));
 					registro.gravarMarcacao(conversaId, conversa.numeroId(), nome, servico, texto, situacaoDoPasso(c), c.inicio(), c.id());
 				}
 			}
 			case "remarcado" -> {
 				if (pelaIa && ev.deInicio() != null) {
-					grupo.avisar(eventoId, conversa.numeroId(),
+					grupo.avisarSe("remarcado_ia", eventoId, conversa.numeroId(),
 							TextosDaAgenda.avisoRemarcado(servico, consultas.textoDoHorario(ev.deInicio(), profissional(c)), texto, nome));
 				}
 				if (ativo) {
@@ -154,7 +154,7 @@ public class EfeitosDaAgenda {
 			}
 			case "cancelado" -> {
 				if (pelaIa) {
-					grupo.avisar(eventoId, conversa.numeroId(), TextosDaAgenda.avisoCancelado(servico, texto, nome));
+					grupo.avisarSe("cancelado_ia", eventoId, conversa.numeroId(), TextosDaAgenda.avisoCancelado(servico, texto, nome));
 				}
 				if (!ativo) {
 					registro.atualizar(c.id(), "cancelado", null, null);
@@ -172,7 +172,7 @@ public class EfeitosDaAgenda {
 				if (!ativo) {
 					registro.atualizar(c.id(), "pre_agendado", null, null);
 					if (c.origem() == Origem.IA) {
-						grupo.avisar(eventoId, conversa.numeroId(), TextosDaAgenda.avisoVenceu(servico, texto, nome));
+						grupo.avisarSe("pendente", eventoId, conversa.numeroId(), TextosDaAgenda.avisoVenceu(servico, texto, nome));
 						completo = aoContato(eventoId, conversa, conversaId, EnviosDaAgenda.EXPIRADO,
 								configs.config(conversa.numeroId()).mensagemTransferencia(), servico, texto, nome, true);
 					}

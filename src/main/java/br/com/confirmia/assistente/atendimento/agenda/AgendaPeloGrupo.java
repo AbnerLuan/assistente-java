@@ -374,6 +374,33 @@ public class AgendaPeloGrupo {
 		return s.append("</contexto>").toString();
 	}
 
+	// --- a recuperação ---
+
+	/** Depois de uma queda: o comando sem resposta recebe a resposta fixa de falha (a reserva garante uma vez), sem citar o comando (o id da mensagem não foi guardado). */
+	void falharDaRecuperacao(long id, long numeroId, String grupoJid) {
+		comandos.desfecho(id, "erro");
+		if (!comandos.reservarResposta(id)) {
+			comandos.concluir(id, "erro", 0, 0, relogio.instant());
+			return;
+		}
+		try {
+			CanalDoNumero canal = numeros.canal(numeroId);
+			Envio envio = canal == null || numeros.parado(numeroId) ? null
+					: locks.comLock(numeroId, grupoJid, () -> travas.comTrava(grupoJid, numeroId, TextosDoGrupo.FALHA, () -> enviarSemCitar(canal, grupoJid)));
+			if (envio != null && envio.ok()) {
+				comandos.respostaEnviada(id, null);
+			}
+		}
+		finally {
+			comandos.concluir(id, "erro", 0, 0, relogio.instant());
+		}
+	}
+
+	@SuppressWarnings("NullAway")
+	private static Envio enviarSemCitar(CanalDoNumero canal, String grupoJid) {
+		return canal.enviarTexto(grupoJid, TextosDoGrupo.FALHA, null);
+	}
+
 	// --- a resposta ---
 
 	/** Reserva a resposta (no máximo uma por comando), envia citando o comando e conclui. Nunca lança (a não ser o cancelamento). */
