@@ -1,8 +1,42 @@
 package br.com.confirmia.assistente.agenda;
 
-/** As leituras da agenda (spec AG2): a AG3 em diante só as estendem. Recusam com {@code agenda_desligada} se o portão está fechado. */
+import java.time.LocalDate;
+import java.util.List;
+
+import org.jspecify.annotations.Nullable;
+
+/**
+ * As leituras da agenda (AG2 e AG3). Recusam com {@code agenda_desligada} se o portão está fechado. As datas são as do fuso da agenda; os períodos são inclusivos nas duas pontas.
+ */
 public interface ConsultasDaAgenda {
 
 	/** A configuração da agenda do cliente (a criada pelo padrão; sem ela, a de menor id). {@code nao_encontrado} se o cliente não tem agenda. */
 	VisaoDaConfiguracao configuracao();
+
+	/** A agenda do cliente, sem recursos nem serviços (o fuso e as regras): {@code nao_encontrado} se o cliente não tem agenda. */
+	Agenda agenda();
+
+	/** O compromisso e o nome do serviço dele; {@code nao_encontrado} se não existe (ou é de outro cliente). */
+	CompromissoVisto compromisso(long id);
+
+	/** Os compromissos que tocam o período, por horário; {@code recursoId} limita aos que ocupam o recurso; os cancelados só com {@code comCancelados}. */
+	List<CompromissoVisto> compromissos(LocalDate de, LocalDate ate, @Nullable Long recursoId, boolean comCancelados);
+
+	/** Os próximos compromissos da conversa (início de agora em diante, não cancelados, até 5). {@code nao_encontrado} se a conversa não é de um número apontado para a agenda. */
+	List<CompromissoVisto> compromissosDaConversa(long conversaId);
+
+	/** A conversa existe e o número dela aponta para a agenda do cliente? */
+	boolean conversaDaAgenda(long conversaId);
+
+	/** Os bloqueios que tocam o período. */
+	List<Bloqueio> bloqueios(LocalDate de, LocalDate ate);
+
+	/** A prévia da marcação (ou da mudança de horário de {@code compromissoMovido}): não grava. */
+	Previa previa(PedidoDeMarcacao pedido, @Nullable Long compromissoMovido);
+
+	/** Os compromissos não cancelados dos recursos afetados no período do bloqueio (o que a tela avisa antes de gravar). */
+	List<CompromissoVisto> previaDoBloqueio(PedidoDeBloqueio pedido);
+
+	/** Os números da agenda no Início. */
+	ResumoDeHoje hoje();
 }

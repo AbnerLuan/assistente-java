@@ -1,47 +1,92 @@
 package br.com.confirmia.assistente.agenda.application;
 
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.confirmia.assistente.agenda.Agenda;
+import br.com.confirmia.assistente.agenda.Aviso;
+import br.com.confirmia.assistente.agenda.Bloqueio;
+import br.com.confirmia.assistente.agenda.Compromisso;
+import br.com.confirmia.assistente.agenda.CompromissoVisto;
+import br.com.confirmia.assistente.agenda.Conflito;
 import br.com.confirmia.assistente.agenda.ConsultasDaAgenda;
 import br.com.confirmia.assistente.agenda.ErroDaAgenda;
+import br.com.confirmia.assistente.agenda.ErrosDeValidacao;
+import br.com.confirmia.assistente.agenda.PedidoDeBloqueio;
+import br.com.confirmia.assistente.agenda.PedidoDeMarcacao;
 import br.com.confirmia.assistente.agenda.PortaoDaAgenda;
+import br.com.confirmia.assistente.agenda.Previa;
+import br.com.confirmia.assistente.agenda.Recurso;
 import br.com.confirmia.assistente.agenda.RecursoComUso;
+import br.com.confirmia.assistente.agenda.RecursoEscolhido;
+import br.com.confirmia.assistente.agenda.ResumoDeHoje;
+import br.com.confirmia.assistente.agenda.Servico;
 import br.com.confirmia.assistente.agenda.ServicoComUso;
+import br.com.confirmia.assistente.agenda.Situacao;
+import br.com.confirmia.assistente.agenda.Tipo;
 import br.com.confirmia.assistente.agenda.VisaoDaConfiguracao;
+import br.com.confirmia.assistente.agenda.domain.Expediente;
+import br.com.confirmia.assistente.agenda.domain.Intervalo;
+import br.com.confirmia.assistente.agenda.domain.PartesDoServico;
 import br.com.confirmia.assistente.agenda.infra.RepositorioDaAgenda;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
-/** As leituras da agenda (AG2). O portão fecha antes de qualquer tabela da agenda ser lida. */
+/** As leituras da agenda (AG2 e AG3). O portão fecha antes de qualquer tabela da agenda ser lida; cada leitura é uma transação só. */
 @Component
 @NoPerfilAtendimento
 public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
+
+	private static final int LIMITE_DA_CONVERSA = 5;
+	private static final int LIMITE_DOS_PENDENTES = 5;
+	private static final Duration JANELA_DA_IA = Duration.ofDays(7);
 
 	private final RepositorioDaAgenda repositorio;
 	private final PortaoDaAgenda portao;
 	private final Clock relogio;
 	private final TransactionTemplate transacao;
+	private final RetratosDaAgenda retratos;
 
 	public ConsultasDaAgendaPadrao(RepositorioDaAgenda repositorio, PortaoDaAgenda portao, Clock relogio, TransactionTemplate transacao) {
 		this.transacao = transacao;
 		this.repositorio = repositorio;
 		this.portao = portao;
 		this.relogio = relogio;
+		this.retratos = new RetratosDaAgenda(repositorio);
+	}
+
+	private static ErroDaAgenda naoEncontrado() {
+		return new ErroDaAgenda("nao_encontrado");
+	}
+
+	private <T> T lendo(java.util.function.Supplier<T> leitura) {
+		portao.exigir();
+		return Objects.requireNonNull(transacao.execute(status -> leitura.get()));
 	}
 
 	@Override
 	public VisaoDaConfiguracao configuracao() {
-		portao.exigir();
 		// Uma transação só: a leitura inteira numa conexão e num retrato (o mapa de serviços consulta os recursos de cada um)
-		return java.util.Objects.requireNonNull(transacao.execute(status -> ler()));
+		return lendo(this::ler);
 	}
 
 	private VisaoDaConfiguracao ler() {
-		Agenda agenda = repositorio.agendaDoCliente().orElseThrow(() -> new ErroDaAgenda("nao_encontrado"));
+		Agenda agenda = agendaDoCliente();
 		long id = agenda.id();
 		var agora = relogio.instant();
 		Map<Long, Long> porRecurso = repositorio.futurosPorRecurso(id, agora);
@@ -49,5 +94,214 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 		var recursos = repositorio.recursosDaAgenda(id).stream().map(r -> new RecursoComUso(r, porRecurso.getOrDefault(r.id(), 0L))).toList();
 		var servicos = repositorio.servicosDaAgenda(id).stream().map(s -> new ServicoComUso(s, porServico.getOrDefault(s.id(), 0L))).toList();
 		return new VisaoDaConfiguracao(agenda, repositorio.ligadaEm(id).orElse(null), recursos, servicos);
+	}
+
+	@Override
+	public Agenda agenda() {
+		return lendo(this::agendaDoCliente);
+	}
+
+	private Agenda agendaDoCliente() {
+		return repositorio.agendaDoCliente().orElseThrow(ConsultasDaAgendaPadrao::naoEncontrado);
+	}
+
+	// --- compromissos e bloqueios ---
+
+	private List<CompromissoVisto> vistos(Agenda agenda, List<Compromisso> compromissos) {
+		Map<Long, String> nomes = repositorio.nomesDosServicos(agenda.id());
+		return compromissos.stream().map(c -> new CompromissoVisto(c, c.servicoId() == null ? null : nomes.get(c.servicoId()))).toList();
+	}
+
+	@Override
+	public CompromissoVisto compromisso(long id) {
+		return lendo(() -> {
+			Agenda agenda = agendaDoCliente();
+			Compromisso c = repositorio.compromisso(id, false).filter(x -> x.agendaId() == agenda.id()).orElseThrow(ConsultasDaAgendaPadrao::naoEncontrado);
+			return vistos(agenda, List.of(c)).getFirst();
+		});
+	}
+
+	private static Instant comecoDoDia(LocalDate dia, ZoneId fuso) {
+		return dia.atStartOfDay(fuso).toInstant();
+	}
+
+	@Override
+	public List<CompromissoVisto> compromissos(LocalDate de, LocalDate ate, @Nullable Long recursoId, boolean comCancelados) {
+		return lendo(() -> {
+			Agenda agenda = agendaDoCliente();
+			ZoneId fuso = ZoneId.of(agenda.fuso());
+			return vistos(agenda, repositorio.compromissosDoPeriodo(agenda.id(), comecoDoDia(de, fuso), comecoDoDia(ate.plusDays(1), fuso), recursoId, comCancelados));
+		});
+	}
+
+	@Override
+	public boolean conversaDaAgenda(long conversaId) {
+		return lendo(() -> repositorio.conversaDeNumeroDaAgenda(agendaDoCliente().id(), conversaId));
+	}
+
+	@Override
+	public List<CompromissoVisto> compromissosDaConversa(long conversaId) {
+		return lendo(() -> {
+			Agenda agenda = agendaDoCliente();
+			if (!repositorio.conversaDeNumeroDaAgenda(agenda.id(), conversaId)) {
+				throw naoEncontrado();
+			}
+			return vistos(agenda, repositorio.compromissosFuturosDaConversa(agenda.id(), conversaId, relogio.instant(), LIMITE_DA_CONVERSA));
+		});
+	}
+
+	@Override
+	public List<Bloqueio> bloqueios(LocalDate de, LocalDate ate) {
+		return lendo(() -> {
+			Agenda agenda = agendaDoCliente();
+			ZoneId fuso = ZoneId.of(agenda.fuso());
+			return repositorio.bloqueiosDoPeriodo(agenda.id(), comecoDoDia(de, fuso), comecoDoDia(ate.plusDays(1), fuso));
+		});
+	}
+
+	@Override
+	public List<CompromissoVisto> previaDoBloqueio(PedidoDeBloqueio pedido) {
+		return lendo(() -> {
+			Agenda agenda = repositorio.agenda(pedido.agendaId()).orElseThrow(ConsultasDaAgendaPadrao::naoEncontrado);
+			if (!pedido.fim().isAfter(pedido.inicio())) {
+				return List.<CompromissoVisto>of();
+			}
+			var afetados = repositorio.compromissosDoPeriodo(agenda.id(), pedido.inicio(), pedido.fim(), pedido.recursoId(), false);
+			return vistos(agenda, afetados);
+		});
+	}
+
+	// --- prévia da marcação (DAG3.4) ---
+
+	@Override
+	public Previa previa(PedidoDeMarcacao pedido, @Nullable Long compromissoMovido) {
+		return lendo(() -> previaNaTransacao(pedido, compromissoMovido));
+	}
+
+	private Previa previaNaTransacao(PedidoDeMarcacao p, @Nullable Long movido) {
+		Agenda agenda = repositorio.agenda(p.agendaId()).orElseThrow(ConsultasDaAgendaPadrao::naoEncontrado);
+		Instant agora = relogio.instant();
+		if (!p.inicio().isAfter(agora)) {
+			throw new ErroDaAgenda("no_passado");
+		}
+		if (movido != null) {
+			repositorio.compromisso(movido, false).filter(c -> c.agendaId() == agenda.id()).orElseThrow(ConsultasDaAgendaPadrao::naoEncontrado);
+		}
+		Instant fim;
+		List<RecursoEscolhido> recursos;
+		Servico servico = null;
+		if (p.servicoId() == null) {
+			var erros = new LinkedHashMap<String, String>();
+			if (p.fim() == null || !p.fim().isAfter(p.inicio())) {
+				erros.put("duracao_min", "informe a duração do compromisso");
+			}
+			if (p.recursos() == null || p.recursos().isEmpty()) {
+				erros.put("recursos", "escolha quem atende: sem isso o compromisso não ocuparia nada");
+			}
+			if (!erros.isEmpty()) {
+				throw new ErrosDeValidacao(erros);
+			}
+			fim = Objects.requireNonNull(p.fim());
+			recursos = new ArrayList<>();
+			for (var e : Objects.requireNonNull(p.recursos()).entrySet()) {
+				Recurso r = recursoDaAgenda(agenda, e.getValue());
+				if (r.tipo() != e.getKey()) {
+					throw new ErroDaAgenda("recurso_invalido");
+				}
+				recursos.add(new RecursoEscolhido(r.id(), r.tipo(), r.nome()));
+			}
+		}
+		else {
+			servico = repositorio.servico(agenda.id(), p.servicoId()).filter(Servico::ativo).orElseThrow(ConsultasDaAgendaPadrao::naoEncontrado);
+			fim = p.inicio().plusSeconds(servico.duracaoMin() * 60L);
+			recursos = escolherRecursos(agenda, servico, p, fim, movido);
+		}
+		var ids = recursos.stream().map(RecursoEscolhido::id).toList();
+		var conflitos = new ArrayList<Conflito>();
+		var vistos = new LinkedHashSet<String>();
+		for (RecursoEscolhido r : recursos) {
+			List<Intervalo> partes = servico == null ? List.of(new Intervalo(p.inicio(), fim))
+					: PartesDoServico.ocupacoes(r.tipo(), p.inicio(), servico.duracaoMin(), servico.pausaInicioMin(), servico.pausaMin());
+			for (Intervalo parte : partes) {
+				for (Conflito c : repositorio.conflitos(List.of(r.id()), parte.inicio(), parte.fim(), movido)) {
+					if (vistos.add(c.compromissoId() + "/" + c.recursoNome())) {
+						conflitos.add(c);
+					}
+				}
+			}
+		}
+		return new Previa(fim, recursos, conflitos, avisos(agenda, ids, new Intervalo(p.inicio(), fim)));
+	}
+
+	private Recurso recursoDaAgenda(Agenda agenda, long recursoId) {
+		Recurso r = repositorio.recurso(recursoId).orElseThrow(() -> new ErroDaAgenda("recurso_invalido"));
+		if (r.agendaId() != agenda.id() || !r.ativo()) {
+			throw new ErroDaAgenda("recurso_invalido");
+		}
+		return r;
+	}
+
+	/** Completa "qualquer" pela mesma regra de marcar (a equipe: sem regras de oferta); ocupado não recusa: a prévia mostra o conflito. */
+	private List<RecursoEscolhido> escolherRecursos(Agenda agenda, Servico servico, PedidoDeMarcacao p, Instant fim, @Nullable Long movido) {
+		var montado = retratos.montar(agenda, servico, p.inicio(), fim, movido);
+		if (montado.faltaRecurso()) {
+			throw new ErroDaAgenda("recurso_invalido");
+		}
+		var fixos = new EnumMap<Tipo, Long>(Tipo.class);
+		if (p.recursos() != null) {
+			for (var e : p.recursos().entrySet()) {
+				Recurso r = recursoDaAgenda(agenda, e.getValue());
+				if (r.tipo() != e.getKey() || montado.retrato().recursos().stream().noneMatch(rec -> rec.id() == r.id())) {
+					throw new ErroDaAgenda("recurso_invalido");
+				}
+				fixos.put(r.tipo(), r.id());
+			}
+		}
+		var calculo = montado.calculo();
+		var livres = calculo.escolher(p.inicio(), fixos, null, false, false);
+		var escolha = livres.isPresent() ? livres : calculo.escolher(p.inicio(), fixos, null, false, true);
+		return escolha.orElseThrow(() -> new ErroDaAgenda("recurso_invalido")).stream().map(r -> new RecursoEscolhido(r.id(), r.tipo(), r.nome())).toList();
+	}
+
+	private Set<Aviso> avisos(Agenda agenda, List<Long> recursoIds, Intervalo total) {
+		var avisos = EnumSet.noneOf(Aviso.class);
+		ZoneId fuso = ZoneId.of(agenda.fuso());
+		if (!Expediente.de(agenda.expedienteJson(), fuso).cabe(total)) {
+			avisos.add(Aviso.FORA_DO_EXPEDIENTE);
+		}
+		for (var b : repositorio.bloqueios(agenda.id(), total.inicio(), total.fim())) {
+			if (b.recursoId() == null || recursoIds.contains(b.recursoId())) {
+				avisos.add(Aviso.EM_BLOQUEIO);
+			}
+		}
+		for (long id : recursoIds) {
+			Recurso r = repositorio.recurso(id).orElseThrow(() -> new ErroDaAgenda("recurso_invalido"));
+			if (r.expedienteJson() != null && !Expediente.de(r.expedienteJson(), fuso).cabe(total)) {
+				avisos.add(Aviso.FORA_DO_EXPEDIENTE_DE_QUEM_ATENDE);
+			}
+		}
+		return avisos;
+	}
+
+	// --- hoje (DAG3.13) ---
+
+	@Override
+	public ResumoDeHoje hoje() {
+		return lendo(() -> {
+			Agenda agenda = agendaDoCliente();
+			ZoneId fuso = ZoneId.of(agenda.fuso());
+			Instant agora = relogio.instant();
+			LocalDate hoje = agora.atZone(fuso).toLocalDate();
+			Instant de = comecoDoDia(hoje, fuso);
+			Instant ate = comecoDoDia(hoje.plusDays(1), fuso);
+			// "do dia" = começa hoje no fuso da agenda
+			var doDia = repositorio.compromissosDoPeriodo(agenda.id(), de, ate, null, false).stream().filter(c -> !c.inicio().isBefore(de)).toList();
+			int confirmados = (int) doDia.stream().filter(c -> c.situacao() == Situacao.CONFIRMADO || c.situacao() == Situacao.ATENDIDO).count();
+			int semConfirmacao = (int) doDia.stream().filter(c -> c.situacao() == Situacao.MARCADO).count();
+			var pendentes = vistos(agenda, repositorio.pendentesFuturos(agenda.id(), agora, LIMITE_DOS_PENDENTES)).stream()
+					.map(v -> new ResumoDeHoje.Pendente(v.compromisso().id(), v.compromisso().inicio(), v.compromisso().contatoNome(), v.servicoNome())).toList();
+			int pelaIa = (int) repositorio.contarCriadosPelaIa(agenda.id(), agora.minus(JANELA_DA_IA));
+			return new ResumoDeHoje(hoje, agenda.ativa(), doDia.size(), confirmados, semConfirmacao, (int) repositorio.contarPendentesFuturos(agenda.id(), agora), pendentes, pelaIa);
+		});
 	}
 }

@@ -47,6 +47,36 @@ public final class MaquinaDeEstados {
 		return para;
 	}
 
+	/** As ações da tela, na ordem dos botões, com o nome da rota (a remarcação é {@code mover}, a falta é {@code falta}). */
+	private static final java.util.Map<Acao, String> ACOES_DA_TELA = new java.util.LinkedHashMap<>();
+
+	static {
+		ACOES_DA_TELA.put(Acao.APROVAR, "aprovar");
+		ACOES_DA_TELA.put(Acao.CONFIRMAR, "confirmar");
+		ACOES_DA_TELA.put(Acao.REMARCAR, "mover");
+		ACOES_DA_TELA.put(Acao.CANCELAR, "cancelar");
+		ACOES_DA_TELA.put(Acao.ATENDIDO, "atendido");
+		ACOES_DA_TELA.put(Acao.FALTOU, "falta");
+	}
+
+	/** As ações válidas agora para um compromisso na situação {@code de} (DAG3.10): a mesma tabela das transições; atendido e falta só com o início já passado ({@code inicioPassado}). */
+	public static java.util.List<String> acoesDaTela(Situacao de, boolean inicioPassado) {
+		var saida = new java.util.ArrayList<String>();
+		for (var e : ACOES_DA_TELA.entrySet()) {
+			try {
+				transicao(de, e.getKey());
+			}
+			catch (ErroDaAgenda invalida) {
+				continue;
+			}
+			if (!inicioPassado && exigeInicioPassado(de, e.getKey())) {
+				continue;
+			}
+			saida.add(e.getValue());
+		}
+		return saida;
+	}
+
 	/** Atendido e falta só valem a partir do início, salvo a correção de um pelo outro. */
 	public static boolean exigeInicioPassado(Situacao de, Acao acao) {
 		return (acao == Acao.ATENDIDO || acao == Acao.FALTOU) && (de == Situacao.MARCADO || de == Situacao.CONFIRMADO);

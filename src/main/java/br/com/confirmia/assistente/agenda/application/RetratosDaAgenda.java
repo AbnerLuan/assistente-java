@@ -7,6 +7,8 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
+import org.jspecify.annotations.Nullable;
+
 import br.com.confirmia.assistente.agenda.Agenda;
 import br.com.confirmia.assistente.agenda.Recurso;
 import br.com.confirmia.assistente.agenda.Servico;
@@ -39,6 +41,11 @@ final class RetratosDaAgenda {
 
 	/** {@code de} e {@code ate} delimitam o que será consultado; as ocupações e bloqueios vêm com um dia de margem para cada lado (os colados e o "minutos no dia" olham em volta). */
 	Montado montar(Agenda agenda, Servico servico, Instant de, Instant ate) {
+		return montar(agenda, servico, de, ate, null);
+	}
+
+	/** Como {@link #montar(Agenda, Servico, Instant, Instant)}, sem as ocupações de {@code ignorarCompromisso} (a prévia de mover não conflita com o próprio compromisso). */
+	Montado montar(Agenda agenda, Servico servico, Instant de, Instant ate, @Nullable Long ignorarCompromisso) {
 		ZoneId fuso = ZoneId.of(agenda.fuso());
 		Expediente expediente = Expediente.de(agenda.expedienteJson(), fuso);
 		List<Recurso> todos = repositorio.recursosDaAgenda(agenda.id());
@@ -71,7 +78,7 @@ final class RetratosDaAgenda {
 		}
 		Instant janelaDe = de.minus(java.time.Duration.ofDays(MARGEM_DIAS));
 		Instant janelaAte = ate.plus(java.time.Duration.ofDays(MARGEM_DIAS));
-		var ocupacoes = repositorio.ocupacoes(elegiveis.stream().map(Recurso::id).toList(), janelaDe, janelaAte);
+		var ocupacoes = repositorio.ocupacoes(elegiveis.stream().map(Recurso::id).toList(), janelaDe, janelaAte, ignorarCompromisso);
 		var bloqueios = new ArrayList<Bloqueado>();
 		for (var b : repositorio.bloqueios(agenda.id(), janelaDe, janelaAte)) {
 			bloqueios.add(new Bloqueado(b.recursoId(), b.periodo()));
