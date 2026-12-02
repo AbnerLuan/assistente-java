@@ -214,6 +214,11 @@ public class RepositorioDaEspera {
 		jdbc.sql("UPDATE agenda_vaga SET processada_em = ? WHERE id = ? AND processada_em IS NULL").params(ts(agora), id).update();
 	}
 
+	/** As vagas pendentes viram processadas (a lista foi desligada: ninguém mais as oferta), para a retenção limpar. */
+	public int descartarVagasPendentes(Instant agora) {
+		return jdbc.sql("UPDATE agenda_vaga SET processada_em = ? WHERE processada_em IS NULL").param(ts(agora)).update();
+	}
+
 	// --- o envio da oferta (agenda_envio) ---
 
 	/** Reserva a mensagem da oferta {@code (entrada, 'oferta_da_espera', início)}: o id se foi esta chamada, vazio se já estava (nunca se reenvia, garantia 6). */

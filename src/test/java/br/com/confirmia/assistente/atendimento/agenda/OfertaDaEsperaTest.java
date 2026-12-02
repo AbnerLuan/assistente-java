@@ -27,7 +27,7 @@ class OfertaDaEsperaTest extends BaseDaEspera {
 		assertThat(lacoDaEspera.voltarEmCadaCliente()).isEqualTo(1);
 
 		assertThat(ofertasRecebidas(CLI2)).hasSize(1);
-		assertThat(ofertasRecebidas(CLI2).getFirst()).startsWith("Abriu um horário de Corte: ").contains("22/10").contains("15:00").endsWith("Quer que eu marque para você?");
+		assertThat(ofertasRecebidas(CLI2).getFirst()).startsWith("Abriu um horário de Corte quinta").contains("22/10").contains("15:00").endsWith("Quer que eu marque para você?");
 		assertThat(enviadasAo(CLI)).as("A só quer terças").isEmpty();
 		assertThat(situacaoDaEntrada(a.id())).isEqualTo("ativa");
 		assertThat(situacaoDaEntrada(b.id())).isEqualTo("ofertada");

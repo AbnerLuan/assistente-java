@@ -89,6 +89,8 @@ class FimDaEntradaTest extends BaseDaEspera {
 
 		assertThat(chamadas().getFirst().json().path("tools")).hasSize(6);
 		assertThat(contarDaAgenda("agenda_espera")).isZero();
-		assertThat(Duration.ZERO).isEqualTo(Duration.ZERO);
+		// e a lista desligada não grava vaga quando um horário abre
+		liberar(ocupar(quintaProxima(15, 0)));
+		assertThat(contarDaAgenda("agenda_vaga")).isZero();
 	}
 }

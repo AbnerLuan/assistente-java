@@ -182,6 +182,12 @@ public class ListaDeEsperaPadrao implements ListaDeEspera {
 		return Objects.requireNonNull(transacao.execute(status -> espera.vagasPendentes(limite)));
 	}
 
+	@Override
+	public int descartarVagas(Instant agora) {
+		portao.exigir();
+		return Objects.requireNonNull(transacao.execute(status -> espera.descartarVagasPendentes(agora)));
+	}
+
 	// --- ofertar ---
 
 	@Override
@@ -218,7 +224,10 @@ public class ListaDeEsperaPadrao implements ListaDeEspera {
 				continue;
 			}
 			if (decisao == FiltroDaOferta.Decisao.ESPERAR) {
-				adiada = true;
+				// DG6.4: a primeira da ordem de chegada a quem a vaga serve espera a vez do número dela; a vaga não pula para a próxima por causa do número (só por inelegibilidade)
+				if (!opcoesQueServem(e, agenda, vaga, de, minimo, fuso).isEmpty()) {
+					return new ResultadoDaOferta(Optional.empty(), true);
+				}
 				continue;
 			}
 			Oferta oferta = ofertarA(e, agenda, vaga, de, minimo, fuso, agora);
@@ -238,20 +247,7 @@ public class ListaDeEsperaPadrao implements ListaDeEspera {
 
 	/** Tenta ofertar um horário da vaga à entrada: o primeiro que combina com a preferência e que o banco deixa tomar. */
 	private @Nullable Oferta ofertarA(Entrada e, Agenda agenda, Vaga vaga, Instant de, Instant minimo, ZoneId fuso, Instant agora) {
-		List<Opcao> opcoes;
-		try {
-			opcoes = motor.horariosLivres(new ConsultaDeHorarios(agenda.idGravado(), e.servicoId(), de, vaga.fim(), null, null, OPCOES_POR_CONSULTA, e.recursoId(), null));
-		}
-		catch (ErroDaAgenda semServico) {
-			return null;
-		}
-		var preferencia = new PreferenciaDaEspera(e.dias(), e.periodos());
-		Duration duracao = Duration.ofMinutes(Objects.requireNonNull(transacao.execute(status -> repositorio.servico(agenda.idGravado(), e.servicoId()))).map(Servico::duracaoMin).orElse(0));
-		for (Opcao o : opcoes) {
-			// só o horário que abriu: o atendimento tem de caber inteiro na vaga (um horário deslocado que também está livre não é o que se liberou)
-			if (o.inicio().plus(duracao).isAfter(vaga.fim()) || o.inicio().isBefore(minimo) || !preferencia.combina(o.inicio(), fuso) || Boolean.TRUE.equals(transacao.execute(status -> espera.ofertaJaReservada(e.id(), o.inicio())))) {
-				continue;
-			}
+		for (Opcao o : opcoesQueServem(e, agenda, vaga, de, minimo, fuso)) {
 			Tentativa t = tentar(e, o, agenda, agora);
 			if (t.oferta() != null) {
 				return t.oferta();
@@ -261,6 +257,24 @@ public class ListaDeEsperaPadrao implements ListaDeEspera {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Os horários da vaga que servem à entrada: o atendimento cabe inteiro na vaga (um horário deslocado que também está livre não é o que se liberou), está a mais de 2 h, combina com a
+	 * preferência e a entrada ainda não recebeu oferta para aquele início.
+	 */
+	private List<Opcao> opcoesQueServem(Entrada e, Agenda agenda, Vaga vaga, Instant de, Instant minimo, ZoneId fuso) {
+		List<Opcao> opcoes;
+		try {
+			opcoes = motor.horariosLivres(new ConsultaDeHorarios(agenda.idGravado(), e.servicoId(), de, vaga.fim(), null, null, OPCOES_POR_CONSULTA, e.recursoId(), null));
+		}
+		catch (ErroDaAgenda semServico) {
+			return List.of();
+		}
+		var preferencia = new PreferenciaDaEspera(e.dias(), e.periodos());
+		Duration duracao = Duration.ofMinutes(Objects.requireNonNull(transacao.execute(status -> repositorio.servico(agenda.idGravado(), e.servicoId()))).map(Servico::duracaoMin).orElse(0));
+		return opcoes.stream().filter(o -> !o.inicio().plus(duracao).isAfter(vaga.fim()) && !o.inicio().isBefore(minimo) && preferencia.combina(o.inicio(), fuso)
+				&& !Boolean.TRUE.equals(transacao.execute(status -> espera.ofertaJaReservada(e.id(), o.inicio())))).toList();
 	}
 
 	private record Tentativa(@Nullable Oferta oferta, boolean proximaEntrada) {
@@ -387,7 +401,17 @@ public class ListaDeEsperaPadrao implements ListaDeEspera {
 	public Compromisso aceitar(Oferta oferta, boolean sugere, Autor autor) {
 		portao.exigir();
 		if (!sugere) {
-			Compromisso aprovado = operacoes.aprovar(oferta.compromissoId(), autor);
+			Compromisso aprovado;
+			try {
+				aprovado = operacoes.aprovar(oferta.compromissoId(), autor);
+			}
+			catch (ErroDaAgenda naoEraMaisPendente) {
+				// a oferta venceu (ou a equipe a cancelou) entre a leitura e o aceite: o horário pode já ser de outro; quem responde recebe as alternativas do motor
+				if ("transicao_invalida".equals(naoEraMaisPendente.codigo()) || "nao_encontrado".equals(naoEraMaisPendente.codigo())) {
+					throw new ErroDaAgenda("horario_ocupado");
+				}
+				throw naoEraMaisPendente;
+			}
 			espera.encerrar(oferta.esperaId(), SituacaoDaEspera.ATENDIDA);
 			return aprovado;
 		}
@@ -396,7 +420,10 @@ public class ListaDeEsperaPadrao implements ListaDeEspera {
 			Instant agora = relogio.instant();
 			Agenda agenda = repositorio.agenda(oferta.agendaId()).orElseThrow(ListaDeEsperaPadrao::naoEncontrado);
 			Instant ate = agora.plus(Duration.ofMinutes(agenda.pendenteValidadeMin()));
-			repositorio.atualizarSituacao(oferta.compromissoId(), Situacao.PENDENTE, ate, agora);
+			if (!repositorio.renovarPendente(oferta.compromissoId(), ate, agora)) {
+				// já não é pendente (expirou, a equipe cancelou ou a entrada saiu): sem ocupação, não se ressuscita; o horário pode ser de outro
+				throw new ErroDaAgenda("horario_ocupado");
+			}
 			espera.prolongarOferta(oferta.esperaId(), ate);
 			return repositorio.compromisso(oferta.compromissoId(), false).orElseThrow(ListaDeEsperaPadrao::naoEncontrado);
 		}));

@@ -48,6 +48,9 @@ public interface ListaDeEspera {
 	 */
 	ResultadoDaOferta ofertar(long vagaId, Instant agora, FiltroDaOferta filtro);
 
+	/** A lista foi desligada: as vagas ainda pendentes viram processadas (sem oferta), para a retenção limpar. Devolve quantas. */
+	int descartarVagas(Instant agora);
+
 	/** As entradas ativas com {@code valido_ate} antes de {@code hoje} viram {@code expirada}: devolve quantas. */
 	int vencerEntradas(LocalDate hoje);
 

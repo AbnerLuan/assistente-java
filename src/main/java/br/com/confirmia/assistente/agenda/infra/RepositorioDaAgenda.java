@@ -352,6 +352,12 @@ public class RepositorioDaAgenda {
 				.params(Arrays.asList(situacao.valor(), pendenteAte == null ? null : ts(pendenteAte), ts(agora), compromissoId)).update();
 	}
 
+	/** Renova o prazo do pendente só se ele ainda é pendente (nunca ressuscita um cancelado ou expirado, que já perdeu a ocupação): falso se a linha não mudou. */
+	public boolean renovarPendente(long compromissoId, Instant pendenteAte, Instant agora) {
+		return jdbc.sql("UPDATE agenda_compromisso SET pendente_ate = ?, atualizado_em = ? WHERE id = ? AND situacao = 'pendente'")
+				.params(ts(pendenteAte), ts(agora), compromissoId).update() > 0;
+	}
+
 	public boolean conversaExiste(long conversaId) {
 		return jdbc.sql("SELECT count(*) FROM conversa WHERE id = ?").param(conversaId).query(Long.class).single() > 0;
 	}

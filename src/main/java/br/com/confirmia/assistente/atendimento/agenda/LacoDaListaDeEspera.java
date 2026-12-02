@@ -155,7 +155,12 @@ public class LacoDaListaDeEspera implements SmartLifecycle {
 		catch (ErroDaAgenda semAgenda) {
 			return 0;
 		}
-		if (!agenda.ativa() || !agenda.listaDeEspera()) {
+		if (!agenda.listaDeEspera()) {
+			// lista desligada: as vagas que sobraram não serão ofertadas; ficam processadas para a retenção limpar
+			espera.descartarVagas(relogio.instant());
+			return 0;
+		}
+		if (!agenda.ativa()) {
 			return 0;
 		}
 		Instant agora = relogio.instant();
