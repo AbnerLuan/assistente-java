@@ -67,6 +67,32 @@ public class RegistroDeUso {
 		}
 	}
 
+	/** O custo de uma chamada que não é de conversa nenhuma (spec AG2, DAG2.12): {@code conversa_id} nulo e {@code jid} "-". Nunca lança, como {@link #registrar}. */
+	public void registrarSemConversa(String modelo, String tipo, JsonNode usage) {
+		try {
+			ContagensDeUso n = ContagensDeUso.de(usage);
+			double custo = precos.custoUsd(modelo, usage);
+			jdbc.sql("INSERT INTO uso (conversa_id, jid, agente_id, modelo, tipo, tokens_entrada, tokens_cache_lido, tokens_cache_gravado, tokens_saida, buscas_web, custo_usd, criado_em) "
+					+ "VALUES (NULL, '-', NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+					.params(java.util.Arrays.<Object>asList(modelo, tipo, cabe(n.tokensEntrada()), cabe(n.tokensCacheLido()), cabe(n.tokensCacheGravado()), cabe(n.tokensSaida()),
+							cabe(n.buscasWeb()), custo, agora()))
+					.update();
+		}
+		catch (Exception falha) {
+			log.error("Falha ao registrar o custo da chamada ({}, {})", tipo, modelo, falha);
+		}
+	}
+
+	/** Quantas chamadas do tipo o cliente do contexto registrou na última hora (janela móvel, pelo {@code Clock}); o limite da sugestão da agenda é contado aqui, sem estado em memória. */
+	public int chamadasNaUltimaHora(String tipo) {
+		String desde = LocalDateTime.ofInstant(relogio.instant().minus(java.time.Duration.ofHours(1)), relogio.getZone()).truncatedTo(ChronoUnit.SECONDS).format(SEGUNDOS);
+		return jdbc.sql("SELECT count(*) FROM uso WHERE tipo = ? AND criado_em > ?").params(tipo, desde).query(Integer.class).single();
+	}
+
+	private String agora() {
+		return LocalDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS).format(SEGUNDOS);
+	}
+
 	private static long cabe(BigInteger n) {
 		if (n.compareTo(MAIOR_INTEIRO_DO_SQLITE) > 0) {
 			throw new ArithmeticException("Python int too large to convert to SQLite INTEGER");

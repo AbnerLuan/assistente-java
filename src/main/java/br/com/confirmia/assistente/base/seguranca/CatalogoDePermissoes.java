@@ -172,10 +172,15 @@ public final class CatalogoDePermissoes {
 		// Spec P, P2 (D6): o que o cliente configura sozinho (instruções, horário, como a IA responde). Não é o config técnico: o PUT estreito grava só os campos da D6
 		adicionar(funcoes, "cliente_config", "Configurar a IA", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
-						"GET /api/cliente/atendimento/{numero_id}", "GET /api/atendimento/numeros/{numero_id}/memoria"),
+						"GET /api/cliente/atendimento/{numero_id}", "GET /api/atendimento/numeros/{numero_id}/memoria",
+						"GET /api/cliente/agenda/configuracao"),
 				rotas(
 						"PUT /api/cliente/atendimento/{numero_id}", "POST /api/cliente/atendimento/{numero_id}/copiar-de/{origem_id}",
-						"POST /api/cliente/primeiros-passos", "PUT /api/atendimento/numeros/{numero_id}/memoria"));
+						"POST /api/cliente/primeiros-passos", "PUT /api/atendimento/numeros/{numero_id}/memoria",
+						// Spec AG2 (DAG2.2): configurar a agenda é cliente_config; a função de painel "agenda" nasce na AG3
+						"PUT /api/cliente/agenda/configuracao", "POST /api/cliente/agenda/recursos", "PUT /api/cliente/agenda/recursos/{id}",
+						"POST /api/cliente/agenda/servicos", "PUT /api/cliente/agenda/servicos/{id}", "POST /api/cliente/agenda/servicos/sugestao",
+						"POST /api/cliente/agenda/ligar", "POST /api/cliente/agenda/desligar"));
 		// Spec P, P4 (D16): a equipe da clínica. Só o responsável da conta recebe (os perfis prontos Recepção e Gestão não têm); o painel mostra "Equipe" só a quem tem
 		adicionar(funcoes, "cliente_equipe", "Equipe do cliente", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(

@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.agenda.PortaoDaAgenda;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.ia.RespostaDaIaPorNumero;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
@@ -79,9 +80,11 @@ public class PainelDoCliente {
 	private final RegistroDeAceites aceites;
 	private final FuncoesLiberadas liberadas;
 	private final RespostaDaIaPorNumero leitor;
+	private final PortaoDaAgenda portaoDaAgenda;
 
 	PainelDoCliente(PainelDoClienteProperties propriedades, Permissoes permissoes, RepositorioDoPainel repositorio, RegistroDeAceites aceites,
-			FuncoesLiberadas liberadas, RespostaDaIaPorNumero leitor, @Value("${assistente.relatorios.ativo:false}") boolean relatorios) {
+			FuncoesLiberadas liberadas, RespostaDaIaPorNumero leitor, PortaoDaAgenda portaoDaAgenda, @Value("${assistente.relatorios.ativo:false}") boolean relatorios) {
+		this.portaoDaAgenda = portaoDaAgenda;
 		this.liberadas = liberadas;
 		this.leitor = leitor;
 		this.propriedades = propriedades;
@@ -151,6 +154,10 @@ public class PainelDoCliente {
 		}
 		if (funcoes.containsKey("numeros")) {
 			menu.add("whatsapp");
+		}
+		// AG2 (DAG2.17): a configuração da agenda, com o portão aberto (chave geral e função extra) e só a quem edita cliente_config; sem o portão o menu é o de sempre
+		if (portaoDaAgenda.valeParaCliente() && "editar".equals(funcoes.get("cliente_config"))) {
+			menu.add("agenda-configurar");
 		}
 		if (relatorios && funcoes.containsKey("cliente_relatorio")) {
 			menu.add("relatorios");
