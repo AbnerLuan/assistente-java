@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
@@ -163,11 +164,12 @@ public class LacoDaListaDeEspera implements SmartLifecycle {
 		espera.marcarEnviosIncertos(agora.minus(RESERVA_VELHA));
 		espera.reconciliar(agora);
 		espera.vencerEntradas(agora.atZone(fuso).toLocalDate());
-		var filtro = filtroDosFreios(fuso, agora);
+		var vezes = new java.util.HashMap<Long, Vez>();
+		var filtro = filtroDosFreios(fuso, agora, vezes);
 		int ofertas = 0;
 		for (Vaga vaga : espera.vagasPendentes(VAGAS_POR_VOLTA)) {
 			try {
-				ofertas += processar(vaga, filtro, agora);
+				ofertas += processar(vaga, vezes, filtro, agora);
 			}
 			catch (CancellationException parando) {
 				throw parando;
@@ -180,18 +182,36 @@ public class LacoDaListaDeEspera implements SmartLifecycle {
 		return ofertas;
 	}
 
-	private int processar(Vaga vaga, FiltroDaOferta filtro, Instant agora) {
+	/** A vez de um número reivindicada para uma entrada (AG5): {@code proximo} é o espaçamento marcado, devolvido se nada sair. */
+	private record Vez(long numeroId, Instant proximo) {
+	}
+
+	private int processar(Vaga vaga, Map<Long, Vez> vezes, FiltroDaOferta filtro, Instant agora) {
 		int ofertas = 0;
 		for (int i = 0; i < OFERTAS_POR_VAGA; i++) {
-			var resultado = espera.ofertar(vaga.id(), agora, filtro);
-			Optional<Oferta> oferta = resultado.oferta();
+			Optional<Oferta> oferta;
+			try {
+				oferta = espera.ofertar(vaga.id(), agora, filtro).oferta();
+			}
+			catch (RuntimeException | Error falha) {
+				devolverTodas(vezes, -1);
+				throw falha;
+			}
+			// as vezes reivindicadas por entradas que não receberam a oferta voltam ao número
+			Vez daOferta = oferta.isPresent() ? vezes.remove(oferta.get().esperaId()) : null;
+			devolverTodas(vezes, -1);
 			if (oferta.isEmpty()) {
 				break;
 			}
 			ofertas++;
-			enviar(oferta.get());
+			enviar(oferta.get(), daOferta);
 		}
 		return ofertas;
+	}
+
+	private void devolverTodas(Map<Long, Vez> vezes, long sempre) {
+		vezes.values().forEach(v -> freios.devolverAVez(v.numeroId(), v.proximo()));
+		vezes.clear();
 	}
 
 	private record Conversa(long numeroId, String jid, String tipoJid) {
@@ -202,20 +222,30 @@ public class LacoDaListaDeEspera implements SmartLifecycle {
 				.query((rs, i) -> new Conversa(rs.getLong("numero_id"), rs.getString("jid"), rs.getString("tipo_jid"))).optional().orElse(null);
 	}
 
-	private void enviar(Oferta oferta) {
-		Conversa c = conversa(oferta.conversaId());
-		if (c == null) {
-			espera.desfazerOferta(oferta);
-			return;
+	private void enviar(Oferta oferta, @Nullable Vez vez) {
+		String desfecho = null;
+		try {
+			Conversa c = conversa(oferta.conversaId());
+			if (c == null) {
+				espera.desfazerOferta(oferta);
+				return;
+			}
+			desfecho = envioDaOferta.enviar(oferta, c.numeroId(), c.jid());
 		}
-		envioDaOferta.enviar(oferta, c.numeroId(), c.jid());
+		finally {
+			// Nada foi ao POST (nem por exceção): o número não espera um espaçamento que não houve. O que foi ao POST já gravou o desfecho no ritmo do número (EnvioDaOferta)
+			boolean foiAoPost = EnvioDaOferta.ENVIADA.equals(desfecho) || EnvioDaOferta.FALHOU.equals(desfecho) || EnvioDaOferta.INCERTA.equals(desfecho);
+			if (vez != null && !foiAoPost) {
+				freios.devolverAVez(vez.numeroId(), vez.proximo());
+			}
+		}
 	}
 
 	/**
 	 * Quem pode receber a oferta agora (DG6.3 e DG6.4): conversa individual de um número com a agenda ligada, contato que não é bloqueado, ignorado nem "sem interesse" (pula) e os freios do
 	 * número (janela, pausa por falhas, espaçamento, teto: espera, para a oferta nunca segurar horário com mensagem parada).
 	 */
-	private FiltroDaOferta filtroDosFreios(ZoneId fuso, Instant agora) {
+	private FiltroDaOferta filtroDosFreios(ZoneId fuso, Instant agora, Map<Long, Vez> vezes) {
 		return (Entrada e) -> {
 			Conversa c = conversa(e.conversaId());
 			if (c == null || !"individual".equals(c.tipoJid()) || portao.valeParaNumero(c.numeroId()).isEmpty()) {
@@ -224,11 +254,21 @@ public class LacoDaListaDeEspera implements SmartLifecycle {
 			if (contato.motivoDaConversa(c.numeroId(), e.conversaId(), c.jid()).isPresent()) {
 				return FiltroDaOferta.Decisao.PULAR;
 			}
-			// TODO(ag6): usar o caminho de reivindicação atômica da vez do número que a AG5 adotar no FreiosDaAgenda; por ora, a leitura dos freios e a reserva do envio (que conta no teto e no espaçamento)
+			// número parado é temporário (a vez volta quando ele volta); janela, pausa e espaçamento adiam
 			if (numeros.parado(c.numeroId()) || !freios.dentroDaJanela(agora, fuso) || freios.pausado(c.numeroId(), agora)
-					|| freios.esperandoOEspacamento(c.numeroId(), agora) || freios.tetoAtingido(agora, fuso, c.numeroId())) {
+					|| freios.esperandoOEspacamento(c.numeroId(), agora)) {
 				return FiltroDaOferta.Decisao.ESPERAR;
 			}
+			// A vez do número é reivindicada no banco, como no laço da confirmação: dos laços que chegam juntos (confirmação, lembrete, oferta) um só passa; o teto é lido já com a vez na mão
+			Instant proximo = freios.reivindicarAVez(c.numeroId(), agora);
+			if (proximo == null) {
+				return FiltroDaOferta.Decisao.ESPERAR;
+			}
+			if (freios.tetoAtingido(agora, fuso, c.numeroId())) {
+				freios.devolverAVez(c.numeroId(), proximo);
+				return FiltroDaOferta.Decisao.ESPERAR;
+			}
+			vezes.put(e.id(), new Vez(c.numeroId(), proximo));
 			return FiltroDaOferta.Decisao.PODE;
 		};
 	}

@@ -34,7 +34,12 @@ class ContatosParaAAgendaDoAtendimento implements ContatosParaAAgenda {
 	}
 
 	@Override
-	public Optional<Long> conversaDoTelefone(long agendaId, String nome, String telefone) {
+	public Optional<Long> conversaDoTelefone(long agendaId, String nome, String telefoneBruto) {
+		// O mesmo caminho do envio da AG5: telefone em E.164 (com o 55); forma inválida não abre conversa
+		String telefone = ConversaParaOEnvio.telefoneE164(telefoneBruto);
+		if (telefone == null) {
+			return Optional.empty();
+		}
 		List<Long> numeros = jdbc.sql("SELECT an.numero_id FROM agenda_numero an JOIN numero n ON n.id = an.numero_id WHERE an.agenda_id = ? ORDER BY an.numero_id")
 				.param(agendaId).query(Long.class).list();
 		for (long numeroId : numeros) {

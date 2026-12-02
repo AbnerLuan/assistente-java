@@ -148,9 +148,13 @@ class EnvioDaOferta {
 	}
 
 	private void fechar(long reservaId, long numeroId, String desfecho, @Nullable String waMsgId) {
-		espera.concluirEnvio(reservaId, desfecho, waMsgId);
-		// TODO(ag6): trocar pelo caminho de reivindicação atômica da vez do número que a AG5 adotar no FreiosDaAgenda (o espaçamento e o teto são dela)
-		freios.depoisDoEnvio(numeroId, ENVIADA.equals(desfecho), relogio.instant());
+		try {
+			espera.concluirEnvio(reservaId, desfecho, waMsgId);
+		}
+		finally {
+			// a vez foi reivindicada pelo laço; o desfecho do POST marca o próximo envio do número (e a pausa por falhas), como nos laços da AG5
+			freios.depoisDoEnvio(numeroId, ENVIADA.equals(desfecho), relogio.instant());
+		}
 	}
 
 	/** Sob o lock da conversa, antes do POST: a oferta ainda vale para esta mensagem? */

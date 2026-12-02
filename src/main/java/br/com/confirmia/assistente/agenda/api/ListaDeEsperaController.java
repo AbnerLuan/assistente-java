@@ -214,7 +214,7 @@ class ListaDeEsperaController {
 		else {
 			conversaId = contatos.conversaDoTelefone(agenda.idGravado(), Objects.requireNonNull(corpo.nome()), Objects.requireNonNull(corpo.telefone())).orElse(null);
 			if (conversaId == null) {
-				erros.adicionar(Pydantic.loc("body", "telefone"), "a agenda não tem número ativo para falar com essa pessoa");
+				erros.adicionar(Pydantic.loc("body", "telefone"), "telefone inválido, ou a agenda não tem número ativo para falar com essa pessoa");
 				erros.lancarSeHouver();
 			}
 		}
