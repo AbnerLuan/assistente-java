@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
-import { mensagemErro } from '../shared/erro';
+import { erroDaIa } from './erros-da-ia';
 import { dataHoraSp } from '../shared/formatos-da-equipe';
 import { ConfirmacaoComMotivo } from './confirmacao-com-motivo';
 import { ConfiguracoesDaIaService, PreviaDoContexto, RegrasFixas, VersaoPublicada } from './configuracoes-da-ia.service';
@@ -65,7 +65,7 @@ type Pendencia = { acao: 'publicar' | 'voltar'; versao?: number; titulo: string;
         <h2 class="otz-secao__titulo" id="rag-titulo">Regras da agenda (versão {{ r.publicada.versao }})</h2>
         <p class="otz-kpi__referencia">Valem para os clientes com a agenda ligada: é o que a IA segue ao oferecer horários, marcar, remarcar e cancelar. Publicada em {{ data(r.publicada.publicado_em) }}@if (r.publicada.publicado_por) { por {{ r.publicada.publicado_por }} } · {{ r.publicada.motivo }}</p>
         @if (r.rascunho) {
-          <p class="otz-kpi__referencia" data-tem-rascunho>Rascunho salvo em {{ data(r.rascunho.atualizado_em) }}@if (r.rascunho.atualizado_por) { por {{ r.rascunho.atualizado_por }} }.</p>
+          <p class="otz-kpi__referencia" data-tem-rascunho>Rascunho salvo em {{ data(r.rascunho.atualizado_em) }}@if (r.rascunho.atualizado_por) { por {{ r.rascunho.atualizado_por }}}.</p>
         }
         <div class="otz-campo">
           <label class="otz-campo__rotulo" for="rag-texto">Texto das regras da agenda</label>
@@ -129,7 +129,7 @@ export class RegrasDaAgendaAba {
 
   private readonly falha = (e: unknown): void => {
     this.ocupado.set(false);
-    this.erro.set(mensagemErro(e));
+    this.erro.set(erroDaIa(e));
   };
 
   protected valorDe(ev: Event): string {

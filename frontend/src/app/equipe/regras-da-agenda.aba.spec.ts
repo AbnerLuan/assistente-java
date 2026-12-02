@@ -53,6 +53,7 @@ describe('CAG4.16 aba Regras da agenda', () => {
   it('abre com o rascunho salvo e Salvar rascunho manda o texto com a versão de base', () => {
     const f = abrir(true, { texto: 'RASCUNHO' });
     expect((q(f, '[data-texto]') as HTMLTextAreaElement).value).toBe('RASCUNHO');
+    expect(q(f, '[data-tem-rascunho]').textContent).toMatch(/por Ana\.$/);
     escrever(f, q(f, '[data-texto]'), 'RASCUNHO 2');
     clicar(f, '[data-salvar-rascunho]');
     const r = http.expectOne(`${BASE}/rascunho`);
@@ -89,6 +90,19 @@ describe('CAG4.16 aba Regras da agenda', () => {
     http.expectOne(`${BASE}/versoes`).flush([]);
     f.detectChanges();
     expect(q(f, '[data-ok]').textContent).toContain('publicadas');
+  });
+
+  it('o 409 de publicar vira a frase da equipe, não o código cru', () => {
+    const f = abrir();
+    escrever(f, q(f, '[data-texto]'), '- regra nova');
+    clicar(f, '[data-publicar]');
+    escrever(f, q(f, '[data-motivo]'), 'ajuste de tom');
+    clicar(f, '[data-confirmar]');
+    http.expectOne(`${BASE}/publicar`).flush({ detail: 'versao_mudou' }, { status: 409, statusText: 'Conflict' });
+    f.detectChanges();
+    const erro = q(f, '[data-erro]').textContent ?? '';
+    expect(erro).toContain('Outra versão foi publicada');
+    expect(erro).not.toContain('versao_mudou');
   });
 
   it('Voltar para esta versão pede motivo e chama o voltar da versão escolhida', () => {
