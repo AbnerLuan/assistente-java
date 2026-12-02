@@ -7,6 +7,7 @@ import { IndicadoresDaAgenda } from './indicadores-da-agenda.service';
 import { IndicadoresDaAgendaSecao, percentual } from './indicadores-da-agenda';
 import { HojeNaAgenda } from './agenda.tipos';
 import { PAINEL_AG3, BASE, estabilizar, preparar, texto } from '../../test/ag3';
+import { IndicadoresDoClientePage } from '../indicadores/indicadores-do-cliente.page';
 
 const INDICADORES = '/api/cliente/indicadores/agenda';
 
@@ -107,5 +108,42 @@ describe('Agenda no Início: fora do horário (CAG8.4)', () => {
     expect(sem.el.querySelector('[data-cartao="fora-do-horario"]')).toBeNull();
     const desligada = await abrir(['inicio', 'agenda', 'indicadores'], false);
     desligada.http.expectNone((x) => x.url === INDICADORES);
+  });
+});
+
+describe('Indicadores do cliente: seção da agenda só com o item no menu (CAG8.4)', () => {
+  const GERAIS = {
+    periodo: { desde: '2026-12-07', ate: '2026-12-13', dias: 7 },
+    numero_id: null,
+    numeros: [],
+    conversas_atendidas: 1,
+    mapa_hora: Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => 0)),
+    por_dia: [],
+    resolvidas_pela_ia: { ligada: true, conversas: 0, resolvidas: 0, taxa: null },
+    transferencias: { total: 0, por_motivo: [] },
+    espera_apos_transferencia: { mediana_s: null, amostras: 0 },
+  };
+
+  async function abrir(menu: string[]) {
+    const { http } = preparar({ painel: { ...PAINEL_AG3, menu: menu as never } });
+    const fixture = TestBed.createComponent(IndicadoresDoClientePage);
+    fixture.detectChanges();
+    await estabilizar(fixture, 2);
+    http.expectOne((r) => r.url === '/api/cliente/indicadores').flush(GERAIS);
+    http.match((r) => r.url === '/api/cliente/indicadores/por-atendente').forEach((r) => r.flush({ periodo: GERAIS.periodo, numero_id: null, atendentes: [] }));
+    await estabilizar(fixture, 3);
+    return http;
+  }
+
+  it('sem o item agenda no menu, /api/cliente/indicadores/agenda não é chamada', async () => {
+    const http = await abrir(['inicio', 'indicadores']);
+    http.expectNone((r) => r.url === INDICADORES);
+  });
+
+  it('com o item agenda no menu, a seção é pedida com o período da tela', async () => {
+    const http = await abrir(['inicio', 'indicadores', 'agenda']);
+    const r = http.expectOne((x) => x.url === INDICADORES);
+    expect(r.request.params.get('desde')).toBe('2026-12-07');
+    expect(r.request.params.get('ate')).toBe('2026-12-13');
   });
 });

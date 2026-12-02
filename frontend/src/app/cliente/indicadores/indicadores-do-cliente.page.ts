@@ -210,7 +210,9 @@ const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
         }
       </section>
 
-      <app-indicadores-da-agenda [desde]="d.periodo.desde" [ate]="d.periodo.ate" />
+      @if (temAgenda()) {
+        <app-indicadores-da-agenda [desde]="d.periodo.desde" [ate]="d.periodo.ate" />
+      }
 
       @if (responsavel()) {
         <section class="otz-card" aria-labelledby="ind-atendentes" data-bloco="por-atendente">
@@ -263,6 +265,8 @@ export class IndicadoresDoClientePage {
   protected readonly filtro = signal<FiltroIndicadores>(FILTRO_INDICADORES_PADRAO);
   protected readonly erroPeriodo = signal<string | null>(null);
 
+  // Sem o item `agenda` no menu a seção nem é pedida
+  protected readonly temAgenda = computed(() => this.painel.temNoMenu('agenda'));
   protected readonly responsavel = computed(() => this.painel.painel()?.responsavel === true);
   protected readonly numeros = computed(() => this.servico.dados()?.numeros ?? []);
   protected readonly maiorDia = computed(() => Math.max(0, ...(this.servico.dados()?.por_dia ?? []).map((d) => d.conversas)));
