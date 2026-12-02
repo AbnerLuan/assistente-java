@@ -24,7 +24,7 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
  */
 @Timeout(300)
 @TestPropertySource(properties = "assistente.agenda.ativo=true")
-abstract class BaseDaAgendaNaIa extends BaseDaNuvem {
+public abstract class BaseDaAgendaNaIa extends BaseDaNuvem {
 
 	static final String SEG_A_SEX = "{\\\"seg\\\":[[\\\"09:00\\\",\\\"18:00\\\"]],\\\"ter\\\":[[\\\"09:00\\\",\\\"18:00\\\"]],\\\"qua\\\":[[\\\"09:00\\\",\\\"18:00\\\"]],\\\"qui\\\":[[\\\"09:00\\\",\\\"18:00\\\"]],\\\"sex\\\":[[\\\"09:00\\\",\\\"18:00\\\"]]}";
 

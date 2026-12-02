@@ -10,9 +10,9 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Os valores da spec 12b gerados pelo Python (src/test/resources/python/gerar_oraculo_12b.py): atendimento/oraculo-12b.json. */
-final class Oraculo12b {
+public final class Oraculo12b {
 
-	static final JsonMapper JSON = JsonMapper.builder().build();
+	public static final JsonMapper JSON = JsonMapper.builder().build();
 	private static JsonNode raiz;
 
 	private Oraculo12b() {
@@ -30,7 +30,7 @@ final class Oraculo12b {
 		return raiz.get(nome);
 	}
 
-	static List<JsonNode> linhas(String nome) {
+	public static List<JsonNode> linhas(String nome) {
 		var l = new ArrayList<JsonNode>();
 		secao(nome).forEach(l::add);
 		return l;
