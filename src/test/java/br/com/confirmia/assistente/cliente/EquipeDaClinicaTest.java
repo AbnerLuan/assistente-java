@@ -36,9 +36,9 @@ class EquipeDaClinicaTest extends BaseDoPainelDoCliente {
 	private static final long RESPONSAVEL_DE_C = 390;
 	private static final Map<String, String> RECEPCAO = Map.of("atendimento_indicadores", "ver", "atendimento_conversas", "editar", "atendimento_envio",
 			"editar",
-			"atendimento_fila", "ver", "atendimento_bloqueios", "ver");
+			"atendimento_fila", "ver", "atendimento_bloqueios", "ver", "agenda", "editar");
 	private static final Map<String, String> GESTAO = Map.of("atendimento_indicadores", "ver", "atendimento_conversas", "editar", "atendimento_envio", "editar",
-			"atendimento_fila", "ver", "atendimento_bloqueios", "editar", "cliente_config", "editar", "numeros", "editar");
+			"atendimento_fila", "ver", "atendimento_bloqueios", "editar", "cliente_config", "editar", "numeros", "editar", "agenda", "editar");
 
 	private String responsavelDeB;
 
@@ -348,7 +348,7 @@ class EquipeDaClinicaTest extends BaseDoPainelDoCliente {
 		// uma pessoa com a equipe, mas sem configurar a IA nem os números: não concede a gestão
 		String gerente = usuarioDoCliente(2, 297, "gerente.b",
 				Map.of("cliente_equipe", "editar", "atendimento_indicadores", "ver", "atendimento_conversas", "editar",
-						"atendimento_envio", "editar", "atendimento_fila", "ver", "atendimento_bloqueios", "ver"));
+						"atendimento_envio", "editar", "atendimento_fila", "ver", "atendimento_bloqueios", "ver", "agenda", "editar"));
 		var acima = convidar(gerente, "Gil", "gil@clinica-b.example.com", "gestao");
 		assertThat(status(acima)).isEqualTo(403);
 		assertThat(corpo(acima).get("detail").asString()).isEqualTo("perfil_acima_do_seu");

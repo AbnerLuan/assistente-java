@@ -88,7 +88,7 @@ class ContratoDaEquipeDaClinicaTest extends BaseDoPainelDoCliente {
 		String token = usuarioDoCliente(2, USUARIO_DE_B, "bia.b",
 				Map.of("cliente_equipe", "editar", "atendimento_indicadores", "ver", "atendimento_conversas", "editar", "atendimento_envio", "editar",
 						"atendimento_fila", "ver",
-						"atendimento_bloqueios", "ver"));
+						"atendimento_bloqueios", "ver", "agenda", "editar"));
 		var convite = pedirFora("POST", "/api/cliente/usuarios", token, "{\"nome\":\"Rita\",\"email\":\"rita@clinica-b.example.com\",\"perfil\":\"recepcao\"}");
 		assertThat(status(convite)).as(texto(convite)).isEqualTo(201);
 		var chaves = new java.util.ArrayList<String>();

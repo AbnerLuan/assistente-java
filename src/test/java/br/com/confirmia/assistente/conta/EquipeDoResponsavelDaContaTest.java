@@ -33,7 +33,7 @@ class EquipeDoResponsavelDaContaTest extends BaseDaConta {
 		var c = criarCliente("Clínica Sintética", "dona@clinica-sintetica.example.com");
 		String funcoes = escalarNoCliente(c.clienteId(), String.class,
 				"SELECT string_agg(funcao || ':' || nivel, ',' ORDER BY funcao) FROM painel_permissao WHERE usuario_id = ?", c.usuarioId());
-		assertThat(funcoes).contains("cliente_equipe:editar", "cliente_config:editar", "atendimento_exclusao:editar")
+		assertThat(funcoes).contains("cliente_equipe:editar", "cliente_config:editar", "atendimento_exclusao:editar", "agenda:editar")
 				.doesNotContain("atendimento_config", "atendimento_sombra", "logs", "atendimento_envio_massa");
 	}
 
@@ -49,7 +49,7 @@ class EquipeDoResponsavelDaContaTest extends BaseDaConta {
 				.parseLong(escalarNoCliente(c.clienteId(), String.class, "SELECT id FROM painel_usuario WHERE login = 'rita@clinica-sintetica.example.com'"));
 		assertThat(
 				escalarNoCliente(c.clienteId(), String.class, "SELECT string_agg(funcao, ',' ORDER BY funcao) FROM painel_permissao WHERE usuario_id = ?", id))
-				.isEqualTo("atendimento_bloqueios,atendimento_conversas,atendimento_envio,atendimento_fila,atendimento_indicadores");
+				.isEqualTo("agenda,atendimento_bloqueios,atendimento_conversas,atendimento_envio,atendimento_fila,atendimento_indicadores");
 		var lista = obter("/api/cliente/usuarios", token);
 		assertThat(status(lista)).isEqualTo(200);
 		assertThat(corpo(lista).size()).isEqualTo(2);

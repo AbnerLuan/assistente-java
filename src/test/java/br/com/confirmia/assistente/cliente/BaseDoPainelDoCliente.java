@@ -58,7 +58,7 @@ abstract class BaseDoPainelDoCliente extends TesteDaEquipe {
 	protected static Map<String, String> funcoesDoCliente() {
 		return Map.of("numeros", "editar", "atendimento_indicadores", "ver", "atendimento_conversas", "editar", "atendimento_envio", "editar",
 				"atendimento_fila", "ver",
-				"atendimento_bloqueios", "editar", "atendimento_exclusao", "editar");
+				"atendimento_bloqueios", "editar", "atendimento_exclusao", "editar", "agenda", "editar");
 	}
 
 	/** Todas as funções do perfil no nível mais alto, inclusive as técnicas (gravadas por SQL, como se a equipe as tivesse dado). */
