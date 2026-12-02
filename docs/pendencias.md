@@ -3719,3 +3719,10 @@ Spec: `docs/specs/e-convite-por-email.md`. Pedido do dono em 29/11; decisões pe
 - **Achado (pesquisa da AG4, documentação oficial):** Claude Sonnet 5.5, Opus 5.5, Fable 5.1/5.2 e Mythos 5.1/5.2 devolvem 400 para `tool_choice` `any`/`tool`; os 5.5 também recusam `thinking: {"type":"disabled"}`. O atendimento força `decidir` com thinking disabled (`IaNaNuvem.parametros`), então escolher `claude-opus-5-5` ou `claude-fable-5-1` (oferecidos em `ClienteAnthropicModelos.MODELOS_RESERVA`) faria toda mensagem falhar.
 - **Decisão (recomendação, para o dono analisar):** correção pequena em PR próprio (`fix-modelos-sem-forcado`): o painel não oferece nem aceita gravar modelo que recusa o forçado; o padrão segue `claude-sonnet-5`. Suportar os 5.5 fica para spec própria (tool_choice auto + strict + "termine com decidir").
 - Texto da DG4.3 e do risco 2 da AG4 corrigido com a lista exata de modelos.
+## AG2: smoke visual e comportamentos vistos pelo QA (2026-12-02, decisão noturna, revisar)
+
+- Smoke a 360/1280 px (5 cenários, dados sintéticos): sem rolagem horizontal, sem erro no console. Ficam como cosméticos, sem CA quebrado: (1) cartão `.agenda-item` sem a borda de cima dentro de `.agenda-opcoes`; (2) abas e passos quebram em duas linhas a 360 px e o sublinhado da aba atual só fica na primeira linha; (3) botão "Sugerir a partir da base da IA" segue rosado depois do clique.
+- Nome de serviço repetido na mesma agenda é aceito (sem unicidade). Decisão: manter; regra nova só se o dono pedir.
+- Chamada ao modelo que falha também consome uma das 5 sugestões por hora. Decisão: manter (protege contra abuso e custo); DAG2.12 fala de gravar custo, não de contar tentativas.
+- Desligar a agenda que nunca foi ligada devolve 200 com `ligada_em` nula. Decisão: manter (idempotente).
+- `deploy/tests/test_rollback_v7_qa.py` passa a usar a versão 99 como "banco sem elo" (cada spec nova ganha elo e quebrava o teste).
