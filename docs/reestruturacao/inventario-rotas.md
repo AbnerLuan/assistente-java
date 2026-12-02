@@ -46,6 +46,7 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | `/cliente/relatorios` | cliente: Relatórios | `assistente.relatorios.ativo` | `cliente_relatorio` | — |
 | `/cliente/relatorios/:id` | nenhum | `relatorios.ativo` | `cliente_relatorio` | Detalhe aberto pela lista. |
 | `/cliente/configurar` | cliente: Configurar a IA | painel-cliente | `cliente_config` | — |
+| `/cliente/agenda/configurar` | cliente: Agenda | `assistente.agenda.ativo` e função extra `agenda` | `cliente_config` | Spec AG2: assistente da primeira vez e abas; 404 ("Página não encontrada") sem a chave ou a função. |
 | `/cliente/ia-avancada` | nenhum | painel-cliente | `cliente_config`, só no "Ver como" da equipe (spec I3) | Aberta pelo bloco "IA (avançado)" da ficha do cliente; fora do "Ver como" não abre. |
 | `/cliente/numeros-ignorados` | nenhum | painel-cliente | `atendimento_bloqueios` | Link direto (spec G3); a mesma lista é a etapa "Números ignorados" de Configurar a IA, fora do modo guiado. |
 | `/cliente/whatsapp` | cliente: Meu WhatsApp | painel-cliente | `numeros` | — |

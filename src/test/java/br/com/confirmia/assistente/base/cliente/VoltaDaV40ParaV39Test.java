@@ -33,7 +33,7 @@ class VoltaDaV40ParaV39Test {
 				.load();
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 40 é de versão futura para a imagem anterior").isZero();
 		anterior.validate();
-		assertThat(anterior.info().current().getVersion().getVersion()).as("a V40 segue aplicada, e a V41 também").isEqualTo("44");
+		assertThat(anterior.info().current().getVersion().getVersion()).as("a V40 segue aplicada, e a V41 também").isEqualTo("45");
 	}
 
 	@Test

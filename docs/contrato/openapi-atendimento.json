@@ -43,6 +43,130 @@
     "title": "AdminIn",
     "type": "object"
    },
+   "AgendaConfigIn": {
+    "properties": {
+     "nome": {
+      "maxLength": 60,
+      "minLength": 1,
+      "title": "Nome",
+      "type": "string"
+     },
+     "fuso": {
+      "maxLength": 64,
+      "title": "Fuso",
+      "type": "string"
+     },
+     "expediente": {
+      "additionalProperties": true,
+      "title": "Expediente",
+      "type": "object"
+     },
+     "modo_ia": {
+      "enum": [
+       "marca",
+       "sugere",
+       "desligada"
+      ],
+      "title": "Modo Ia",
+      "type": "string"
+     },
+     "antecedencia_min": {
+      "title": "Antecedencia Min",
+      "type": "integer"
+     },
+     "horizonte_dias": {
+      "title": "Horizonte Dias",
+      "type": "integer"
+     },
+     "passo_min": {
+      "title": "Passo Min",
+      "type": "integer"
+     },
+     "ofertas": {
+      "title": "Ofertas",
+      "type": "integer"
+     },
+     "max_futuros_por_contato": {
+      "title": "Max Futuros Por Contato",
+      "type": "integer"
+     },
+     "ia_altera_ate_horas": {
+      "title": "Ia Altera Ate Horas",
+      "type": "integer"
+     },
+     "distribuicao": {
+      "enum": [
+       "equilibrio",
+       "prioridade"
+      ],
+      "title": "Distribuicao",
+      "type": "string"
+     },
+     "sugerir_apos_faltas": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sugerir Apos Faltas"
+     },
+     "pendente_validade_min": {
+      "title": "Pendente Validade Min",
+      "type": "integer"
+     },
+     "confirmacao_ativa": {
+      "title": "Confirmacao Ativa",
+      "type": "boolean"
+     },
+     "confirmacao_hora": {
+      "title": "Confirmacao Hora",
+      "type": "string"
+     },
+     "lembrete_min_antes": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lembrete Min Antes"
+     },
+     "lista_de_espera": {
+      "title": "Lista De Espera",
+      "type": "boolean"
+     },
+     "texto_confirmacao": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Texto Confirmacao"
+     },
+     "texto_lembrete": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Texto Lembrete"
+     }
+    },
+    "additionalProperties": false,
+    "title": "AgendaConfigIn",
+    "type": "object"
+   },
    "AgenteIn": {
     "properties": {
      "ativo": {
@@ -1126,6 +1250,48 @@
     "title": "PrimeiroPassoIn",
     "type": "object"
    },
+   "RecursoDaAgendaIn": {
+    "properties": {
+     "tipo": {
+      "enum": [
+       "profissional",
+       "sala",
+       "equipamento"
+      ],
+      "title": "Tipo",
+      "type": "string"
+     },
+     "nome": {
+      "maxLength": 60,
+      "minLength": 1,
+      "title": "Nome",
+      "type": "string"
+     },
+     "expediente": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expediente"
+     },
+     "ordem": {
+      "title": "Ordem",
+      "type": "integer"
+     },
+     "ativo": {
+      "title": "Ativo",
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false,
+    "title": "RecursoDaAgendaIn",
+    "type": "object"
+   },
    "RelatorioIn": {
     "properties": {
      "ate": {
@@ -1172,6 +1338,76 @@
      "resumo"
     ],
     "title": "ResumoIn",
+    "type": "object"
+   },
+   "ServicoDaAgendaIn": {
+    "properties": {
+     "nome": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Nome",
+      "type": "string"
+     },
+     "duracao_min": {
+      "title": "Duracao Min",
+      "type": "integer"
+     },
+     "pausa_inicio_min": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pausa Inicio Min"
+     },
+     "pausa_min": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pausa Min"
+     },
+     "intervalo_depois_min": {
+      "title": "Intervalo Depois Min",
+      "type": "integer"
+     },
+     "ia_pode_marcar": {
+      "title": "Ia Pode Marcar",
+      "type": "boolean"
+     },
+     "nota_para_ia": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nota Para Ia"
+     },
+     "ativo": {
+      "title": "Ativo",
+      "type": "boolean"
+     },
+     "recurso_ids": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Recurso Ids",
+      "type": "array"
+     }
+    },
+    "additionalProperties": false,
+    "title": "ServicoDaAgendaIn",
     "type": "object"
    },
    "ServicoIn": {
@@ -5542,6 +5778,457 @@
      }
     },
     "summary": "Trocar A Propria Senha"
+   }
+  },
+  "/api/cliente/agenda/configuracao": {
+   "get": {
+    "description": "Configuração da agenda do cliente (spec AG2, DAG2.3 e DAG2.5): a agenda, os recursos (quem atende, salas e aparelhos) e os serviços, com a contagem de compromissos futuros; cria a agenda padrão se faltar. 404 com a chave assistente.agenda.ativo ou a função agenda desligada (antes de ler qualquer tabela da agenda).",
+    "operationId": "obter_configuracao_da_agenda_api_cliente_agenda_configuracao_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     }
+    },
+    "summary": "Obter Configuracao Da Agenda"
+   },
+   "put": {
+    "description": "Grava as regras da agenda (parcial: só os campos enviados mudam; ativa e ligada_em têm rota própria). 404 com a agenda desligada; 422 por campo.",
+    "operationId": "gravar_configuracao_da_agenda_api_cliente_agenda_configuracao_put",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AgendaConfigIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Gravar Configuracao Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/recursos": {
+   "post": {
+    "description": "Cria quem atende (profissional), uma sala ou um aparelho da agenda do cliente. 201 com o recurso; 404 com a agenda desligada; 422 por campo.",
+    "operationId": "criar_recurso_da_agenda_api_cliente_agenda_recursos_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RecursoDaAgendaIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Created"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Criar Recurso Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/recursos/{id}": {
+   "put": {
+    "description": "Muda um recurso da agenda (parcial; o tipo não muda). Desativar com compromissos futuros mantém os compromissos. 404 para o recurso de outro cliente ou inexistente; 422 por campo (inclusive desativar o último profissional ativo).",
+    "operationId": "gravar_recurso_da_agenda_api_cliente_agenda_recursos__id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RecursoDaAgendaIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Gravar Recurso Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/servicos": {
+   "post": {
+    "description": "Cria um serviço da agenda (nome e duração). 201 com o serviço; 404 com a agenda desligada; 422 por campo (recurso_ids de outra agenda inclusive).",
+    "operationId": "criar_servico_da_agenda_api_cliente_agenda_servicos_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ServicoDaAgendaIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Created"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Criar Servico Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/servicos/sugestao": {
+   "post": {
+    "description": "Sugere nomes de serviço a partir da seção Serviços e preços da base da IA (spec AG2, DAG2.11 e DAG2.12). Nunca grava. Sem a seção responde nomes vazios com motivo sem_servicos_na_base e não chama o modelo. 429 acima de 5 sugestões por hora por cliente; 503 se o modelo falha ou passa do prazo.",
+    "operationId": "sugerir_servicos_da_agenda_api_cliente_agenda_servicos_sugestao_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "429": {
+      "description": "Too Many Requests"
+     },
+     "503": {
+      "description": "Service Unavailable"
+     }
+    },
+    "summary": "Sugerir Servicos Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/servicos/{id}": {
+   "put": {
+    "description": "Muda um serviço da agenda (parcial). 404 para o serviço de outro cliente ou inexistente; 422 por campo.",
+    "operationId": "gravar_servico_da_agenda_api_cliente_agenda_servicos__id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ServicoDaAgendaIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Gravar Servico Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/ligar": {
+   "post": {
+    "description": "Liga a agenda (grava a primeira ativação em ligada_em). 422 com o motivo se faltar serviço ativo ou horário no expediente.",
+    "operationId": "ligar_agenda_api_cliente_agenda_ligar_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ligar Agenda"
+   }
+  },
+  "/api/cliente/agenda/desligar": {
+   "post": {
+    "description": "Desliga a agenda: a IA deixa de marcar horários; serviços, recursos e compromissos ficam.",
+    "operationId": "desligar_agenda_api_cliente_agenda_desligar_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     }
+    },
+    "summary": "Desligar Agenda"
    }
   },
   "/api/cliente/atendimento/{numero_id}": {

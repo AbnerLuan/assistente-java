@@ -15,7 +15,7 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 
 /**
- * CAG1.10 (a) e CAG1.20 (spec AG1): o caminho do atendimento não chama a agenda. Só {@code Retencao} (retenção e exclusão do titular, que valem com a agenda desligada) e
+ * CAG1.10 (a) e CAG1.20 (spec AG1): o caminho do atendimento não chama a agenda. Só {@code Retencao} (retenção e exclusão do titular, que valem com a agenda desligada), {@code SugestaoDeServicosDaBase} (a sugestão da AG2, em {@code atendimento.agenda}) e
  * {@code DadosIniciaisParaAAgenda} (a porta da agenda padrão) do {@code atendimento} dependem do pacote {@code agenda}, e só da raiz dele; a AG4 acrescenta o ponto de entrada pelo portão.
  * A agenda não depende do atendimento: só de {@code base}, dela mesma e da raiz de {@code numeros}. Regras diretas, sem congelar nada no {@code archunit_store}.
  */
@@ -23,7 +23,7 @@ import com.tngtech.archunit.lang.ConditionEvents;
 class AgendaForaDoCaminhoDoAtendimentoTest {
 
 	private static final String AGENDA = Modulos.RAIZ + ".agenda";
-	private static final Set<String> AUTORIZADAS = Set.of("Retencao", "DadosIniciaisParaAAgenda");
+	private static final Set<String> AUTORIZADAS = Set.of("Retencao", "DadosIniciaisParaAAgenda", "SugestaoDeServicosDaBase");
 
 	@ArchTest
 	static final ArchRule so_a_retencao_e_a_porta_do_atendimento_dependem_da_agenda = noClasses().that().resideInAPackage(Modulos.RAIZ + ".atendimento..")
@@ -37,7 +37,7 @@ class AgendaForaDoCaminhoDoAtendimentoTest {
 	@ArchTest
 	static final ArchRule as_duas_autorizadas_so_usam_a_raiz_da_agenda = noClasses().that().resideInAPackage(Modulos.RAIZ + ".atendimento").and()
 			.haveSimpleName("Retencao").or()
-			.haveSimpleName("DadosIniciaisParaAAgenda").should().dependOnClassesThat()
+			.haveSimpleName("DadosIniciaisParaAAgenda").or().haveSimpleName("SugestaoDeServicosDaBase").should().dependOnClassesThat()
 			.resideInAnyPackage(AGENDA + ".application..", AGENDA + ".domain..", AGENDA + ".infra..")
 			.allowEmptyShould(true);
 

@@ -124,6 +124,14 @@ public class ConfiguracaoDaAgendaPadrao implements ConfiguracaoDaAgenda {
 						valido.ativo());
 			}
 			var atual = repositorio.recurso(valido.id()).filter(r -> r.agendaId() == valido.agendaId()).orElseThrow(() -> new ErroDaAgenda("nao_encontrado"));
+			// DAG2.9: sem profissional ativo nenhum serviço é oferecido (DA9), então o último não sai
+			if (atual.tipo() == Tipo.PROFISSIONAL && atual.ativo() && !(valido.tipo() == Tipo.PROFISSIONAL && valido.ativo())) {
+				// Duas saídas simultâneas de profissionais diferentes se serializam na linha da agenda; sem a trava as duas contariam 2 e passariam
+				repositorio.travarAgenda(valido.agendaId());
+				if (repositorio.contarProfissionaisAtivos(valido.agendaId()) <= 1) {
+					throw new ErrosDeValidacao(java.util.Map.of("ativo", "A agenda precisa de pelo menos uma pessoa que atende."));
+				}
+			}
 			repositorio.atualizarRecurso(valido);
 			return new Recurso(atual.id(), valido.agendaId(), valido.tipo(), valido.nome(), valido.expedienteJson(), valido.ordem(), valido.ativo());
 		}));
@@ -176,6 +184,7 @@ public class ConfiguracaoDaAgendaPadrao implements ConfiguracaoDaAgenda {
 				throw new ErrosDeValidacao(erros);
 			}
 			repositorio.definirAtiva(agendaId, true, relogio.instant());
+			repositorio.marcarLigada(agendaId, relogio.instant());
 		});
 	}
 
