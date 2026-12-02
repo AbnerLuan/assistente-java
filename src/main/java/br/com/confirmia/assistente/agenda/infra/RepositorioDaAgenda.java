@@ -191,6 +191,11 @@ public class RepositorioDaAgenda {
 				.params(Arrays.asList(r.tipo().valor(), r.nome(), r.expedienteJson(), r.ordem(), r.ativo(), r.id(), r.agendaId())).update();
 	}
 
+	/** Trava a linha da agenda até o fim da transação: quem muda os profissionais ativos se serializa aqui antes de contar (READ COMMITTED não basta). */
+	public void travarAgenda(long agendaId) {
+		jdbc.sql("SELECT id FROM agenda WHERE id = ? FOR UPDATE").param(agendaId).query(Long.class).optional();
+	}
+
 	public long contarProfissionaisAtivos(long agendaId) {
 		return jdbc.sql("SELECT count(*) FROM agenda_recurso WHERE agenda_id = ? AND tipo = 'profissional' AND ativo").param(agendaId).query(Long.class).single();
 	}
