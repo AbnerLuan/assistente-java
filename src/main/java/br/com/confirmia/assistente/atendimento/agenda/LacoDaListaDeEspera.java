@@ -194,12 +194,13 @@ public class LacoDaListaDeEspera implements SmartLifecycle {
 				oferta = espera.ofertar(vaga.id(), agora, filtro).oferta();
 			}
 			catch (RuntimeException | Error falha) {
-				devolverTodas(vezes, -1);
+				devolverTodas(vezes);
 				throw falha;
 			}
-			// as vezes reivindicadas por entradas que não receberam a oferta voltam ao número
-			Vez daOferta = oferta.isPresent() ? vezes.remove(oferta.get().esperaId()) : null;
-			devolverTodas(vezes, -1);
+			// as vezes reivindicadas para números que não receberam a oferta voltam a eles
+			Conversa daConversa = oferta.isPresent() ? conversa(oferta.get().conversaId()) : null;
+			Vez daOferta = daConversa == null ? null : vezes.remove(daConversa.numeroId());
+			devolverTodas(vezes);
 			if (oferta.isEmpty()) {
 				break;
 			}
@@ -209,7 +210,7 @@ public class LacoDaListaDeEspera implements SmartLifecycle {
 		return ofertas;
 	}
 
-	private void devolverTodas(Map<Long, Vez> vezes, long sempre) {
+	private void devolverTodas(Map<Long, Vez> vezes) {
 		vezes.values().forEach(v -> freios.devolverAVez(v.numeroId(), v.proximo()));
 		vezes.clear();
 	}
@@ -254,6 +255,10 @@ public class LacoDaListaDeEspera implements SmartLifecycle {
 			if (contato.motivoDaConversa(c.numeroId(), e.conversaId(), c.jid()).isPresent()) {
 				return FiltroDaOferta.Decisao.PULAR;
 			}
+			// a vez deste número já é desta volta (uma entrada anterior a reivindicou e não ficou com a vaga): vale para as outras entradas dele
+			if (vezes.containsKey(c.numeroId())) {
+				return FiltroDaOferta.Decisao.PODE;
+			}
 			// número parado é temporário (a vez volta quando ele volta); janela, pausa e espaçamento adiam
 			if (numeros.parado(c.numeroId()) || !freios.dentroDaJanela(agora, fuso) || freios.pausado(c.numeroId(), agora)
 					|| freios.esperandoOEspacamento(c.numeroId(), agora)) {
@@ -268,7 +273,7 @@ public class LacoDaListaDeEspera implements SmartLifecycle {
 				freios.devolverAVez(c.numeroId(), proximo);
 				return FiltroDaOferta.Decisao.ESPERAR;
 			}
-			vezes.put(e.id(), new Vez(c.numeroId(), proximo));
+			vezes.put(c.numeroId(), new Vez(c.numeroId(), proximo));
 			return FiltroDaOferta.Decisao.PODE;
 		};
 	}
