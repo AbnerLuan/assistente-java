@@ -61,7 +61,7 @@ class MigracaoDaV46PerfisTest {
 		banco.semearComoDono(2, semear(22, "responsavel", responsavel).split(";"));
 		banco.semearComoDono(2, semear(23, "so.ve", Map.of("atendimento_conversas", "ver", "atendimento_indicadores", "ver")).split(";"));
 
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(2);
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(3);
 		try (var c = banco.comoSuperusuario().getConnection()) {
 			assertThat(PerfisDaEquipe.perfilDe(grade(c, 20))).isEqualTo(PerfisDaEquipe.RECEPCAO);
 			assertThat(PerfisDaEquipe.perfilDe(grade(c, 21))).isEqualTo(PerfisDaEquipe.GESTAO);
