@@ -134,7 +134,10 @@ public class ListaDeEsperaPadrao implements ListaDeEspera {
 		Long recursoId = p.recursoId();
 		if (recursoId != null) {
 			Recurso r = repositorio.recurso(recursoId).orElseThrow(() -> new ErroDaAgenda("recurso_invalido"));
-			if (r.agendaId() != agenda.idGravado() || !r.ativo() || !repositorio.recursoIdsDoServico(Objects.requireNonNull(servico.id())).contains(recursoId)) {
+			var listados = repositorio.recursoIdsDoServico(Objects.requireNonNull(servico.id()));
+			// como o motor (RetratosDaAgenda.montar): sem recursos listados, qualquer profissional ativo da agenda atende o serviço
+			boolean atende = listados.isEmpty() ? r.tipo() == Tipo.PROFISSIONAL : listados.contains(recursoId);
+			if (r.agendaId() != agenda.idGravado() || !r.ativo() || !atende) {
 				throw new ErroDaAgenda("recurso_invalido");
 			}
 		}
@@ -154,10 +157,15 @@ public class ListaDeEsperaPadrao implements ListaDeEspera {
 		Long compromissoId = e.compromissoId();
 		if (e.situacao() == SituacaoDaEspera.OFERTADA && compromissoId != null) {
 			try {
-				// a oferta em aberto volta a quem esperava: o pendente sai e o horário abre
-				operacoes.cancelar(compromissoId, autor);
+				// a oferta em aberto volta a quem esperava: o pendente sai e o horário abre; só se ainda é pendente (sob o lock da linha), nunca o que a pessoa já aceitou
+				operacoes.cancelarSePendente(compromissoId, autor);
 			}
 			catch (ErroDaAgenda jaNaoEPendente) {
+				var atual = Objects.requireNonNull(transacao.execute(status -> repositorio.compromisso(compromissoId, false))).map(Compromisso::situacao).orElse(null);
+				if (atual == Situacao.MARCADO || atual == Situacao.CONFIRMADO) {
+					// o "sim" chegou antes: o horário é dela; sair não desfaz (409 transicao_invalida no painel; a entrada vira atendida pelo aceite ou pela conferência)
+					throw new ErroDaAgenda("transicao_invalida");
+				}
 				log.info("Agenda: oferta {} da entrada {} já não era pendente ao sair ({})", compromissoId, esperaId, jaNaoEPendente.codigo());
 			}
 		}

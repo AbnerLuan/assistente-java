@@ -97,6 +97,34 @@ class CorrecoesDaVoltaDaAg6Test extends BaseDaEspera {
 		assertThat(enviadasAo(CLI).stream().filter(t -> t.startsWith("Marcado")).count()).isZero();
 	}
 
+	// --- D1 (QA): sair da lista depois do aceite ---
+
+	@Test
+	void d1_sair_com_a_oferta_ja_aceita_nao_cancela_o_marcado_e_responde_409() {
+		long ana = conversaDe(CLI, "Ana");
+		ofertarA(ana);
+		Oferta lida = ofertaAberta(ana);
+		long esperaId = lida.esperaId();
+		operacoesDaAgenda.aprovar(lida.compromissoId(), Autor.ia());
+
+		assertThatThrownBy(() -> espera.sair(esperaId, Autor.painel(7))).isInstanceOfSatisfying(ErroDaAgenda.class, e -> assertThat(e.codigo()).isEqualTo("transicao_invalida"));
+		assertThat(situacaoDoCompromissoDaOferta("marcado")).as("quem recebeu o horário continua com ele").isEqualTo(1);
+		assertThat(contarDaAgenda("agenda_ocupacao")).isEqualTo(1);
+	}
+
+	@Test
+	void d1_sair_com_a_oferta_ainda_pendente_cancela_o_pendente_e_a_entrada_sai() {
+		long ana = conversaDe(CLI, "Ana");
+		ofertarA(ana);
+		long esperaId = ofertaAberta(ana).esperaId();
+
+		espera.sair(esperaId, Autor.painel(7));
+
+		assertThat(situacaoDoCompromissoDaOferta("cancelado")).isEqualTo(1);
+		assertThat(situacaoDaEntrada(esperaId)).isEqualTo("saiu");
+		assertThat(contarDaAgenda("agenda_ocupacao")).isZero();
+	}
+
 	// --- M2: o mesmo "sim" na mesma volta ---
 
 	@Test

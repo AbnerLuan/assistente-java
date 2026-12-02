@@ -20,6 +20,9 @@ public interface OperacoesDaAgenda {
 
 	Compromisso cancelar(long compromissoId, Autor autor);
 
+	/** Cancela só se o compromisso ainda é pendente, sob o lock da linha (a oferta que a pessoa desfaz): se já virou outra coisa, {@code transicao_invalida}, sem mudar nada. */
+	Compromisso cancelarSePendente(long compromissoId, Autor autor);
+
 	Compromisso aprovar(long compromissoId, Autor autor);
 
 	Compromisso confirmar(long compromissoId, Autor autor);
