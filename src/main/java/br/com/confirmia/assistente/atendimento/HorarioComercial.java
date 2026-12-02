@@ -4,9 +4,11 @@ import java.time.Clock;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.Map;
 import java.util.function.Predicate;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -55,7 +57,7 @@ public class HorarioComercial {
 			return HorarioSemanal.validarHorario(horario);
 		}
 		catch (HorarioSemanal.HorarioInvalido invalido) {
-			throw new HorarioInvalido(invalido.getMessage());
+			throw new HorarioInvalido(Objects.requireNonNullElse(invalido.getMessage(), ""));
 		}
 	}
 
@@ -64,16 +66,16 @@ public class HorarioComercial {
 			return HorarioSemanal.validarFuso(fuso);
 		}
 		catch (HorarioSemanal.HorarioInvalido invalido) {
-			throw new HorarioInvalido(invalido.getMessage());
+			throw new HorarioInvalido(Objects.requireNonNullElse(invalido.getMessage(), ""));
 		}
 	}
 
-	private static ZoneId fusoDe(String fuso) {
+	private static @Nullable ZoneId fusoDe(String fuso) {
 		return HorarioSemanal.fusoDe(fuso);
 	}
 
 	/** O instante do Clock no fuso do número ({@code agora_utc().astimezone(ZoneInfo(fuso))}); null se o fuso é desconhecido. */
-	private ZonedDateTime agoraNoFuso(String fuso) {
+	private @Nullable ZonedDateTime agoraNoFuso(String fuso) {
 		ZoneId zona = fusoDe(fuso);
 		return zona == null ? null : ZonedDateTime.now(relogio).withZoneSameInstant(zona);
 	}

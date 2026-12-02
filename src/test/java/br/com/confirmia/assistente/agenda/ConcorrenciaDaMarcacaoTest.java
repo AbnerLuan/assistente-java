@@ -76,7 +76,8 @@ class ConcorrenciaDaMarcacaoTest {
 		assertThat(t.contar("agenda_compromisso")).isEqualTo(1);
 		assertThat(t.contar("agenda_ocupacao")).isEqualTo(1);
 		assertThat(t.contar("agenda_evento WHERE tipo = 'criado'")).isEqualTo(1);
-		assertThat(t.consultar("SELECT count(*) FROM agenda_compromisso c WHERE NOT EXISTS (SELECT 1 FROM agenda_ocupacao o WHERE o.compromisso_id = c.id)")).as("compromisso órfão")
+		assertThat(t.consultar("SELECT count(*) FROM agenda_compromisso c WHERE NOT EXISTS (SELECT 1 FROM agenda_ocupacao o WHERE o.compromisso_id = c.id)"))
+				.as("compromisso órfão")
 				.isZero();
 	}
 
@@ -90,7 +91,8 @@ class ConcorrenciaDaMarcacaoTest {
 		}
 		var tarefas = new ArrayList<Callable<Compromisso>>();
 		for (long profissional : profissionais) {
-			tarefas.add(() -> t.operacoes.marcar(t.com(t.pedido(livre, terca("15:00"), Origem.PAINEL), Map.of(Tipo.PROFISSIONAL, profissional), false, false, null, null)));
+			tarefas.add(() -> t.operacoes
+					.marcar(t.com(t.pedido(livre, terca("15:00"), Origem.PAINEL), Map.of(Tipo.PROFISSIONAL, profissional), false, false, null, null)));
 		}
 		var resultados = disparar(tarefas);
 

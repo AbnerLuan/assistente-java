@@ -220,7 +220,8 @@ export class PassoIaEAvisos extends PassoDaAgenda {
       horizonte_dias: this.horizonte(),
       ofertas: this.ofertas(),
       confirmacao_ativa: this.pedirConfirmacao(),
-      confirmacao_hora: this.confirmacaoHora(),
+      // Com o aviso desligado a hora nem aparece: vai a que está gravada (uma hora digitada e esquecida não pode virar 422 num campo escondido)
+      confirmacao_hora: this.pedirConfirmacao() ? this.confirmacaoHora() : this.config().agenda.confirmacao_hora,
       lembrete_min_antes: this.lembrete(),
       lista_de_espera: this.listaDeEspera(),
     };
@@ -256,7 +257,7 @@ export class PassoIaEAvisos extends PassoDaAgenda {
       const proprios: Record<string, string> = {};
       const gerais: string[] = [];
       for (const [campo, msg] of Object.entries(erros)) {
-        if (campo === 'confirmacao_hora') proprios[campo] = msg;
+        if (campo === 'confirmacao_hora' && this.pedirConfirmacao()) proprios[campo] = msg;
         else gerais.push(msg);
       }
       this.erros.set(proprios);

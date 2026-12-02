@@ -51,6 +51,8 @@ class SugestaoDeServicosDaBaseTest {
 	private ClienteAnthropic modelo;
 	private SugestaoDeServicosDaBase sugestao;
 	private final AtomicInteger chamadas = new AtomicInteger();
+	private final java.util.concurrent.atomic.AtomicReference<Instant> agora = new java.util.concurrent.atomic.AtomicReference<>(
+			Instant.parse("2026-12-01T13:00:00Z"));
 
 	@BeforeEach
 	void montar() throws Exception {
@@ -65,10 +67,29 @@ class SugestaoDeServicosDaBaseTest {
 		fonte = banco.comoAppDoCliente(1);
 		jdbc = JdbcClient.create(fonte);
 		var transacao = new TransactionTemplate(new DataSourceTransactionManager(fonte));
-		uso = new ReservaDeUso(jdbc, Clock.fixed(Instant.parse("2026-12-01T13:00:00Z"), ZoneId.of("America/Sao_Paulo")), new TabelaDePrecos(), transacao);
+		uso = new ReservaDeUso(jdbc, relogio(), new TabelaDePrecos(), transacao);
 		modelo = mock(ClienteAnthropic.class);
 		responder("Limpeza de pele", " Design de sobrancelha ", "limpeza de PELE", "Massagem", "x".repeat(81), "");
 		sugestao = nova(Duration.ofSeconds(20), uso);
+	}
+
+	private Clock relogio() {
+		return new Clock() {
+			@Override
+			public ZoneId getZone() {
+				return ZoneId.of("America/Sao_Paulo");
+			}
+
+			@Override
+			public Clock withZone(ZoneId zona) {
+				return this;
+			}
+
+			@Override
+			public Instant instant() {
+				return agora.get();
+			}
+		};
 	}
 
 	private SugestaoDeServicosDaBase nova(Duration prazo, ReservaDeUso registro) {
@@ -180,7 +201,8 @@ class SugestaoDeServicosDaBaseTest {
 			assertThat(org.assertj.core.api.Assertions.catchThrowableOfType(ErroDaAgenda.class, lento::sugerir).codigo()).isEqualTo("sugestao_indisponivel");
 		}
 		assertThat(usos()).as("as cinco tentativas contam").isEqualTo(5);
-		assertThat(jdbc.sql("SELECT coalesce(sum(tokens_entrada + tokens_saida), 0) FROM uso WHERE tipo = 'agenda_sugestao'").query(Long.class).single()).isZero();
+		assertThat(jdbc.sql("SELECT coalesce(sum(tokens_entrada + tokens_saida), 0) FROM uso WHERE tipo = 'agenda_sugestao'").query(Long.class).single())
+				.isZero();
 		assertThat(jdbc.sql("SELECT coalesce(sum(custo_usd), 0) FROM uso WHERE tipo = 'agenda_sugestao'").query(Double.class).single()).isZero();
 		int antes = chamadas.get();
 		var sexta = org.assertj.core.api.Assertions.catchThrowableOfType(ErroDaAgenda.class, falha::sugerir);
@@ -196,5 +218,67 @@ class SugestaoDeServicosDaBaseTest {
 		assertThat(org.assertj.core.api.Assertions.catchThrowableOfType(ErroDaAgenda.class, recusada::sugerir).codigo()).isEqualTo("sugestao_indisponivel");
 		assertThat(chamadas.get()).isZero();
 		verify(modelo, never()).criar(any(JsonNode.class), any(ClienteAnthropic.Cancelavel.class));
+	}
+
+	@Test
+	void cag2_14_na_borda_da_janela_de_uma_hora_59_59_ainda_conta_e_60_00_libera() {
+		for (int i = 0; i < 5; i++) {
+			sugestao.sugerir();
+		}
+		Instant inicio = agora.get();
+		agora.set(inicio.plusSeconds(3599));
+		assertThat(org.assertj.core.api.Assertions.catchThrowableOfType(ErroDaAgenda.class, sugestao::sugerir).codigo()).as("59:59 ainda conta")
+				.isEqualTo("sugestao_limite");
+		assertThat(chamadas.get()).isEqualTo(5);
+		agora.set(inicio.plusSeconds(3600));
+		assertThat(sugestao.sugerir().motivo()).as("60:00 libera").isNull();
+		assertThat(chamadas.get()).isEqualTo(6);
+	}
+
+	@Test
+	void cag2_14_nenhum_log_leva_o_texto_da_base_nem_a_resposta_do_modelo() throws Exception {
+		var anexo = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+		anexo.start();
+		var raiz = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+		var nivelAntes = raiz.getLevel();
+		raiz.setLevel(ch.qos.logback.classic.Level.ALL);
+		raiz.addAppender(anexo);
+		try {
+			sugestao.sugerir();
+			when(modelo.criar(any(JsonNode.class), any(ClienteAnthropic.Cancelavel.class))).thenThrow(new IOException("Limpeza de pele R$ 120 Massagem"));
+			assertThat(org.assertj.core.api.Assertions.catchThrowableOfType(ErroDaAgenda.class, sugestao::sugerir).codigo()).isEqualTo("sugestao_indisponivel");
+			var lento = nova(Duration.ofMillis(100), uso);
+			when(modelo.criar(any(JsonNode.class), any(ClienteAnthropic.Cancelavel.class))).thenAnswer(i -> {
+				Thread.sleep(2000);
+				return JSON.createObjectNode();
+			});
+			assertThat(org.assertj.core.api.Assertions.catchThrowableOfType(ErroDaAgenda.class, lento::sugerir).codigo()).isEqualTo("sugestao_indisponivel");
+		}
+		finally {
+			raiz.detachAppender(anexo);
+			raiz.setLevel(nivelAntes);
+		}
+		assertThat(anexo.list).as("o teste enxerga o log da sugestão").isNotEmpty();
+		for (var evento : anexo.list) {
+			String tudo = evento.getFormattedMessage() + " "
+					+ (evento.getThrowableProxy() == null ? "" : ch.qos.logback.classic.spi.ThrowableProxyUtil.asString(evento.getThrowableProxy()));
+			assertThat(tudo).doesNotContain("Limpeza de pele").doesNotContain("Massagem").doesNotContain("Design de sobrancelha").doesNotContain("R$ 120")
+					.doesNotContain("Aceita cartão");
+		}
+	}
+
+	@Test
+	void cag2_13_so_le_a_base_dos_numeros_da_agenda_que_a_tela_edita() {
+		jdbc.sql("UPDATE atendimento_config SET ia_base = 'sem a seção' WHERE numero_id = 8").update();
+		jdbc.sql("INSERT INTO numero (id, instancia, apelido, criado_em) VALUES (9, 'inst-sug-9', 'n9', now())").update();
+		jdbc.sql(
+				"INSERT INTO atendimento_config (numero_id, modo, horario_json, fuso, atualizado_em, ia_base) VALUES (9, 'ia_primeiro', '{}', 'America/Sao_Paulo', now(), ?)")
+				.param(BASE)
+				.update();
+		jdbc.sql("INSERT INTO agenda (id, nome, fuso, criado_em, atualizado_em) VALUES (2, 'Outra', 'America/Sao_Paulo', now(), now())").update();
+		jdbc.sql("INSERT INTO agenda_numero (numero_id, agenda_id) VALUES (9, 2)").update();
+		var r = sugestao.sugerir();
+		assertThat(r.motivo()).as("o número 9 é de outra agenda: a base dele não entra").isEqualTo("sem_servicos_na_base");
+		assertThat(chamadas.get()).isZero();
 	}
 }

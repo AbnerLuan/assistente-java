@@ -110,6 +110,7 @@ const porOrdem = (a: RecursoDaAgenda, b: RecursoDaAgenda): number => a.ordem - b
                       <select
                         class="otz-campo__controle"
                         [id]="'ag-sala-tipo-' + s.chave"
+                        [disabled]="s.id !== null"
                         (change)="mudarSala(s.chave, { tipo: valorDe($event) === 'equipamento' ? 'equipamento' : 'sala' })"
                       >
                         <option value="sala" [selected]="s.tipo === 'sala'">Sala</option>

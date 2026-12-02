@@ -15,10 +15,13 @@ import br.com.confirmia.assistente.agenda.domain.MaquinaDeEstados.Acao;
 class MaquinaDeEstadosTest {
 
 	private static final Map<Situacao, Map<Acao, Situacao>> TABELA = Map.of(
-			Situacao.PENDENTE, Map.of(Acao.APROVAR, Situacao.MARCADO, Acao.REMARCAR, Situacao.PENDENTE, Acao.CANCELAR, Situacao.CANCELADO, Acao.EXPIRAR, Situacao.CANCELADO),
-			Situacao.MARCADO, Map.of(Acao.CONFIRMAR, Situacao.CONFIRMADO, Acao.REMARCAR, Situacao.MARCADO, Acao.CANCELAR, Situacao.CANCELADO, Acao.ATENDIDO, Situacao.ATENDIDO,
+			Situacao.PENDENTE,
+			Map.of(Acao.APROVAR, Situacao.MARCADO, Acao.REMARCAR, Situacao.PENDENTE, Acao.CANCELAR, Situacao.CANCELADO, Acao.EXPIRAR, Situacao.CANCELADO),
+			Situacao.MARCADO,
+			Map.of(Acao.CONFIRMAR, Situacao.CONFIRMADO, Acao.REMARCAR, Situacao.MARCADO, Acao.CANCELAR, Situacao.CANCELADO, Acao.ATENDIDO, Situacao.ATENDIDO,
 					Acao.FALTOU, Situacao.FALTOU),
-			Situacao.CONFIRMADO, Map.of(Acao.REMARCAR, Situacao.MARCADO, Acao.CANCELAR, Situacao.CANCELADO, Acao.ATENDIDO, Situacao.ATENDIDO, Acao.FALTOU, Situacao.FALTOU),
+			Situacao.CONFIRMADO,
+			Map.of(Acao.REMARCAR, Situacao.MARCADO, Acao.CANCELAR, Situacao.CANCELADO, Acao.ATENDIDO, Situacao.ATENDIDO, Acao.FALTOU, Situacao.FALTOU),
 			Situacao.ATENDIDO, Map.of(Acao.FALTOU, Situacao.FALTOU),
 			Situacao.FALTOU, Map.of(Acao.ATENDIDO, Situacao.ATENDIDO),
 			Situacao.CANCELADO, Map.of());

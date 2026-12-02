@@ -42,7 +42,8 @@ public class ConfiguracaoDaAgendaPadrao implements ConfiguracaoDaAgenda {
 	private final Clock relogio;
 	private final String fusoDaInstalacao;
 
-	public ConfiguracaoDaAgendaPadrao(RepositorioDaAgenda repositorio, PortaoDaAgenda portao, DadosIniciaisDaAgenda dados, TransactionTemplate transacao, Clock relogio,
+	public ConfiguracaoDaAgendaPadrao(RepositorioDaAgenda repositorio, PortaoDaAgenda portao, DadosIniciaisDaAgenda dados, TransactionTemplate transacao,
+			Clock relogio,
 			@Value("${assistente.fuso:}") String fusoDaInstalacao) {
 		this.repositorio = repositorio;
 		this.portao = portao;
@@ -64,7 +65,8 @@ public class ConfiguracaoDaAgendaPadrao implements ConfiguracaoDaAgenda {
 				Optional<Long> criada = repositorio.inserirAgendaPadraoSeFaltar(padrao, agora);
 				if (criada.isPresent()) {
 					String negocio = dados.nomeDoNegocio();
-					String nome = negocio.isBlank() ? NOME_PADRAO : negocio.substring(0, negocio.offsetByCodePoints(0, Math.min(60, negocio.codePointCount(0, negocio.length()))));
+					String nome = negocio.isBlank() ? NOME_PADRAO
+							: negocio.substring(0, negocio.offsetByCodePoints(0, Math.min(60, negocio.codePointCount(0, negocio.length()))));
 					repositorio.inserirRecurso(new Recurso(null, criada.get(), Tipo.PROFISSIONAL, nome, null, 0, true));
 				}
 			}
@@ -72,7 +74,7 @@ public class ConfiguracaoDaAgendaPadrao implements ConfiguracaoDaAgenda {
 			List<Agenda> agendas = repositorio.agendas();
 			if (agendas.size() == 1) {
 				for (long numeroId : dados.numeros()) {
-					repositorio.apontarNumeroSeLivre(numeroId, agendas.get(0).id());
+					repositorio.apontarNumeroSeLivre(numeroId, agendas.get(0).idGravado());
 				}
 			}
 		});
@@ -114,15 +116,21 @@ public class ConfiguracaoDaAgendaPadrao implements ConfiguracaoDaAgenda {
 		portao.exigir();
 		Recurso valido = ValidacaoDaAgenda.validar(recurso);
 		return Objects.requireNonNull(transacao.execute(status -> {
-			repositorio.agenda(valido.agendaId()).orElseThrow(() -> new ErroDaAgenda("nao_encontrado"));
+			if (repositorio.agenda(valido.agendaId()).isEmpty()) {
+				throw new ErroDaAgenda("nao_encontrado");
+			}
 			if (valido.id() == null) {
-				return new Recurso(repositorio.inserirRecurso(valido), valido.agendaId(), valido.tipo(), valido.nome(), valido.expedienteJson(), valido.ordem(), valido.ativo());
+				return new Recurso(repositorio.inserirRecurso(valido), valido.agendaId(), valido.tipo(), valido.nome(), valido.expedienteJson(), valido.ordem(),
+						valido.ativo());
 			}
 			var atual = repositorio.recurso(valido.id()).filter(r -> r.agendaId() == valido.agendaId()).orElseThrow(() -> new ErroDaAgenda("nao_encontrado"));
 			// DAG2.9: sem profissional ativo nenhum serviço é oferecido (DA9), então o último não sai
-			if (atual.tipo() == Tipo.PROFISSIONAL && atual.ativo() && !(valido.tipo() == Tipo.PROFISSIONAL && valido.ativo())
-					&& repositorio.contarProfissionaisAtivos(valido.agendaId()) <= 1) {
-				throw new ErrosDeValidacao(java.util.Map.of("ativo", "A agenda precisa de pelo menos uma pessoa que atende."));
+			if (atual.tipo() == Tipo.PROFISSIONAL && atual.ativo() && !(valido.tipo() == Tipo.PROFISSIONAL && valido.ativo())) {
+				// Duas saídas simultâneas de profissionais diferentes se serializam na linha da agenda; sem a trava as duas contariam 2 e passariam
+				repositorio.travarAgenda(valido.agendaId());
+				if (repositorio.contarProfissionaisAtivos(valido.agendaId()) <= 1) {
+					throw new ErrosDeValidacao(java.util.Map.of("ativo", "A agenda precisa de pelo menos uma pessoa que atende."));
+				}
 			}
 			repositorio.atualizarRecurso(valido);
 			return new Recurso(atual.id(), valido.agendaId(), valido.tipo(), valido.nome(), valido.expedienteJson(), valido.ordem(), valido.ativo());
@@ -137,7 +145,7 @@ public class ConfiguracaoDaAgendaPadrao implements ConfiguracaoDaAgenda {
 			Agenda agenda = repositorio.agenda(valido.agendaId()).orElseThrow(() -> new ErroDaAgenda("nao_encontrado"));
 			for (long recursoId : valido.recursoIds()) {
 				var recurso = repositorio.recurso(recursoId);
-				if (recurso.isEmpty() || recurso.get().agendaId() != agenda.id()) {
+				if (recurso.isEmpty() || recurso.get().agendaId() != agenda.idGravado()) {
 					throw new ErroDaAgenda("recurso_invalido");
 				}
 			}
@@ -146,12 +154,16 @@ public class ConfiguracaoDaAgendaPadrao implements ConfiguracaoDaAgenda {
 				id = repositorio.inserirServico(valido);
 			}
 			else {
-				repositorio.servico(agenda.id(), valido.id()).orElseThrow(() -> new ErroDaAgenda("nao_encontrado"));
+				if (repositorio.servico(agenda.idGravado(), valido.id()).isEmpty()) {
+					throw new ErroDaAgenda("nao_encontrado");
+				}
 				repositorio.atualizarServico(valido);
 				id = valido.id();
 			}
-			repositorio.trocarRecursosDoServico(agenda.id(), id, valido.recursoIds());
-			return new Servico(id, agenda.id(), valido.nome(), valido.duracaoMin(), valido.pausaInicioMin(), valido.pausaMin(), valido.intervaloDepoisMin(), valido.iaPodeMarcar(),
+			repositorio.trocarRecursosDoServico(agenda.idGravado(), id, valido.recursoIds());
+			return new Servico(id, agenda.idGravado(), valido.nome(), valido.duracaoMin(), valido.pausaInicioMin(), valido.pausaMin(),
+					valido.intervaloDepoisMin(),
+					valido.iaPodeMarcar(),
 					valido.notaParaIa(), valido.ativo(), List.copyOf(valido.recursoIds()));
 		}));
 	}
@@ -189,7 +201,9 @@ public class ConfiguracaoDaAgendaPadrao implements ConfiguracaoDaAgenda {
 	public void desativar(long agendaId) {
 		portao.exigir();
 		transacao.executeWithoutResult(status -> {
-			repositorio.agenda(agendaId).orElseThrow(() -> new ErroDaAgenda("nao_encontrado"));
+			if (repositorio.agenda(agendaId).isEmpty()) {
+				throw new ErroDaAgenda("nao_encontrado");
+			}
 			repositorio.definirAtiva(agendaId, false, relogio.instant());
 		});
 	}
@@ -198,7 +212,9 @@ public class ConfiguracaoDaAgendaPadrao implements ConfiguracaoDaAgenda {
 	public void apontarNumero(long numeroId, long agendaId) {
 		portao.exigir();
 		transacao.executeWithoutResult(status -> {
-			repositorio.agenda(agendaId).orElseThrow(() -> new ErroDaAgenda("nao_encontrado"));
+			if (repositorio.agenda(agendaId).isEmpty()) {
+				throw new ErroDaAgenda("nao_encontrado");
+			}
 			if (!repositorio.numeroExiste(numeroId)) {
 				throw new ErroDaAgenda("nao_encontrado");
 			}

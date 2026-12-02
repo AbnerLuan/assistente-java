@@ -33,8 +33,10 @@ class PrazoDaRetencaoDaAgendaTest {
 						.doesNotContain(": " + valor + "\n");
 			});
 		}
-		executor.withPropertyValues("assistente.agenda.retencao-dias=30").run(contexto -> assertThat(contexto.getBean(PropriedadesDaAgenda.class).retencaoDias()).isEqualTo(30));
-		executor.withPropertyValues("assistente.agenda.retencao-dias=3650").run(contexto -> assertThat(contexto.getBean(PropriedadesDaAgenda.class).retencaoDias()).isEqualTo(3650));
+		executor.withPropertyValues("assistente.agenda.retencao-dias=30")
+				.run(contexto -> assertThat(contexto.getBean(PropriedadesDaAgenda.class).retencaoDias()).isEqualTo(30));
+		executor.withPropertyValues("assistente.agenda.retencao-dias=3650")
+				.run(contexto -> assertThat(contexto.getBean(PropriedadesDaAgenda.class).retencaoDias()).isEqualTo(3650));
 		executor.run(contexto -> assertThat(contexto.getBean(PropriedadesDaAgenda.class).retencaoDias()).isEqualTo(365));
 	}
 }

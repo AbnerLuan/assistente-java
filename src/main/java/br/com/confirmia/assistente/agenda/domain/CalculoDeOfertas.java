@@ -82,7 +82,8 @@ public final class CalculoDeOfertas {
 				if (escolha.isEmpty()) {
 					continue;
 				}
-				boolean usaPreferido = !preferidos.isEmpty() && escolha.get().stream().anyMatch(rec -> recursoPreferido != null && rec.id() == recursoPreferido);
+				boolean usaPreferido = !preferidos.isEmpty()
+						&& escolha.get().stream().anyMatch(rec -> recursoPreferido != null && rec.id() == recursoPreferido);
 				livres.add(new OfertaInteligente.Candidata(opcao(inicio, escolha.get()), dia, encosta(inicio, escolha.get()), usaPreferido));
 			}
 		}
@@ -110,7 +111,8 @@ public final class CalculoDeOfertas {
 			}
 			LocalDate dia = inicio.atZone(r.fuso()).toLocalDate();
 			List<Intervalo> faixas = r.expediente().faixasDoDia(dia);
-			if (faixas.isEmpty() || !CandidatosDeInicio.doDia(dia, r.fuso(), faixas, r.duracaoMin(), r.intervaloDepoisMin(), r.passoMin(), r.ocupacoes()).contains(inicio)
+			if (faixas.isEmpty()
+					|| !CandidatosDeInicio.doDia(dia, r.fuso(), faixas, r.duracaoMin(), r.intervaloDepoisMin(), r.passoMin(), r.ocupacoes()).contains(inicio)
 					|| escolher(inicio, fixos, null, true, true).isEmpty()) {
 				return new Avaliacao(Veredito.FORA_DA_OFERTA, List.of());
 			}
@@ -135,7 +137,8 @@ public final class CalculoDeOfertas {
 	 * Escolhe um recurso de cada tipo exigido para o início, ou vazio se não dá. {@code fixos} limita um tipo a um recurso. {@code regrasDeOferta}: confere expediente (da agenda e do recurso), bloqueio
 	 * e o intervalo depois (a equipe marca sem elas, DA10). {@code ignorarOcupacao}: o encaixe, que não olha as ocupações dos recursos.
 	 */
-	public Optional<List<RecursoDaOferta>> escolher(Instant inicio, Map<Tipo, Long> fixos, @Nullable Long preferido, boolean regrasDeOferta, boolean ignorarOcupacao) {
+	public Optional<List<RecursoDaOferta>> escolher(Instant inicio, Map<Tipo, Long> fixos, @Nullable Long preferido, boolean regrasDeOferta,
+			boolean ignorarOcupacao) {
 		Intervalo total = new Intervalo(inicio, inicio.plusSeconds(r.duracaoMin() * 60L));
 		if (regrasDeOferta) {
 			if (!r.expediente().cabe(total)) {
@@ -230,7 +233,8 @@ public final class CalculoDeOfertas {
 	public Opcao opcao(Instant inicio, List<RecursoDaOferta> recursos) {
 		String profissional = recursos.stream().filter(rec -> rec.tipo() == Tipo.PROFISSIONAL).map(RecursoDaOferta::nome).findFirst().orElse(null);
 		var escolhidos = recursos.stream().map(rec -> new RecursoEscolhido(rec.id(), rec.tipo(), rec.nome())).toList();
-		return new Opcao(inicio, inicio.plusSeconds(r.duracaoMin() * 60L), escolhidos, TextoDaOpcao.de(inicio, r.fuso(), profissional, r.profissionaisAtivos()));
+		return new Opcao(inicio, inicio.plusSeconds(r.duracaoMin() * 60L), escolhidos,
+				TextoDaOpcao.de(inicio, r.fuso(), profissional, r.profissionaisAtivos()));
 	}
 
 	/** O início toca o que o cerca e não deixa vão menor que o menor serviço em nenhum recurso (a regra do agrupamento da oferta inteligente). */

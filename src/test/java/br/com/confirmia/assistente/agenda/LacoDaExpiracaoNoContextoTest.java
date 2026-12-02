@@ -29,9 +29,12 @@ class LacoDaExpiracaoNoContextoTest extends TesteDaEquipe {
 				"INSERT INTO agenda (id, nome, fuso, criado_em, atualizado_em) VALUES (" + cliente + ", 'A', 'America/Sao_Paulo', now(), now())",
 				"INSERT INTO agenda_recurso (id, agenda_id, tipo, nome) VALUES (" + cliente + ", " + cliente + ", 'profissional', 'Carla')",
 				"INSERT INTO agenda_servico (id, agenda_id, nome, duracao_min) VALUES (" + cliente + ", " + cliente + ", 'Corte', 60)",
-				"INSERT INTO agenda_compromisso (id, agenda_id, servico_id, contato_nome, inicio, fim, situacao, origem, pendente_ate, criado_em, atualizado_em) VALUES (" + cliente + ", "
-						+ cliente + ", " + cliente + ", 'Ana', '2026-12-10T13:00:00Z', '2026-12-10T14:00:00Z', 'pendente', 'ia', '" + pendenteAte + "', now(), now())",
-				"INSERT INTO agenda_ocupacao (compromisso_id, recurso_id, periodo) VALUES (" + cliente + ", " + cliente + ", tstzrange('2026-12-10T13:00:00Z', '2026-12-10T14:00:00Z', '[)'))");
+				"INSERT INTO agenda_compromisso (id, agenda_id, servico_id, contato_nome, inicio, fim, situacao, origem, pendente_ate, criado_em, atualizado_em) VALUES ("
+						+ cliente + ", "
+						+ cliente + ", " + cliente + ", 'Ana', '2026-12-10T13:00:00Z', '2026-12-10T14:00:00Z', 'pendente', 'ia', '" + pendenteAte
+						+ "', now(), now())",
+				"INSERT INTO agenda_ocupacao (compromisso_id, recurso_id, periodo) VALUES (" + cliente + ", " + cliente
+						+ ", tstzrange('2026-12-10T13:00:00Z', '2026-12-10T14:00:00Z', '[)'))");
 	}
 
 	@Test
@@ -48,7 +51,8 @@ class LacoDaExpiracaoNoContextoTest extends TesteDaEquipe {
 
 		assertThat(vencidos).isEqualTo(1);
 		assertThat(comoSuperusuario("SELECT situacao FROM agenda_compromisso WHERE tenant_id = 2")).isEqualTo("cancelado");
-		assertThat(comoSuperusuario("SELECT situacao FROM agenda_compromisso WHERE tenant_id = 3")).as("sem a função, a agenda não é tocada").isEqualTo("pendente");
+		assertThat(comoSuperusuario("SELECT situacao FROM agenda_compromisso WHERE tenant_id = 3")).as("sem a função, a agenda não é tocada")
+				.isEqualTo("pendente");
 		assertThat(comoSuperusuario("SELECT count(*) FROM agenda_ocupacao WHERE tenant_id = 2")).isEqualTo("0");
 		assertThat(comoSuperusuario("SELECT count(*) FROM agenda_ocupacao WHERE tenant_id = 3")).isEqualTo("1");
 		assertThat(comoSuperusuario("SELECT tipo || ':' || origem FROM agenda_evento WHERE tenant_id = 2")).isEqualTo("expirado:sistema");

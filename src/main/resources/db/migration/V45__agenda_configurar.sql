@@ -5,6 +5,11 @@
 -- 45 -> 44 de deploy/vps/atualizar-java.sh.
 
 ALTER TABLE agenda ADD COLUMN ligada_em timestamptz;
+-- A agenda que já está ativa foi ligada alguma vez: a tela abre as abas, não o assistente (a data é a da última mudança, o que há de mais próximo). Como na V24: o FORCE do RLS vale também
+-- para o dono do schema, então só nesta transação a tabela deixa de ser forçada, para a correção correr em todos os clientes de uma vez; o FORCE volta antes do fim.
+ALTER TABLE agenda NO FORCE ROW LEVEL SECURITY;
+UPDATE agenda SET ligada_em = atualizado_em WHERE ativa AND ligada_em IS NULL;
+ALTER TABLE agenda FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE uso DROP CONSTRAINT uso_tipo_check;
 ALTER TABLE uso ADD CONSTRAINT uso_tipo_check

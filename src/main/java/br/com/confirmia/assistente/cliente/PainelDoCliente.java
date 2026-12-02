@@ -82,7 +82,9 @@ public class PainelDoCliente {
 	private final org.springframework.beans.factory.ObjectProvider<br.com.confirmia.assistente.base.cliente.ItemDoMenuDoCliente> itensDoMenu;
 
 	PainelDoCliente(PainelDoClienteProperties propriedades, Permissoes permissoes, RepositorioDoPainel repositorio, RegistroDeAceites aceites,
-			FuncoesLiberadas liberadas, RespostaDaIaPorNumero leitor, org.springframework.beans.factory.ObjectProvider<br.com.confirmia.assistente.base.cliente.ItemDoMenuDoCliente> itensDoMenu, @Value("${assistente.relatorios.ativo:false}") boolean relatorios) {
+			FuncoesLiberadas liberadas, RespostaDaIaPorNumero leitor,
+			org.springframework.beans.factory.ObjectProvider<br.com.confirmia.assistente.base.cliente.ItemDoMenuDoCliente> itensDoMenu,
+			@Value("${assistente.relatorios.ativo:false}") boolean relatorios) {
 		this.itensDoMenu = itensDoMenu;
 		this.liberadas = liberadas;
 		this.leitor = leitor;

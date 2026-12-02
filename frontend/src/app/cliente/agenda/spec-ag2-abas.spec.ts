@@ -32,14 +32,14 @@ describe('Agenda: ligar e desligar (CAG2.10)', () => {
     expect(t.el.querySelector('[data-abas]')).toBeNull();
   });
 
-  it('desligar pelo topo pede confirmação com o texto certo e, confirmado, desliga e relê', async () => {
+  it('desligar pelo topo pede confirmação com o texto certo e, confirmado, desliga sem reler a configuração', async () => {
     const t = await abrir(configuracaoLigada());
     const caixa = t.el.querySelector('[data-agenda-ligada]') as HTMLInputElement;
     caixa.checked = false;
     caixa.dispatchEvent(new Event('change', { bubbles: true }));
     await responder(t, 'POST', URL_DESLIGAR, { ativa: false, ligada_em: '2026-12-01T10:00:00-03:00' });
     expect(t.confirmacao.perguntas[0].mensagem).toBe('A IA deixa de marcar horários. Os compromissos ficam.');
-    await responder(t, 'GET', URL_CONFIG, configuracaoLigada({}, { ativa: false }));
+    t.http.expectNone((r) => r.method === 'GET' && r.url === URL_CONFIG);
     expect((t.el.querySelector('[data-agenda-ligada]') as HTMLInputElement).checked).toBe(false);
     // os serviços continuam na tela
     expect(t.el.querySelectorAll('[data-servico]').length).toBe(2);

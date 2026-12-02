@@ -158,7 +158,8 @@ class SchemaDoPostgresTest {
 		// V37 (M): os fatos da memória do contato
 		esperadas.add("memoria_fato.id");
 		// V44 (AG1): as tabelas da agenda com identidade
-		esperadas.addAll(List.of("agenda.id", "agenda_recurso.id", "agenda_servico.id", "agenda_compromisso.id", "agenda_ocupacao.id", "agenda_bloqueio.id", "agenda_evento.id",
+		esperadas.addAll(List.of("agenda.id", "agenda_recurso.id", "agenda_servico.id", "agenda_compromisso.id", "agenda_ocupacao.id", "agenda_bloqueio.id",
+				"agenda_evento.id",
 				"agenda_espera.id", "agenda_envio.id"));
 		assertThat(identidades).isEqualTo(esperadas);
 	}

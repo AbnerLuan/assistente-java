@@ -39,7 +39,8 @@ class CorrecoesDoCodeReviewTest {
 	@Test
 	void instant_min_na_janela_nao_estoura() {
 		var t = AgendaDeTeste.nova();
-		assertThat(t.motor.horariosLivres(new ConsultaDeHorarios(t.agendaId, t.corteId, Instant.MIN, terca("18:00"), null, null, 3))).hasSizeLessThanOrEqualTo(3);
+		assertThat(t.motor.horariosLivres(new ConsultaDeHorarios(t.agendaId, t.corteId, Instant.MIN, terca("18:00"), null, null, 3)))
+				.hasSizeLessThanOrEqualTo(3);
 	}
 
 	@Test

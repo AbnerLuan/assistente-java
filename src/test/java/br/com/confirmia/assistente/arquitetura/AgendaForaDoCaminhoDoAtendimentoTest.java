@@ -41,7 +41,8 @@ class AgendaForaDoCaminhoDoAtendimentoTest {
 			.allowEmptyShould(true);
 
 	@ArchTest
-	static final ArchRule a_agenda_nao_depende_do_atendimento_so_de_base_e_da_raiz_de_numeros = classes().that().resideInAPackage(AGENDA + "..").should(soDependerDoPermitido())
+	static final ArchRule a_agenda_nao_depende_do_atendimento_so_de_base_e_da_raiz_de_numeros = classes().that().resideInAPackage(AGENDA + "..")
+			.should(soDependerDoPermitido())
 			.allowEmptyShould(true);
 
 	private static ArchCondition<JavaClass> soDependerDoPermitido() {

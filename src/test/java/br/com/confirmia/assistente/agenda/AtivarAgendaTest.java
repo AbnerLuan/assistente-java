@@ -30,16 +30,20 @@ class AtivarAgendaTest {
 		var agenda = t.configuracao.salvarAgenda(Agenda.padrao("Aos poucos", "America/Sao_Paulo", "{}"));
 		t.agendaId = agenda.id();
 		t.configuracao.salvarServico(new Servico(null, agenda.id(), "Parado", 30, null, null, 0, true, "", false, List.of()));
-		assertThatThrownBy(() -> t.configuracao.ativar(agenda.id())).isInstanceOfSatisfying(ErrosDeValidacao.class, e -> assertThat(e.campos()).containsKey("servicos"));
+		assertThatThrownBy(() -> t.configuracao.ativar(agenda.id())).isInstanceOfSatisfying(ErrosDeValidacao.class,
+				e -> assertThat(e.campos()).containsKey("servicos"));
 
 		t.configuracao.salvarServico(new Servico(null, agenda.id(), "Corte", 30, null, null, 0, true, "", true, List.of()));
 		assertThatThrownBy(() -> t.configuracao.ativar(agenda.id())).isInstanceOfSatisfying(ErrosDeValidacao.class,
 				e -> assertThat(e.campos()).containsOnlyKeys("expediente"));
 
 		var atual = t.repositorio.agenda(agenda.id()).orElseThrow();
-		t.configuracao.salvarAgenda(new Agenda(atual.id(), atual.nome(), atual.fuso(), AgendaDeTeste.SEG_A_SEX, false, atual.modoIa(), atual.antecedenciaMin(), atual.horizonteDias(),
-				atual.passoMin(), atual.ofertas(), atual.maxFuturosPorContato(), atual.iaAlteraAteHoras(), atual.distribuicao(), atual.sugerirAposFaltas(), atual.pendenteValidadeMin(),
-				atual.confirmacaoAtiva(), atual.confirmacaoHora(), atual.lembreteMinAntes(), atual.listaDeEspera(), atual.textoConfirmacao(), atual.textoLembrete()));
+		t.configuracao.salvarAgenda(new Agenda(atual.id(), atual.nome(), atual.fuso(), AgendaDeTeste.SEG_A_SEX, false, atual.modoIa(), atual.antecedenciaMin(),
+				atual.horizonteDias(),
+				atual.passoMin(), atual.ofertas(), atual.maxFuturosPorContato(), atual.iaAlteraAteHoras(), atual.distribuicao(), atual.sugerirAposFaltas(),
+				atual.pendenteValidadeMin(),
+				atual.confirmacaoAtiva(), atual.confirmacaoHora(), atual.lembreteMinAntes(), atual.listaDeEspera(), atual.textoConfirmacao(),
+				atual.textoLembrete()));
 		t.configuracao.ativar(agenda.id());
 		assertThat(t.repositorio.agenda(agenda.id()).orElseThrow().ativa()).isTrue();
 		// salvar não desativa, e desativar volta

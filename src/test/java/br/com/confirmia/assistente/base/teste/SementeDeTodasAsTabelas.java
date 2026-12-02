@@ -122,17 +122,20 @@ public final class SementeDeTodasAsTabelas {
 		modelo("agenda", false, a -> "INSERT INTO agenda (id, nome, fuso, criado_em, atualizado_em) VALUES (" + a.id() + ", 'ag-" + a.sufixo()
 				+ "', 'America/Sao_Paulo', now(), now())");
 		modelo("agenda_numero", true, a -> "INSERT INTO agenda_numero (numero_id, agenda_id) VALUES (" + a.pai() + ", " + a.pai() + ")");
-		modelo("agenda_recurso", true, a -> "INSERT INTO agenda_recurso (id, agenda_id, tipo, nome) VALUES (" + a.id() + ", " + a.pai() + ", 'profissional', 'r-"
-				+ a.sufixo() + "')");
+		modelo("agenda_recurso", true,
+				a -> "INSERT INTO agenda_recurso (id, agenda_id, tipo, nome) VALUES (" + a.id() + ", " + a.pai() + ", 'profissional', 'r-"
+						+ a.sufixo() + "')");
 		modelo("agenda_servico", true,
 				a -> "INSERT INTO agenda_servico (id, agenda_id, nome, duracao_min) VALUES (" + a.id() + ", " + a.pai() + ", 's-" + a.sufixo() + "', 30)");
 		modelo("agenda_servico_recurso", true,
 				a -> "INSERT INTO agenda_servico_recurso (agenda_id, servico_id, recurso_id) VALUES (" + a.pai() + ", " + a.pai() + ", " + a.pai() + ")");
 		modelo("agenda_compromisso", true,
 				a -> "INSERT INTO agenda_compromisso (id, agenda_id, servico_id, contato_nome, inicio, fim, situacao, origem, criado_em, atualizado_em) VALUES ("
-						+ a.id() + ", " + a.pai() + ", " + a.pai() + ", 'c-" + a.sufixo() + "', now(), now() + interval '30 minutes', 'marcado', 'painel', now(), now())");
+						+ a.id() + ", " + a.pai() + ", " + a.pai() + ", 'c-" + a.sufixo()
+						+ "', now(), now() + interval '30 minutes', 'marcado', 'painel', now(), now())");
 		modelo("agenda_ocupacao", true,
-				a -> "INSERT INTO agenda_ocupacao (compromisso_id, recurso_id, periodo) VALUES (" + a.pai() + ", " + a.pai() + ", tstzrange('2026-12-10T10:00:00Z'::timestamptz + interval '"
+				a -> "INSERT INTO agenda_ocupacao (compromisso_id, recurso_id, periodo) VALUES (" + a.pai() + ", " + a.pai()
+						+ ", tstzrange('2026-12-10T10:00:00Z'::timestamptz + interval '"
 						+ a.v() + " hour', '2026-12-10T10:30:00Z'::timestamptz + interval '" + a.v() + " hour'))");
 		modelo("agenda_bloqueio", true,
 				a -> "INSERT INTO agenda_bloqueio (id, agenda_id, periodo, origem, criado_em) VALUES (" + a.id() + ", " + a.pai()
@@ -140,7 +143,8 @@ public final class SementeDeTodasAsTabelas {
 		modelo("agenda_evento", true,
 				a -> "INSERT INTO agenda_evento (compromisso_id, tipo, origem, em) VALUES (" + a.pai() + ", 'criado', 'painel', now())");
 		modelo("agenda_espera", true,
-				a -> "INSERT INTO agenda_espera (id, agenda_id, conversa_id, servico_id, valido_ate, criado_em) VALUES (" + a.id() + ", " + a.pai() + ", " + a.pai() + ", "
+				a -> "INSERT INTO agenda_espera (id, agenda_id, conversa_id, servico_id, valido_ate, criado_em) VALUES (" + a.id() + ", " + a.pai() + ", "
+						+ a.pai() + ", "
 						+ a.pai() + ", '2026-12-31', now())");
 		modelo("agenda_envio", true,
 				a -> "INSERT INTO agenda_envio (numero_id, compromisso_id, tipo, referencia_inicio, reservada_em) VALUES (" + a.pai() + ", " + a.pai()
@@ -168,7 +172,8 @@ public final class SementeDeTodasAsTabelas {
 	/** As tabelas da V13 (retomada, três) e da V16 (próximo passo, uma): quem semeia um banco que ainda não chegou a elas não as tem. */
 	private static final java.util.Set<String> DA_V13 = java.util.Set.of("retomada_config", "retomada_envio", "contato_sem_retomada", "proximo_passo",
 			"identidade_do_usuario", "memoria_numero", "memoria_contato", "memoria_fato", "conversa_leitura", "agenda", "agenda_numero", "agenda_recurso",
-			"agenda_servico", "agenda_servico_recurso", "agenda_compromisso", "agenda_ocupacao", "agenda_bloqueio", "agenda_evento", "agenda_espera", "agenda_envio");
+			"agenda_servico", "agenda_servico_recurso", "agenda_compromisso", "agenda_ocupacao", "agenda_bloqueio", "agenda_evento", "agenda_espera",
+			"agenda_envio");
 
 	/** As tabelas que existem até a V10 (todas menos as da V13 em diante). */
 	public static List<String> tabelasAteAV10() {

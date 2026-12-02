@@ -41,7 +41,8 @@ public class MotorDeHorariosPadrao implements MotorDeHorarios {
 		portao.exigir();
 		return Objects.requireNonNull(transacao.execute(status -> {
 			var agenda = repositorio.agenda(consulta.agendaId()).orElseThrow(() -> new ErroDaAgenda("nao_encontrado"));
-			var servico = repositorio.servico(agenda.id(), consulta.servicoId()).filter(s -> s.ativo()).orElseThrow(() -> new ErroDaAgenda("nao_encontrado"));
+			var servico = repositorio.servico(agenda.idGravado(), consulta.servicoId()).filter(s -> s.ativo())
+					.orElseThrow(() -> new ErroDaAgenda("nao_encontrado"));
 			// Limita a janela ao que o motor pode oferecer antes de qualquer conta com ela: Instant.MAX (ou MIN) estouraria na margem de um dia
 			Instant agora = relogio.instant();
 			ZoneId fuso = ZoneId.of(agenda.fuso());

@@ -45,7 +45,9 @@ public final class FuncoesExtras {
 					0, 0,
 					"atendimento_envio_massa"),
 			new Funcao(NUMEROS_DE_WHATSAPP, "Números de WhatsApp", "Quantos números de WhatsApp o cliente pode conectar.", Tipo.LIMITE, 1, 100, null),
-			new Funcao(AGENDA, "Agenda", "Marcar, remarcar e cancelar horários de verdade, com profissionais, salas e serviços, pela IA, pelo painel e pelo grupo da equipe.", Tipo.LIGA, 0, 0,
+			new Funcao(AGENDA, "Agenda",
+					"Marcar, remarcar e cancelar horários de verdade, com profissionais, salas e serviços, pela IA, pelo painel e pelo grupo da equipe.",
+					Tipo.LIGA, 0, 0,
 					null));
 
 	private FuncoesExtras() {

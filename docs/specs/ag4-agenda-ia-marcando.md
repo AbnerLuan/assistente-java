@@ -28,9 +28,14 @@ Valem D1 a D15, os Princípios e as decisões da AG1 (DA1 a DA22). **[código]**
   {"type":"any","disable_parallel_tool_use":true}`; `thinking` segue `disabled` (como hoje). Cada volta: a resposta do modelo (o `content` inteiro)
   entra como mensagem `assistant`; o resultado vai numa mensagem `user` com **um** bloco `{"type":"tool_result","tool_use_id":...,"content":"<json>"}`
   (`is_error: true` só para `ferramenta_indisponivel` e `argumentos_invalidos`; desfechos de domínio, como `horario_ocupado`, são conteúdo normal).
-  `decidir` encerra o laço e é interpretado por `IaNaNuvem.interpretar` como hoje. **Risco registrado:** modelos que recusam `tool_choice` forçado
-  (`any`/`tool`, ex. Sonnet 5.5 e Opus 5.5) já quebram o caminho de hoje (`decidir` forçado); a AG4 não muda isso, e o modelo padrão
-  (`claude-sonnet-5`) aceita. Antes de implementar, conferir de novo na documentação atual da API o formato de `tool_result` e de `tool_choice`.
+  `decidir` encerra o laço e é interpretado por `IaNaNuvem.interpretar` como hoje. **Risco registrado (conferido na documentação em 01/12):**
+  Claude Sonnet 5.5, Opus 5.5, Fable 5.1/5.2 e Mythos 5.1/5.2 devolvem 400 para `tool_choice` `any`/`tool`, qualquer que seja o
+  `thinking` (a restrição é do modelo; o thinking adaptive em si não impede o forçado); os 5.5 também devolvem 400 para
+  `thinking: {"type":"disabled"}`. Por isso o caminho de hoje (`decidir` forçado com thinking disabled) já quebra nesses modelos,
+  inclusive `claude-opus-5-5` e `claude-fable-5-1`, que o painel oferece (tratado à parte, ver `docs/pendencias.md`). A AG4 não muda isso.
+  O modelo padrão (`claude-sonnet-5`), Opus 5, Fable 5 e Haiku 5.5 aceitam o forçado; com o forçado a resposta começa no `tool_use`, sem
+  thinking. Suportar os 5.5 exige spec própria: `tool_choice auto` com `disable_parallel_tool_use`, `strict: true` nas ferramentas,
+  "termine sempre com decidir" e resposta sem `tool_use` tratada como fora do contrato. Antes de implementar, conferir de novo na documentação atual da API o formato de `tool_result` e de `tool_choice`.
 - **DG4.4 [recomendação] — Limites do laço.** No máximo **4 chamadas de ferramenta da agenda** por pedido; a 5ª chamada que não seja `decidir`,
   texto solto, `max_tokens`, duas chamadas na mesma resposta ou nome fora da lista oferecida = `fora_do_contrato` (o `erro_ia` de hoje, mesma
   transferência automática). O `PrazoTotal` (`assistente.atendimento.prazo-total`) vale para o laço inteiro. Cada chamada ao modelo grava uma linha
@@ -234,7 +239,7 @@ IA simulada (`BaseDaNuvem` com a Anthropic falsa, com **roteiros de ferramentas*
 
 ## Riscos
 1. Custo e latência: 2 a 4 chamadas por marcação (risco 2 do pedido); a AG8 mede pelo `agenda_json`.
-2. `tool_choice` forçado recusado por modelos novos (DG4.3): mesmo risco do caminho de hoje; trocar exige spec própria do contrato da resposta.
+2. `tool_choice` forçado (e `thinking` disabled) recusado com 400 por Sonnet/Opus 5.5, Fable e Mythos 5.1/5.2 (DG4.3): mesmo risco do caminho de hoje; trocar exige spec própria do contrato da resposta.
 3. Mudar o prefixo do cache só com a agenda ligada: o cache das ferramentas/`system` é por número; sem a agenda, nada muda.
 
 ## Perguntas para o dono

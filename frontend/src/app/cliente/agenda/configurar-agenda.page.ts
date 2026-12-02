@@ -11,7 +11,7 @@ import { PainelDoClienteService } from '../painel-do-cliente.service';
 import { AgendaConfigService } from './agenda-config.service';
 import { ConfiguracaoDaAgendaOut } from './agenda.tipos';
 import { PassoHorarios } from './passo-horarios';
-import { PassoIaEAvisos } from './passo-ia-e-avisos';
+import { MOTIVO_DE_NAO_LIGAR, PassoIaEAvisos, podeLigar } from './passo-ia-e-avisos';
 import { PassoQuemAtende } from './passo-quem-atende';
 import { PassoServicos } from './passo-servicos';
 
@@ -83,8 +83,8 @@ export const AVISO_DO_TELEFONE = 'Com a agenda ligada, marque aqui também o que
                 type="checkbox"
                 role="switch"
                 data-agenda-ligada
-                [checked]="c.agenda.ativa"
-                [disabled]="!editavel() || mudandoALigacao()"
+                [checked]="ativa()"
+                [disabled]="!editavel() || mudandoALigacao() || (!ativa() && !podeLigar(c))"
                 (change)="alternarLigacao($event)"
               />
               <span>Agenda ligada</span>
@@ -94,6 +94,11 @@ export const AVISO_DO_TELEFONE = 'Com a agenda ligada, marque aqui também o que
               <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/agenda" data-ver-calendario>Ver o calendário</a>
             }
           </div>
+          @if (!ativa() && !podeLigar(c)) {
+            <p class="otz-mensagem otz-mensagem--aviso" data-motivo-ligar>
+              <i class="pi pi-info-circle" aria-hidden="true"></i><span>{{ motivoDeNaoLigar }}</span>
+            </p>
+          }
           @if (erroDaLigacao(); as mensagem) {
             <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="ligar">
               <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ mensagem }}</span>
@@ -181,12 +186,16 @@ export class ConfigurarAgendaPage implements ComAlteracoesPendentes {
   protected readonly passos = PASSOS_DO_ASSISTENTE;
   protected readonly abas = ABAS_DA_AGENDA;
   protected readonly avisoDoTelefone = AVISO_DO_TELEFONE;
+  protected readonly motivoDeNaoLigar = MOTIVO_DE_NAO_LIGAR;
+  protected readonly podeLigar = podeLigar;
 
   protected readonly config = signal<ConfiguracaoDaAgendaOut | null>(null);
   protected readonly naoEncontrada = signal(false);
   protected readonly erroDeCarga = signal<string | null>(null);
   protected readonly etapa = signal<EtapaDaAgenda>('quem');
   protected readonly sujo = signal(false);
+  // O liga/desliga do topo é do próprio switch: mudar não relê a configuração, para os passos não perderem o rascunho (o efeito deles recarrega a cada config nova)
+  protected readonly ativa = signal(false);
   protected readonly mudandoALigacao = signal(false);
   protected readonly erroDaLigacao = signal<string | null>(null);
 
@@ -213,6 +222,7 @@ export class ConfigurarAgendaPage implements ComAlteracoesPendentes {
         // Sem ?etapa=, as abas abrem na primeira (Serviços); o assistente, no primeiro passo
         if (this.config() === null && !this.etapaPedida && c.agenda.ligada_em != null) this.etapa.set('servicos');
         this.config.set(c);
+        this.ativa.set(c.agenda.ativa);
       },
       error: (e: unknown) => this.aoFalharACarga(e),
     });
@@ -239,6 +249,7 @@ export class ConfigurarAgendaPage implements ComAlteracoesPendentes {
     this.servico.obter().subscribe({
       next: (c) => {
         this.config.set(c);
+        this.ativa.set(c.agenda.ativa);
         this.sujo.set(false);
         if (estavaGuiado && c.agenda.ligada_em == null) {
           const proximo = this.passos[this.passos.findIndex((p) => p.nome === etapaGravada) + 1];
@@ -287,8 +298,8 @@ export class ConfigurarAgendaPage implements ComAlteracoesPendentes {
     }
     this.mudandoALigacao.set(true);
     try {
-      await firstValueFrom(ligar ? this.servico.ligar() : this.servico.desligar());
-      this.config.set(await firstValueFrom(this.servico.obter()));
+      const situacao = await firstValueFrom(ligar ? this.servico.ligar() : this.servico.desligar());
+      this.ativa.set(situacao.ativa);
     } catch (e) {
       voltarAoEstado();
       const detalhe = e instanceof HttpErrorResponse ? (e.error as { detail?: unknown } | null)?.detail : null;

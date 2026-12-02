@@ -13,6 +13,8 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 
+import org.jspecify.annotations.Nullable;
+
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 
 /**
@@ -151,7 +153,7 @@ public final class HorarioSemanal {
 	}
 
 	/** O fuso se o nome é conhecido (grafia exata), senão null. */
-	public static ZoneId fusoDe(String fuso) {
+	public static @Nullable ZoneId fusoDe(@Nullable String fuso) {
 		return fuso != null && FUSOS_CONHECIDOS.contains(fuso) ? ZoneId.of(fuso) : null;
 	}
 

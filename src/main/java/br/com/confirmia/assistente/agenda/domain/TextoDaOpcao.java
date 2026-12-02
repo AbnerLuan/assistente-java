@@ -17,7 +17,8 @@ public final class TextoDaOpcao {
 
 	public static String de(Instant inicio, ZoneId fuso, @Nullable String nomeDoProfissional, int profissionaisAtivos) {
 		ZonedDateTime local = inicio.atZone(fuso);
-		String texto = String.format("%s, %02d/%02d, às %02d:%02d", DIAS.get(local.getDayOfWeek().getValue() - 1), local.getDayOfMonth(), local.getMonthValue(), local.getHour(),
+		String texto = String.format("%s, %02d/%02d, às %02d:%02d", DIAS.get(local.getDayOfWeek().getValue() - 1), local.getDayOfMonth(), local.getMonthValue(),
+				local.getHour(),
 				local.getMinute());
 		return nomeDoProfissional != null && profissionaisAtivos > 1 ? texto + ", com " + nomeDoProfissional : texto;
 	}
