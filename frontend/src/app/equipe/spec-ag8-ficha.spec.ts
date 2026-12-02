@@ -43,7 +43,7 @@ async function abrir(aba: 'agenda' | 'tecnico'): Promise<RouterTestingHarness> {
 const SITUACAO = {
   ligada: true,
   agenda_ativa: true,
-  modo_ia: 'automatico',
+  modo_ia: 'sugere',
   fuso: 'America/Sao_Paulo',
   servicos: { ativos: 4, marcaveis_pela_ia: 3 },
   recursos: { profissionais: 2, salas: 1, equipamentos: 0 },
@@ -69,11 +69,21 @@ describe('Aba Agenda da ficha (CAG8.3)', () => {
     expect(texto(tela.querySelector('[data-cliente]'))).toBe('Cliente B');
     expect(texto(tela.querySelector('[data-agenda-ativa]'))).toBe('Ativa');
     expect(texto(tela.querySelector('[data-servicos]'))).toBe('4 ativos, 3 marcáveis pela IA');
+    expect(texto(tela.querySelector('[data-modo-ia]'))).toBe('Pré-agendamento');
+    expect(texto(tela.querySelector('[data-fuso]'))).toBe('Horário de Brasília (America/Sao_Paulo)');
+    expect(texto(tela.querySelector('[data-recursos]'))).toBe('2 profissionais, 1 sala, 0 equipamentos');
     expect(texto(tela.querySelector('[data-confirmacao]'))).toBe('Ligada, às 17:00');
     expect(texto(tela.querySelector('[data-lembrete]'))).toBe('120 min antes');
     expect(tela.querySelector('[data-grupo]')).toBeNull();
     expect(tela.querySelector('[data-abrir-agenda]')).not.toBeNull();
     expect(JSON.stringify({ ...localStorage })).not.toContain(TOKEN_VER);
+  });
+
+  it('403 da situação mostra o texto próprio, nunca "master"', async () => {
+    const h = await abrir('agenda');
+    http.expectOne('/api/cliente/agenda/situacao').flush({ detail: 'master' }, { status: 403, statusText: 'Forbidden' });
+    await bombear(h.fixture);
+    expect(texto(el(h.fixture).querySelector('[data-erro-agenda]'))).toBe('Só a equipe master vê esta informação.');
   });
 
   it('função desligada para o cliente: só o aviso, sem atalho e sem indicadores', async () => {
@@ -108,10 +118,49 @@ describe('Técnico: agenda (CAG8.5)', () => {
     await bombear(h.fixture);
     const tela = el(h.fixture);
     expect(texto(tela.querySelector('[data-pedidos]'))).toBe('4');
-    expect(texto(tela.querySelector('[data-voltas]'))).toBe('média 2.5, p90 4');
+    expect(texto(tela.querySelector('[data-voltas]'))).toBe('média de 2,5; 9 em cada 10 pedidos até 4 voltas');
     expect(texto(tela.querySelector('[data-custo-por-marcacao]'))).toContain('0,02');
     expect(tela.querySelector('[data-comandos]')).toBeNull();
     expect(texto(tela.querySelector('[data-envio]'))).toContain('Confirmação');
+    expect(texto(tela.querySelector('[data-envio]'))).toContain('Enviada');
+    expect(texto(tela.querySelector('[data-uso]'))).not.toContain('p90');
+    expect(texto(tela.querySelector('[data-parte="uso-da-ia"] .otz-campo__ajuda'))).toBe('Últimos 30 dias, de 03/11/2026 a 02/12/2026.');
+  });
+
+  it('os tipos e estados de envio têm rótulo em português, inclusive aviso_do_dono (o tipo real)', async () => {
+    const h = await abrir('tecnico');
+    http.expectOne('/api/conversas').flush([]);
+    el(h.fixture).querySelector<HTMLButtonElement>('[data-parte-botao="uso-da-ia"]')!.click();
+    await bombear(h.fixture);
+    http.expectOne((x) => x.url === '/api/cliente/agenda/uso-da-ia').flush({
+      periodo: { desde: '2026-11-03', ate: '2026-12-02', dias: 30 },
+      pedidos_com_ferramentas: 1342,
+      voltas_por_pedido: { media: null, p90: null },
+      fora_do_contrato_com_ferramenta: 0,
+      marcacoes_pela_ia: 0,
+      custo_das_marcacoes_usd: 0,
+      custo_por_marcacao_usd: null,
+      envios_ativos: [
+        { tipo: 'aviso_do_dono', estado: 'incerta', total: 1 },
+        { tipo: 'aviso_da_equipe', estado: 'pulada', total: 1 },
+        { tipo: 'oferta_da_espera', estado: 'reservada', total: 1 },
+        { tipo: 'aprovado', estado: 'enviada', total: 1 },
+      ],
+    });
+    await bombear(h.fixture);
+    const linhas = Array.from(el(h.fixture).querySelectorAll('[data-envio]')).map((l) => Array.from(l.querySelectorAll('td')).map((c) => texto(c)).join(' '));
+    expect(linhas).toEqual(['Aviso ao dono Incerta 1', 'Aviso da equipe Pulada 1', 'Oferta da lista de espera Reservada 1', 'Aprovado Enviada 1']);
+    expect(texto(el(h.fixture).querySelector('[data-pedidos]'))).toBe('1.342');
+  });
+
+  it('403 do uso da IA mostra o texto próprio, nunca "master"', async () => {
+    const h = await abrir('tecnico');
+    http.expectOne('/api/conversas').flush([]);
+    el(h.fixture).querySelector<HTMLButtonElement>('[data-parte-botao="uso-da-ia"]')!.click();
+    await bombear(h.fixture);
+    http.expectOne((x) => x.url === '/api/cliente/agenda/uso-da-ia').flush({ detail: 'master' }, { status: 403, statusText: 'Forbidden' });
+    await bombear(h.fixture);
+    expect(texto(el(h.fixture).querySelector('[data-erro-uso]'))).toBe('Só a equipe master vê esta informação.');
   });
 
   it('o filtro de origem "agenda" dos logs vira parâmetro, e a origem aparece como "Agenda"', async () => {

@@ -114,15 +114,47 @@ describe('QA AG8: indicadores da agenda (CAG8.4)', () => {
     ).toContain('7');
   });
 
-  it('QA_AG8_erro_500_e_rede_caida: a seção some em silêncio', async () => {
-    for (const status of [500, 0]) {
+  it('QA_AG8_erro_422_500_e_rede_caida: a seção some e o alerta aparece (só 403 e 404 escondem em silêncio)', async () => {
+    for (const status of [422, 500, 0]) {
       const { fixture, http } = await abrir();
       http.expectOne((x) => x.url === INDICADORES).flush('x', { status, statusText: 'erro' });
       await estabilizar(fixture, 3);
       const el = fixture.nativeElement as HTMLElement;
       expect(el.querySelector('[data-bloco="agenda"]')).toBeNull();
+      expect(el.querySelector('[role="alert"]')).not.toBeNull();
+    }
+  });
+
+  it('QA_AG8_erro_403_e_404: a seção some em silêncio', async () => {
+    for (const status of [403, 404]) {
+      const { fixture, http } = await abrir();
+      http.expectOne((x) => x.url === INDICADORES).flush({ detail: 'x' }, { status, statusText: 'erro' });
+      await estabilizar(fixture, 3);
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('[data-bloco="agenda"]')).toBeNull();
       expect(el.querySelector('[role="alert"]')).toBeNull();
     }
+  });
+
+  it('o destaque leva só o número em KPI, a frase quebra normalmente; plural e zeros em português', async () => {
+    const { fixture, http } = await abrir();
+    http.expectOne((x) => x.url === INDICADORES).flush({
+      ...VAZIO,
+      marcados: { ia: 1012, painel: 0, grupo: 0, total: 1012 },
+      fora_do_horario: { total: 1012, percentual: 50, feriado: 1, fim_de_semana: 2, noite: 1 },
+      confirmacao: { pedidas: 0, confirmadas: 0, taxa: null },
+      faltas: { atendidos: 3, faltas: 0, taxa: 0, sem_registro: 0 },
+    });
+    await estabilizar(fixture, 3);
+    const el = fixture.nativeElement as HTMLElement;
+    const destaque = el.querySelector('[data-destaque-fora-do-horario]')!;
+    expect(destaque.classList.contains('otz-kpi__valor')).toBe(false);
+    expect(texto(destaque.querySelector('strong'))).toBe('1.012');
+    expect(texto(el.querySelector('[data-fora-do-horario-detalhe]'))).toBe('1 à noite, 2 em fins de semana e 1 em feriado.');
+    expect(texto(el.querySelector('[data-cartao="agenda-marcados"] .otz-kpi__valor'))).toBe('1.012');
+    expect(texto(el.querySelector('[data-cartao="agenda-confirmacao"] .otz-kpi__referencia'))).toBe('Nenhuma confirmação pedida');
+    expect(texto(el.querySelector('[data-cartao="agenda-faltas"] .otz-kpi__referencia'))).toBe('Nenhuma falta em 3 atendimentos registrados');
+    expect(el.querySelector('.agenda-kpis')).not.toBeNull();
   });
 
   it('QA_AG8_percentual: bordas 0, 0,05 e valores fora de faixa não quebram a formatação', () => {

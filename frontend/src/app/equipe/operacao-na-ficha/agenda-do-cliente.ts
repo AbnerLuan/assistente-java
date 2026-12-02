@@ -2,6 +2,7 @@ import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { inteiro, plural } from '../../atendimento/indicadores/formato';
 import { FILTRO_INDICADORES_PADRAO, periodoDoFiltro } from '../../atendimento/indicadores/indicadores.service';
 import { IndicadoresDaAgendaSecao } from '../../cliente/agenda/indicadores-da-agenda';
 import { nomeDoCliente } from '../../core/nome-do-cliente';
@@ -11,6 +12,11 @@ import { EquipeService } from '../equipe.service';
 import { AcessoNaFicha } from '../qualidade-da-ia/acesso-na-ficha';
 import { VerComoService } from '../ver-como.service';
 import { AvisoDoAcesso } from './aviso-do-acesso';
+
+export const TEXTO_SO_MASTER = 'Só a equipe master vê esta informação.';
+
+const ROTULO_MODO_DA_IA: Record<string, string> = { marca: 'Marca direto', sugere: 'Pré-agendamento', desligada: 'Desligada' };
+const ROTULO_FUSO: Record<string, string> = { 'America/Sao_Paulo': 'Horário de Brasília (America/Sao_Paulo)' };
 
 // Spec AG8 (DAG8.6): o retrato da agenda do cliente (GET /api/cliente/agenda/situacao). Só configuração e contagens: nenhum dado de contato. Com a função desligada só `ligada` vem.
 export interface SituacaoDaAgenda {
@@ -70,16 +76,16 @@ export interface SituacaoDaAgenda {
           } @else {
             <dl class="otz-lista-descricao" data-situacao>
               <div><dt>Agenda</dt><dd data-agenda-ativa>{{ s.agenda_ativa ? 'Ativa' : 'Inativa' }}</dd></div>
-              <div><dt>Modo da IA</dt><dd>{{ s.modo_ia ?? 'Sem definição' }}</dd></div>
-              <div><dt>Fuso</dt><dd>{{ s.fuso ?? 'Sem definição' }}</dd></div>
+              <div><dt>Modo da IA</dt><dd data-modo-ia>{{ modoDaIa(s.modo_ia) }}</dd></div>
+              <div><dt>Fuso</dt><dd data-fuso>{{ fuso(s.fuso) }}</dd></div>
               @if (s.servicos; as sv) {
-                <div><dt>Serviços</dt><dd data-servicos>{{ sv.ativos }} ativos, {{ sv.marcaveis_pela_ia }} marcáveis pela IA</dd></div>
+                <div><dt>Serviços</dt><dd data-servicos>{{ plural(sv.ativos, 'ativo', 'ativos') }}, {{ plural(sv.marcaveis_pela_ia, 'marcável', 'marcáveis') }} pela IA</dd></div>
               }
               @if (s.recursos; as r) {
-                <div><dt>Recursos</dt><dd data-recursos>{{ r.profissionais }} profissionais, {{ r.salas }} salas, {{ r.equipamentos }} equipamentos</dd></div>
+                <div><dt>Recursos</dt><dd data-recursos>{{ plural(r.profissionais, 'profissional', 'profissionais') }}, {{ plural(r.salas, 'sala', 'salas') }}, {{ plural(r.equipamentos, 'equipamento', 'equipamentos') }}</dd></div>
               }
               @if (s.numeros; as n) {
-                <div><dt>Números apontados</dt><dd data-numeros>{{ n.total }}</dd></div>
+                <div><dt>Números apontados</dt><dd data-numeros>{{ inteiro(n.total) }}</dd></div>
               }
               @if (s.confirmacao; as c) {
                 <div><dt>Confirmação</dt><dd data-confirmacao>{{ c.ativa ? 'Ligada, às ' + c.hora : 'Desligada' }}</dd></div>
@@ -127,10 +133,22 @@ export class AgendaDoCliente implements OnInit {
   readonly clienteId = input.required<number>();
 
   protected readonly nomeDoCliente = nomeDoCliente;
+  protected readonly plural = plural;
+  protected readonly inteiro = inteiro;
   protected readonly cliente = signal<{ id: number; nome: string } | null>(null);
   protected readonly situacao = signal<SituacaoDaAgenda | null>(null);
   protected readonly erro = signal<string | null>(null);
   protected readonly contexto = signal<HttpContext | undefined>(undefined);
+  protected modoDaIa(modo: string | undefined): string {
+    if (!modo) return 'Sem definição';
+    return Object.hasOwn(ROTULO_MODO_DA_IA, modo) ? ROTULO_MODO_DA_IA[modo] : modo;
+  }
+
+  protected fuso(fuso: string | undefined): string {
+    if (!fuso) return 'Sem definição';
+    return Object.hasOwn(ROTULO_FUSO, fuso) ? ROTULO_FUSO[fuso] : fuso;
+  }
+
   private pedida = false;
   protected readonly periodo = computed(() => {
     const p = periodoDoFiltro({ ...FILTRO_INDICADORES_PADRAO, preset: '30d' });
@@ -163,7 +181,9 @@ export class AgendaDoCliente implements OnInit {
           this.erro.set(
             e instanceof HttpErrorResponse && e.status === 404
               ? 'A agenda não está disponível para este cliente.'
-              : mensagemErro(e, 'Não foi possível carregar a agenda deste cliente.'),
+              : e instanceof HttpErrorResponse && e.status === 403
+                ? TEXTO_SO_MASTER
+                : mensagemErro(e, 'Não foi possível carregar a agenda deste cliente.'),
           ),
       });
   }
