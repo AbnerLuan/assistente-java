@@ -37,7 +37,7 @@ class VoltaDaV22ParaV21Test {
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 22 é de versão futura para quem só conhece até a 21").isZero();
 		anterior.validate();
 		assertThat(anterior.info().current().getVersion().getVersion())
-				.as("a V22 segue aplicada, a V23, a V24, a V25 e a V26 e a V27 também (P3, P4, S4, R3 e J)").isEqualTo("48");
+				.as("a V22 segue aplicada, a V23, a V24, a V25 e a V26 e a V27 também (P3, P4, S4, R3 e J)").isEqualTo("49");
 	}
 
 	@Test
@@ -71,7 +71,7 @@ class VoltaDaV22ParaV21Test {
 						+ "WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relname NOT IN ('flyway_schema_history', 'parceiro', 'meta', 'log_servidor', 'painel_passe_usado')")) {
 			rs.next();
 			assertThat(rs.getLong(1)).as("toda tabela de negócio, o formulário de ativação da V22 inclusive, com RLS forçado").isEqualTo(rs.getLong(2))
-					.isEqualTo(60);
+					.isEqualTo(61);
 		}
 	}
 }
