@@ -74,7 +74,8 @@ class ListaDeEsperaRotasTest extends BaseDoCalendario {
 	void cag6_8_telefone_invalido_aponta_o_campo_telefone_do_corpo() {
 		var r = post(recepcao, "/espera", "{\"nome\":\"Ana\",\"telefone\":\"123\",\"servico_id\":" + limpeza + "}");
 		assertThat(status(r)).isEqualTo(422);
-		assertThat(corpo(r).get("detail").get(0).get("loc").toString()).as("o campo da tela, não o de um contato aninhado").isEqualTo("[\"body\",\"telefone\"]");
+		assertThat(corpo(r).get("detail").get(0).get("loc").toString()).as("o campo da tela, não o de um contato aninhado")
+				.isEqualTo("[\"body\",\"telefone\"]");
 	}
 
 	@Test

@@ -143,7 +143,8 @@ public final class SementeDeTodasAsTabelas {
 		modelo("agenda_evento", true,
 				a -> "INSERT INTO agenda_evento (compromisso_id, tipo, origem, em) VALUES (" + a.pai() + ", 'criado', 'painel', now())");
 		modelo("agenda_espera", true,
-				a -> "INSERT INTO agenda_espera (id, agenda_id, conversa_id, servico_id, valido_ate, situacao, criado_em) VALUES (" + a.id() + ", " + a.pai() + ", "
+				a -> "INSERT INTO agenda_espera (id, agenda_id, conversa_id, servico_id, valido_ate, situacao, criado_em) VALUES (" + a.id() + ", " + a.pai()
+						+ ", "
 						+ a.pai() + ", "
 						+ a.pai() + ", '2026-12-31', '" + (a.v() == 0 ? "ativa" : "saiu") + "', now())");
 		modelo("agenda_envio", true,
@@ -157,11 +158,13 @@ public final class SementeDeTodasAsTabelas {
 		// V49 (AG6): a fila de horários que abriram (o período desloca pelo v)
 		modelo("agenda_vaga", true,
 				a -> "INSERT INTO agenda_vaga (agenda_id, recurso_ids, periodo, motivo, criada_em) VALUES (" + a.pai()
-						+ ", '{}', tstzrange('2026-12-11T10:00:00Z'::timestamptz + interval '" + a.v() + " day', '2026-12-11T11:00:00Z'::timestamptz + interval '" + a.v()
+						+ ", '{}', tstzrange('2026-12-11T10:00:00Z'::timestamptz + interval '" + a.v()
+						+ " day', '2026-12-11T11:00:00Z'::timestamptz + interval '" + a.v()
 						+ " day'), 'cancelado', now())");
 		// V50 (AG7): o registro dos comandos do grupo (o wa_msg_id desloca pelo v) e os telefones do dono (o telefone desloca pelo v)
 		modelo("agenda_comando", true,
-				a -> "INSERT INTO agenda_comando (numero_id, grupo_jid, wa_msg_id, criado_em) VALUES (" + a.pai() + ", '1203630@g.us', 'cmd-" + a.v() + "', now())");
+				a -> "INSERT INTO agenda_comando (numero_id, grupo_jid, wa_msg_id, criado_em) VALUES (" + a.pai() + ", '1203630@g.us', 'cmd-" + a.v()
+						+ "', now())");
 		modelo("agenda_aviso_telefone", true,
 				a -> "INSERT INTO agenda_aviso_telefone (agenda_id, telefone, criado_em) VALUES (" + a.pai() + ", '551199990" + (100 + a.v()) + "', now())");
 	}

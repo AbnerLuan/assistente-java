@@ -33,7 +33,8 @@ class EsperaSemRespostaTest extends BaseDaEspera {
 		assertThat(ofertasRecebidas(CLI2)).hasSize(1);
 		assertThat(ofertasRecebidas(CLI)).as("a primeira não recebe o mesmo início de novo").hasSize(1);
 		assertThat(ofertasEmAberto()).isEqualTo(1);
-		assertThat(jdbc.sql("SELECT count(*) FROM agenda_evento e JOIN agenda_compromisso c ON c.id = e.compromisso_id WHERE e.tipo = 'expirado' AND c.wa_msg_id LIKE 'espera:%'")
+		assertThat(jdbc.sql(
+				"SELECT count(*) FROM agenda_evento e JOIN agenda_compromisso c ON c.id = e.compromisso_id WHERE e.tipo = 'expirado' AND c.wa_msg_id LIKE 'espera:%'")
 				.query(Long.class).single()).as("a oferta expirou pelo vencimento da AG1").isEqualTo(1);
 	}
 
@@ -43,7 +44,8 @@ class EsperaSemRespostaTest extends BaseDaEspera {
 		var a = entrar(ana, dias(), periodos());
 		liberar(ocupar(quintaProxima(15, 0)));
 		// a oferta foi criada e o processo caiu antes de reservar a mensagem: pendente e entrada ofertada, sem linha de envio
-		var oferta = espera.ofertar(espera.vagasPendentes(10).getFirst().id(), relogio.instant(), br.com.confirmia.assistente.agenda.FiltroDaOferta.TODOS).oferta()
+		var oferta = espera.ofertar(espera.vagasPendentes(10).getFirst().id(), relogio.instant(), br.com.confirmia.assistente.agenda.FiltroDaOferta.TODOS)
+				.oferta()
 				.orElseThrow();
 		assertThat(situacaoDaEntrada(a.id())).isEqualTo("ofertada");
 		assertThat(ofertasEmAberto()).isEqualTo(1);

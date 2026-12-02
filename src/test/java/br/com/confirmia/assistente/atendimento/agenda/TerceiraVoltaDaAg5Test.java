@@ -39,7 +39,6 @@ class TerceiraVoltaDaAg5Test extends BaseDaConfirmacao {
 	@org.springframework.beans.factory.annotation.Autowired
 	AvisosAoDono avisosAoDono;
 
-
 	@Autowired
 	PercursoDosClientes percurso;
 	@Autowired

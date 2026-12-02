@@ -22,7 +22,7 @@ class RecuperadosPelaEsperaTest extends BaseDaEspera {
 		entrar(a, dias(), periodos());
 		entrar(b, dias(), periodos());
 		entrar(c, dias(), periodos());
-		for (int hora : new int[] { 14, 15, 16 }) {
+		for (int hora : new int[]{14, 15, 16}) {
 			liberar(ocupar(quintaProxima(hora, 0)));
 		}
 		// uma oferta por volta (o espaçamento do número): três voltas, três ofertas

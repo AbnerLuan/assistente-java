@@ -381,7 +381,8 @@ public class FerramentasDaAgenda {
 		if (anterior != null && !s.sombra()) {
 			// o mesmo "sim" repetido na volta, depois de aceitar a oferta: devolve o compromisso que já é desta conversa (idempotente, como a AG4), sem tentar ocupar o horário de novo
 			var jaMarcado = consultas.compromisso(anterior.compromissoId()).compromisso();
-			if (ListaDeEspera.ehOferta(jaMarcado) && jaMarcado.conversaId() != null && jaMarcado.conversaId() == s.conversaId() && jaMarcado.situacao() != Situacao.CANCELADO) {
+			if (ListaDeEspera.ehOferta(jaMarcado) && jaMarcado.conversaId() != null && jaMarcado.conversaId() == s.conversaId()
+					&& jaMarcado.situacao() != Situacao.CANCELADO) {
 				return saidaDaMarcacao(jaMarcado);
 			}
 		}
@@ -433,7 +434,8 @@ public class FerramentasDaAgenda {
 		}
 		catch (ErroDaAgenda erro) {
 			// a oferta venceu entre a leitura e o aceite (o horário pode já ser de outro): o modelo recebe as alternativas, nunca um "marcado"
-			return deDominio(erro, s, consulta(s, oferta.servicoId(), oferta.inicio().isAfter(relogio.instant()) ? oferta.inicio() : relogio.instant(), null, null));
+			return deDominio(erro, s,
+					consulta(s, oferta.servicoId(), oferta.inicio().isAfter(relogio.instant()) ? oferta.inicio() : relogio.instant(), null, null));
 		}
 		s.marcou(new SessaoDaAgenda.Marcacao(c.id(), oferta.servicoId(), oferta.inicio()));
 		registrarEfeito(s, "marcar", c);
@@ -634,7 +636,8 @@ public class FerramentasDaAgenda {
 			saida.put("texto", TextosDaEspera.saiu(servico.nome()));
 			return Resultado.ok(saida);
 		}
-		var pedido = new PedidoDeEspera(s.agenda().agendaId(), servicoId, recurso, s.conversaId(), dias.isEmpty() ? EnumSet.noneOf(DayOfWeek.class) : EnumSet.copyOf(dias),
+		var pedido = new PedidoDeEspera(s.agenda().agendaId(), servicoId, recurso, s.conversaId(),
+				dias.isEmpty() ? EnumSet.noneOf(DayOfWeek.class) : EnumSet.copyOf(dias),
 				periodos.isEmpty() ? EnumSet.noneOf(Periodo.class) : EnumSet.copyOf(periodos), Origem.IA);
 		br.com.confirmia.assistente.agenda.Entrada nova;
 		try {

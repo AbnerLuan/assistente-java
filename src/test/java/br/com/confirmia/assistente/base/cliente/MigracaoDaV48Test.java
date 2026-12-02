@@ -34,7 +34,8 @@ class MigracaoDaV48Test {
 		assertThat(um(s,
 				"SELECT count(*) FROM pg_policies WHERE tablename IN ('agenda_envio_numero', 'agenda_aviso_do_dia') AND policyname = 'isolamento_por_cliente'"))
 				.isEqualTo("2");
-		assertThat(um(s, "SELECT string_agg(pg_get_constraintdef(oid), ' ') FROM pg_constraint WHERE conrelid = 'agenda_aviso_do_dia'::regclass AND contype = 'c'"))
+		assertThat(um(s,
+				"SELECT string_agg(pg_get_constraintdef(oid), ' ') FROM pg_constraint WHERE conrelid = 'agenda_aviso_do_dia'::regclass AND contype = 'c'"))
 				.contains("sem_confirmacao").contains("teto").contains("resumo_da_manha");
 		assertThat(um(s, "SELECT column_default FROM information_schema.columns WHERE table_name = 'agenda' AND column_name = 'aviso_sem_confirmacao_hora'"))
 				.contains("08:30");
@@ -67,7 +68,8 @@ class MigracaoDaV48Test {
 		SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP);
 		var s = banco.comoSuperusuario();
 		assertThat(um(s, "SELECT texto FROM equipe.ia_regras_da_agenda_versao WHERE versao = 2")).as("o histórico guarda a dele").isEqualTo("- do dono");
-		assertThat(um(s, "SELECT count(*) FROM equipe.ia_regras_da_agenda_versao")).as("decisão do dono: a V48 só publica a v2 se a última é a carga inicial; a V49 publica a v3")
+		assertThat(um(s, "SELECT count(*) FROM equipe.ia_regras_da_agenda_versao"))
+				.as("decisão do dono: a V48 só publica a v2 se a última é a carga inicial; a V49 publica a v3")
 				.isEqualTo("3");
 		assertThat(um(s, "SELECT motivo FROM equipe.ia_regras_da_agenda_versao WHERE versao = 3")).isEqualTo("AG6: lista de espera");
 		assertThat(um(s, "SELECT r_versao FROM equipe.ia_regras_da_agenda_publicada()")).isEqualTo("3");

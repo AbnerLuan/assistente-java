@@ -87,6 +87,7 @@ class ExemplosDoGrupoTest extends BaseDoGrupoDaAgenda {
 		});
 		var comando = jdbc.sql("SELECT voltas, custo_usd FROM agenda_comando").query().singleRow();
 		assertThat(((Number) comando.get("voltas")).intValue()).isEqualTo(chamadas().size());
-		assertThat(((Number) comando.get("custo_usd")).doubleValue()).isEqualTo(uso.stream().mapToDouble(l -> ((Number) l.get("custo_usd")).doubleValue()).sum(), org.assertj.core.data.Offset.offset(1e-9));
+		assertThat(((Number) comando.get("custo_usd")).doubleValue())
+				.isEqualTo(uso.stream().mapToDouble(l -> ((Number) l.get("custo_usd")).doubleValue()).sum(), org.assertj.core.data.Offset.offset(1e-9));
 	}
 }

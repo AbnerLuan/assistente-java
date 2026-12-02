@@ -99,7 +99,8 @@ class FerramentasDoGrupo {
 		}
 
 		static Resultado erro(String codigo) {
-			return new Resultado(new LinkedHashMap<>(Map.of("erro", codigo)), "ferramenta_indisponivel".equals(codigo) || "argumentos_invalidos".equals(codigo), null,
+			return new Resultado(new LinkedHashMap<>(Map.of("erro", codigo)), "ferramenta_indisponivel".equals(codigo) || "argumentos_invalidos".equals(codigo),
+					null,
 					Linha.NENHUMA);
 		}
 
@@ -120,7 +121,8 @@ class FerramentasDoGrupo {
 	private final Clock relogio;
 	private final ListaDeEspera espera;
 
-	FerramentasDoGrupo(PortaoDaAgenda portao, ConsultasDaAgenda consultas, OperacoesDaAgenda operacoes, MotorDeHorarios motor, JdbcClient jdbc, Clock relogio, ListaDeEspera espera) {
+	FerramentasDoGrupo(PortaoDaAgenda portao, ConsultasDaAgenda consultas, OperacoesDaAgenda operacoes, MotorDeHorarios motor, JdbcClient jdbc, Clock relogio,
+			ListaDeEspera espera) {
 		this.portao = portao;
 		this.consultas = consultas;
 		this.operacoes = operacoes;
@@ -208,8 +210,10 @@ class FerramentasDoGrupo {
 		responder.put("pergunta", campo("boolean", "true se você está perguntando algo à equipe antes de agir."));
 		return List.of(
 				definicao(DO_DIA, "Os compromissos não cancelados de um dia, com id, hora, nome, serviço, quem atende e situação.", doDia, List.of("data")),
-				definicao(CONTATOS, "Procura até 5 conversas do número por nome ou telefone (para ligar um compromisso a uma pessoa).", contatos, List.of("busca")),
-				definicao(HORARIOS, "Consulta os horários livres de um serviço. A equipe pode marcar fora desta lista, mas ela é a sugestão do sistema.", horarios,
+				definicao(CONTATOS, "Procura até 5 conversas do número por nome ou telefone (para ligar um compromisso a uma pessoa).", contatos,
+						List.of("busca")),
+				definicao(HORARIOS, "Consulta os horários livres de um serviço. A equipe pode marcar fora desta lista, mas ela é a sugestão do sistema.",
+						horarios,
 						List.of("servico_id")),
 				definicao(MARCAR, "Marca um compromisso. Se o horário estiver ocupado, devolve horario_ocupado: encaixe só pelo painel.", marcar,
 						List.of("inicio", "nome")),
@@ -219,7 +223,8 @@ class FerramentasDoGrupo {
 				definicao(BLOQUEAR, "Bloqueia um período da agenda inteira ou de um recurso. Devolve quantos compromissos há no período.", bloquear,
 						List.of("inicio", "fim", "motivo")),
 				definicao(SITUACAO, "Registra que o compromisso foi atendido ou que a pessoa faltou.", situacao, List.of("compromisso_id", "situacao")),
-				definicao(LISTA_DE_ESPERA, "Põe uma conversa na lista de espera de um serviço (ou a tira, com sair), para ser avisada se um horário abrir.", lista,
+				definicao(LISTA_DE_ESPERA, "Põe uma conversa na lista de espera de um serviço (ou a tira, com sair), para ser avisada se um horário abrir.",
+						lista,
 						List.of("conversa_id", "servico_id")),
 				definicao(RESPONDER,
 						"Termina o pedido. Sem escrita nenhuma, escreva a resposta; depois de uma escrita, o sistema mostra o que foi feito. Com pergunta = true, a equipe responde citando a sua mensagem.",
@@ -286,11 +291,13 @@ class FerramentasDoGrupo {
 			}
 		}
 		if ("transicao_invalida".equals(codigo)) {
-			saida.put("dica", "Não dá para fazer isso agora: o compromisso já está marcado ou foi encerrado (por exemplo, a oferta da lista de espera já foi aceita). Se for cancelar, use o painel. Diga isso à equipe.");
+			saida.put("dica",
+					"Não dá para fazer isso agora: o compromisso já está marcado ou foi encerrado (por exemplo, a oferta da lista de espera já foi aceita). Se for cancelar, use o painel. Diga isso à equipe.");
 		}
 		if ("horario_ocupado".equals(codigo) && !erro.conflitos().isEmpty()) {
 			var k = erro.conflitos().getFirst();
-			String linha = "⚠️ Horário ocupado (" + nomeSeguro(k.contatoNome()) + " · " + TextosDoGrupo.periodo(k.inicio(), k.fim(), ZoneId.of(c.agenda().fuso()))
+			String linha = "⚠️ Horário ocupado (" + nomeSeguro(k.contatoNome()) + " · "
+					+ TextosDoGrupo.periodo(k.inicio(), k.fim(), ZoneId.of(c.agenda().fuso()))
 					+ "). Para encaixar, use o painel.";
 			return Resultado.comLinha(saida, linha, Resultado.Linha.RECUSA);
 		}
@@ -404,7 +411,8 @@ class FerramentasDoGrupo {
 		String chaveDaBusca = chave(busca);
 		String digitos = busca.replaceAll("[^0-9]", "");
 		var achados = new ArrayList<Map<String, Object>>();
-		var linhas = jdbc.sql("SELECT id, apelido, jid FROM conversa WHERE numero_id = ? AND tipo_jid = 'individual' ORDER BY ultima_mensagem_em DESC NULLS LAST, id DESC LIMIT 1000")
+		var linhas = jdbc.sql(
+				"SELECT id, apelido, jid FROM conversa WHERE numero_id = ? AND tipo_jid = 'individual' ORDER BY ultima_mensagem_em DESC NULLS LAST, id DESC LIMIT 1000")
 				.param(c.numeroId()).query((rs, i) -> new String[]{String.valueOf(rs.getLong("id")), rs.getString("apelido"), rs.getString("jid")}).list();
 		for (String[] l : linhas) {
 			String telefone = Jids.telefoneDoJid(l[2]);
@@ -460,7 +468,8 @@ class FerramentasDoGrupo {
 		if (recurso != null && !servico.profissionalIds().contains(recurso)) {
 			return Resultado.erro("recurso_invalido");
 		}
-		List<Opcao> livres = motor.horariosLivres(new ConsultaDeHorarios(c.agenda().agendaId(), servicoId, de, de.plus(BUSCA), recurso, periodo, c.agenda().ofertas()));
+		List<Opcao> livres = motor
+				.horariosLivres(new ConsultaDeHorarios(c.agenda().agendaId(), servicoId, de, de.plus(BUSCA), recurso, periodo, c.agenda().ofertas()));
 		var saida = new LinkedHashMap<String, Object>();
 		saida.put("ok", true);
 		saida.put("opcoes", opcoes(c, livres));
@@ -631,10 +640,13 @@ class FerramentasDoGrupo {
 			saida.put("texto", linha);
 			return Resultado.comLinha(saida, linha, Resultado.Linha.ESCRITA);
 		}
-		var pedido = new PedidoDeEspera(c.agenda().agendaId(), servicoId, recurso, conversaId, dias.isEmpty() ? java.util.EnumSet.noneOf(java.time.DayOfWeek.class)
-				: java.util.EnumSet.copyOf(dias), periodos.isEmpty() ? java.util.EnumSet.noneOf(Periodo.class) : java.util.EnumSet.copyOf(periodos), Origem.GRUPO);
+		var pedido = new PedidoDeEspera(c.agenda().agendaId(), servicoId, recurso, conversaId,
+				dias.isEmpty() ? java.util.EnumSet.noneOf(java.time.DayOfWeek.class)
+						: java.util.EnumSet.copyOf(dias),
+				periodos.isEmpty() ? java.util.EnumSet.noneOf(Periodo.class) : java.util.EnumSet.copyOf(periodos), Origem.GRUPO);
 		var nova = espera.entrar(pedido);
-		String linha = "⏳ Na lista de espera: " + nomeSeguro(nova.contatoNome()) + " · " + servico.nome() + (nova.preferencia().isBlank() ? "" : " (" + nova.preferencia() + ")");
+		String linha = "⏳ Na lista de espera: " + nomeSeguro(nova.contatoNome()) + " · " + servico.nome()
+				+ (nova.preferencia().isBlank() ? "" : " (" + nova.preferencia() + ")");
 		saida.put("texto", linha);
 		return Resultado.comLinha(saida, linha, Resultado.Linha.ESCRITA);
 	}

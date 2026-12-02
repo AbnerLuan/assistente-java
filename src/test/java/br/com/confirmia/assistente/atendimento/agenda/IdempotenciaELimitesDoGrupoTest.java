@@ -25,7 +25,8 @@ class IdempotenciaELimitesDoGrupoTest extends BaseDoGrupoDaAgenda {
 	@Test
 	void cag7_8_o_61o_comando_da_hora_recebe_um_aviso_e_os_seguintes_ficam_sem_resposta() {
 		for (int i = 0; i < 60; i++) {
-			semearAg("INSERT INTO agenda_comando (numero_id, grupo_jid, wa_msg_id, desfecho, criado_em, concluido_em) VALUES (" + numA + ", '" + GRUPO_INTERNO + "', 'antigo" + i
+			semearAg("INSERT INTO agenda_comando (numero_id, grupo_jid, wa_msg_id, desfecho, criado_em, concluido_em) VALUES (" + numA + ", '" + GRUPO_INTERNO
+					+ "', 'antigo" + i
 					+ "', 'executado', now(), now())");
 		}
 		roteiro(ferramenta("responder", resp("oi", false)));

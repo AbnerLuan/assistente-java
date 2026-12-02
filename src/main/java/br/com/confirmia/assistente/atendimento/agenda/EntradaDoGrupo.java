@@ -106,7 +106,8 @@ public class EntradaDoGrupo {
 		}
 		// Daqui em diante a mensagem é um comando: as conferências de origem e de dono do grupo
 		if (jaEnviadaPeloBot(numero.id(), m.waMsgId()) || origem.deOutroNumeroDoBot(m.waMsgId(), m.key())
-				|| origem.ecoDeEnvioEmCurso(numero.id(), numero.telefone() == null ? "" : numero.telefone(), numero.botLid() == null ? "" : numero.botLid(), m.jid(), m.data())) {
+				|| origem.ecoDeEnvioEmCurso(numero.id(), numero.telefone() == null ? "" : numero.telefone(), numero.botLid() == null ? "" : numero.botLid(),
+						m.jid(), m.data())) {
 			log.debug("Agenda pelo grupo: mensagem do próprio bot ignorada (número {})", numero.id());
 			return;
 		}
@@ -115,7 +116,8 @@ public class EntradaDoGrupo {
 		}
 		String participante = LeituraDoPayload.texto(m.key().get("participant"));
 		String citada = novo ? null : textoCitado(contexto.path("quotedMessage"));
-		agendaPeloGrupo.tratar(new AgendaPeloGrupo.Pedido(numero.id(), agenda, grupo, m.waMsgId(), participante, LeituraDoPayload.textoSimples(m.data()).strip(), citada));
+		agendaPeloGrupo.tratar(
+				new AgendaPeloGrupo.Pedido(numero.id(), agenda, grupo, m.waMsgId(), participante, LeituraDoPayload.textoSimples(m.data()).strip(), citada));
 	}
 
 	/** O {@code contextInfo} da mensagem (vazio se não há). */
@@ -146,11 +148,13 @@ public class EntradaDoGrupo {
 
 	private @Nullable DoNumero doNumero(long numeroId) {
 		return jdbc.sql("SELECT id, ativo, telefone, bot_lid FROM numero WHERE id = ?").param(numeroId)
-				.query((rs, i) -> new DoNumero(rs.getLong("id"), rs.getBoolean("ativo"), rs.getString("telefone"), rs.getString("bot_lid"))).optional().orElse(null);
+				.query((rs, i) -> new DoNumero(rs.getLong("id"), rs.getBoolean("ativo"), rs.getString("telefone"), rs.getString("bot_lid"))).optional()
+				.orElse(null);
 	}
 
 	private boolean jaEnviadaPeloBot(long numeroId, String waMsgId) {
-		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM mensagem_enviada WHERE numero_id = ? AND wa_msg_id = ?)").params(numeroId, waMsgId).query(Boolean.class).single();
+		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM mensagem_enviada WHERE numero_id = ? AND wa_msg_id = ?)").params(numeroId, waMsgId).query(Boolean.class)
+				.single();
 	}
 
 	/** O número de menor id ativo com este grupo interno (DG7.2). */

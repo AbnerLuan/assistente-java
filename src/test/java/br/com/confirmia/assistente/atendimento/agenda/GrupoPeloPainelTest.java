@@ -22,7 +22,8 @@ import tools.jackson.databind.JsonNode;
 
 /** CAG7.6 e CAG7.11: o grupo da equipe, os avisos e os telefones do dono pelo painel do cliente (cliente 2, função agenda ligada), com a Evolution mockada. */
 @TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste", "assistente.painel-cliente.ativo=true",
-		"assistente.agenda.ativo=true", "assistente.atendimento.provedor=nuvem", "assistente.anthropic-api-key=chave-falsa-curta", "assistente.email.segundo-plano=false"})
+		"assistente.agenda.ativo=true", "assistente.atendimento.provedor=nuvem", "assistente.anthropic-api-key=chave-falsa-curta",
+		"assistente.email.segundo-plano=false"})
 class GrupoPeloPainelTest extends TesteDaEquipe {
 
 	private static final String B = "/api/cliente/agenda";
@@ -58,7 +59,8 @@ class GrupoPeloPainelTest extends TesteDaEquipe {
 
 	private String usuario(long id, String login, Map<String, String> funcoes) {
 		var comandos = new java.util.ArrayList<String>();
-		comandos.add("INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (" + id + ", '" + login + "', '" + login
+		comandos.add("INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (" + id + ", '" + login + "', '"
+				+ login
 				+ "', 'x', false, now(), now())");
 		funcoes.forEach((f, n) -> comandos.add("INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (" + id + ", '" + f + "', '" + n + "')"));
 		PostgresDeTeste.compartilhado().semearComoDono(2, comandos.toArray(String[]::new));
@@ -147,7 +149,8 @@ class GrupoPeloPainelTest extends TesteDaEquipe {
 
 	@Test
 	void smoke_grupo_sem_nome_vai_com_o_nome_vazio_e_nunca_com_o_jid() {
-		when(evolution.listarGrupos(anyString())).thenReturn(List.of(Map.of("jid", GRUPO, "nome", GRUPO), Map.of("jid", "120363000000000888@g.us", "nome", "Equipe")));
+		when(evolution.listarGrupos(anyString()))
+				.thenReturn(List.of(Map.of("jid", GRUPO, "nome", GRUPO), Map.of("jid", "120363000000000888@g.us", "nome", "Equipe")));
 		var lista = corpo(pedir("GET", responsavel, "/numeros/201/grupos", null));
 		assertThat(lista.get(0).get("nome").asString()).isEmpty();
 		assertThat(lista.get(1).get("nome").asString()).isEqualTo("Equipe");

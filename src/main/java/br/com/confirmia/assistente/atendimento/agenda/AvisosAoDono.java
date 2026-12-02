@@ -38,7 +38,8 @@ class AvisosAoDono {
 	private final Clock relogio;
 	private final org.springframework.jdbc.core.simple.JdbcClient jdbc;
 
-	AvisosAoDono(AvisosDaAgenda avisos, ConsultasDaAgenda consultas, NumerosDoAgendador numeros, LocksDeConversa locks, TravasDeEnvio travas, FreiosDaAgenda freios,
+	AvisosAoDono(AvisosDaAgenda avisos, ConsultasDaAgenda consultas, NumerosDoAgendador numeros, LocksDeConversa locks, TravasDeEnvio travas,
+			FreiosDaAgenda freios,
 			Clock relogio, org.springframework.jdbc.core.simple.JdbcClient jdbc) {
 		this.jdbc = jdbc;
 		this.avisos = avisos;

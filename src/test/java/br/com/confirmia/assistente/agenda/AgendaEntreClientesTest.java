@@ -122,8 +122,10 @@ class AgendaEntreClientesTest {
 		// AG6 (CAG6.9): a vaga não aponta a agenda de A, e a entrada da espera de B não aponta o pendente de A como oferta
 		assertThat(executar(b.fonte, "INSERT INTO agenda_vaga (agenda_id, recurso_ids, periodo, motivo, criada_em) VALUES (" + a.agendaId
 				+ ", '{}', tstzrange(now(), now() + interval '1 hour', '[)'), 'cancelado', now())")).as("agenda de A na vaga").isEqualTo("23503");
-		assertThat(executar(b.fonte, "INSERT INTO agenda_espera (agenda_id, conversa_id, servico_id, compromisso_id, valido_ate, criado_em) VALUES (" + b.agendaId
-				+ ", NULL, " + servicoDeB + ", " + compromissoDeA + ", '2026-12-31', now())")).as("oferta de A na espera de B").isNotEqualTo("OK 1");
+		assertThat(
+				executar(b.fonte, "INSERT INTO agenda_espera (agenda_id, conversa_id, servico_id, compromisso_id, valido_ate, criado_em) VALUES (" + b.agendaId
+						+ ", NULL, " + servicoDeB + ", " + compromissoDeA + ", '2026-12-31', now())"))
+				.as("oferta de A na espera de B").isNotEqualTo("OK 1");
 	}
 
 	@Test

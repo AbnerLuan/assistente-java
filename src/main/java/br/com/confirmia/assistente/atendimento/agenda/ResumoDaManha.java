@@ -60,7 +60,8 @@ public class ResumoDaManha {
 	private final JdbcClient jdbc;
 	private final Clock relogio;
 
-	ResumoDaManha(PercursoDosClientes percurso, PortaoDaAgenda portao, ConsultasDaAgenda consultas, AvisosDaAgenda avisos, AvisoAoGrupoDaAgenda grupo, AvisosAoDono dono,
+	ResumoDaManha(PercursoDosClientes percurso, PortaoDaAgenda portao, ConsultasDaAgenda consultas, AvisosDaAgenda avisos, AvisoAoGrupoDaAgenda grupo,
+			AvisosAoDono dono,
 			TelefonesDoDono telefones, NumerosDoAgendador numeros, JdbcClient jdbc, Clock relogio) {
 		this.percurso = percurso;
 		this.portao = portao;

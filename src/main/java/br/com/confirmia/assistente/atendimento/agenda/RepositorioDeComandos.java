@@ -50,7 +50,8 @@ class RepositorioDeComandos {
 
 	/** Algum comando do grupo, na última hora, já recebeu o aviso de limite (resposta reservada)? */
 	boolean limiteJaAvisado(long numeroId, String grupoJid, Instant agora) {
-		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM agenda_comando WHERE numero_id = ? AND grupo_jid = ? AND criado_em > ? AND desfecho = 'limite' AND resposta IS NOT NULL)")
+		return jdbc.sql(
+				"SELECT EXISTS (SELECT 1 FROM agenda_comando WHERE numero_id = ? AND grupo_jid = ? AND criado_em > ? AND desfecho = 'limite' AND resposta IS NOT NULL)")
 				.params(numeroId, grupoJid, ts(agora.minus(Duration.ofHours(1)))).query(Boolean.class).single();
 	}
 
@@ -67,7 +68,8 @@ class RepositorioDeComandos {
 
 	/** A resposta saiu; {@code perguntaWaMsgId} é o id dela quando era uma pergunta (a equipe a cita para responder, DG7.5). */
 	void respostaEnviada(long id, @Nullable String perguntaWaMsgId) {
-		jdbc.sql("UPDATE agenda_comando SET resposta = 'enviada', pergunta_wa_msg_id = ? WHERE id = ?").params(java.util.Arrays.asList(perguntaWaMsgId, id)).update();
+		jdbc.sql("UPDATE agenda_comando SET resposta = 'enviada', pergunta_wa_msg_id = ? WHERE id = ?").params(java.util.Arrays.asList(perguntaWaMsgId, id))
+				.update();
 	}
 
 	void concluir(long id, String desfecho, int voltas, double custoUsd, Instant agora) {

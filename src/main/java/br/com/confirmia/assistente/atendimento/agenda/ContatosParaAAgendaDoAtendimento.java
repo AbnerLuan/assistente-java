@@ -40,7 +40,8 @@ class ContatosParaAAgendaDoAtendimento implements ContatosParaAAgenda {
 		if (telefone == null) {
 			return Optional.empty();
 		}
-		List<Long> numeros = jdbc.sql("SELECT an.numero_id FROM agenda_numero an JOIN numero n ON n.id = an.numero_id WHERE an.agenda_id = ? ORDER BY an.numero_id")
+		List<Long> numeros = jdbc
+				.sql("SELECT an.numero_id FROM agenda_numero an JOIN numero n ON n.id = an.numero_id WHERE an.agenda_id = ? ORDER BY an.numero_id")
 				.param(agendaId).query(Long.class).list();
 		for (long numeroId : numeros) {
 			var existente = jdbc.sql("SELECT id FROM conversa WHERE numero_id = ? AND tipo_jid = 'individual' AND " + ContatosIgnorados.chaveSql("jid") + " = "
