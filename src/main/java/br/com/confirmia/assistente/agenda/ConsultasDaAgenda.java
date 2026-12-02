@@ -87,4 +87,10 @@ public interface ConsultasDaAgenda {
 
 	/** O mesmo, para um compromisso: o profissional dele é o recurso do tipo profissional que o ocupa. */
 	String textoDoCompromisso(Compromisso compromisso);
+
+	/**
+	 * Os vãos livres do dia (no fuso da agenda) de cada profissional ativo (AG7, DG7.9): dentro do expediente dele (o da agenda, se ele não tem o seu), sem compromisso (pendente, marcado ou confirmado) nem bloqueio, de
+	 * pelo menos a menor duração de serviço ativo (30 min sem serviço) e a partir de agora; por início e, no empate, pelo nome. Dia sem expediente: vazio.
+	 */
+	List<VaoLivre> vaosLivres(LocalDate dia);
 }

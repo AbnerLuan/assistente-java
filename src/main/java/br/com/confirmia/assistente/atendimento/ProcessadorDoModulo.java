@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.atendimento.agenda.EntradaDoGrupo;
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.canal.CanalDoNumero;
 import br.com.confirmia.assistente.canal.Canais;
@@ -67,10 +68,11 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 	private final OrigemDaMensagem origem;
 	private final Transcritor transcritor;
 	private final JdbcClient jdbc;
+	private final EntradaDoGrupo grupos;
 
 	ProcessadorDoModulo(ModuloAtendimento modulo, ComandoDoColaborador colaborador, LocksDeConversa locks,
 			RepositorioDeNumeros numeros, Canais canais, EnviosEmDuvida emDuvida, OrigemDaMensagem origem, Transcritor transcritor,
-			JdbcClient jdbc) {
+			JdbcClient jdbc, EntradaDoGrupo grupos) {
 		this.modulo = modulo;
 		this.colaborador = colaborador;
 		this.locks = locks;
@@ -80,13 +82,16 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 		this.origem = origem;
 		this.transcritor = transcritor;
 		this.jdbc = jdbc;
+		this.grupos = grupos;
 	}
 
 	@Override
 	public void processar(MensagemRecebida m) {
 		String jid = m.jid();
 		if (jid.endsWith("@g.us")) {
-			return; // o módulo ignora grupos: nem pendente vira
+			// O módulo ignora grupos (nem pendente vira), salvo o comando da equipe no grupo interno do número (AG7): uma conferência só, sem ler o texto além do prefixo
+			grupos.tratar(m);
+			return;
 		}
 		String tipo = m.tipo();
 		if (!TIPOS_DO_MODULO.contains(tipo)) {

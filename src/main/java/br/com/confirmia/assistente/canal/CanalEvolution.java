@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -85,6 +86,18 @@ final class CanalEvolution implements CanalDoNumero {
 	}
 
 	@Override
+	public Envio enviarTexto(String jid, String texto, Long conversaId, @Nullable Citacao citando) {
+		if (deOutroPerfil("enviar mensagem")) {
+			return new Envio(false, null);
+		}
+		if (!canais.locks.seguradoPelaThreadAtual(numeroId, jid)) {
+			throw new IllegalStateException("enviarTexto sem o lock da conversa (" + numeroId + ", " + jid
+					+ "): o eco do envio poderia ser avaliado antes do registro");
+		}
+		return enviar(jid, texto, conversaId, citando);
+	}
+
+	@Override
 	public Envio enviarTextoSemLock(String jid, String texto, Long conversaId) {
 		if (deOutroPerfil("enviar mensagem")) {
 			return new Envio(false, null);
@@ -94,11 +107,28 @@ final class CanalEvolution implements CanalDoNumero {
 
 	/** O envio em si, depois das conferências de perfil e de lock. */
 	private Envio enviar(String jid, String texto, Long conversaId) {
+		return enviar(jid, texto, conversaId, null);
+	}
+
+	private Envio enviar(String jid, String texto, Long conversaId, @Nullable Citacao citando) {
 		Resposta r;
 		try {
 			var corpo = JSON.createObjectNode();
 			corpo.put("number", jid);
 			corpo.put("text", texto);
+			if (citando != null) {
+				var citada = corpo.putObject("quoted");
+				var chave = citada.putObject("key");
+				chave.put("id", citando.waMsgId());
+				chave.put("remoteJid", jid);
+				chave.put("fromMe", false);
+				if (citando.participante() != null) {
+					chave.put("participant", citando.participante());
+				}
+				if (citando.texto() != null) {
+					citada.putObject("message").put("conversation", citando.texto());
+				}
+			}
 			r = canais.pedidos.postarRegistrado(canais.httpEnvio, urlDe("/message/sendText"), JSON.writeValueAsString(corpo));
 			PedidosDaEvolution.exigirSucesso(r);
 		}
