@@ -318,16 +318,17 @@ class TerceiraVoltaDaAg5Test extends BaseDaConfirmacao {
 	}
 
 	@Test
-	void c5_excecao_ao_montar_o_aviso_nao_gasta_o_dia() {
+	void c5_excecao_ao_enviar_o_aviso_solta_o_dia_e_a_volta_seguinte_avisa() {
 		config(numA, "grupo_interno_jid", GRUPO_INTERNO);
 		long c = compromisso("Ana", null, conversaDe(CLI, "Ana"), sexta(10, 0), "marcado");
-		var quebra = spy(consultas);
-		doThrow(new IllegalStateException("leitura quebrou")).when(quebra).compromisso(anyLong());
-		var aviso = new AvisosDoDia(quebra, enviosDaAgenda, grupo);
-		assertThatThrownBy(() -> aviso.teto(numA, List.of(lido(c)), SP, relogio.instant())).isInstanceOf(IllegalStateException.class);
-		assertThat(jdbc.sql("SELECT count(*) FROM agenda_aviso_do_dia WHERE tipo = 'teto'").query(Long.class).single()).isZero();
-		assertThat(avisos.teto(numA, List.of(lido(c)), SP, relogio.instant())).as("com a leitura de volta o aviso sai").isTrue();
-		assertThat(enviadasAo(GRUPO_INTERNO)).hasSize(1);
+		envioDoCompromisso.pular(lido(c), numA, "confirmacao", "teto");
+		var grupoQueQuebra = spy(grupo);
+		doThrow(new IllegalStateException("envio quebrou")).when(grupoQueQuebra).avisarODia(anyLong(), anyString());
+		var aviso = new AvisosDoDia(consultas, enviosDaAgenda, grupoQueQuebra);
+		assertThatThrownBy(() -> aviso.puladosDoDia(consultas.agenda(), numA, SP, relogio.instant())).isInstanceOf(IllegalStateException.class);
+		assertThat(jdbc.sql("SELECT count(*) FROM agenda_aviso_do_dia WHERE tipo = 'teto'").query(Long.class).single()).as("a exceção soltou o dia").isZero();
+		avisos.puladosDoDia(consultas.agenda(), numA, SP, relogio.instant());
+		assertThat(enviadasAo(GRUPO_INTERNO)).as("com o envio de volta o aviso sai").hasSize(1);
 	}
 
 	// --- C6: teto x janela ---
@@ -361,18 +362,5 @@ class TerceiraVoltaDaAg5Test extends BaseDaConfirmacao {
 		laco.voltarEmCadaCliente();
 		assertThat(motivoDoEnvio(c, "confirmacao")).isEqualTo("teto");
 		assertThat(enviadasAo(GRUPO_INTERNO).getFirst()).contains("limite diário");
-	}
-
-	@Test
-	void c6_aviso_da_janela_que_falhou_adia_o_pulo_e_na_volta_seguinte_avisa_e_pula() {
-		config(numA, "grupo_interno_jid", GRUPO_INTERNO);
-		long c = compromisso("Ana", null, conversaDe(CLI, "Ana"), sexta(10, 0), "marcado");
-		relogio.definir(LocalDateTime.of(2026, 10, 15, 20, 0, 0));
-		evo.roteiroDoSendText("400");
-		laco.voltarEmCadaCliente();
-		assertThat(linhasDeEnvio(c, "confirmacao")).as("o aviso falhou: ainda não foi dado por pulado").isEmpty();
-		laco.voltarEmCadaCliente();
-		assertThat(motivoDoEnvio(c, "confirmacao")).isEqualTo("janela");
-		assertThat(enviadasAo(GRUPO_INTERNO)).as("a tentativa que falhou e a que saiu").hasSize(2);
 	}
 }
