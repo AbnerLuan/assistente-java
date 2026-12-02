@@ -25,18 +25,21 @@ class AgendaForaDoCaminhoDoAtendimentoTest {
 	private static final String AGENDA = Modulos.RAIZ + ".agenda";
 	private static final Set<String> AUTORIZADAS = Set.of("Retencao", "DadosIniciaisParaAAgenda", "SugestaoDeServicosDaBase",
 			"ContatosParaAAgendaDoAtendimento", "AvisoAoContatoPeloPainel");
+	/** A cola da AG4 (DG4.1): tudo o que liga a agenda ao atendimento mora neste subpacote; {@code IaNaNuvem} e {@code RecuperacaoNaSubida} só falam com ele. */
+	private static final String COLA = Modulos.RAIZ + ".atendimento.agenda";
 
 	@ArchTest
 	static final ArchRule so_a_retencao_e_a_porta_do_atendimento_dependem_da_agenda = noClasses().that().resideInAPackage(Modulos.RAIZ + ".atendimento..")
-			.and(new com.tngtech.archunit.base.DescribedPredicate<JavaClass>("não são as duas autorizadas") {
+			.and(new com.tngtech.archunit.base.DescribedPredicate<JavaClass>("não são as autorizadas") {
 				@Override
 				public boolean test(JavaClass classe) {
-					return !AUTORIZADAS.contains(classe.getName().substring(classe.getName().lastIndexOf('.') + 1).split("[$]")[0]);
+					return !classe.getPackageName().equals(COLA)
+							&& !AUTORIZADAS.contains(classe.getName().substring(classe.getName().lastIndexOf('.') + 1).split("[$]")[0]);
 				}
 			}).should().dependOnClassesThat().resideInAPackage(AGENDA + "..").allowEmptyShould(true);
 
 	@ArchTest
-	static final ArchRule as_duas_autorizadas_so_usam_a_raiz_da_agenda = noClasses().that().resideInAPackage(Modulos.RAIZ + ".atendimento").and()
+	static final ArchRule as_autorizadas_so_usam_a_raiz_da_agenda = noClasses().that().resideInAPackage(COLA).or().resideInAPackage(Modulos.RAIZ + ".atendimento").and()
 			.haveSimpleName("Retencao").or()
 			.haveSimpleName("DadosIniciaisParaAAgenda").or().haveSimpleName("SugestaoDeServicosDaBase").or().haveSimpleName("ContatosParaAAgendaDoAtendimento")
 			.or()

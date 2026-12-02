@@ -9,11 +9,9 @@ import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
 import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
 import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
-import br.com.confirmia.assistente.canal.Canais;
+import br.com.confirmia.assistente.atendimento.NumerosDoAgendador;
+import br.com.confirmia.assistente.canal.CanalDoNumero;
 import br.com.confirmia.assistente.canal.Envio;
-import br.com.confirmia.assistente.canal.NumeroDoCanal;
-import br.com.confirmia.assistente.numeros.banco.Numero;
-import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
 
 /**
  * O aviso da agenda à equipe (AG4, DG4.16) no grupo interno do número, pelo caminho do {@code Transferencias#avisar}: lock {@code (número, grupo)}, trava de envio, e a
@@ -29,16 +27,14 @@ class AvisoAoGrupoDaAgenda {
 
 	private final EnviosDaAgenda envios;
 	private final ConfigDoAtendimento configs;
-	private final RepositorioDeNumeros numeros;
-	private final Canais canais;
+	private final NumerosDoAgendador numeros;
 	private final LocksDeConversa locks;
 	private final TravasDeEnvio travas;
 
-	AvisoAoGrupoDaAgenda(EnviosDaAgenda envios, ConfigDoAtendimento configs, RepositorioDeNumeros numeros, Canais canais, LocksDeConversa locks, TravasDeEnvio travas) {
+	AvisoAoGrupoDaAgenda(EnviosDaAgenda envios, ConfigDoAtendimento configs, NumerosDoAgendador numeros, LocksDeConversa locks, TravasDeEnvio travas) {
 		this.envios = envios;
 		this.configs = configs;
 		this.numeros = numeros;
-		this.canais = canais;
 		this.locks = locks;
 		this.travas = travas;
 	}
@@ -49,8 +45,7 @@ class AvisoAoGrupoDaAgenda {
 		if (grupo == null || grupo.isEmpty()) {
 			return SEM_GRUPO;
 		}
-		Numero numero = numeros.achar(numeroId).orElse(null);
-		if (numero == null || !numero.ativo()) {
+		if (numeros.parado(numeroId)) {
 			return SEM_GRUPO;
 		}
 		var reserva = envios.reservar(eventoId, numeroId, EnviosDaAgenda.AVISO_DA_EQUIPE);
@@ -59,8 +54,12 @@ class AvisoAoGrupoDaAgenda {
 		}
 		long id = reserva.get();
 		try {
-			var canal = canais.doNumero(new NumeroDoCanal(numero.id(), numero.instancia(), numero.telefone(), numero.botLid(), numero.ativo(), numero.status()));
-			Envio envio = locks.comLock(numero.id(), grupo, () -> travas.comTrava(grupo, numero.id(), texto, () -> canal.enviarTexto(grupo, texto, null)));
+			CanalDoNumero canal = numeros.canal(numeroId);
+			if (canal == null) {
+				envios.concluir(id, "falhou", null);
+				return "falhou";
+			}
+			Envio envio = locks.comLock(numeroId, grupo, () -> travas.comTrava(grupo, numeroId, texto, () -> canal.enviarTexto(grupo, texto, null)));
 			String desfecho = envio.ok() ? "enviada" : envio.incerto() ? "incerta" : "falhou";
 			envios.concluir(id, desfecho, envio.ok() ? envio.waMsgId() : null);
 			return desfecho;

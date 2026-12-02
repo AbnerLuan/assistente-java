@@ -27,14 +27,14 @@ public class NumerosDoAgendador {
 	}
 
 	/** Número desativado (o webhook ignora tudo dele), desconectado ou inexistente: a IA não responde às cegas por ele. */
-	boolean parado(long numeroId) {
+	public boolean parado(long numeroId) {
 		Numero numero = numeros.achar(numeroId).orElse(null);
 		return numero == null || !numero.ativo() || "desconectado".equals(numero.status());
 	}
 
 	/** O canal do número, ou {@code null} se ele não existe mais. */
 	@Nullable
-	CanalDoNumero canal(long numeroId) {
+	public CanalDoNumero canal(long numeroId) {
 		Numero n = numeros.achar(numeroId).orElse(null);
 		if (n == null) {
 			return null;
