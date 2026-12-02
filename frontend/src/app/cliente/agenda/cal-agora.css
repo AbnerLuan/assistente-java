@@ -1,0 +1,15 @@
+/* Spec AG3: o calendário. Celular primeiro (360 px): nada com largura fixa, tudo quebra linha e encolhe, nenhuma rolagem horizontal. Só tokens do design system. */
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cal-agora {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: var(--otz-border-width-thick);
+  background-color: var(--otz-color-border-danger);
+  pointer-events: none;
+}

@@ -24,6 +24,7 @@ import {
 } from '../atendimento/atendimento.service';
 import { BolhaMensagem, ImagemDaBolha } from '../atendimento/bolha/bolha-mensagem';
 import { MemoriaDoContatoSecao } from './memoria-do-contato';
+import { HorariosDaConversa } from './agenda/horarios-da-conversa';
 import { montarLinhaDoTempo } from '../conversas/memoria/linha-do-tempo';
 import {
   ConversaAtendimento,
@@ -94,7 +95,7 @@ function finalDoTelefone(jid: string): string {
 // para o armazenamento do navegador nem para o título da aba; a imagem fica só em blob na memória e é revogada ao sair.
 @Component({
   selector: 'app-conversa-do-cliente',
-  imports: [RouterLink, DatePipe, BolhaMensagem, MemoriaDoContatoSecao],
+  imports: [RouterLink, DatePipe, BolhaMensagem, MemoriaDoContatoSecao, HorariosDaConversa],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     // U16: a classe liga o layout de chat do casco (shell-do-cliente.css): o conteúdo não rola, quem rola são as mensagens
@@ -343,6 +344,9 @@ function finalDoTelefone(jid: string): string {
             </div>
 
             <app-memoria-do-contato [conversaId]="d.conversa_id" />
+
+            <!-- Spec AG3, DAG3.14: os próximos horários desta conversa (só com o item agenda no menu) -->
+            <app-horarios-da-conversa [conversaId]="d.conversa_id" [nome]="nome()" />
 
             <div class="cliente-caixa" data-situacao-agora>
               <span class="otz-campo__rotulo">Situação agora</span>

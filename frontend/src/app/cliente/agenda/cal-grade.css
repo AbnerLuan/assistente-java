@@ -1,0 +1,85 @@
+/* Spec AG3: o calendário. Celular primeiro (360 px): nada com largura fixa, tudo quebra linha e encolhe, nenhuma rolagem horizontal. Só tokens do design system. */
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* A grade: a coluna das horas e uma coluna por profissional (ou por dia) */
+.cal-grade {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-border-subtle);
+  border-radius: var(--otz-radius-card);
+  background-color: var(--otz-color-bg-surface);
+  overflow: hidden;
+}
+
+.cal-grade__cabecalho,
+.cal-grade__corpo {
+  display: grid;
+  grid-template-columns: var(--otz-space-2xl) repeat(var(--cal-colunas, 1), minmax(0, 1fr));
+  min-width: 0;
+}
+
+.cal-grade__titulo {
+  padding: var(--otz-space-xs) var(--otz-space-2xs);
+  font: var(--otz-typography-label);
+  text-align: center;
+  overflow-wrap: anywhere;
+  border-left-width: var(--otz-border-width-thin);
+  border-left-style: solid;
+  border-left-color: var(--otz-color-border-subtle);
+}
+
+.cal-grade__titulo--hoje {
+  background-color: var(--otz-color-bg-tint);
+}
+
+.cal-grade__corpo {
+  position: relative;
+  height: calc(var(--cal-linhas, 1) * var(--otz-space-4xl));
+  border-top-width: var(--otz-border-width-thin);
+  border-top-style: solid;
+  border-top-color: var(--otz-color-border-subtle);
+}
+
+.cal-horas {
+  position: relative;
+  min-width: 0;
+}
+
+.cal-horas__hora {
+  position: absolute;
+  right: var(--otz-space-2xs);
+  font: var(--otz-typography-dense);
+  color: var(--otz-color-text-secondary);
+}
+
+.cal-coluna {
+  position: relative;
+  min-width: 0;
+  border-left-width: var(--otz-border-width-thin);
+  border-left-style: solid;
+  border-left-color: var(--otz-color-border-subtle);
+}
+
+.cal-traco {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: var(--otz-border-width-thin);
+  background-color: var(--otz-color-border-divider);
+  pointer-events: none;
+}
+
+.cal-posicao {
+  position: absolute;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--otz-border-width-thin);
+}

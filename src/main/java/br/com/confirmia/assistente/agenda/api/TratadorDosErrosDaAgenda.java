@@ -17,7 +17,8 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * Traduz os erros do módulo agenda nas rotas de configurar (spec AG2): a validação do modelo vira o 422 de hoje ({@code loc ["body", campo]}), o portão fechado e o que não existe viram
- * 404 "Not Found", o limite e a falha da sugestão viram 429 e 503 com o texto em {@code detail}. Restrito ao pacote {@code agenda.api}.
+ * 404 "Not Found", o limite e a falha da sugestão viram 429 e 503 com o texto em {@code detail}. No calendário (AG3): a transição inválida é 409 com {@code codigo}, o horário que já passou é o 422 de
+ * {@code body.inicio} e o horário ocupado é o 409 com os conflitos. Restrito ao pacote {@code agenda.api}.
  */
 @RestControllerAdvice(basePackages = "br.com.confirmia.assistente.agenda.api")
 @NoPerfilAtendimento
@@ -31,11 +32,25 @@ class TratadorDosErrosDaAgenda {
 		var itens = new ArrayList<Map<String, Object>>();
 		erro.campos().forEach((campo, mensagem) -> {
 			var item = new LinkedHashMap<String, Object>();
-			item.put("loc", List.of("body", campo));
+			item.put("loc", locDoCampo(campo));
 			item.put("msg", mensagem);
 			itens.add(item);
 		});
 		return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).contentType(MediaType.APPLICATION_JSON).body(Map.of("detail", itens));
+	}
+
+	/** O campo do domínio no {@code loc} do 422: os do contato vão para {@code body.contato.*}, como a tela os lê (DAG3.7). */
+	private static List<Object> locDoCampo(String campo) {
+		return switch (campo) {
+			case "contato_nome" -> List.of("body", "contato", "nome");
+			case "contato_telefone" -> List.of("body", "contato", "telefone");
+			default -> List.of("body", campo);
+		};
+	}
+
+	@ExceptionHandler(ConflitoDeHorario.class)
+	ResponseEntity<Map<String, Object>> horarioOcupado(ConflitoDeHorario erro) {
+		return ResponseEntity.status(HttpStatus.CONFLICT).contentType(MediaType.APPLICATION_JSON).body(erro.corpo());
 	}
 
 	@ExceptionHandler(ErroDaAgenda.class)
@@ -48,6 +63,20 @@ class TratadorDosErrosDaAgenda {
 				item.put("msg", "escolha só pessoas, salas ou aparelhos desta agenda");
 				yield ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).contentType(MediaType.APPLICATION_JSON).body(Map.of("detail", List.of(item)));
 			}
+			case "transicao_invalida" -> {
+				var corpo = new LinkedHashMap<String, Object>();
+				corpo.put("detail", "Essa ação não vale para a situação atual do compromisso.");
+				corpo.put("codigo", "transicao_invalida");
+				yield ResponseEntity.status(HttpStatus.CONFLICT).contentType(MediaType.APPLICATION_JSON).body(corpo);
+			}
+			case "no_passado" -> {
+				var item = new LinkedHashMap<String, Object>();
+				item.put("loc", List.of("body", "inicio"));
+				item.put("msg", "esse horário já passou: escolha um horário futuro");
+				yield ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).contentType(MediaType.APPLICATION_JSON).body(Map.of("detail", List.of(item)));
+			}
+			case "horario_ocupado" ->
+				ResponseEntity.status(HttpStatus.CONFLICT).contentType(MediaType.APPLICATION_JSON).body(ConflitoDeHorario.corpo(List.of(), List.of()));
 			case "sugestao_limite" -> resposta(HttpStatus.TOO_MANY_REQUESTS, PEDIU_5);
 			case "sugestao_indisponivel" -> resposta(HttpStatus.SERVICE_UNAVAILABLE, SEM_SUGESTAO);
 			default -> throw erro;

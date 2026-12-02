@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 import br.com.confirmia.assistente.agenda.Agenda;
 import br.com.confirmia.assistente.agenda.Bloqueio;
 import br.com.confirmia.assistente.agenda.Compromisso;
+import br.com.confirmia.assistente.agenda.Conflito;
 import br.com.confirmia.assistente.agenda.Origem;
 import br.com.confirmia.assistente.agenda.Recurso;
 import br.com.confirmia.assistente.agenda.RecursoEscolhido;
@@ -364,6 +365,105 @@ public class RepositorioDaAgenda {
 				.list();
 	}
 
+	// --- leituras do calendário (AG3) ---
+
+	/** Os compromissos que tocam {@code [de, ate)}, por horário; {@code recursoId} limita aos que ocupam o recurso (o cancelado não ocupa: com o filtro ele não aparece). */
+	public List<Compromisso> compromissosDoPeriodo(long agendaId, Instant de, Instant ate, @Nullable Long recursoId, boolean comCancelados) {
+		var params = new ArrayList<Object>(List.of(agendaId, ts(ate), ts(de)));
+		String filtro = comCancelados ? "" : " AND situacao <> 'cancelado'";
+		if (recursoId != null) {
+			filtro += " AND EXISTS (SELECT 1 FROM agenda_ocupacao o WHERE o.compromisso_id = agenda_compromisso.id AND o.recurso_id = ?)";
+			params.add(recursoId);
+		}
+		return jdbc
+				.sql("SELECT " + COLUNAS_COMPROMISSO + " FROM agenda_compromisso WHERE agenda_id = ? AND inicio < ? AND fim > ?" + filtro
+						+ " ORDER BY inicio, id")
+				.params(params)
+				.query((rs, i) -> compromisso(rs)).list();
+	}
+
+	/** Os próximos compromissos da conversa: de {@code agora} em diante, não cancelados, até {@code limite}. */
+	public List<Compromisso> compromissosFuturosDaConversa(long agendaId, long conversaId, Instant agora, int limite) {
+		return jdbc.sql("SELECT " + COLUNAS_COMPROMISSO
+				+ " FROM agenda_compromisso WHERE agenda_id = ? AND conversa_id = ? AND inicio >= ? AND situacao <> 'cancelado' "
+				+ "ORDER BY inicio, id LIMIT ?").params(agendaId, conversaId, ts(agora), limite).query((rs, i) -> compromisso(rs)).list();
+	}
+
+	/** O nome de cada serviço da agenda (os desativados também: o compromisso antigo segue com o nome). */
+	public java.util.Map<Long, String> nomesDosServicos(long agendaId) {
+		var mapa = new java.util.HashMap<Long, String>();
+		jdbc.sql("SELECT id, nome FROM agenda_servico WHERE agenda_id = ?").param(agendaId).query((rs, i) -> mapa.put(rs.getLong("id"), rs.getString("nome")))
+				.list();
+		return mapa;
+	}
+
+	/** A conversa existe (o RLS esconde a de outro cliente) e o número dela aponta para a agenda? */
+	public boolean conversaDeNumeroDaAgenda(long agendaId, long conversaId) {
+		return jdbc.sql("SELECT count(*) FROM conversa c JOIN agenda_numero an ON an.numero_id = c.numero_id WHERE c.id = ? AND an.agenda_id = ?")
+				.params(conversaId, agendaId)
+				.query(Long.class).single() > 0;
+	}
+
+	/** Os compromissos que ocupam um dos recursos em {@code [de, ate)}, sem o {@code excluirCompromissoId}: uma linha por compromisso e recurso. */
+	public List<Conflito> conflitos(Collection<Long> recursoIds, Instant de, Instant ate, @Nullable Long excluirCompromissoId) {
+		if (recursoIds.isEmpty()) {
+			return List.of();
+		}
+		var params = new ArrayList<Object>(recursoIds);
+		params.add(ts(de));
+		params.add(ts(ate));
+		if (excluirCompromissoId != null) {
+			params.add(excluirCompromissoId);
+		}
+		return jdbc.sql("SELECT DISTINCT c.id, " + ms("c.inicio") + " AS ini, " + ms("c.fim") + " AS fim, c.contato_nome, s.nome AS servico, r.nome AS recurso "
+				+ "FROM agenda_ocupacao o JOIN agenda_compromisso c ON c.id = o.compromisso_id JOIN agenda_recurso r ON r.id = o.recurso_id "
+				+ "LEFT JOIN agenda_servico s ON s.id = c.servico_id AND s.agenda_id = c.agenda_id WHERE o.recurso_id IN (" + marcas(recursoIds.size())
+				+ ") AND o.periodo && tstzrange(?, ?, '[)')" + (excluirCompromissoId == null ? "" : " AND c.id <> ?") + " ORDER BY ini, id, recurso")
+				.params(params)
+				.query((rs, i) -> new Conflito(rs.getLong("id"), Instant.ofEpochMilli(rs.getLong("ini")), Instant.ofEpochMilli(rs.getLong("fim")),
+						rs.getString("contato_nome"), rs.getString("servico"), rs.getString("recurso")))
+				.list();
+	}
+
+	/** Os recursos desativados com ocupação que termina em {@code desde} ou depois. */
+	public List<Long> recursosInativosComOcupacaoDesde(long agendaId, Instant desde) {
+		return jdbc.sql(
+				"SELECT DISTINCT r.id FROM agenda_ocupacao o JOIN agenda_recurso r ON r.id = o.recurso_id WHERE r.agenda_id = ? AND NOT r.ativo AND upper(o.periodo) >= ?")
+				.params(agendaId, ts(desde)).query(Long.class).list();
+	}
+
+	/** Os bloqueios que tocam {@code [de, ate)}, por início. */
+	public List<Bloqueio> bloqueiosDoPeriodo(long agendaId, Instant de, Instant ate) {
+		return jdbc
+				.sql("SELECT id, agenda_id, recurso_id, " + ms("lower(periodo)") + " AS ini, " + ms("upper(periodo)")
+						+ " AS fim, motivo, origem FROM agenda_bloqueio "
+						+ "WHERE agenda_id = ? AND periodo && tstzrange(?, ?, '[)') ORDER BY lower(periodo), id")
+				.params(agendaId, ts(de), ts(ate))
+				.query((rs, i) -> new Bloqueio(rs.getLong("id"), rs.getLong("agenda_id"), longo(rs, "recurso_id"), Instant.ofEpochMilli(rs.getLong("ini")),
+						Instant.ofEpochMilli(rs.getLong("fim")), rs.getString("motivo"), rs.getString("origem")))
+				.list();
+	}
+
+	/** Os pendentes de aprovação que ainda não começaram (de qualquer dia): os {@code limite} mais próximos. */
+	public List<Compromisso> pendentesFuturos(long agendaId, Instant agora, int limite) {
+		return jdbc
+				.sql("SELECT " + COLUNAS_COMPROMISSO
+						+ " FROM agenda_compromisso WHERE agenda_id = ? AND situacao = 'pendente' AND inicio > ? ORDER BY inicio, id LIMIT ?")
+				.params(agendaId, ts(agora), limite).query((rs, i) -> compromisso(rs)).list();
+	}
+
+	public long contarPendentesFuturos(long agendaId, Instant agora) {
+		return jdbc.sql("SELECT count(*) FROM agenda_compromisso WHERE agenda_id = ? AND situacao = 'pendente' AND inicio > ?").params(agendaId, ts(agora))
+				.query(Long.class)
+				.single();
+	}
+
+	/** Os compromissos de origem IA criados de {@code desde} em diante, em qualquer situação. */
+	public long contarCriadosPelaIa(long agendaId, Instant desde) {
+		return jdbc.sql("SELECT count(*) FROM agenda_compromisso WHERE agenda_id = ? AND origem = 'ia' AND criado_em >= ?").params(agendaId, ts(desde))
+				.query(Long.class).single();
+	}
+
 	// --- ocupações, bloqueios e eventos ---
 
 	public void inserirOcupacao(long compromissoId, long recursoId, Intervalo periodo, boolean encaixe) {
@@ -377,16 +477,24 @@ public class RepositorioDaAgenda {
 
 	/** As ocupações dos recursos que tocam a janela, com a folga do serviço do compromisso (só na parte que termina com o compromisso). */
 	public List<Ocupado> ocupacoes(Collection<Long> recursoIds, Instant de, Instant ate) {
+		return ocupacoes(recursoIds, de, ate, null);
+	}
+
+	/** As ocupações da janela sem as de {@code excluirCompromissoId} (a prévia de mover não conflita com o próprio compromisso). */
+	public List<Ocupado> ocupacoes(Collection<Long> recursoIds, Instant de, Instant ate, @Nullable Long excluirCompromissoId) {
 		if (recursoIds.isEmpty()) {
 			return List.of();
 		}
 		var params = new ArrayList<Object>(recursoIds);
 		params.add(ts(de));
 		params.add(ts(ate));
+		if (excluirCompromissoId != null) {
+			params.add(excluirCompromissoId);
+		}
 		return jdbc.sql("SELECT o.recurso_id, " + ms("lower(o.periodo)") + " AS ini, " + ms("upper(o.periodo)") + " AS fim, " + ms("c.fim") + " AS cfim, "
 				+ "COALESCE(s.intervalo_depois_min, 0) AS folga FROM agenda_ocupacao o JOIN agenda_compromisso c ON c.id = o.compromisso_id "
 				+ "LEFT JOIN agenda_servico s ON s.id = c.servico_id AND s.agenda_id = c.agenda_id WHERE o.recurso_id IN (" + marcas(recursoIds.size())
-				+ ") AND o.periodo && tstzrange(?, ?, '[)')")
+				+ ") AND o.periodo && tstzrange(?, ?, '[)')" + (excluirCompromissoId == null ? "" : " AND o.compromisso_id <> ?"))
 				.params(params).query((rs, i) -> {
 					Instant fim = Instant.ofEpochMilli(rs.getLong("fim"));
 					boolean ultima = fim.equals(Instant.ofEpochMilli(rs.getLong("cfim")));

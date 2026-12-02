@@ -542,6 +542,54 @@
   "POST /api/cliente/agenda/desligar": {
    "classe": "escrita"
   },
+  "GET /api/cliente/agenda": {
+   "classe": "global"
+  },
+  "GET /api/cliente/agenda/compromissos": {
+   "classe": "lista"
+  },
+  "GET /api/cliente/agenda/bloqueios": {
+   "classe": "lista"
+  },
+  "GET /api/cliente/agenda/horarios": {
+   "classe": "lista"
+  },
+  "GET /api/cliente/agenda/hoje": {
+   "classe": "global"
+  },
+  "POST /api/cliente/agenda/compromissos/previa": {
+   "classe": "escrita"
+  },
+  "POST /api/cliente/agenda/compromissos": {
+   "classe": "escrita"
+  },
+  "POST /api/cliente/agenda/compromissos/{id}/mover": {
+   "classe": "por_id"
+  },
+  "POST /api/cliente/agenda/compromissos/{id}/cancelar": {
+   "classe": "por_id"
+  },
+  "POST /api/cliente/agenda/compromissos/{id}/aprovar": {
+   "classe": "por_id"
+  },
+  "POST /api/cliente/agenda/compromissos/{id}/confirmar": {
+   "classe": "por_id"
+  },
+  "POST /api/cliente/agenda/compromissos/{id}/atendido": {
+   "classe": "por_id"
+  },
+  "POST /api/cliente/agenda/compromissos/{id}/falta": {
+   "classe": "por_id"
+  },
+  "POST /api/cliente/agenda/bloqueios/previa": {
+   "classe": "escrita"
+  },
+  "POST /api/cliente/agenda/bloqueios": {
+   "classe": "escrita"
+  },
+  "DELETE /api/cliente/agenda/bloqueios/{id}": {
+   "classe": "por_id"
+  },
   "GET /api/cliente/uso": {
    "classe": "global"
   },

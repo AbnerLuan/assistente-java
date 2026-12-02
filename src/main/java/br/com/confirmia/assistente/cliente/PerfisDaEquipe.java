@@ -38,7 +38,7 @@ final class PerfisDaEquipe {
 	private PerfisDaEquipe() {
 	}
 
-	/** Recepção: atende as conversas, responde, vê a fila, os bloqueios e os números do Início. */
+	/** Recepção: atende as conversas, responde, vê a fila, os bloqueios e os números do Início, e opera a agenda. */
 	private static Map<String, String> recepcao() {
 		var grade = new LinkedHashMap<String, String>();
 		grade.put("atendimento_indicadores", CatalogoDePermissoes.VER);
@@ -46,6 +46,8 @@ final class PerfisDaEquipe {
 		grade.put("atendimento_envio", CatalogoDePermissoes.EDITAR);
 		grade.put("atendimento_fila", CatalogoDePermissoes.VER);
 		grade.put("atendimento_bloqueios", CatalogoDePermissoes.VER);
+		// AG3 (DAG3.1): a recepção opera o calendário da agenda
+		grade.put("agenda", CatalogoDePermissoes.EDITAR);
 		return grade;
 	}
 

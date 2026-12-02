@@ -333,10 +333,10 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 	// --- remarcar ---
 
 	@Override
-	public Compromisso remarcar(long compromissoId, Instant novoInicio, @Nullable Map<Tipo, Long> recursos, Autor autor) {
+	public Compromisso remarcar(long compromissoId, Instant novoInicio, @Nullable Map<Tipo, Long> recursos, boolean encaixe, Autor autor) {
 		portao.exigir();
 		try {
-			return Objects.requireNonNull(transacao.execute(status -> remarcarNaTransacao(compromissoId, novoInicio, recursos, autor)));
+			return Objects.requireNonNull(transacao.execute(status -> remarcarNaTransacao(compromissoId, novoInicio, recursos, encaixe, autor)));
 		}
 		catch (RuntimeException erro) {
 			if (horarioOcupado(erro)) {
@@ -352,7 +352,7 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 		}
 	}
 
-	private Compromisso remarcarNaTransacao(long compromissoId, Instant novoInicio, @Nullable Map<Tipo, Long> pedidos, Autor autor) {
+	private Compromisso remarcarNaTransacao(long compromissoId, Instant novoInicio, @Nullable Map<Tipo, Long> pedidos, boolean encaixe, Autor autor) {
 		Instant agora = relogio.instant();
 		Compromisso c = repositorio.compromisso(compromissoId, true).orElseThrow(OperacoesDaAgendaPadrao::naoEncontrado);
 		Situacao nova = MaquinaDeEstados.transicao(c.situacao(), Acao.REMARCAR);
@@ -361,6 +361,9 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 		}
 		Agenda agenda = repositorio.agenda(c.agendaId()).orElseThrow(OperacoesDaAgendaPadrao::naoEncontrado);
 		boolean ia = autor.origem() == Origem.IA;
+		if (ia && encaixe) {
+			throw new ErroDaAgenda("encaixe_so_da_equipe");
+		}
 		var atuais = c.recursos();
 		// As ocupações velhas saem primeiro e as novas entram na mesma transação: quem lê de fora vê o horário velho ou o novo, nunca os dois nem nenhum
 		repositorio.apagarOcupacoes(compromissoId);
@@ -384,7 +387,7 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 			if (ia) {
 				throw new ErroDaAgenda("servico_nao_marcavel_pela_ia");
 			}
-			if (!repositorio.ocupacoes(escolhidos.stream().map(RecursoEscolhido::id).toList(), novoInicio, novoFim).isEmpty()) {
+			if (!encaixe && !repositorio.ocupacoes(escolhidos.stream().map(RecursoEscolhido::id).toList(), novoInicio, novoFim).isEmpty()) {
 				// as ocupações velhas já saíram; o banco só confere as que não são de encaixe, então a conferência completa é daqui, como no marcar livre
 				throw new ErroDaAgenda(OCUPADO);
 			}
@@ -420,13 +423,13 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 					}
 				}
 			}
-			escolhidos = avaliar(montado, agora, novoInicio, fixos, ia, false);
+			escolhidos = avaliar(montado, agora, novoInicio, fixos, ia, encaixe);
 		}
 		Instant pendenteAte = nova == Situacao.PENDENTE ? agora.plus(Duration.ofMinutes(agenda.pendenteValidadeMin())) : null;
-		gravarOcupacoes(compromissoId, escolhidos, novoInicio, novoFim, duracaoMin, pausaInicio, pausa, false);
+		gravarOcupacoes(compromissoId, escolhidos, novoInicio, novoFim, duracaoMin, pausaInicio, pausa, encaixe);
 		repositorio.atualizarHorario(compromissoId, novoInicio, novoFim, nova, pendenteAte, agora);
-		// remarcar não pede encaixe: o horário novo é conferido como o de qualquer marcação, e o encaixe antigo não passa para ele
-		repositorio.definirEncaixe(compromissoId, false);
+		// o encaixe vale só para o horário novo: sem pedir de novo, o encaixe antigo não passa para ele (DAG3.5)
+		repositorio.definirEncaixe(compromissoId, encaixe);
 		repositorio.inserirEvento(compromissoId, "remarcado", autor.origem(), c.inicio(), novoInicio, autor.usuarioId(), agora);
 		return repositorio.compromisso(compromissoId, false).orElseThrow();
 	}

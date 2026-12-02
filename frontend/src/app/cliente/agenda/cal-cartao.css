@@ -1,0 +1,168 @@
+/* Spec AG3: o calendário. Celular primeiro (360 px): nada com largura fixa, tudo quebra linha e encolhe, nenhuma rolagem horizontal. Só tokens do design system. */
+:host {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Na grade o cartão mede exatamente o intervalo (a posição fixa a altura): o host é o contêiner, e o conteúdo se compacta pela altura que sobra */
+:host-context(.cal-posicao) {
+  container-type: size;
+}
+
+/* O cartão do compromisso */
+.cal-cartao {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: var(--otz-space-2xs) var(--otz-space-xs);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-border-control);
+  border-radius: var(--otz-radius-control);
+  background-color: var(--otz-color-bg-tint);
+  color: var(--otz-color-text-default);
+  font: var(--otz-typography-dense);
+  text-align: left;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+:host-context(app-lista-da-agenda) .cal-cartao,
+.cal-lista .cal-cartao {
+  height: auto;
+  min-height: var(--otz-control-height-lg);
+}
+
+.cal-cartao:focus-visible {
+  outline-width: var(--otz-border-width-thick);
+  outline-style: solid;
+  outline-color: var(--otz-color-border-active);
+  outline-offset: var(--otz-space-none);
+}
+
+.cal-cartao--pendente {
+  background-color: var(--otz-color-status-pendente-bg);
+  color: var(--otz-color-status-pendente-text);
+}
+
+.cal-cartao--confirmado,
+.cal-cartao--atendido {
+  background-color: var(--otz-color-status-concluido-bg);
+  color: var(--otz-color-status-concluido-text);
+}
+
+.cal-cartao--faltou {
+  background-color: var(--otz-color-feedback-error-bg);
+  color: var(--otz-color-feedback-error-text);
+}
+
+.cal-cartao--cancelado {
+  background-color: var(--otz-color-bg-subtle);
+  color: var(--otz-color-text-secondary);
+  text-decoration: line-through;
+}
+
+.cal-cartao__hora {
+  font: var(--otz-typography-label);
+}
+
+.cal-cartao__nome {
+  font: var(--otz-typography-label);
+}
+
+.cal-cartao__selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--otz-space-2xs);
+}
+
+.cal-selo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+  padding: var(--otz-space-none) var(--otz-space-xs);
+  border-radius: var(--otz-radius-pill);
+  background-color: var(--otz-color-bg-surface);
+  color: var(--otz-color-text-default);
+}
+
+.cal-selo__texto {
+  display: inline;
+}
+
+/* Pouca altura (até 1 h na grade): hora e nome na mesma linha, serviço embaixo; da situação só o ícone (o texto está no nome acessível) */
+@container (max-height: 4.5rem) {
+  .cal-cartao {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    column-gap: var(--otz-space-xs);
+  }
+
+  .cal-cartao__servico {
+    flex-basis: 100%;
+    order: 3;
+  }
+
+  .cal-cartao__selos {
+    order: 2;
+  }
+
+  .cal-cartao__quem,
+  .cal-selo[data-origem],
+  .cal-selo[data-encaixe],
+  .cal-selo__texto {
+    display: none;
+  }
+
+  .cal-selo {
+    padding: var(--otz-space-none);
+    background-color: transparent;
+  }
+}
+
+/* Muito pouca altura (30 min): só hora e nome numa linha */
+@container (max-height: 2.5rem) {
+  .cal-cartao {
+    flex-wrap: nowrap;
+  }
+
+  .cal-cartao__hora {
+    flex: none;
+  }
+
+  .cal-cartao__nome {
+    min-width: 0;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+  }
+
+  .cal-cartao__servico {
+    display: none;
+  }
+}
+
+/* Compromisso de 30 minutos ou menos na grade: só a hora e o nome (e o ícone da situação); o resto está no nome acessível e no detalhe */
+.cal-cartao--compacto .cal-cartao__servico,
+.cal-cartao--compacto .cal-cartao__quem,
+.cal-cartao--compacto .cal-selo[data-origem],
+.cal-cartao--compacto .cal-selo[data-encaixe],
+.cal-cartao--compacto .cal-selo__texto {
+  display: none;
+}
+
+.cal-cartao--compacto {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--otz-space-xs);
+}

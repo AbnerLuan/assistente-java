@@ -16,6 +16,7 @@ import { EuService } from '../core/eu.service';
 import { DadosCadastraisService } from './dados-cadastrais.service';
 import { NumerosService } from '../numeros/numeros.service';
 import { SeletorDeNumero } from './seletor-de-numero';
+import { AgendaNoInicio } from './agenda/agenda-no-inicio';
 import { fraseDasPassagens } from '../atendimento/indicadores/formato';
 
 // O apoio do passo do termo para quem não é o responsável (W4): só ele aceita
@@ -127,7 +128,7 @@ export function fraseDoDestaque(n: number): string {
 // O Início do painel do cliente (spec P, D7): os números da promessa, com o atendimento fora do horário em destaque. Nunca em dólar.
 @Component({
   selector: 'app-inicio-do-cliente',
-  imports: [RouterLink, SeletorDeNumero],
+  imports: [RouterLink, SeletorDeNumero, AgendaNoInicio],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './cliente.css',
   styles: `
@@ -310,6 +311,9 @@ export function fraseDoDestaque(n: number): string {
         }
       </section>
     }
+
+    <!-- Spec AG3, DAG3.13: os números da agenda (o componente só pede com o item agenda no menu) -->
+    <app-agenda-no-inicio />
 
     @if (erro()) {
       <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="inicio">

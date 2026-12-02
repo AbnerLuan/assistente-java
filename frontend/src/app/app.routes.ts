@@ -162,6 +162,13 @@ export const routes: Routes = [
         canDeactivate: [alteracoesPendentesGuard],
       },
       {
+        // Spec AG3: o calendário da agenda (a função `agenda`; o servidor dá 404 com a chave geral desligada)
+        path: 'agenda',
+        title: 'Agenda',
+        data: { funcao: 'agenda' },
+        loadComponent: () => import('./cliente/agenda/agenda.page').then((m) => m.AgendaPage),
+      },
+      {
         path: 'agenda/configurar',
         title: 'Agenda',
         data: { funcao: 'cliente_config' },

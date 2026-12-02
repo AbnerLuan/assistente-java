@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.function.Function;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -134,8 +135,31 @@ public class EnvioPeloPainel {
 	 * A reserva da chave (idempotência, at-most-once) em volta de {@link EnvioNaConversa#enviarNaConversa}. {@code texto} e {@code chave} já
 	 * validados. {@code usuarioId} é nulo para o dono, que aparece como {@code login} {@code master}.
 	 */
-	public ResultadoPainel enviarPeloPainel(ConversaDoModulo conversa, Numero numero, String texto, String chave, Long usuarioId,
+	public ResultadoPainel enviarPeloPainel(ConversaDoModulo conversa, Numero numero, String texto, String chave, @Nullable Long usuarioId,
 			String login) {
+		return enviar(conversa, numero.id(), numero.instancia(), texto, chave, usuarioId, login,
+				(registrar, prazo, reservar) -> envioNaConversa.enviarNaConversa(conversa, numero, texto, registrar, prazo, reservar));
+	}
+
+	/**
+	 * O mesmo envio, a partir só da conversa (o número e a instância são lidos aqui, e a conferência é a do {@link EnvioNaConversa}): é a entrada de quem não conhece o tipo do número, como o
+	 * aviso do cancelamento da agenda.
+	 */
+	public ResultadoPainel enviarPeloPainel(ConversaDoModulo conversa, String texto, String chave, @Nullable Long usuarioId, String login) {
+		String instancia = jdbc.sql("SELECT instancia FROM numero WHERE id = ?").param(conversa.numeroId()).query(String.class).optional()
+				.orElseThrow(() -> new EnvioNaConversa.Recusa("numero_indisponivel"));
+		return enviar(conversa, conversa.numeroId(), instancia, texto, chave, usuarioId, login,
+				(registrar, prazo, reservar) -> envioNaConversa.enviarNaConversa(conversa.id(), texto, registrar, prazo, reservar));
+	}
+
+	/** Como o envio sai: com o número já lido, ou pelo id da conversa. */
+	private interface Disparo {
+
+		Envio enviar(Function<String, Long> registrar, Duration prazo, Runnable reservar);
+	}
+
+	private ResultadoPainel enviar(ConversaDoModulo conversa, long numeroId, String instancia, String texto, String chave, @Nullable Long usuarioId,
+			String login, Disparo disparo) {
 		String sha = sha256(texto);
 		// Chave que já tem desfecho não precisa do lock (duplo clique, F5, rede que caiu)
 		ResultadoPainel anterior = daChave(chave, conversa.id(), sha);
@@ -150,17 +174,17 @@ public class EnvioPeloPainel {
 			if (ja != null) {
 				throw new Concluido(ja);
 			}
-			limiteDoMinuto(numero.id());
+			limiteDoMinuto(numeroId);
 			jdbc.sql("INSERT INTO atendimento_envio_painel (chave, conversa_id, numero_id, texto_sha256, usuario_id, login, "
 					+ "estado, criado_em) VALUES (?, ?, ?, ?, ?, ?, 'enviando', ?) ON CONFLICT(tenant_id, chave) DO NOTHING")
-					.params(chave, conversa.id(), numero.id(), sha, usuarioId, login, agora()).update();
+					.params(java.util.Arrays.asList(chave, conversa.id(), numeroId, sha, usuarioId, login, agora())).update();
 		});
 
 		Function<String, Long> registrar = waMsgId -> {
 			var entrada = new Entrada(conversa.jid(), "individual", "", "", "texto", texto, waMsgId == null ? "" : waMsgId, null,
 					null, null, true);
 			try {
-				gravado[0] = estado.registrarAtendente(conversa, numero.instancia(), entrada, ORIGEM,
+				gravado[0] = estado.registrarAtendente(conversa, instancia, entrada, ORIGEM,
 						mensagemId -> jdbc.sql("UPDATE atendimento_envio_painel SET estado = 'enviado', wa_msg_id = ?, "
 								+ "mensagem_id = ?, concluido_em = ? WHERE chave = ?").params(waMsgId, mensagemId, agora(), chave)
 								.update());
@@ -176,7 +200,7 @@ public class EnvioPeloPainel {
 
 		Envio envio;
 		try {
-			envio = envioNaConversa.enviarNaConversa(conversa, numero, texto, registrar, espera.espera(), reservar);
+			envio = disparo.enviar(registrar, espera.espera(), reservar);
 		}
 		catch (Concluido c) {
 			return c.resultado;

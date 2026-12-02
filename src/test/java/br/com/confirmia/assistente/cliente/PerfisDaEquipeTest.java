@@ -18,11 +18,24 @@ class PerfisDaEquipeTest {
 	@Test
 	void d16_recepcao_e_gestao_sao_exatamente_as_da_spec() {
 		assertThat(PerfisDaEquipe.grade("recepcao")).containsExactlyInAnyOrderEntriesOf(Map.of("atendimento_conversas", "editar", "atendimento_envio", "editar",
-				"atendimento_fila", "ver", "atendimento_bloqueios", "ver", "atendimento_indicadores", "ver"));
+				"atendimento_fila", "ver", "atendimento_bloqueios", "ver", "atendimento_indicadores", "ver", "agenda", "editar"));
 		var gestao = PerfisDaEquipe.grade("gestao");
 		assertThat(gestao).containsAllEntriesOf(PerfisDaEquipe.grade("recepcao").entrySet().stream().filter(e -> !e.getKey().equals("atendimento_bloqueios"))
 				.collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)));
 		assertThat(gestao).containsEntry("cliente_config", "editar").containsEntry("numeros", "editar").containsEntry("atendimento_bloqueios", "editar");
+	}
+
+	/** CAG3.7 (DAG3.1): a Recepção e a Gestão operam o calendário; a V46 deu a mesma função aos usuários de hoje, e eles seguem reconhecidos. */
+	@Test
+	void cag3_7_recepcao_e_gestao_ganham_agenda_editar_e_o_responsavel_do_padrao_tambem() {
+		assertThat(PerfisDaEquipe.grade("recepcao")).containsEntry("agenda", "editar");
+		assertThat(PerfisDaEquipe.grade("gestao")).containsEntry("agenda", "editar");
+		assertThat(PerfisDaEquipe.perfilDe(PerfisDaEquipe.grade("recepcao"))).isEqualTo("recepcao");
+		assertThat(PerfisDaEquipe.perfilDe(PerfisDaEquipe.grade("gestao"))).isEqualTo("gestao");
+		assertThat(FuncoesDoCliente.tecnica("agenda")).as("agenda não é função técnica").isFalse();
+		assertThat(new PropriedadesDaConta(java.util.List.of("numeros:editar", "agenda:editar"), java.util.List.of("estetica"), false,
+				"https://app.deuretorno.com.br")
+				.grade()).containsEntry("agenda", "editar");
 	}
 
 	@Test

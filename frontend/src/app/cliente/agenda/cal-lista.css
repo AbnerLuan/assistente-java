@@ -1,0 +1,62 @@
+/* Spec AG3: o calendário. Celular primeiro (360 px): nada com largura fixa, tudo quebra linha e encolhe, nenhuma rolagem horizontal. Só tokens do design system. */
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cal-lista__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--otz-space-xs);
+  min-width: 0;
+}
+
+/* Na Lista o bloqueio é um item do fluxo, com o mesmo recuo do cartão (a regra do bloqueio da grade é absoluta e vem depois: por isso a especificidade maior) */
+.cal-lista .cal-bloqueio.cal-bloqueio--lista {
+  position: static;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--otz-control-height-lg);
+  margin: var(--otz-space-none);
+  padding: var(--otz-space-2xs) var(--otz-space-xs);
+  border-radius: var(--otz-radius-control);
+}
+
+/* A Lista */
+.cal-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-md);
+  min-width: 0;
+}
+
+.cal-lista__dia {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  min-width: 0;
+}
+
+.cal-lista__titulo {
+  margin: var(--otz-space-none);
+  font: var(--otz-typography-section-title);
+}
+
+.cal-lista__itens {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-sm);
+  margin: var(--otz-space-none);
+  padding: var(--otz-space-none);
+  list-style: none;
+}
+
+.cal-lista__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  min-width: 0;
+}

@@ -145,6 +145,23 @@ class GoldenAtendimentoTest extends GoldenBase {
 		l.add(new Erro("POST " + ag + "/servicos/sugestao", "404", "POST", ag + "/servicos/sugestao", null));
 		l.add(new Erro("POST " + ag + "/ligar", "404", "POST", ag + "/ligar", null));
 		l.add(new Erro("POST " + ag + "/desligar", "404", "POST", ag + "/desligar", null));
+		// Spec AG3: o calendário. Com a chave desligada e a função agenda desligada, as 16 rotas respondem 404 antes de ler qualquer tabela da agenda (CAG3.16, CAG3.17)
+		l.add(new Erro("GET " + ag, "404", "GET", ag, null));
+		l.add(new Erro("GET " + ag + "/compromissos", "404", "GET", ag + "/compromissos?de=2026-10-01&ate=2026-10-02", null));
+		l.add(new Erro("GET " + ag + "/bloqueios", "404", "GET", ag + "/bloqueios?de=2026-10-01&ate=2026-10-02", null));
+		l.add(new Erro("GET " + ag + "/horarios", "404", "GET", ag + "/horarios?servico_id=1&data=2026-10-01", null));
+		l.add(new Erro("GET " + ag + "/hoje", "404", "GET", ag + "/hoje", null));
+		l.add(new Erro("POST " + ag + "/compromissos/previa", "404", "POST", ag + "/compromissos/previa", "{}"));
+		l.add(new Erro("POST " + ag + "/compromissos", "404", "POST", ag + "/compromissos", "{}"));
+		l.add(new Erro("POST " + ag + "/compromissos/{id}/mover", "404", "POST", ag + "/compromissos/1/mover", "{}"));
+		l.add(new Erro("POST " + ag + "/compromissos/{id}/cancelar", "404", "POST", ag + "/compromissos/1/cancelar", "{}"));
+		l.add(new Erro("POST " + ag + "/compromissos/{id}/aprovar", "404", "POST", ag + "/compromissos/1/aprovar", null));
+		l.add(new Erro("POST " + ag + "/compromissos/{id}/confirmar", "404", "POST", ag + "/compromissos/1/confirmar", null));
+		l.add(new Erro("POST " + ag + "/compromissos/{id}/atendido", "404", "POST", ag + "/compromissos/1/atendido", null));
+		l.add(new Erro("POST " + ag + "/compromissos/{id}/falta", "404", "POST", ag + "/compromissos/1/falta", null));
+		l.add(new Erro("POST " + ag + "/bloqueios/previa", "404", "POST", ag + "/bloqueios/previa", "{}"));
+		l.add(new Erro("POST " + ag + "/bloqueios", "404", "POST", ag + "/bloqueios", "{}"));
+		l.add(new Erro("DELETE " + ag + "/bloqueios/{id}", "404", "DELETE", ag + "/bloqueios/1", null));
 		l.add(new Erro("POST /gateway/retorno", "sem-gateway", "POST", "/gateway/retorno", "{}"));
 		l.add(new Erro("POST /gateway/retorno/", "404", "POST", "/gateway/retorno/", "{}"));
 		return l;
