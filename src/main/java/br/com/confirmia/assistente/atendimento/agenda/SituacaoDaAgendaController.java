@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.confirmia.assistente.agenda.Agenda;
+import br.com.confirmia.assistente.agenda.AvisosDaAgenda;
 import br.com.confirmia.assistente.agenda.ConsultasDaAgenda;
 import br.com.confirmia.assistente.agenda.ErroDaAgenda;
 import br.com.confirmia.assistente.agenda.PortaoDaAgenda;
@@ -29,10 +30,14 @@ class SituacaoDaAgendaController {
 
 	private final PortaoDaAgenda portao;
 	private final ConsultasDaAgenda consultas;
+	private final AvisosDaAgenda avisos;
+	private final GrupoConfiguradoDaAgenda grupo;
 
-	SituacaoDaAgendaController(PortaoDaAgenda portao, ConsultasDaAgenda consultas) {
+	SituacaoDaAgendaController(PortaoDaAgenda portao, ConsultasDaAgenda consultas, AvisosDaAgenda avisos, GrupoConfiguradoDaAgenda grupo) {
 		this.portao = portao;
 		this.consultas = consultas;
+		this.avisos = avisos;
+		this.grupo = grupo;
 	}
 
 	@GetMapping("/api/cliente/agenda/situacao")
@@ -52,7 +57,7 @@ class SituacaoDaAgendaController {
 		}
 		catch (ErroDaAgenda semAgenda) {
 			return new SituacaoDaAgenda(true, false, null, null, new SituacaoDaAgenda.Servicos(0, 0), new SituacaoDaAgenda.Recursos(0, 0, 0),
-					new SituacaoDaAgenda.Numeros(0, List.of()), grupoConfigurado(), null, null, null, avisosAoDono());
+					new SituacaoDaAgenda.Numeros(0, List.of()), false, null, null, null, false);
 		}
 		Agenda agenda = visao.agenda();
 		long ativos = visao.servicos().stream().filter(s -> s.servico().ativo()).count();
@@ -60,7 +65,7 @@ class SituacaoDaAgendaController {
 		var numeros = consultas.numerosDaAgenda(agenda.idGravado());
 		return new SituacaoDaAgenda(true, agenda.ativa(), agenda.modoIa(), agenda.fuso(), new SituacaoDaAgenda.Servicos(ativos, marcaveis),
 				new SituacaoDaAgenda.Recursos(recursos(visao, Tipo.PROFISSIONAL), recursos(visao, Tipo.SALA), recursos(visao, Tipo.EQUIPAMENTO)),
-				new SituacaoDaAgenda.Numeros(numeros.size(), numeros), grupoConfigurado(),
+				new SituacaoDaAgenda.Numeros(numeros.size(), numeros), grupo.em(numeros),
 				new SituacaoDaAgenda.Confirmacao(agenda.confirmacaoAtiva(), agenda.confirmacaoHora()),
 				new SituacaoDaAgenda.Lembrete(agenda.lembreteMinAntes() != null, agenda.lembreteMinAntes()), agenda.listaDeEspera(), avisosAoDono());
 	}
@@ -69,16 +74,9 @@ class SituacaoDaAgendaController {
 		return visao.recursos().stream().filter(r -> r.recurso().ativo() && r.recurso().tipo() == tipo).count();
 	}
 
-	/**
-	 * O grupo da equipe está configurado? TODO(AG7): vem do grupo configurado da agenda (a AG7 grava); até lá, desconhecido ({@code null}: o campo some da resposta e a ficha mostra "não
-	 * informado").
-	 */
-	private @org.jspecify.annotations.Nullable Boolean grupoConfigurado() {
-		return null;
-	}
-
-	/** Os avisos ao dono estão ligados? TODO(AG7): vem de {@code agenda.avisos_json} e {@code agenda_aviso_telefone}; até lá, desconhecido. */
-	private @org.jspecify.annotations.Nullable Boolean avisosAoDono() {
-		return null;
+	/** Os avisos ao dono estão ligados? Há telefone do dono cadastrado e ao menos um aviso ligado (AG7, {@code agenda.avisos_json} e {@code agenda_aviso_telefone}). */
+	private boolean avisosAoDono() {
+		var visao = avisos.ver();
+		return !visao.telefones().isEmpty() && visao.avisos().values().stream().anyMatch(Boolean::booleanValue);
 	}
 }

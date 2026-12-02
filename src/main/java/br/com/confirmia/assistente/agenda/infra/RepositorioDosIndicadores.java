@@ -118,12 +118,12 @@ public class RepositorioDosIndicadores {
 				.query((rs, i) -> new SituacoesDosPassados(rs.getLong("atendidos"), rs.getLong("faltas"), rs.getLong("sem_registro"))).single();
 	}
 
-	/** Os compromissos aprovados no período depois de uma oferta da lista de espera e ainda de pé (marcado, confirmado, atendido ou faltou). */
+	/** Alinhado ao indicador da AG6 ({@code RepositorioDaEspera.recuperadosPelaEspera}): só a oferta que virou marcado (evento {@code aprovado} depois, por id, do {@code oferta_da_espera}) e ainda de pé. */
 	public long recuperadosPelaEspera(long agendaId, Instant de, Instant ate) {
 		return jdbc.sql("""
 				SELECT count(DISTINCT c.id) FROM agenda_evento a JOIN agenda_compromisso c ON c.id = a.compromisso_id
 				 WHERE c.agenda_id = ? AND a.tipo = 'aprovado' AND a.em >= ? AND a.em < ? AND c.situacao IN ('marcado', 'confirmado', 'atendido', 'faltou')
-				   AND EXISTS (SELECT 1 FROM agenda_evento o WHERE o.compromisso_id = c.id AND o.tipo = 'oferta_da_espera' AND o.em <= a.em)
+				   AND EXISTS (SELECT 1 FROM agenda_evento o WHERE o.compromisso_id = c.id AND o.tipo = 'oferta_da_espera' AND a.id > o.id)
 				""").params(agendaId, ts(de), ts(ate)).query(Long.class).single();
 	}
 

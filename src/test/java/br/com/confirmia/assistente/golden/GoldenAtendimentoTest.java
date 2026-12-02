@@ -322,6 +322,10 @@ class GoldenAtendimentoTest extends GoldenBase {
 			m.put(rota,
 					"rota nova da AG4 (aba Regras da agenda), só da equipe, no molde das regras fixas, com versões e datas geradas: coberta por RegrasDaAgendaDaEquipeTest");
 		}
+		for (String rota : new String[]{"GET /api/cliente/agenda/situacao", "GET /api/cliente/agenda/uso-da-ia", "GET /api/cliente/indicadores/agenda"}) {
+			m.put(rota,
+					"rota nova da AG8 (ficha da equipe e indicadores da agenda), sem comportamento do Python para comparar, com datas e valores do cenario: coberta por SituacaoDoGrupoEDosAvisosTest, UsoDaIaNaAgendaTest e IndicadoresDaAgendaNoPainelTest");
+		}
 		for (String rota : new String[]{"GET /api/equipe/membros", "PUT /api/equipe/membros/{id}/publicar-ia"}) {
 			m.put(rota,
 					"rota nova da I2 (CAI2.5: quem da equipe pode publicar a IA), só do dono, sem comportamento do Python para comparar, com ids e datas gerados: coberta por QuemPublicaAIaTest");

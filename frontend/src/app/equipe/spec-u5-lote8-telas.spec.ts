@@ -101,7 +101,7 @@ describe('CAU5.26.1: abas da ficha', () => {
     const marcadas = Array.from((f.nativeElement as HTMLElement).querySelectorAll('[aria-current="page"]'));
     expect(marcadas.map((a) => a.getAttribute('data-aba'))).toEqual(['indicadores']);
     expect(q(f, 'nav')!.classList.contains('otz-abas')).toBe(true);
-    expect((f.nativeElement as HTMLElement).querySelectorAll('.otz-abas__aba').length).toBe(7);
+    expect((f.nativeElement as HTMLElement).querySelectorAll('.otz-abas__aba').length).toBe(8);
   });
 });
 

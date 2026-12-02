@@ -22,7 +22,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * O uso da IA na agenda (AG8, DG8.7), lido de {@code atendimento_pedido.agenda_json} (voltas, custo, efeitos), dos envios ativos da agenda e, quando a AG7 gravar, dos comandos do grupo. Os
+ * O uso da IA na agenda (AG8, DG8.7), lido de {@code atendimento_pedido.agenda_json} (voltas, custo, efeitos), dos envios ativos da agenda e dos comandos do grupo (AG7). Os
  * pedidos "com ferramentas da agenda" são os que gravaram o {@code agenda_json} (o laço com a agenda valendo). O custo por marcação é o custo dos pedidos que marcaram (efeito {@code marcar}
  * não simulado) sobre as marcações que fizeram. Nada de texto do contato.
  */
@@ -79,15 +79,20 @@ class UsoDaIaNaAgenda {
 		var envios = indicadores.enviosAtivos(desde, ate).stream().map(e -> new UsoDaIaNaAgendaOut.Envio(e.tipo(), e.estado(), e.quantos())).toList();
 		return new UsoDaIaNaAgendaOut(new UsoDaIaNaAgendaOut.Periodo(desde.toString(), ate.toString(), (int) ChronoUnit.DAYS.between(desde, ate) + 1), voltas.size(),
 				new UsoDaIaNaAgendaOut.Voltas(media(voltas), p90(voltas)), foraDoContrato, marcacoes, custoDasMarcacoes.setScale(CASAS, RoundingMode.HALF_UP), porMarcacao,
-				comandosDoGrupo(), envios);
+				comandosDoGrupo(inicio, fim), envios);
 	}
 
-	/**
-	 * O custo dos comandos do grupo (AG7, {@code agenda_comando.custo_usd}, por comando). TODO(AG7): consultar a tabela da AG7 no período (recebe o início e o fim) quando ela existir; até lá, {@code null} (o campo some da
-	 * resposta).
-	 */
-	private UsoDaIaNaAgendaOut.@Nullable Comandos comandosDoGrupo() {
-		return null;
+	/** Os comandos do grupo no período (AG7, {@code agenda_comando}: um por mensagem, com o custo da IA); sem nenhum, {@code null} (o campo some da resposta). */
+	private UsoDaIaNaAgendaOut.@Nullable Comandos comandosDoGrupo(Instant inicio, Instant fim) {
+		var linha = jdbc.sql("SELECT count(*) AS total, coalesce(sum(custo_usd), 0) AS custo FROM agenda_comando WHERE criado_em >= ? AND criado_em < ?")
+				.params(OffsetDateTime.ofInstant(inicio, ZoneOffset.UTC), OffsetDateTime.ofInstant(fim, ZoneOffset.UTC))
+				.query((rs, i) -> new Object[]{rs.getLong("total"), rs.getBigDecimal("custo")}).single();
+		long total = (Long) linha[0];
+		if (total == 0) {
+			return null;
+		}
+		BigDecimal custo = ((BigDecimal) linha[1]).setScale(CASAS, RoundingMode.HALF_UP);
+		return new UsoDaIaNaAgendaOut.Comandos(total, custo, custo.divide(BigDecimal.valueOf(total), CASAS, RoundingMode.HALF_UP));
 	}
 
 	private static @Nullable JsonNode lerJson(String texto) {

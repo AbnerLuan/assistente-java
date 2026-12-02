@@ -10,7 +10,7 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * CAG8.5 (DG8.7): voltas por pedido (média e p90), custo por marcação e envios ativos batem com o {@code agenda_json} e com {@code agenda_envio} do cenário; a rota só responde na sessão de
- * acesso da equipe (para o cliente, 403). O custo dos comandos do grupo espera a {@code agenda_comando} da AG7 (o campo some até lá).
+ * acesso da equipe (para o cliente, 403). Os comandos do grupo (AG7, {@code agenda_comando}) entram com o total e o custo; sem nenhum, o campo some.
  */
 class UsoDaIaNaAgendaTest extends BaseDaAgendaNoPainel {
 
@@ -57,7 +57,7 @@ class UsoDaIaNaAgendaTest extends BaseDaAgendaNoPainel {
 		assertThat(u.get("marcacoes_pela_ia").asLong()).isEqualTo(2);
 		assertThat(u.get("custo_das_marcacoes_usd").asDouble()).isEqualTo(0.04);
 		assertThat(u.get("custo_por_marcacao_usd").asDouble()).isEqualTo(0.02);
-		assertThat(u.has("comandos")).as("a AG7 ainda não gravou comandos").isFalse();
+		assertThat(u.has("comandos")).as("sem comandos no período o campo some").isFalse();
 		// a resposta da agenda não é envio ativo
 		assertThat(u.get("envios_ativos").toString()).isEqualTo("[{\"tipo\":\"confirmacao\",\"estado\":\"enviada\",\"total\":2},{\"tipo\":\"lembrete\",\"estado\":\"pulada\",\"total\":1}]");
 	}
