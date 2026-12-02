@@ -303,7 +303,7 @@ final class CalendarioJson {
 	}
 
 	/** Só dígitos: com "+" vale o número como veio; sem ele, 10 ou 11 dígitos (DDD e número) levam o 55 do Brasil. De 8 a 20 dígitos. */
-	private static @Nullable String telefoneEmDigitos(Erros erros, String bruto) {
+	static @Nullable String telefoneEmDigitos(Erros erros, String bruto) {
 		String digitos = bruto.replaceAll("[^0-9]", "");
 		if (!bruto.startsWith("+") && (digitos.length() == 10 || digitos.length() == 11)) {
 			digitos = "55" + digitos;

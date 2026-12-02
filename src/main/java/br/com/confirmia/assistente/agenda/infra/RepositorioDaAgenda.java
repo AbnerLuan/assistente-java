@@ -553,6 +553,33 @@ public class RepositorioDaAgenda {
 		return jdbc.sql("DELETE FROM agenda_bloqueio WHERE id = ?").param(id).update() > 0;
 	}
 
+	/**
+	 * Grava na fila a vaga que o compromisso deixa ao liberar o horário (AG6, DG6.2), na mesma transação de quem o libera e antes de as ocupações saírem (os recursos vêm delas). Só se a agenda
+	 * tem lista de espera e existe entrada ativa; o encaixe não ocupava nada e não gera vaga.
+	 */
+	public void registrarVagaDoCompromisso(long compromissoId, String motivo, Instant agora) {
+		jdbc.sql("INSERT INTO agenda_vaga (agenda_id, recurso_ids, periodo, motivo, criada_em) "
+				+ "SELECT c.agenda_id, ARRAY(SELECT DISTINCT o.recurso_id FROM agenda_ocupacao o WHERE o.compromisso_id = c.id ORDER BY 1), tstzrange(c.inicio, c.fim, '[)'), ?, ? "
+				+ "FROM agenda_compromisso c JOIN agenda a ON a.id = c.agenda_id WHERE c.id = ? AND NOT c.encaixe AND a.lista_de_espera "
+				+ "AND EXISTS (SELECT 1 FROM agenda_ocupacao o WHERE o.compromisso_id = c.id) "
+				+ "AND EXISTS (SELECT 1 FROM agenda_espera e WHERE e.agenda_id = c.agenda_id AND e.situacao = 'ativa')")
+				.params(motivo, ts(agora), compromissoId).update();
+	}
+
+	/** O mesmo para o bloqueio que sai (AG6, DG6.2): o período e os recursos dele (todos os ativos da agenda, se o bloqueio era geral); antes de apagar o bloqueio. */
+	public void registrarVagaDoBloqueio(long bloqueioId, Instant agora) {
+		jdbc.sql("INSERT INTO agenda_vaga (agenda_id, recurso_ids, periodo, motivo, criada_em) "
+				+ "SELECT b.agenda_id, CASE WHEN b.recurso_id IS NULL THEN ARRAY(SELECT r.id FROM agenda_recurso r WHERE r.agenda_id = b.agenda_id AND r.ativo ORDER BY r.id) "
+				+ "ELSE ARRAY[b.recurso_id] END, b.periodo, 'bloqueio_removido', ? FROM agenda_bloqueio b JOIN agenda a ON a.id = b.agenda_id "
+				+ "WHERE b.id = ? AND a.lista_de_espera AND EXISTS (SELECT 1 FROM agenda_espera e WHERE e.agenda_id = b.agenda_id AND e.situacao = 'ativa')")
+				.params(ts(agora), bloqueioId).update();
+	}
+
+	/** A retenção das vagas da lista de espera (AG6, DG6.11): as processadas antes do limite. */
+	public long apagarVagasProcessadasAte(Instant limite) {
+		return jdbc.sql("DELETE FROM agenda_vaga WHERE processada_em IS NOT NULL AND processada_em < ?").param(ts(limite)).update();
+	}
+
 	/** Grava o evento e devolve o id dele (o {@link br.com.confirmia.assistente.agenda.CompromissoMudou} leva esse id). */
 	public long inserirEvento(long compromissoId, String tipo, Origem origem, @Nullable Instant de, @Nullable Instant para, @Nullable Long por, Instant agora) {
 		return jdbc.sql("INSERT INTO agenda_evento (compromisso_id, tipo, origem, de_inicio, para_inicio, por, em) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id")
@@ -644,6 +671,34 @@ public class RepositorioDaAgenda {
 				+ " FROM agenda_compromisso c WHERE c.agenda_id = ? AND c.situacao IN ('marcado', 'confirmado') AND c.inicio > ? AND c.inicio <= ? "
 				+ "AND NOT EXISTS (SELECT 1 FROM agenda_envio v WHERE v.compromisso_id = c.id AND v.tipo = 'lembrete' AND v.referencia_inicio = c.inicio AND v.evento_id IS NULL) "
 				+ "ORDER BY c.inicio, c.id").params(agendaId, ts(de), ts(ate)).query((rs, i) -> compromisso(rs)).list();
+	}
+
+	/** Uma confirmação pulada no fechamento da janela e o motivo. */
+	public record PuladaDaConfirmacao(Compromisso compromisso, String motivo) {
+	}
+
+	/**
+	 * Os compromissos {@code marcado}, ainda por começar depois de {@code inicioApos}, cuja confirmação do início atual foi pulada pelo número com motivo de fechamento da janela
+	 * ({@code teto}, {@code janela}, {@code numero_parado}) em {@code [de, ate)}; pelo início.
+	 */
+	public List<PuladaDaConfirmacao> confirmacoesPuladas(long agendaId, long numeroId, Instant de, Instant ate, Instant inicioApos) {
+		var motivos = new java.util.HashMap<Long, String>();
+		jdbc.sql("SELECT compromisso_id, motivo FROM agenda_envio WHERE numero_id = ? AND tipo = 'confirmacao' AND evento_id IS NULL AND estado = 'pulada' "
+				+ "AND motivo IN ('teto', 'janela', 'numero_parado') AND reservada_em >= ? AND reservada_em < ? AND compromisso_id IS NOT NULL")
+				.params(numeroId, ts(de), ts(ate)).query((rs, i) -> motivos.put(rs.getLong("compromisso_id"), rs.getString("motivo"))).list();
+		if (motivos.isEmpty()) {
+			return List.of();
+		}
+		var params = new ArrayList<Object>();
+		params.add(agendaId);
+		params.add(ts(inicioApos));
+		params.addAll(motivos.keySet());
+		return jdbc.sql("SELECT " + COLUNAS_COMPROMISSO
+				+ " FROM agenda_compromisso c WHERE c.agenda_id = ? AND c.situacao = 'marcado' AND c.inicio > ? AND c.id IN ("
+				+ marcas(motivos.size())
+				+ ") AND EXISTS (SELECT 1 FROM agenda_envio v WHERE v.compromisso_id = c.id AND v.tipo = 'confirmacao' AND v.referencia_inicio = c.inicio "
+				+ "AND v.evento_id IS NULL AND v.estado = 'pulada') ORDER BY c.inicio, c.id").params(params).query((rs, i) -> compromisso(rs)).list().stream()
+				.map(c -> new PuladaDaConfirmacao(c, motivos.get(c.id()))).toList();
 	}
 
 	/** Os {@code marcado} que começam em {@code [de, ate)} e receberam a confirmação do início atual (enviada, que pode ter saído ou que falhou: a equipe precisa saber de quem ficou sem) e não confirmaram (DG5.8), pelo início. */
@@ -762,7 +817,8 @@ public class RepositorioDaAgenda {
 				+ "falhas_seguidas = CASE WHEN ? OR agenda_envio_numero.falhas_seguidas + 1 >= ? THEN 0 ELSE agenda_envio_numero.falhas_seguidas + 1 END, "
 				+ "pausado_ate = CASE WHEN ? THEN NULL WHEN agenda_envio_numero.falhas_seguidas + 1 >= ? THEN CAST(? AS timestamptz) ELSE agenda_envio_numero.pausado_ate END")
 				.params(java.util.Arrays.asList(numeroId, ts(proximo), ok || pausaJa ? 0 : 1, pausaJa ? ts(pausadoAte) : null, ok, pausaApos, ok, pausaApos,
-						ts(pausadoAte))).update();
+						ts(pausadoAte)))
+				.update();
 	}
 
 	/** Reserva o aviso do dia ({@code sem_confirmacao}, {@code teto}): verdadeiro se foi esta chamada, falso se o dia já tinha o aviso deste tipo para o número. */
@@ -770,6 +826,11 @@ public class RepositorioDaAgenda {
 		return jdbc.sql("INSERT INTO agenda_aviso_do_dia (numero_id, dia, tipo, enviado_em) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING")
 				.params(numeroId, dia, tipo, ts(agora))
 				.update() > 0;
+	}
+
+	/** Solta a reserva do aviso do dia (o envio falhou de vez): a próxima volta pode tentar de novo. */
+	public void liberarAvisoDoDia(long numeroId, java.time.LocalDate dia, String tipo) {
+		jdbc.sql("DELETE FROM agenda_aviso_do_dia WHERE numero_id = ? AND dia = ? AND tipo = ?").params(numeroId, dia, tipo).update();
 	}
 
 	// --- retenção e anonimização ---

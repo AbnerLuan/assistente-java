@@ -99,7 +99,7 @@ public class AgendaNaIa {
 		system.add(1, RegrasDaAgenda.bloco(sessao.regras()));
 		parametros.put("system", system);
 		var tools = new ArrayList<Map<String, Object>>((List<Map<String, Object>>) parametros.get("tools"));
-		tools.addAll(FerramentasDaAgenda.definicoes());
+		tools.addAll(FerramentasDaAgenda.definicoes(sessao.agenda().listaDeEspera()));
 		parametros.put("tools", tools);
 		var escolha = new LinkedHashMap<String, Object>();
 		escolha.put("type", "any");

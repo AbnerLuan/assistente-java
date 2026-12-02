@@ -20,6 +20,7 @@ import br.com.confirmia.assistente.agenda.CompromissoMudou;
 import br.com.confirmia.assistente.agenda.ConsultasDaAgenda;
 import br.com.confirmia.assistente.agenda.EnviosDaAgenda;
 import br.com.confirmia.assistente.agenda.EventoDaAgenda;
+import br.com.confirmia.assistente.agenda.ListaDeEspera;
 import br.com.confirmia.assistente.agenda.Origem;
 import br.com.confirmia.assistente.agenda.PortaoDaAgenda;
 import br.com.confirmia.assistente.agenda.RecursoEscolhido;
@@ -88,6 +89,45 @@ public class EfeitosDaAgenda {
 		}
 	}
 
+	/**
+	 * A oferta aceita em modo sugere (AG6, DG6.5): o pendente fica à espera da equipe e o grupo recebe o aviso de aprovação pendente, como na AG4. Numa thread à parte (a chamada vem do laço de
+	 * ferramentas da IA, sob o lock da conversa); a reserva do aviso é por evento, então repetir não duplica. Nunca lança.
+	 */
+	void avisarOfertaAceita(long compromissoId) {
+		Runnable tarefa = () -> {
+			try {
+				if (!portao.valeParaCliente()) {
+					return;
+				}
+				var visto = consultas.compromisso(compromissoId);
+				Compromisso c = visto.compromisso();
+				Long conversaId = c.conversaId();
+				Long eventoId = envios.ultimoEventoDoCompromisso(compromissoId).orElse(null);
+				if (conversaId == null || eventoId == null) {
+					return;
+				}
+				Long numeroId = jdbc.sql("SELECT numero_id FROM conversa WHERE id = ?").param(conversaId).query(Long.class).optional().orElse(null);
+				if (numeroId == null) {
+					return;
+				}
+				String servico = visto.servicoNome() == null ? "horário" : visto.servicoNome();
+				grupo.avisarSe("pendente", eventoId, numeroId, TextosDaAgenda.avisoAguardando(servico, consultas.textoDoCompromisso(c), c.contatoNome()));
+			}
+			catch (java.util.concurrent.CancellationException cancelado) {
+				throw cancelado;
+			}
+			catch (RuntimeException falha) {
+				log.error("Agenda: aviso da oferta aceita {} não saiu ({})", compromissoId, falha.getClass().getSimpleName());
+			}
+		};
+		try {
+			EXECUTOR.execute(ContextoDoCliente.propagar(tarefa));
+		}
+		catch (RuntimeException falha) {
+			log.error("Agenda: aviso da oferta aceita {} não despachado ({})", compromissoId, falha.getClass().getSimpleName());
+		}
+	}
+
 	private record Conversa(long numeroId, String jid) {
 	}
 
@@ -135,9 +175,11 @@ public class EfeitosDaAgenda {
 		Situacao situacao = c.situacao();
 		boolean ativo = situacao != Situacao.CANCELADO;
 		boolean completo = true;
+		// A oferta da lista de espera (AG6) é um pendente do sistema: não leva o aviso "aguardando", nem o de cancelamento, nem a transferência do vencimento (a pessoa ainda nem aceitou)
+		boolean oferta = ListaDeEspera.ehOferta(c);
 		switch (ev.tipo()) {
 			case "criado" -> {
-				if (pelaIa) {
+				if (pelaIa && !oferta) {
 					grupo.avisarSe(pendente ? "pendente" : "marcado_ia", eventoId, conversa.numeroId(),
 							pendente ? TextosDaAgenda.avisoAguardando(servico, texto, nome) : TextosDaAgenda.avisoMarcado(servico, texto, nome));
 					registro.gravarMarcacao(conversaId, conversa.numeroId(), nome, servico, texto, situacaoDoPasso(c), c.inicio(), c.id());
@@ -153,7 +195,7 @@ public class EfeitosDaAgenda {
 				}
 			}
 			case "cancelado" -> {
-				if (pelaIa) {
+				if (pelaIa && !oferta) {
 					grupo.avisarSe("cancelado_ia", eventoId, conversa.numeroId(), TextosDaAgenda.avisoCancelado(servico, texto, nome));
 				}
 				if (!ativo) {
@@ -161,7 +203,16 @@ public class EfeitosDaAgenda {
 				}
 			}
 			case "aprovado" -> {
-				if (situacao == Situacao.MARCADO || situacao == Situacao.CONFIRMADO) {
+				if (oferta && (situacao == Situacao.MARCADO || situacao == Situacao.CONFIRMADO)) {
+					// DG6.9: a lista de espera reocupou o horário; quem aceitou no chat (origem ia) já foi respondida pela IA, quem foi aprovada pela equipe recebe a confirmação
+					registro.gravarMarcacao(conversaId, conversa.numeroId(), nome, servico, texto, "marcado", c.inicio(), c.id());
+					registro.atualizar(c.id(), "marcado", null, null);
+					grupo.avisarSe("espera", eventoId, conversa.numeroId(), TextosDaEspera.avisoReocupou(servico, texto, nome));
+					if (!pelaIa) {
+						completo = aoContato(eventoId, conversa, conversaId, EnviosDaAgenda.APROVADO, TextosDaAgenda.confirmado(servico, texto), servico, texto, nome, false);
+					}
+				}
+				else if (situacao == Situacao.MARCADO || situacao == Situacao.CONFIRMADO) {
 					registro.atualizar(c.id(), "marcado", null, null);
 					completo = aoContato(eventoId, conversa, conversaId, EnviosDaAgenda.APROVADO, TextosDaAgenda.confirmado(servico, texto), servico, texto,
 							nome,
@@ -169,7 +220,7 @@ public class EfeitosDaAgenda {
 				}
 			}
 			case "expirado" -> {
-				if (!ativo) {
+				if (!ativo && !oferta) {
 					registro.atualizar(c.id(), "pre_agendado", null, null);
 					if (c.origem() == Origem.IA) {
 						grupo.avisarSe("pendente", eventoId, conversa.numeroId(), TextosDaAgenda.avisoVenceu(servico, texto, nome));

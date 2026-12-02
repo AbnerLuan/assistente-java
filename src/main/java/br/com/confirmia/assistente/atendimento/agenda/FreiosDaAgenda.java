@@ -62,6 +62,10 @@ class FreiosDaAgenda {
 		return abre;
 	}
 
+	LocalTime fecha() {
+		return fecha;
+	}
+
 	/** O número já chegou ao teto de mensagens ativas da agenda hoje (no fuso da agenda)? */
 	boolean tetoAtingido(Instant agora, ZoneId fuso, long numeroId) {
 		ZonedDateTime comeco = agora.atZone(fuso).toLocalDate().atStartOfDay(fuso);

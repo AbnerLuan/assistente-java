@@ -23,6 +23,7 @@ import br.com.confirmia.assistente.agenda.Agenda;
 import br.com.confirmia.assistente.agenda.Aviso;
 import br.com.confirmia.assistente.agenda.Bloqueio;
 import br.com.confirmia.assistente.agenda.Compromisso;
+import br.com.confirmia.assistente.agenda.ConfirmacaoPulada;
 import br.com.confirmia.assistente.agenda.CompromissoVisto;
 import br.com.confirmia.assistente.agenda.Conflito;
 import br.com.confirmia.assistente.agenda.ConsultasDaAgenda;
@@ -49,6 +50,7 @@ import br.com.confirmia.assistente.agenda.domain.Intervalo;
 import br.com.confirmia.assistente.agenda.domain.PartesDoServico;
 import br.com.confirmia.assistente.agenda.domain.TextoDaOpcao;
 import br.com.confirmia.assistente.agenda.infra.RepositorioDaAgenda;
+import br.com.confirmia.assistente.agenda.infra.RepositorioDaEspera;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /** As leituras da agenda (AG2 e AG3). O portão fecha antes de qualquer tabela da agenda ser lida; cada leitura é uma transação só. */
@@ -65,9 +67,11 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 	private final Clock relogio;
 	private final TransactionTemplate transacao;
 	private final RetratosDaAgenda retratos;
+	private final RepositorioDaEspera espera;
 
 	public ConsultasDaAgendaPadrao(RepositorioDaAgenda repositorio, PortaoDaAgenda portao, Clock relogio, TransactionTemplate transacao,
-			RetratosDaAgenda retratos) {
+			RetratosDaAgenda retratos, RepositorioDaEspera espera) {
+		this.espera = espera;
 		this.transacao = transacao;
 		this.repositorio = repositorio;
 		this.portao = portao;
@@ -425,6 +429,14 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 	}
 
 	@Override
+	public int recuperadosPelaEspera(LocalDate de, LocalDate ate) {
+		return lendo(() -> {
+			ZoneId fuso = ZoneId.of(agendaDoCliente().fuso());
+			return espera.recuperadosPelaEspera(comecoDoDia(de, fuso), comecoDoDia(ate.plusDays(1), fuso));
+		});
+	}
+
+	@Override
 	public List<Long> numerosDaAgenda(long agendaId) {
 		return lendo(() -> repositorio.numerosDaAgenda(agendaId));
 	}
@@ -448,6 +460,21 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 			Agenda agenda = agendaDaId(agendaId);
 			ZoneId fuso = ZoneId.of(agenda.fuso());
 			return vistos(agenda, repositorio.semConfirmacao(agendaId, comecoDoDia(dia, fuso), comecoDoDia(dia.plusDays(1), fuso)));
+		});
+	}
+
+	@Override
+	public List<ConfirmacaoPulada> confirmacoesPuladas(long agendaId, long numeroId, LocalDate dia, Instant inicioApos) {
+		return lendo(() -> {
+			Agenda agenda = agendaDaId(agendaId);
+			ZoneId fuso = ZoneId.of(agenda.fuso());
+			var puladas = repositorio.confirmacoesPuladas(agendaId, numeroId, comecoDoDia(dia, fuso), comecoDoDia(dia.plusDays(1), fuso), inicioApos);
+			var vistos = vistos(agenda, puladas.stream().map(p -> p.compromisso()).toList());
+			var saida = new java.util.ArrayList<ConfirmacaoPulada>();
+			for (int i = 0; i < vistos.size(); i++) {
+				saida.add(new ConfirmacaoPulada(vistos.get(i), puladas.get(i).motivo()));
+			}
+			return saida;
 		});
 	}
 

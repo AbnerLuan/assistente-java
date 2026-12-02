@@ -271,3 +271,65 @@ export function textoDasFaltas(n: number | undefined): string | null {
   if (!n || n < 1) return null;
   return `${n} ${n === 1 ? 'falta' : 'faltas'} nos últimos 12 meses`;
 }
+
+// ---- Spec AG6: Agenda › Lista de espera (GET/POST /api/cliente/agenda/espera, DELETE /api/cliente/agenda/espera/{id}) ----
+export type SituacaoDaEntrada = 'ativa' | 'ofertada';
+export const DIAS_DA_SEMANA: { valor: string; rotulo: string }[] = [
+  { valor: 'seg', rotulo: 'Seg' },
+  { valor: 'ter', rotulo: 'Ter' },
+  { valor: 'qua', rotulo: 'Qua' },
+  { valor: 'qui', rotulo: 'Qui' },
+  { valor: 'sex', rotulo: 'Sex' },
+  { valor: 'sab', rotulo: 'Sáb' },
+  { valor: 'dom', rotulo: 'Dom' },
+];
+export const PERIODOS_DO_DIA: { valor: string; rotulo: string }[] = [
+  { valor: 'manha', rotulo: 'Manhã' },
+  { valor: 'tarde', rotulo: 'Tarde' },
+  { valor: 'noite', rotulo: 'Noite' },
+];
+
+export interface EntradaDaEspera {
+  id: number;
+  conversa_id: number;
+  contato: string;
+  servico_id: number;
+  servico: string;
+  recurso_id: number | null;
+  recurso: string | null;
+  // O que a pessoa pediu em português ("às quintas, à tarde"); vazio: qualquer horário
+  preferencia: string;
+  dias: string[];
+  periodos: string[];
+  situacao: SituacaoDaEntrada;
+  // Só com a situação ofertada (ISO-8601 com o deslocamento do fuso da agenda)
+  ofertado_inicio: string | null;
+  ofertado_ate: string | null;
+  valido_ate: string;
+  origem: 'ia' | 'painel' | 'grupo';
+  criado_em: string;
+}
+
+export interface ListaDeEsperaOut {
+  ligada: boolean;
+  // Horários que a lista de espera recuperou nos últimos dias_do_indicador
+  recuperados: number;
+  dias_do_indicador: number;
+  entradas: EntradaDaEspera[];
+}
+
+export interface EntradaIn {
+  conversa_id?: number;
+  nome?: string;
+  telefone?: string;
+  servico_id: number;
+  recurso_id?: number;
+  dias?: string[];
+  periodos?: string[];
+}
+
+// "10/12 às 15:00" a partir do ISO com deslocamento (o fuso da agenda vale: lê os números da própria string)
+export function horaDaOferta(iso: string | null): string {
+  const m = iso?.match(/^\d{4}-(\d{2})-(\d{2})T(\d{2}:\d{2})/);
+  return m ? `${m[2]}/${m[1]} às ${m[3]}` : '';
+}

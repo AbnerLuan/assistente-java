@@ -189,13 +189,16 @@ public final class CatalogoDePermissoes {
 		adicionar(funcoes, "agenda", "Agenda", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
 						"GET /api/cliente/agenda", "GET /api/cliente/agenda/compromissos", "GET /api/cliente/agenda/bloqueios",
-						"GET /api/cliente/agenda/horarios", "GET /api/cliente/agenda/hoje", "GET /api/cliente/agenda/faltas"),
+						"GET /api/cliente/agenda/horarios", "GET /api/cliente/agenda/hoje", "GET /api/cliente/agenda/faltas",
+						// Spec AG6: a lista de espera
+						"GET /api/cliente/agenda/espera"),
 				rotas(
 						"POST /api/cliente/agenda/compromissos/previa", "POST /api/cliente/agenda/compromissos",
 						"POST /api/cliente/agenda/compromissos/{id}/mover", "POST /api/cliente/agenda/compromissos/{id}/cancelar",
 						"POST /api/cliente/agenda/compromissos/{id}/aprovar", "POST /api/cliente/agenda/compromissos/{id}/confirmar",
 						"POST /api/cliente/agenda/compromissos/{id}/atendido", "POST /api/cliente/agenda/compromissos/{id}/falta",
-						"POST /api/cliente/agenda/bloqueios/previa", "POST /api/cliente/agenda/bloqueios", "DELETE /api/cliente/agenda/bloqueios/{id}"));
+						"POST /api/cliente/agenda/bloqueios/previa", "POST /api/cliente/agenda/bloqueios", "DELETE /api/cliente/agenda/bloqueios/{id}",
+						"POST /api/cliente/agenda/espera", "DELETE /api/cliente/agenda/espera/{id}"));
 		// Spec P, P4 (D16): a equipe da clínica. Só o responsável da conta recebe (os perfis prontos Recepção e Gestão não têm); o painel mostra "Equipe" só a quem tem
 		adicionar(funcoes, "cliente_equipe", "Equipe do cliente", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(

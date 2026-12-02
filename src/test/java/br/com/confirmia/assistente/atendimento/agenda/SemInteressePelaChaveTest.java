@@ -40,7 +40,8 @@ class SemInteressePelaChaveTest extends BaseDaConfirmacao {
 			semearAg("DELETE FROM contato_sem_retomada");
 			marcar(numA, marca);
 			for (String contato : formas()) {
-				assertThat(elegibilidade.motivoDoContato(numA, contato)).as("marca %s, contato %s", marca, contato).isEqualTo(Optional.of(ElegibilidadeDoContato.SEM_INTERESSE));
+				assertThat(elegibilidade.motivoDoContato(numA, contato)).as("marca %s, contato %s", marca, contato)
+						.isEqualTo(Optional.of(ElegibilidadeDoContato.SEM_INTERESSE));
 			}
 		}
 	}
@@ -92,8 +93,10 @@ class SemInteressePelaChaveTest extends BaseDaConfirmacao {
 
 	@Test
 	void qa_ag5_achado5_a_chave_do_java_e_a_mesma_do_sql() {
-		var entradas = List.of(COM_NONO + SUFIXO, COM_NONO, SEM_NONO, "5511912345678", "551133334444", "5531999999999" + SUFIXO, "123456789012345@lid", "", "x", COM_NONO + "1",
-				"+" + COM_NONO, COM_NONO + " ", "5542999990001@s.whatsapp.net@s.whatsapp.net", "5542999990001@S.WHATSAPP.NET", "5642999990001", "55429999900", "ñ" + COM_NONO);
+		var entradas = List.of(COM_NONO + SUFIXO, COM_NONO, SEM_NONO, "5511912345678", "551133334444", "5531999999999" + SUFIXO, "123456789012345@lid", "", "x",
+				COM_NONO + "1",
+				"+" + COM_NONO, COM_NONO + " ", "5542999990001@s.whatsapp.net@s.whatsapp.net", "5542999990001@S.WHATSAPP.NET", "5642999990001", "55429999900",
+				"ñ" + COM_NONO);
 		for (String entrada : entradas) {
 			String doSql = jdbc.sql("SELECT " + ContatosIgnorados.chaveSql("?::text")).param(entrada).query(String.class).single();
 			assertThat(ElegibilidadeDoContato.chave(entrada)).as("chave de [%s]", entrada.replace("\n", "\\n")).isEqualTo(doSql);

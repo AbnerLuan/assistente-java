@@ -26,7 +26,7 @@ public final class ModeloDeTexto {
 		String texto = bruto.strip();
 		int tamanho = texto.codePointCount(0, texto.length());
 		if (tamanho < 1 || tamanho > MAXIMO) {
-			return new Conferido(texto, "informe de 1 a " + MAXIMO + " caracteres, ou deixe em branco");
+			return new Conferido(texto, "Informe de 1 a " + MAXIMO + " caracteres, ou deixe em branco");
 		}
 		boolean temDia = false;
 		boolean temHora = false;
@@ -34,7 +34,7 @@ public final class ModeloDeTexto {
 		while (i < texto.length()) {
 			char c = texto.charAt(i);
 			if (c == '}') {
-				return new Conferido(texto, "tem uma chave } sem abrir: use {nome}, {servico}, {dia}, {hora}, {profissional} ou {negocio}");
+				return new Conferido(texto, "Tem uma chave } sem abrir: use {nome}, {servico}, {dia}, {hora}, {profissional} ou {negocio}");
 			}
 			if (c != '{') {
 				i++;
@@ -43,18 +43,18 @@ public final class ModeloDeTexto {
 			int fecha = texto.indexOf('}', i);
 			int abreOutra = texto.indexOf('{', i + 1);
 			if (fecha < 0 || (abreOutra >= 0 && abreOutra < fecha)) {
-				return new Conferido(texto, "tem uma chave { sem fechar: feche com }");
+				return new Conferido(texto, "Tem uma chave { sem fechar: feche com }");
 			}
 			String chave = texto.substring(i + 1, fecha);
 			if (!CHAVES.contains(chave)) {
-				return new Conferido(texto, "a chave {" + chave + "} não existe: use {nome}, {servico}, {dia}, {hora}, {profissional} ou {negocio}");
+				return new Conferido(texto, "A chave {" + chave + "} não existe: use {nome}, {servico}, {dia}, {hora}, {profissional} ou {negocio}");
 			}
 			temDia |= chave.equals("dia");
 			temHora |= chave.equals("hora");
 			i = fecha + 1;
 		}
 		if (!temDia || !temHora) {
-			return new Conferido(texto, "o texto precisa ter {dia} e {hora}");
+			return new Conferido(texto, "O texto precisa ter {dia} e {hora}");
 		}
 		return new Conferido(texto, null);
 	}

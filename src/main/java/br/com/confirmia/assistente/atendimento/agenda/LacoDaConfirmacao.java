@@ -54,6 +54,7 @@ public class LacoDaConfirmacao implements SmartLifecycle {
 	static final String ATRASADO = "atrasado";
 	static final String JANELA = "janela";
 	static final String TETO = "teto";
+	static final String NUMERO_PARADO = "numero_parado";
 
 	private final PercursoDosClientes percurso;
 	private final PortaoDaAgenda portao;
@@ -130,8 +131,15 @@ public class LacoDaConfirmacao implements SmartLifecycle {
 		List<Long> ids = consultas.numerosDaAgenda(agenda.idGravado());
 		var ctx = new EnvioDoCompromisso.Contexto(agenda, fuso, ids);
 		int enviadas = 0;
+		if (freios.passouDaJanela(agora, fuso)) {
+			fecharODia(ctx, agora);
+		}
 		for (long numeroId : ids) {
 			try {
+				if (portao.valeParaNumero(numeroId).isPresent()) {
+					// O aviso do que não saiu ontem ou hoje é tentado a cada volta até sair, mesmo fora da janela (e antes de a volta do número começar)
+					avisos.puladosDoDia(agenda, numeroId, fuso, agora);
+				}
 				enviadas += voltaDoNumero(ctx, numeroId, agora);
 			}
 			catch (CancellationException parando) {
@@ -152,10 +160,6 @@ public class LacoDaConfirmacao implements SmartLifecycle {
 		Agenda agenda = ctx.agenda();
 		ZoneId fuso = ctx.fuso();
 		Predicate<Compromisso> doNumero = c -> conversas.numeroDe(c, ctx.numeros()) == numeroId;
-		if (freios.passouDaJanela(agora, fuso)) {
-			pularOQueNaoCouber(ctx, numeroId, doNumero, agora);
-			return 0;
-		}
 		if (!freios.dentroDaJanela(agora, fuso)) {
 			return 0;
 		}
@@ -169,16 +173,21 @@ public class LacoDaConfirmacao implements SmartLifecycle {
 			return 0;
 		}
 		var feito = EnvioDoCompromisso.Vez.NENHUMA;
-		if (!freios.tetoAtingido(agora, fuso, numeroId)) {
-			feito = lembretes(ctx, numeroId, doNumero, agora);
-			if (feito == EnvioDoCompromisso.Vez.NENHUMA) {
-				feito = confirmacoes(ctx, numeroId, doNumero, agora);
+		try {
+			if (!freios.tetoAtingido(agora, fuso, numeroId)) {
+				feito = lembretes(ctx, numeroId, doNumero, agora);
+				if (feito == EnvioDoCompromisso.Vez.NENHUMA) {
+					feito = confirmacoes(ctx, numeroId, doNumero, agora);
+				}
 			}
 		}
-		if (feito == EnvioDoCompromisso.Vez.NENHUMA) {
-			freios.devolverAVez(numeroId, vez);
+		finally {
+			// Nada saiu (nem por exceção): o número não espera um espaçamento que não houve
+			if (feito == EnvioDoCompromisso.Vez.NENHUMA) {
+				freios.devolverAVez(numeroId, vez);
+			}
 		}
-		// Só o envio de verdade conta: número fora do ar ou Evolution fora gastam a vez sem enviar
+		// Só uma tentativa que foi ao POST conta como envio; número fora do ar ou Evolution fora gastam a vez sem enviar
 		return feito == EnvioDoCompromisso.Vez.ENVIOU ? 1 : 0;
 	}
 
@@ -214,11 +223,16 @@ public class LacoDaConfirmacao implements SmartLifecycle {
 		Instant devido = inicio.minus(Duration.ofMinutes(minutos));
 		ZonedDateTime local = devido.atZone(fuso);
 		LocalTime abre = freios.abre();
-		if (local.toLocalTime().isBefore(abre)) {
-			Instant naAbertura = local.toLocalDate().atTime(abre).atZone(fuso).toInstant();
+		if (!freios.dentroDaJanela(devido, fuso)) {
+			// Antes da abertura sai na abertura do mesmo dia; depois do fechamento, na abertura do dia seguinte (C3), sempre que ainda faltar mais de 30 min
+			var dia = local.toLocalDate();
+			if (!local.toLocalTime().isBefore(abre)) {
+				dia = dia.plusDays(1);
+			}
+			Instant naAbertura = dia.atTime(abre).atZone(fuso).toInstant();
 			return Duration.between(naAbertura, inicio).compareTo(TOLERANCIA_DO_LEMBRETE) > 0 ? naAbertura : null;
 		}
-		return freios.dentroDaJanela(devido, fuso) ? devido : null;
+		return devido;
 	}
 
 	/** A confirmação da véspera: de {@code confirmacao_hora} até o fim da janela, para quem começa amanhã, o de início mais cedo primeiro (DG5.4). */
@@ -239,22 +253,27 @@ public class LacoDaConfirmacao implements SmartLifecycle {
 		return EnvioDoCompromisso.Vez.NENHUMA;
 	}
 
-	/** Fechou a janela: a confirmação de amanhã que não saiu fica {@code pulada} (teto ou janela) e, por teto, a equipe é avisada uma vez (DG5.4 e DG5.8). */
-	private void pularOQueNaoCouber(EnvioDoCompromisso.Contexto ctx, long numeroId, Predicate<Compromisso> doNumero, Instant agora) {
+	/**
+	 * Fechou a janela: a confirmação de amanhã que não saiu vira {@code pulada}, sempre, por agenda (inclusive os compromissos de números parados, cuja volta não começa): {@code teto} se o
+	 * teto do número foi atingido, {@code numero_parado} se ele está parado ou desconectado, senão {@code janela}. Portão fechado para o número não pula (CAG5.4). O aviso à equipe é à parte
+	 * ({@link AvisosDoDia#puladosDoDia}) e não condiciona o pulo.
+	 */
+	private void fecharODia(EnvioDoCompromisso.Contexto ctx, Instant agora) {
 		Agenda agenda = ctx.agenda();
 		if (!agenda.confirmacaoAtiva()) {
 			return;
 		}
 		LocalDate amanha = agora.atZone(ctx.fuso()).toLocalDate().plusDays(1);
-		List<Compromisso> restantes = consultas.paraConfirmar(agenda.idGravado(), amanha).stream().filter(doNumero).toList();
-		if (restantes.isEmpty()) {
-			return;
+		var motivoDoNumero = new java.util.HashMap<Long, String>();
+		for (Compromisso c : consultas.paraConfirmar(agenda.idGravado(), amanha)) {
+			long dono = conversas.numeroDe(c, ctx.numeros());
+			if (portao.valeParaNumero(dono).isEmpty()) {
+				continue;
+			}
+			String motivo = motivoDoNumero.computeIfAbsent(dono,
+					n -> numeros.parado(n) ? NUMERO_PARADO : freios.tetoAtingido(agora, ctx.fuso(), n) ? TETO : JANELA);
+			envioDoCompromisso.pular(c, dono, EnviosDaAgenda.CONFIRMACAO, motivo);
 		}
-		// O que não coube até o fim da janela (teto, espaçamento ou a própria janela) fica pulado com o motivo "teto" e a equipe é avisada (DG5.4)
-		for (Compromisso c : restantes) {
-			envioDoCompromisso.pular(c, numeroId, EnviosDaAgenda.CONFIRMACAO, TETO);
-		}
-		avisos.teto(numeroId, restantes, ctx.fuso(), agora);
 	}
 
 	// --- o ciclo de vida ---

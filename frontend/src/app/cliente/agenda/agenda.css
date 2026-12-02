@@ -17,6 +17,30 @@
   border: none;
 }
 
+/* O seletor de período das faltas: segmentado numa linha só, como o Dia / Semana / Lista da agenda */
+.agenda-periodos {
+  max-width: 32rem;
+}
+
+/* O resumo das faltas: rótulo e número lado a lado */
+.agenda-resumo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--otz-space-xs) var(--otz-space-md);
+  margin: var(--otz-space-none);
+}
+
+.agenda-resumo dt {
+  font: var(--otz-typography-label);
+  min-width: 0;
+}
+
+.agenda-resumo dd {
+  margin: var(--otz-space-none);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 .agenda-linha {
   display: flex;
   flex-wrap: wrap;

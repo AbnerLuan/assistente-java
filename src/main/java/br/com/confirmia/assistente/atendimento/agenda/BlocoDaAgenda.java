@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import br.com.confirmia.assistente.agenda.AgendaDoNumero;
 import br.com.confirmia.assistente.agenda.CompromissoVisto;
 import br.com.confirmia.assistente.agenda.ConsultasDaAgenda;
+import br.com.confirmia.assistente.agenda.ListaDeEspera;
 import br.com.confirmia.assistente.agenda.ServicoParaIa;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
@@ -27,10 +28,12 @@ class BlocoDaAgenda {
 	private static final List<String> SEMANA = List.of("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo");
 
 	private final ConsultasDaAgenda consultas;
+	private final ListaDeEspera espera;
 	private final Clock relogio;
 
-	BlocoDaAgenda(ConsultasDaAgenda consultas, Clock relogio) {
+	BlocoDaAgenda(ConsultasDaAgenda consultas, ListaDeEspera espera, Clock relogio) {
 		this.consultas = consultas;
+		this.espera = espera;
 		this.relogio = relogio;
 	}
 
@@ -90,14 +93,19 @@ class BlocoDaAgenda {
 		if (!futuros.isEmpty()) {
 			// AG5, DG5.9: a confirmação pedida da véspera: a resposta da pessoa ("sim", "outro horário", "não posso") é a esta confirmação
 			var pedidas = consultas.confirmacoesPedidas(futuros.stream().map(v -> v.compromisso().id()).toList());
+			// AG6, DG6.5: o pendente que é oferta da lista de espera leva a marca e até quando vale
+			var ofertas = agenda.listaDeEspera() ? espera.ofertasDaConversa(conversaId) : java.util.Map.<Long, java.time.Instant>of();
 			linhas.add("Compromissos futuros desta conversa:");
 			for (CompromissoVisto v : futuros) {
 				var c = v.compromisso();
 				String servico = v.servicoNome() == null ? "" : " servico=\"" + esc(v.servicoNome()).replace("\"", "&quot;") + "\"";
 				var pedida = pedidas.get(c.id());
 				String confirmacao = pedida == null ? "" : " (confirmação pedida em " + dataDa(pedida, fuso) + ")";
+				var validaAte = ofertas.get(c.id());
+				String daEspera = validaAte == null ? ""
+						: " (oferta da lista de espera, vale até " + String.format("%02d:%02d", validaAte.atZone(fuso).getHour(), validaAte.atZone(fuso).getMinute()) + ")";
 				linhas.add("<compromisso id=\"" + c.id() + "\"" + servico + " situacao=\"" + c.situacao().valor() + "\">" + esc(consultas.textoDoCompromisso(c))
-						+ confirmacao + "</compromisso>");
+						+ confirmacao + daEspera + "</compromisso>");
 			}
 		}
 		linhas.add("</agenda>");

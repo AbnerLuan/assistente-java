@@ -47,7 +47,7 @@ class MigracaoDaV48Test {
 	void a_v2_das_regras_da_agenda_nasce_por_cima_da_vigente_com_o_motivo_da_spec() {
 		var banco = PostgresDeTeste.migrado();
 		var s = banco.comoSuperusuario();
-		assertThat(um(s, "SELECT count(*) FROM equipe.ia_regras_da_agenda_versao")).isEqualTo("3");
+		assertThat(um(s, "SELECT count(*) FROM equipe.ia_regras_da_agenda_versao")).as("v1, v2 (AG5) e v3 (AG6)").isEqualTo("3");
 		assertThat(um(s, "SELECT motivo FROM equipe.ia_regras_da_agenda_versao WHERE versao = 2")).isEqualTo("AG5: confirmação");
 		assertThat(um(s, "SELECT texto FROM equipe.ia_regras_da_agenda_versao WHERE versao = 2")).contains("confirmação pedida em").contains("agenda_confirmar")
 				.endsWith("- Termine sempre com decidir.");
@@ -67,8 +67,9 @@ class MigracaoDaV48Test {
 		SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP);
 		var s = banco.comoSuperusuario();
 		assertThat(um(s, "SELECT texto FROM equipe.ia_regras_da_agenda_versao WHERE versao = 2")).as("o histórico guarda a dele").isEqualTo("- do dono");
-		assertThat(um(s, "SELECT count(*) FROM equipe.ia_regras_da_agenda_versao")).as("decisão do dono: só publica a v2 se a última é a carga inicial")
+		assertThat(um(s, "SELECT count(*) FROM equipe.ia_regras_da_agenda_versao")).as("decisão do dono: a V48 só publica a v2 se a última é a carga inicial; a V49 publica a v3")
 				.isEqualTo("3");
-		assertThat(um(s, "SELECT r_versao FROM equipe.ia_regras_da_agenda_publicada()")).as("a v3 é a da AG6 (lista de espera)").isEqualTo("3");
+		assertThat(um(s, "SELECT motivo FROM equipe.ia_regras_da_agenda_versao WHERE versao = 3")).isEqualTo("AG6: lista de espera");
+		assertThat(um(s, "SELECT r_versao FROM equipe.ia_regras_da_agenda_publicada()")).isEqualTo("3");
 	}
 }
