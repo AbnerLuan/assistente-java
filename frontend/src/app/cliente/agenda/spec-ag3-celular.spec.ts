@@ -38,7 +38,8 @@ const NO_CELULAR = '/cliente/agenda';
 
 describe('Agenda: celular (CAG3.3)', () => {
   it('o CSS do calendário não tem largura, margem ou rolagem horizontal fixas, e as linhas quebram', async () => {
-    const css = await lerArquivo('src/app/cliente/agenda/calendario.css');
+    const arquivos = ['pagina', 'dialogo', 'sugestoes', 'pendentes', 'grade', 'agora', 'cartao', 'bloqueio', 'lista'];
+    const css = (await Promise.all(arquivos.map((n) => lerArquivo(`src/app/cliente/agenda/cal-${n}.css`)))).join(' ');
     expect(css).not.toMatch(/(^|[^-])width:\s*\d+px/);
     expect(css).not.toMatch(/min-width:\s*\d+(\.\d+)?(px|rem)/);
     expect(css).not.toMatch(/overflow-x:\s*(scroll|auto)/);

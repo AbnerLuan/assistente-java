@@ -43,7 +43,7 @@ export function descricaoDoCompromisso(c: CompromissoOut): string {
 @Component({
   selector: 'app-cartao-do-compromisso',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './calendario.css',
+  styleUrl: './cal-cartao.css',
   template: `
     <button
       type="button"

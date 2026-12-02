@@ -1,0 +1,37 @@
+/* Spec AG3: o calendário. Celular primeiro (360 px): nada com largura fixa, tudo quebra linha e encolhe, nenhuma rolagem horizontal. Só tokens do design system. */
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Bloqueio: faixa listrada com o motivo e o texto "Bloqueado" */
+.cal-bloqueio {
+  position: absolute;
+  right: 0;
+  left: 0;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: var(--otz-space-2xs) var(--otz-space-xs);
+  border: none;
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--otz-color-bg-subtle) 0,
+    var(--otz-color-bg-subtle) var(--otz-space-xs),
+    var(--otz-color-bg-surface) var(--otz-space-xs),
+    var(--otz-color-bg-surface) var(--otz-space-sm)
+  );
+  color: var(--otz-color-text-default);
+  font: var(--otz-typography-dense);
+  text-align: left;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.cal-bloqueio:focus-visible {
+  outline-width: var(--otz-border-width-thick);
+  outline-style: solid;
+  outline-color: var(--otz-color-border-active);
+  outline-offset: var(--otz-space-none);
+}

@@ -1,0 +1,62 @@
+/* Spec AG3: o calendário. Celular primeiro (360 px): nada com largura fixa, tudo quebra linha e encolhe, nenhuma rolagem horizontal. Só tokens do design system. */
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cal-sugestoes,
+.cal-lista__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--otz-space-xs);
+  min-width: 0;
+}
+
+.cal-dialogo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-sm);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cal-dialogo .otz-campo,
+.cal-dialogo .otz-campo__controle {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cal-resultados,
+.cal-conflitos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  margin: var(--otz-space-none);
+  padding: var(--otz-space-none);
+  list-style: none;
+}
+
+.cal-aviso-previa {
+  padding: var(--otz-space-sm);
+  border-radius: var(--otz-radius-control);
+  background-color: var(--otz-color-bg-subtle);
+  overflow-wrap: anywhere;
+}
+
+.cal-detalhe {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: var(--otz-space-xs) var(--otz-space-md);
+  margin: var(--otz-space-none);
+}
+
+.cal-detalhe dt {
+  font: var(--otz-typography-label);
+}
+
+.cal-detalhe dd {
+  margin: var(--otz-space-none);
+  overflow-wrap: anywhere;
+}

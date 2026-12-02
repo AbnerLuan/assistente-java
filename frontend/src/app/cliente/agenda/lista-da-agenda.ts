@@ -23,7 +23,7 @@ interface DiaDaLista {
   selector: 'app-lista-da-agenda',
   imports: [CartaoDoCompromisso, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './calendario.css',
+  styleUrls: ['./cal-lista.css', './cal-bloqueio.css'],
   template: `
     <div class="cal-lista" data-lista>
       @for (dia of dias(); track dia.data) {

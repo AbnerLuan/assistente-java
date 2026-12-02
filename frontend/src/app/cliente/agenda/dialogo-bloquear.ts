@@ -30,7 +30,7 @@ export function frasePrevia(n: number): string {
 @Component({
   selector: 'app-dialogo-bloquear',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['../cliente.css', './agenda.css', './calendario.css'],
+  styleUrls: ['../cliente.css', './agenda.css', './cal-dialogo.css'],
   template: `
     <form class="cal-dialogo" novalidate (submit)="$event.preventDefault(); bloquear()" data-dialogo="bloquear">
       <h2 class="otz-secao__titulo" id="cal-bloquear-titulo">Bloquear horário</h2>

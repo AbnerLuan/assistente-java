@@ -5,7 +5,7 @@ import { Faixa, horaDe, posicaoNaGrade } from './posicao-na-grade';
 @Component({
   selector: 'app-linha-do-agora',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './calendario.css',
+  styleUrl: './cal-agora.css',
   host: { class: 'cal-agora', '[style.top.%]': 'topo()', '[hidden]': 'topo() === null', 'aria-hidden': 'true', '[attr.data-agora]': 'hora()' },
   template: '',
 })

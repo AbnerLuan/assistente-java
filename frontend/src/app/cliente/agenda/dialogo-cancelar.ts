@@ -21,7 +21,7 @@ export function textoDoAvisoDeCancelamento(c: CompromissoOut): string {
 @Component({
   selector: 'app-dialogo-cancelar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['../cliente.css', './agenda.css', './calendario.css'],
+  styleUrls: ['../cliente.css', './agenda.css', './cal-dialogo.css'],
   template: `
     <form class="cal-dialogo" novalidate (submit)="$event.preventDefault(); confirmar()" data-dialogo="cancelar">
       <h2 class="otz-secao__titulo" id="cal-cancelar-titulo">Cancelar este horário?</h2>

@@ -1,0 +1,102 @@
+/* Spec AG3: o calendário. Celular primeiro (360 px): nada com largura fixa, tudo quebra linha e encolhe, nenhuma rolagem horizontal. Só tokens do design system. */
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* O cartão do compromisso */
+.cal-cartao {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: var(--otz-space-2xs) var(--otz-space-xs);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-border-control);
+  border-radius: var(--otz-radius-control);
+  background-color: var(--otz-color-bg-tint);
+  color: var(--otz-color-text-default);
+  font: var(--otz-typography-dense);
+  text-align: left;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+:host-context(app-lista-da-agenda) .cal-cartao,
+.cal-lista .cal-cartao {
+  height: auto;
+  min-height: var(--otz-control-height-lg);
+}
+
+.cal-cartao:focus-visible {
+  outline-width: var(--otz-border-width-thick);
+  outline-style: solid;
+  outline-color: var(--otz-color-border-active);
+  outline-offset: var(--otz-space-none);
+}
+
+.cal-cartao--pendente {
+  background-color: var(--otz-color-status-pendente-bg);
+  color: var(--otz-color-status-pendente-text);
+}
+
+.cal-cartao--confirmado,
+.cal-cartao--atendido {
+  background-color: var(--otz-color-status-concluido-bg);
+  color: var(--otz-color-status-concluido-text);
+}
+
+.cal-cartao--faltou {
+  background-color: var(--otz-color-feedback-error-bg);
+  color: var(--otz-color-feedback-error-text);
+}
+
+.cal-cartao--cancelado {
+  background-color: var(--otz-color-bg-subtle);
+  color: var(--otz-color-text-secondary);
+  text-decoration: line-through;
+}
+
+.cal-cartao__hora {
+  font: var(--otz-typography-label);
+}
+
+.cal-cartao__nome {
+  font: var(--otz-typography-label);
+}
+
+.cal-cartao__selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--otz-space-2xs);
+}
+
+.cal-selo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+  padding: var(--otz-space-none) var(--otz-space-xs);
+  border-radius: var(--otz-radius-pill);
+  background-color: var(--otz-color-bg-surface);
+  color: var(--otz-color-text-default);
+}
+
+/* Compromisso de 30 minutos ou menos na grade: só a hora e o nome, o resto está no nome acessível e no detalhe */
+.cal-cartao--compacto .cal-cartao__servico,
+.cal-cartao--compacto .cal-cartao__quem,
+.cal-cartao--compacto .cal-cartao__selos {
+  display: none;
+}
+
+.cal-cartao--compacto {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--otz-space-xs);
+}

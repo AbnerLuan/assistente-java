@@ -23,7 +23,7 @@ export interface ContextoDoMover {
   selector: 'app-dialogo-mover',
   imports: [EscolhaDeHorario],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['../cliente.css', './agenda.css', './calendario.css'],
+  styleUrls: ['../cliente.css', './agenda.css', './cal-dialogo.css'],
   template: `
     <form class="cal-dialogo" novalidate (submit)="$event.preventDefault(); mover(false)" data-dialogo="mover">
       <h2 class="otz-secao__titulo" id="cal-mover-titulo">Mover horário</h2>

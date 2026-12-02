@@ -42,7 +42,7 @@ interface BloqueioPosicionado {
   selector: 'app-colunas-da-grade',
   imports: [CartaoDoCompromisso, LinhaDoAgora],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './calendario.css',
+  styleUrls: ['./cal-grade.css', './cal-bloqueio.css'],
   template: `
     <div class="cal-grade" [style.--cal-colunas]="colunas().length" role="group" aria-label="Grade do calendário" data-grade>
       <div class="cal-grade__cabecalho">

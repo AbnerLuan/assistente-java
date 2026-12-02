@@ -56,7 +56,7 @@ export function textoDoConflito(c: ConflitoDaPrevia): string {
   selector: 'app-dialogo-marcar',
   imports: [EscolhaDeHorario],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['../cliente.css', './agenda.css', './calendario.css'],
+  styleUrls: ['../cliente.css', './agenda.css', './cal-dialogo.css'],
   template: `
     <form class="cal-dialogo" novalidate (submit)="$event.preventDefault(); marcar(false)" data-dialogo="marcar">
       <h2 class="otz-secao__titulo" id="cal-marcar-titulo">Marcar horário</h2>

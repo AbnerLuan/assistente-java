@@ -9,7 +9,7 @@ import { HorarioSugerido } from './agenda.tipos';
 @Component({
   selector: 'app-escolha-de-horario',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './calendario.css',
+  styleUrl: './cal-sugestoes.css',
   template: `
     <div class="agenda-linha">
       <div class="otz-campo">

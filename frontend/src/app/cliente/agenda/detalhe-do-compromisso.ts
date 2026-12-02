@@ -25,7 +25,7 @@ export function telefoneLegivel(t: string): string {
   selector: 'app-detalhe-do-compromisso',
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['../cliente.css', './agenda.css', './calendario.css'],
+  styleUrls: ['../cliente.css', './agenda.css', './cal-dialogo.css'],
   template: `
     <div class="cal-dialogo" data-dialogo="detalhe">
       <h2 class="otz-secao__titulo" id="cal-detalhe-titulo">{{ nome }}</h2>

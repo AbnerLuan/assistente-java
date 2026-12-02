@@ -14,7 +14,7 @@ import { DialogoMarcar } from './dialogo-marcar';
   selector: 'app-horarios-da-conversa',
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['../cliente.css', './calendario.css'],
+  styleUrls: ['../cliente.css', './cal-pendentes.css'],
   template: `
     @if (visivel()) {
       <section class="cliente-caixa" aria-labelledby="horarios-titulo" data-horarios>
