@@ -37,6 +37,9 @@ import br.com.confirmia.assistente.agenda.PedidoDeMarcacao;
 import br.com.confirmia.assistente.agenda.Periodo;
 import br.com.confirmia.assistente.agenda.PortaoDaAgenda;
 import br.com.confirmia.assistente.agenda.RecursoEscolhido;
+import br.com.confirmia.assistente.agenda.ListaDeEspera;
+import br.com.confirmia.assistente.agenda.PedidoDeEspera;
+import br.com.confirmia.assistente.agenda.Periodo;
 import br.com.confirmia.assistente.agenda.ServicoParaIa;
 import br.com.confirmia.assistente.agenda.Situacao;
 import br.com.confirmia.assistente.agenda.Tipo;
@@ -49,7 +52,7 @@ import tools.jackson.databind.JsonNode;
  * As ferramentas que a equipe tem pelo grupo (AG7, DG7.4): consultar o dia e os contatos, os horários, marcar, remarcar, cancelar, aprovar, bloquear e registrar atendido ou falta. Cada uma reconfere o portão
  * da agenda do número (sem o {@code modo_ia}), age como {@link Autor#grupo()} (nunca encaixe: o conflito volta com o compromisso que ocupa o horário) e devolve ao modelo um código de erro, nunca o texto do
  * erro interno. Qualquer id de outra agenda ou de outro cliente vira {@code nao_encontrado}. O que uma escrita fez volta numa {@code linha} de texto montada aqui, que o laço usa na resposta ao grupo.
- * TODO(AG6): a ferramenta {@code agenda_lista_de_espera} (DG7.4) entra quando a {@code ListaDeEspera} da AG6 estiver nesta branch.
+ * A {@code agenda_lista_de_espera} (DG7.4) põe uma conversa do número na lista de espera da AG6 (ou a tira, com {@code sair}); com a lista desligada na agenda volta {@code ferramenta_indisponivel}.
  */
 @Component
 @NoPerfilAtendimento
@@ -58,6 +61,7 @@ class FerramentasDoGrupo {
 	private static final Logger log = LoggerFactory.getLogger(FerramentasDoGrupo.class);
 
 	static final String DO_DIA = "agenda_do_dia";
+	static final String LISTA_DE_ESPERA = "agenda_lista_de_espera";
 	static final String CONTATOS = "agenda_contatos";
 	static final String HORARIOS = "agenda_horarios";
 	static final String MARCAR = "agenda_marcar";
@@ -68,15 +72,15 @@ class FerramentasDoGrupo {
 	static final String SITUACAO = "agenda_situacao";
 	static final String RESPONDER = "responder";
 	/** A ordem é fixa (o prefixo do cache do modelo). {@code responder} fecha a lista. */
-	static final List<String> NOMES = List.of(DO_DIA, CONTATOS, HORARIOS, MARCAR, REMARCAR, CANCELAR, APROVAR, BLOQUEAR, SITUACAO, RESPONDER);
+	static final List<String> NOMES = List.of(DO_DIA, CONTATOS, HORARIOS, MARCAR, REMARCAR, CANCELAR, APROVAR, BLOQUEAR, SITUACAO, LISTA_DE_ESPERA, RESPONDER);
 
 	/** As que escrevem na agenda: uma por pedido (o lote pede a confirmação da equipe). */
-	static final Set<String> ESCRITAS = Set.of(MARCAR, REMARCAR, CANCELAR, APROVAR, BLOQUEAR, SITUACAO);
+	static final Set<String> ESCRITAS = Set.of(MARCAR, REMARCAR, CANCELAR, APROVAR, BLOQUEAR, SITUACAO, LISTA_DE_ESPERA);
 	private static final Duration BUSCA = Duration.ofDays(90);
 	private static final int MAXIMO_DO_DIA = 60;
 	private static final int MAXIMO_DE_CONTATOS = 5;
 	private static final Set<String> CODIGOS_DE_DOMINIO = Set.of("horario_ocupado", "no_passado", "recurso_invalido", "nao_encontrado", "transicao_invalida",
-			"conversa_invalida", "limite_de_futuros");
+			"conversa_invalida", "limite_de_futuros", "ja_na_lista", "lista_de_espera_desligada");
 	private static final Pattern ACENTOS = Pattern.compile("\\p{M}+");
 
 	/** O que a ferramenta devolve: o JSON para o modelo, se é erro de uso e a linha do que foi feito (para a resposta ao grupo). */
@@ -114,14 +118,16 @@ class FerramentasDoGrupo {
 	private final MotorDeHorarios motor;
 	private final JdbcClient jdbc;
 	private final Clock relogio;
+	private final ListaDeEspera espera;
 
-	FerramentasDoGrupo(PortaoDaAgenda portao, ConsultasDaAgenda consultas, OperacoesDaAgenda operacoes, MotorDeHorarios motor, JdbcClient jdbc, Clock relogio) {
+	FerramentasDoGrupo(PortaoDaAgenda portao, ConsultasDaAgenda consultas, OperacoesDaAgenda operacoes, MotorDeHorarios motor, JdbcClient jdbc, Clock relogio, ListaDeEspera espera) {
 		this.portao = portao;
 		this.consultas = consultas;
 		this.operacoes = operacoes;
 		this.motor = motor;
 		this.jdbc = jdbc;
 		this.relogio = relogio;
+		this.espera = espera;
 	}
 
 	// --- as definições (o que vai em "tools") ---
@@ -187,6 +193,13 @@ class FerramentasDoGrupo {
 		var qual = campo("string", "atendido ou faltou.");
 		qual.put("enum", List.of("atendido", "faltou"));
 		situacao.put("situacao", qual);
+		var lista = new LinkedHashMap<String, Object>();
+		lista.put("conversa_id", campo("integer", "Id da conversa (de agenda_contatos) de quem espera."));
+		lista.put("servico_id", campo("integer", "Id do serviço."));
+		lista.put("recurso_id", campo("integer", "Opcional: profissional preferido."));
+		lista.put("dias", campo("array", "Opcional: dias aceitos (seg, ter, qua, qui, sex, sab, dom)."));
+		lista.put("periodos", campo("array", "Opcional: períodos aceitos (manha, tarde, noite)."));
+		lista.put("sair", campo("boolean", "true para tirar a pessoa da lista deste serviço."));
 		var responder = new LinkedHashMap<String, Object>();
 		var texto = campo("string", "A resposta ao grupo, curta (1 a 600 caracteres).");
 		texto.put("minLength", 1);
@@ -206,6 +219,8 @@ class FerramentasDoGrupo {
 				definicao(BLOQUEAR, "Bloqueia um período da agenda inteira ou de um recurso. Devolve quantos compromissos há no período.", bloquear,
 						List.of("inicio", "fim", "motivo")),
 				definicao(SITUACAO, "Registra que o compromisso foi atendido ou que a pessoa faltou.", situacao, List.of("compromisso_id", "situacao")),
+				definicao(LISTA_DE_ESPERA, "Põe uma conversa na lista de espera de um serviço (ou a tira, com sair), para ser avisada se um horário abrir.", lista,
+						List.of("conversa_id", "servico_id")),
 				definicao(RESPONDER,
 						"Termina o pedido. Sem escrita nenhuma, escreva a resposta; depois de uma escrita, o sistema mostra o que foi feito. Com pergunta = true, a equipe responde citando a sua mensagem.",
 						responder, List.of("texto", "pergunta")));
@@ -229,6 +244,7 @@ class FerramentasDoGrupo {
 				case APROVAR -> aprovar(c, entrada);
 				case BLOQUEAR -> bloquear(c, entrada);
 				case SITUACAO -> situacao(c, entrada);
+				case LISTA_DE_ESPERA -> listaDeEspera(c, entrada);
 				default -> Resultado.erro("ferramenta_indisponivel");
 			};
 		}
@@ -532,6 +548,72 @@ class FerramentasDoGrupo {
 		saida.put("compromisso_id", depois.id());
 		saida.put("texto", consultas.textoDoCompromisso(depois));
 		return Resultado.comLinha(saida, linhaDe(marca, depois, servico, fuso), Resultado.Linha.ESCRITA);
+	}
+
+	// --- agenda_lista_de_espera ---
+
+	private static final List<String> DIAS = List.of("seg", "ter", "qua", "qui", "sex", "sab", "dom");
+
+	private static <T> Set<T> codigos(JsonNode entrada, String campo, java.util.function.Function<String, @Nullable T> traduz) {
+		JsonNode v = entrada.get(campo);
+		if (v == null || v.isNull()) {
+			return Set.of();
+		}
+		if (!v.isArray() || v.size() > 7) {
+			throw new ArgumentoInvalido();
+		}
+		var saida = new java.util.LinkedHashSet<T>();
+		for (JsonNode item : v) {
+			T t = item.isString() ? traduz.apply(item.asString()) : null;
+			if (t == null) {
+				throw new ArgumentoInvalido();
+			}
+			saida.add(t);
+		}
+		return saida;
+	}
+
+	private Resultado listaDeEspera(Contexto c, JsonNode entrada) {
+		LeituraDaEntrada.soCampos(entrada, Set.of("conversa_id", "servico_id", "recurso_id", "dias", "periodos", "sair"));
+		long conversaId = LeituraDaEntrada.inteiro(entrada, "conversa_id");
+		long servicoId = LeituraDaEntrada.inteiro(entrada, "servico_id");
+		Long recurso = LeituraDaEntrada.inteiroOpcional(entrada, "recurso_id");
+		Set<java.time.DayOfWeek> dias = codigos(entrada, "dias", k -> DIAS.indexOf(k) < 0 ? null : java.time.DayOfWeek.of(DIAS.indexOf(k) + 1));
+		Set<Periodo> periodos = codigos(entrada, "periodos", k -> switch (k) {
+			case "manha" -> Periodo.MANHA;
+			case "tarde" -> Periodo.TARDE;
+			case "noite" -> Periodo.NOITE;
+			default -> null;
+		});
+		boolean sair = entrada.get("sair") != null && !entrada.get("sair").isNull() && LeituraDaEntrada.booleano(entrada, "sair");
+		if (!c.agenda().listaDeEspera()) {
+			return Resultado.erro("ferramenta_indisponivel");
+		}
+		if (!consultas.conversaDaAgenda(conversaId)) {
+			return Resultado.erro("nao_encontrado");
+		}
+		var servico = consultas.servicosParaIa().stream().filter(sv -> sv.id() == servicoId).findFirst().orElse(null);
+		if (servico == null) {
+			return Resultado.erro("nao_encontrado");
+		}
+		var saida = new LinkedHashMap<String, Object>();
+		saida.put("ok", true);
+		if (sair) {
+			var atual = espera.daConversa(conversaId, servicoId);
+			if (atual.isEmpty()) {
+				return Resultado.erro("nao_encontrado");
+			}
+			espera.sair(atual.get().id(), Autor.grupo());
+			String linha = "➖ Saiu da lista de espera: " + nomeSeguro(atual.get().contatoNome()) + " · " + servico.nome();
+			saida.put("texto", linha);
+			return Resultado.comLinha(saida, linha, Resultado.Linha.ESCRITA);
+		}
+		var pedido = new PedidoDeEspera(c.agenda().agendaId(), servicoId, recurso, conversaId, dias.isEmpty() ? java.util.EnumSet.noneOf(java.time.DayOfWeek.class)
+				: java.util.EnumSet.copyOf(dias), periodos.isEmpty() ? java.util.EnumSet.noneOf(Periodo.class) : java.util.EnumSet.copyOf(periodos), Origem.GRUPO);
+		var nova = espera.entrar(pedido);
+		String linha = "⏳ Na lista de espera: " + nomeSeguro(nova.contatoNome()) + " · " + servico.nome() + (nova.preferencia().isBlank() ? "" : " (" + nova.preferencia() + ")");
+		saida.put("texto", linha);
+		return Resultado.comLinha(saida, linha, Resultado.Linha.ESCRITA);
 	}
 
 	// --- agenda_bloquear ---
