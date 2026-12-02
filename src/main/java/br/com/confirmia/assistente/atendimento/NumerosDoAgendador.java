@@ -32,6 +32,11 @@ public class NumerosDoAgendador {
 		return numero == null || !numero.ativo() || "desconectado".equals(numero.status());
 	}
 
+	/** O número ainda existe (parado ou não)? Número parado é temporário; removido não volta. */
+	public boolean existe(long numeroId) {
+		return numeros.achar(numeroId).isPresent();
+	}
+
 	/** O canal do número, ou {@code null} se ele não existe mais. */
 	@Nullable
 	public CanalDoNumero canal(long numeroId) {

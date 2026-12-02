@@ -16,6 +16,7 @@ import br.com.confirmia.assistente.atendimento.EstadoDaConversa;
 import br.com.confirmia.assistente.atendimento.NumerosDoAgendador;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.canal.CanalDoNumero;
+import br.com.confirmia.assistente.canal.TelefoneRecusado;
 
 /**
  * Por onde sai a confirmação ou o lembrete de um compromisso (AG5, DG5.7): pelo número e pela conversa do compromisso quando há; sem conversa (marcado pelo painel ou pelo grupo, com
@@ -36,6 +37,8 @@ class ConversaParaOEnvio {
 	static final String CONVERSA_INDISPONIVEL = "conversa_indisponivel";
 	/** A conversa é de um contato {@code @lid} (sem telefone para a Evolution confirmar): a mensagem ativa não sai (decisão da volta da AG5). */
 	static final String LID = "lid";
+	/** O telefone do compromisso não é um telefone brasileiro (10 a 13 dígitos): nada é enviado nem a Evolution é consultada. */
+	static final String TELEFONE_INVALIDO = "telefone_invalido";
 
 	/** O número que envia e a conversa, se já existe ({@code conversaId} e {@code jid} nulos: ainda a criar, a partir do {@code telefone}). */
 	record Alvo(long numeroId, @Nullable Long conversaId, @Nullable String jid, @Nullable String telefone) {
@@ -84,15 +87,20 @@ class ConversaParaOEnvio {
 			if (linha.jid().endsWith("@lid")) {
 				return Resolvido.sem(LID);
 			}
-			if (!numerosDaAgenda.contains(linha.numeroId()) || numeros.parado(linha.numeroId())) {
-				// A conversa é de um número parado ou que não aponta para a agenda: ninguém envia por ele, e o compromisso fica pulado
+			if (!numerosDaAgenda.contains(linha.numeroId()) || !numeros.existe(linha.numeroId())) {
+				// A conversa é de um número removido ou que não aponta mais para a agenda: nunca sai por outro, e o compromisso fica pulado.
+				// Número parado ou desconectado é temporário: o alvo segue sendo ele, e a volta dele nem começa (nada é gravado)
 				return Resolvido.sem(SEM_NUMERO);
 			}
 			return Resolvido.de(new Alvo(linha.numeroId(), linha.id(), linha.jid(), c.contatoTelefone()));
 		}
-		String telefone = c.contatoTelefone();
-		if (telefone == null || telefone.isBlank()) {
+		String bruto = c.contatoTelefone();
+		if (bruto == null || bruto.isBlank()) {
 			return Resolvido.sem(SEM_TELEFONE);
+		}
+		String telefone = telefoneE164(bruto);
+		if (telefone == null) {
+			return Resolvido.sem(TELEFONE_INVALIDO);
 		}
 		for (long numeroId : numerosDaAgenda) {
 			if (!numeros.parado(numeroId)) {
@@ -100,6 +108,22 @@ class ConversaParaOEnvio {
 			}
 		}
 		return Resolvido.sem(SEM_NUMERO);
+	}
+
+	/**
+	 * O telefone em E.164 brasileiro, só dígitos: 10 ou 11 dígitos (DDD e número) ganham o 55; 12 ou 13 começando por 55 ficam como estão; qualquer outra forma é inválida (nulo). Sem isso um
+	 * telefone sem o DDI iria à Evolution como de outro país.
+	 */
+	static @Nullable String telefoneE164(String bruto) {
+		String digitos = bruto.replaceAll("\\D", "");
+		int n = digitos.length();
+		if (n == 10 || n == 11) {
+			return "55" + digitos;
+		}
+		if ((n == 12 || n == 13) && digitos.startsWith("55")) {
+			return digitos;
+		}
+		return null;
 	}
 
 	private static <T> @Nullable T primeiro(List<T> lista) {
@@ -147,6 +171,10 @@ class ConversaParaOEnvio {
 		String jid;
 		try {
 			jid = canal.verificarWhatsapp(List.of(telefone)).get(telefone);
+		}
+		catch (TelefoneRecusado recusado) {
+			// 400 ou 422 da Evolution: o telefone é inválido, e isso não é falha do número
+			return Resolvido.sem(TELEFONE_INVALIDO);
 		}
 		catch (RuntimeException falha) {
 			// A Evolution fora do ar: nada é criado nem reservado; a próxima volta tenta de novo

@@ -41,6 +41,11 @@ public class ConfiguracaoDaAgendaPadrao implements ConfiguracaoDaAgenda {
 	private final TransactionTemplate transacao;
 	private final Clock relogio;
 	private final String fusoDaInstalacao;
+	/** A janela de envio configurada ({@code assistente.agenda.envios.janela-*}): a hora do aviso "sem confirmação" tem de caber nela. */
+	@Value("${assistente.agenda.envios.janela-inicio:08:00}")
+	private String janelaInicio = "08:00";
+	@Value("${assistente.agenda.envios.janela-fim:20:00}")
+	private String janelaFim = "20:00";
 
 	public ConfiguracaoDaAgendaPadrao(RepositorioDaAgenda repositorio, PortaoDaAgenda portao, DadosIniciaisDaAgenda dados, TransactionTemplate transacao,
 			Clock relogio,
@@ -100,7 +105,8 @@ public class ConfiguracaoDaAgendaPadrao implements ConfiguracaoDaAgenda {
 	public Agenda salvarAgenda(Agenda agenda) {
 		portao.exigir();
 		Agenda gravada = agenda.id() == null ? null : repositorio.agenda(agenda.id()).orElse(null);
-		Agenda valida = ValidacaoDaAgenda.validar(agenda, gravada);
+		Agenda valida = ValidacaoDaAgenda.validar(agenda, gravada, java.time.LocalTime.parse(janelaInicio.strip()),
+				java.time.LocalTime.parse(janelaFim.strip()));
 		return Objects.requireNonNull(transacao.execute(status -> {
 			var agora = relogio.instant();
 			if (valida.id() == null) {
