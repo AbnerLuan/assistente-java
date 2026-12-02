@@ -95,4 +95,47 @@ class ResumoDaManhaTest extends BaseDoGrupoDaAgenda {
 	private long eventoDe(long compromisso) {
 		return jdbc.sql("INSERT INTO agenda_evento (compromisso_id, tipo, origem, em) VALUES (?, 'criado', 'ia', now()) RETURNING id").param(compromisso).query(Long.class).single();
 	}
+
+	@Test
+	void b3_dois_numeros_no_mesmo_grupo_um_so_resumo_e_o_dono_independe_do_numero_que_envia() {
+		semearAg("INSERT INTO agenda_numero (numero_id, agenda_id) VALUES (" + numB + ", 1)");
+		config(numB, "grupo_interno_jid", GRUPO_INTERNO);
+		telefones.adicionar(DONO, null);
+		marcadoNaSegunda(72, "Maria");
+		segundaAs(8, 10);
+		assertThat(resumo.voltar()).as("um no grupo e um ao dono").isEqualTo(2);
+		assertThat(aoGrupo()).hasSize(1);
+		assertThat(aoDono()).hasSize(1);
+		// o número que enviou cai e o outro assume: nada se repete (a chave é o grupo e o telefone, não o número)
+		br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado().semearComoDono(1, "UPDATE numero SET status = 'desconectado' WHERE id = " + numA);
+		assertThat(resumo.voltar()).isZero();
+		assertThat(aoGrupo()).hasSize(1);
+		assertThat(aoDono()).hasSize(1);
+	}
+
+	@Test
+	void b3_passadas_duas_horas_da_hora_do_resumo_o_do_dia_e_pulado() {
+		telefones.adicionar(DONO, null);
+		segundaAs(9, 31);
+		assertThat(resumo.voltar()).isZero();
+		segundaAs(9, 29);
+		assertThat(resumo.voltar()).isEqualTo(2);
+		assertThat(aoGrupo()).hasSize(1);
+	}
+
+	@Test
+	void cag7_7_o_resumo_traz_situacoes_pendentes_de_outros_dias_e_vaos_livres() {
+		long c1 = marcadoNaSegunda(73, "Confirmada", 12);
+		long c2 = marcadoNaSegunda(74, "Sem Confirmar", 13);
+		long c3 = marcadoNaSegunda(75, "Pendente Hoje", 14);
+		long c4 = marcadoEm(76, "Pendente Quarta", "2026-10-21", 13);
+		semearAg("UPDATE agenda_compromisso SET situacao = 'confirmado' WHERE id = " + c1, "UPDATE agenda_compromisso SET situacao = 'pendente', pendente_ate = '2026-12-31T00:00:00Z' WHERE id IN (" + c3 + ", " + c4 + ")");
+		segundaAs(7, 40);
+		assertThat(resumo.voltar()).isEqualTo(1);
+		String texto = aoGrupo().getFirst();
+		assertThat(texto).contains("3 compromissos").contains("Carla").contains("✓ confirmado").contains("? sem confirmação").contains("⏳ pendente");
+		assertThat(texto).contains("Pendentes de aprovação: 2").contains("Livre:");
+		assertThat(texto.lines().filter(l -> l.startsWith("Livre:")).count()).isLessThanOrEqualTo(3);
+		assertThat(c2).isPositive();
+	}
 }

@@ -36,6 +36,8 @@ import br.com.confirmia.assistente.base.cliente.PercursoDosClientes;
 class TerceiraVoltaDaAg5Test extends BaseDaConfirmacao {
 	@org.springframework.beans.factory.annotation.Autowired
 	br.com.confirmia.assistente.agenda.AvisosDaAgenda avisosDaAgenda;
+	@org.springframework.beans.factory.annotation.Autowired
+	AvisosAoDono avisosAoDono;
 
 
 	@Autowired
@@ -327,7 +329,7 @@ class TerceiraVoltaDaAg5Test extends BaseDaConfirmacao {
 		envioDoCompromisso.pular(lido(c), numA, "confirmacao", "teto");
 		var grupoQueQuebra = spy(grupo);
 		doThrow(new IllegalStateException("envio quebrou")).when(grupoQueQuebra).avisarODia(anyLong(), anyString());
-		var aviso = new AvisosDoDia(consultas, enviosDaAgenda, grupoQueQuebra, avisosDaAgenda);
+		var aviso = new AvisosDoDia(consultas, enviosDaAgenda, grupoQueQuebra, avisosDaAgenda, avisosAoDono);
 		assertThatThrownBy(() -> aviso.puladosDoDia(consultas.agenda(), numA, SP, relogio.instant())).isInstanceOf(IllegalStateException.class);
 		assertThat(jdbc.sql("SELECT count(*) FROM agenda_aviso_do_dia WHERE tipo = 'teto'").query(Long.class).single()).as("a exceção soltou o dia").isZero();
 		avisos.puladosDoDia(consultas.agenda(), numA, SP, relogio.instant());

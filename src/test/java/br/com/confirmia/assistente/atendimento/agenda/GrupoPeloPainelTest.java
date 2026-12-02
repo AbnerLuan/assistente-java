@@ -114,6 +114,9 @@ class GrupoPeloPainelTest extends TesteDaEquipe {
 		long id = corpo(novo).get("id").asLong();
 		assertThat(comoSuperusuario("SELECT count(*) FROM contato_ignorado WHERE numero_id = 201 AND criado_por = 'agenda'")).isEqualTo("1");
 		assertThat(status(pedir("POST", responsavel, "/avisos/telefones", "{\"telefone\":\"5542988880001\"}"))).isEqualTo(409);
+		assertThat(comoSuperusuario("SELECT criado_por FROM agenda_aviso_telefone WHERE id = " + id)).as("quem cadastrou").isEqualTo("290");
+		assertThat(status(pedir("POST", responsavel, "/avisos/telefones", "{\"telefone\":\"123456789012@lid\"}"))).as("@lid não é telefone").isEqualTo(422);
+		assertThat(status(pedir("POST", responsavel, "/avisos/telefones", "{\"telefone\":\"120363000000000001@g.us\"}"))).isEqualTo(422);
 		for (int i = 2; i <= 3; i++) {
 			assertThat(status(pedir("POST", responsavel, "/avisos/telefones", "{\"telefone\":\"554298888000" + i + "\"}"))).isEqualTo(201);
 		}

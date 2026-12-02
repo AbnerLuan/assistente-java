@@ -44,8 +44,13 @@ public abstract class BaseDoGrupoDaAgenda extends BaseDaAgendaNaIa {
 
 	/** O mesmo, às {@code horaUtc} UTC (uma hora de duração). */
 	protected long marcadoNaSegunda(long id, String nome, int horaUtc) {
-		String de = "2026-10-19T" + horaUtc + ":00:00Z";
-		String ate = "2026-10-19T" + (horaUtc + 1) + ":00:00Z";
+		return marcadoEm(id, nome, "2026-10-19", horaUtc);
+	}
+
+	/** Um compromisso marcado em {@code dia} (AAAA-MM-DD) às {@code horaUtc} UTC, com uma hora e a Carla. */
+	protected long marcadoEm(long id, String nome, String dia, int horaUtc) {
+		String de = dia + "T" + String.format("%02d", horaUtc) + ":00:00Z";
+		String ate = dia + "T" + String.format("%02d", horaUtc + 1) + ":00:00Z";
 		semearAg("INSERT INTO agenda_compromisso (id, agenda_id, servico_id, contato_nome, inicio, fim, situacao, origem, criado_em, atualizado_em) VALUES (" + id + ", 1, 1, '"
 				+ nome.replace("'", "''") + "', '" + de + "', '" + ate + "', 'marcado', 'painel', now(), now())",
 				"INSERT INTO agenda_ocupacao (compromisso_id, recurso_id, periodo) VALUES (" + id + ", 1, tstzrange('" + de + "', '" + ate + "', '[)'))");
@@ -54,5 +59,19 @@ public abstract class BaseDoGrupoDaAgenda extends BaseDaAgendaNaIa {
 
 	protected static Map<String, Object> resp(String texto, boolean pergunta) {
 		return Map.of("texto", texto, "pergunta", pergunta);
+	}
+
+	/** O que o bot escreveu a este telefone (privado). */
+	protected List<String> aoTelefone(String telefone) {
+		return envios().stream().filter(e -> e.number().startsWith(telefone)).map(Enviado::text).toList();
+	}
+
+	/** Uma resposta do grupo citando a mensagem {@code citadaId} (o texto citado vai no próprio payload). */
+	protected void equipeResponde(String texto, String citadaId, String citadoTexto) {
+		String json = "{\"event\":\"messages.upsert\",\"data\":{\"key\":{\"remoteJid\":\"" + GRUPO_INTERNO + "\",\"fromMe\":false,\"id\":\"RESP" + System.nanoTime()
+				+ "\",\"participant\":\"" + MEMBRO + "\"},\"pushName\":\"Fulano\",\"messageType\":\"extendedTextMessage\",\"message\":{\"extendedTextMessage\":{\"text\":\"" + texto
+				+ "\",\"contextInfo\":{\"stanzaId\":\"" + citadaId + "\",\"quotedMessage\":{\"conversation\":\"" + citadoTexto + "\"}}}}}}";
+		postarJson("atend-a", json);
+		assentar();
 	}
 }
