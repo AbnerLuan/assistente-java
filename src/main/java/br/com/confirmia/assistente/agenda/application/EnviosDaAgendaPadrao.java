@@ -53,7 +53,8 @@ public class EnviosDaAgendaPadrao implements EnviosDaAgenda {
 
 	@Override
 	public Optional<Long> ultimoEventoDaMarcacao(long conversaId, String waMsgId) {
-		return Objects.requireNonNull(transacao.execute(status -> repositorio.compromissoPorMensagem(conversaId, waMsgId).flatMap(c -> repositorio.ultimoEventoDoCompromisso(c.id()))));
+		return Objects.requireNonNull(transacao
+				.execute(status -> repositorio.compromissoPorMensagem(conversaId, waMsgId).flatMap(c -> repositorio.ultimoEventoDoCompromisso(c.id()))));
 	}
 
 	@Override

@@ -568,8 +568,10 @@ public class RepositorioDaAgenda {
 	}
 
 	public int mensagensAoContatoDesde(long numeroId, Instant desde) {
-		return jdbc.sql("SELECT count(*) FROM agenda_envio WHERE numero_id = ? AND reservada_em >= ? AND tipo IN ('confirmacao', 'lembrete', 'oferta_da_espera', 'aprovado', "
-				+ "'resposta_da_agenda', 'expirado')").params(numeroId, ts(desde)).query(Integer.class).single();
+		return jdbc.sql(
+				"SELECT count(*) FROM agenda_envio WHERE numero_id = ? AND reservada_em >= ? AND tipo IN ('confirmacao', 'lembrete', 'oferta_da_espera', 'aprovado', "
+						+ "'resposta_da_agenda', 'expirado')")
+				.params(numeroId, ts(desde)).query(Integer.class).single();
 	}
 
 	public List<Long> eventosSemEfeitos(Instant desde, int limite) {

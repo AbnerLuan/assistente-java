@@ -35,25 +35,31 @@ class RegistroNaConversaDaAgenda {
 	}
 
 	/** A marcação da IA vira a linha de próximo passo (uma por mensagem do contato). */
-	void gravarMarcacao(long conversaId, long numeroId, String chave, String nome, String procedimento, String texto, boolean pendente, Instant inicio, long compromissoId) {
+	void gravarMarcacao(long conversaId, long numeroId, String chave, String nome, String procedimento, String texto, boolean pendente, Instant inicio,
+			long compromissoId) {
 		OffsetDateTime agora = ts(relogio.instant());
-		jdbc.sql("INSERT INTO proximo_passo (conversa_id, numero_id, wa_msg_id, nome, procedimento, preferencia_horario, situacao, inicio, evento_id, criado_em, atualizado_em) "
-				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING")
-				.params(conversaId, numeroId, chave, nome, procedimento, texto, pendente ? "pre_agendado" : "marcado", ts(inicio), "agenda:" + compromissoId, agora, agora)
+		jdbc.sql(
+				"INSERT INTO proximo_passo (conversa_id, numero_id, wa_msg_id, nome, procedimento, preferencia_horario, situacao, inicio, evento_id, criado_em, atualizado_em) "
+						+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING")
+				.params(conversaId, numeroId, chave, nome, procedimento, texto, pendente ? "pre_agendado" : "marcado", ts(inicio), "agenda:" + compromissoId,
+						agora, agora)
 				.update();
 	}
 
 	/** Atualiza a linha do compromisso (se há): a situação e, se vier, o horário e o texto dele. */
 	void atualizar(long compromissoId, String situacao, @Nullable Instant inicio, @Nullable String texto) {
 		OffsetDateTime agora = ts(relogio.instant());
-		jdbc.sql("UPDATE proximo_passo SET situacao = ?, inicio = COALESCE(?, inicio), preferencia_horario = COALESCE(?, preferencia_horario), atualizado_em = ? "
-				+ "WHERE evento_id = ?").params(situacao, inicio == null ? null : ts(inicio), texto, agora, "agenda:" + compromissoId).update();
+		jdbc.sql(
+				"UPDATE proximo_passo SET situacao = ?, inicio = COALESCE(?, inicio), preferencia_horario = COALESCE(?, preferencia_horario), atualizado_em = ? "
+						+ "WHERE evento_id = ?")
+				.params(situacao, inicio == null ? null : ts(inicio), texto, agora, "agenda:" + compromissoId).update();
 	}
 
 	/** O evento {@code agenda} da linha do tempo, uma vez por evento da agenda. */
 	void linhaDoTempo(long conversaId, long eventoId, long compromissoId, String acao, String origem, Instant inicio) {
 		transacao.executeWithoutResult(status -> {
-			jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended('agenda_efeito:' || app_cliente_atual() || ':' || ?::text, 0))").param(eventoId).query().singleRow();
+			jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended('agenda_efeito:' || app_cliente_atual() || ':' || ?::text, 0))").param(eventoId).query()
+					.singleRow();
 			boolean ja = jdbc.sql("SELECT count(*) FROM atendimento_evento WHERE conversa_id = ? AND tipo = 'agenda' AND dados_json ->> 'evento_id' = ?")
 					.params(conversaId, Long.toString(eventoId)).query(Long.class).single() > 0;
 			if (ja) {

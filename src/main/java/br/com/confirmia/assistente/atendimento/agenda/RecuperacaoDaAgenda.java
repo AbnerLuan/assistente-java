@@ -34,7 +34,8 @@ public class RecuperacaoDaAgenda {
 	private final ChaveDoPedido chaves;
 	private final JdbcClient jdbc;
 
-	RecuperacaoDaAgenda(PortaoDaAgenda portao, EnviosDaAgenda envios, ConsultasDaAgenda consultas, MensagemAoContatoDaAgenda contato, ChaveDoPedido chaves, JdbcClient jdbc) {
+	RecuperacaoDaAgenda(PortaoDaAgenda portao, EnviosDaAgenda envios, ConsultasDaAgenda consultas, MensagemAoContatoDaAgenda contato, ChaveDoPedido chaves,
+			JdbcClient jdbc) {
 		this.portao = portao;
 		this.envios = envios;
 		this.consultas = consultas;
@@ -79,7 +80,8 @@ public class RecuperacaoDaAgenda {
 			for (int i = efeitos.size() - 1; i >= 0; i--) {
 				JsonNode e = efeitos.get(i);
 				String acao = e.path("acao").asString();
-				if (!e.path("simulado").asBoolean(false) && ("marcar".equals(acao) || "remarcar".equals(acao) || "cancelar".equals(acao)) && e.path("evento_id").isNumber()) {
+				if (!e.path("simulado").asBoolean(false) && ("marcar".equals(acao) || "remarcar".equals(acao) || "cancelar".equals(acao))
+						&& e.path("evento_id").isNumber()) {
 					return e.path("evento_id").asLong();
 				}
 			}

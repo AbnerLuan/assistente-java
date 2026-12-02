@@ -26,14 +26,16 @@ class CaminhoSemAgendaTest extends BaseDaAgendaNaIa {
 			default -> semearAg("UPDATE agenda SET modo_ia = 'desligada' WHERE id = 1");
 		}
 		JsonNode caso = Oraculo12b.linhas("parametros").stream().filter(c -> c.get("nome").asString().equals("integracao_base")).findFirst().orElseThrow();
-		config(numA, "modo", "sombra", "ia_instrucoes", caso.get("config").get("ia_instrucoes").asString(), "ia_base", caso.get("config").get("ia_base").asString());
+		config(numA, "modo", "sombra", "ia_instrucoes", caso.get("config").get("ia_instrucoes").asString(), "ia_base",
+				caso.get("config").get("ia_base").asString());
 		PonteDasFalsas.nuvemRoteiro(Nuvem.naoResponder("x"));
 
 		cicloCom("oi, quero ver meu pedido");
 
 		var pedidos = PonteDasFalsas.nuvemPedidos();
 		assertThat(pedidos).hasSize(1);
-		assertThat(Oraculo12b.JSON.writeValueAsString(pedidos.getFirst().json())).as("o pedido à IA é o do golden").isEqualTo(Oraculo12b.JSON.writeValueAsString(caso.get("parametros")));
+		assertThat(Oraculo12b.JSON.writeValueAsString(pedidos.getFirst().json())).as("o pedido à IA é o do golden")
+				.isEqualTo(Oraculo12b.JSON.writeValueAsString(caso.get("parametros")));
 		assertThat(pedidos.getFirst().texto()).doesNotContain("agenda");
 		assertThat(pedidos().getFirst().get("agenda_json")).as("nenhuma escrita a mais no caminho de hoje").isNull();
 	}

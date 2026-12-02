@@ -23,8 +23,10 @@ class LimitesDoLacoTest extends BaseDaAgendaNaIa {
 	@Test
 	void cag4_11_a_quinta_chamada_de_ferramenta_da_agenda_e_fora_do_contrato_e_o_que_gravou_antes_fica() {
 		ligar("ia_primeiro");
-		roteiro(ferramenta("agenda_marcar", Map.of("servico_id", 1, "inicio", "2026-10-19T15:00:00-03:00", "nome", "Ana")), ferramenta("agenda_horarios", HORARIOS),
-				ferramenta("agenda_horarios", HORARIOS), ferramenta("agenda_horarios", HORARIOS), ferramenta("agenda_horarios", HORARIOS), responder("nunca chega"));
+		roteiro(ferramenta("agenda_marcar", Map.of("servico_id", 1, "inicio", "2026-10-19T15:00:00-03:00", "nome", "Ana")),
+				ferramenta("agenda_horarios", HORARIOS),
+				ferramenta("agenda_horarios", HORARIOS), ferramenta("agenda_horarios", HORARIOS), ferramenta("agenda_horarios", HORARIOS),
+				responder("nunca chega"));
 		cicloCom("quero cortar");
 		assertThat(erroDoPedido()).isEqualTo("fora_do_contrato");
 		assertThat(chamadas()).as("quatro ferramentas executadas e a quinta recusada").hasSize(5);

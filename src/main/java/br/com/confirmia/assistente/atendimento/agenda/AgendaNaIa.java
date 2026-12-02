@@ -66,8 +66,9 @@ public class AgendaNaIa {
 			boolean sugere = "sugere".equals(agenda.modoIa()) || faltoso(agenda, conversaId);
 			var publicadas = regras.publicadas();
 			String texto = bloco.montar(agenda, sugere, conversaId);
-			return Optional.of(new SessaoDaAgenda(agenda, conversaId, numeroId, jid, pedidoId, sombra, sugere, chaves.porPedidoId(pedidoId), texto, publicadas.texto(),
-					publicadas.versao()));
+			return Optional
+					.of(new SessaoDaAgenda(agenda, conversaId, numeroId, jid, pedidoId, sombra, sugere, chaves.porPedidoId(pedidoId), texto, publicadas.texto(),
+							publicadas.versao()));
 		}
 		catch (RuntimeException falha) {
 			log.error("Agenda na IA: pedido {} segue sem a agenda ({})", pedidoId, falha.getClass().getSimpleName());

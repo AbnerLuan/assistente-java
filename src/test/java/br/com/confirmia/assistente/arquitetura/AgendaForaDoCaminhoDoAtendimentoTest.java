@@ -39,7 +39,8 @@ class AgendaForaDoCaminhoDoAtendimentoTest {
 			}).should().dependOnClassesThat().resideInAPackage(AGENDA + "..").allowEmptyShould(true);
 
 	@ArchTest
-	static final ArchRule as_autorizadas_so_usam_a_raiz_da_agenda = noClasses().that().resideInAPackage(COLA).or().resideInAPackage(Modulos.RAIZ + ".atendimento").and()
+	static final ArchRule as_autorizadas_so_usam_a_raiz_da_agenda = noClasses().that().resideInAPackage(COLA).or()
+			.resideInAPackage(Modulos.RAIZ + ".atendimento").and()
 			.haveSimpleName("Retencao").or()
 			.haveSimpleName("DadosIniciaisParaAAgenda").or().haveSimpleName("SugestaoDeServicosDaBase").or().haveSimpleName("ContatosParaAAgendaDoAtendimento")
 			.or()

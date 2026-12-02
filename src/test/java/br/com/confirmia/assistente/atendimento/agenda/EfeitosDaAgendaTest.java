@@ -60,7 +60,8 @@ class EfeitosDaAgendaTest extends BaseDaAgendaNaIa {
 		assertThat(estadoDe(numA, CLI)).as("aprovar não transfere").isEqualTo("ia");
 
 		// vencido às 03:00 (fora da janela): o grupo é avisado, o contato espera até as 08:00 e o varredor o manda uma vez
-		roteiro(ferramenta("agenda_marcar", Map.of("servico_id", 1, "inicio", "2026-10-20T10:00:00-03:00", "nome", "Ana")), responder("Reservei terça, 20/10, às 10:00."));
+		roteiro(ferramenta("agenda_marcar", Map.of("servico_id", 1, "inicio", "2026-10-20T10:00:00-03:00", "nome", "Ana")),
+				responder("Reservei terça, 20/10, às 10:00."));
 		cicloCom("outro horário, terça às 10h");
 		long segundo = compromissoId();
 		esperarAte(() -> enviadasAo(GRUPO_INTERNO).size() >= 2, 15);
@@ -70,7 +71,8 @@ class EfeitosDaAgendaTest extends BaseDaAgendaNaIa {
 		assertThat(enviadasAo(GRUPO_INTERNO)).last().isEqualTo("⌛ Venceu sem aprovação: Corte · terça, 20/10, às 10:00 · Ana");
 		assertThat(enviadasAo(CLI)).as("fora da janela o contato espera").hasSize(3);
 		assertThat(estadoDe(numA, CLI)).isEqualTo("ia");
-		assertThat(jdbc.sql("SELECT situacao FROM proximo_passo WHERE evento_id = ?").param("agenda:" + segundo).query(String.class).single()).isEqualTo("pre_agendado");
+		assertThat(jdbc.sql("SELECT situacao FROM proximo_passo WHERE evento_id = ?").param("agenda:" + segundo).query(String.class).single())
+				.isEqualTo("pre_agendado");
 
 		relogio.avancar(Duration.ofHours(5));
 		assertThat(laco.voltarEmCadaCliente()).isGreaterThanOrEqualTo(0);
@@ -88,14 +90,17 @@ class EfeitosDaAgendaTest extends BaseDaAgendaNaIa {
 	void cag4_15_remarcar_e_cancelar_pela_ia_atualizam_proximo_passo_e_linha_do_tempo() {
 		config(numA, "grupo_interno_jid", GRUPO_INTERNO);
 		ligar("ia_primeiro");
-		roteiro(ferramenta("agenda_marcar", Map.of("servico_id", 1, "inicio", "2026-10-19T15:00:00-03:00", "nome", "Ana")), responder("Marcado: segunda, 19/10, às 15:00."));
+		roteiro(ferramenta("agenda_marcar", Map.of("servico_id", 1, "inicio", "2026-10-19T15:00:00-03:00", "nome", "Ana")),
+				responder("Marcado: segunda, 19/10, às 15:00."));
 		cicloCom("quero cortar");
 		long id = compromissoId();
-		esperarAte(() -> contar("SELECT count(*) FROM proximo_passo") == 1 && contar("SELECT count(*) FROM agenda_envio WHERE tipo = 'efeitos_aplicados'") >= 1, 15);
+		esperarAte(() -> contar("SELECT count(*) FROM proximo_passo") == 1 && contar("SELECT count(*) FROM agenda_envio WHERE tipo = 'efeitos_aplicados'") >= 1,
+				15);
 		assertThat(jdbc.sql("SELECT situacao || '/' || procedimento FROM proximo_passo").query(String.class).single()).isEqualTo("marcado/Corte");
 		assertThat(enviadasAo(GRUPO_INTERNO)).containsExactly("📅 Marcado pela IA: Corte · segunda, 19/10, às 15:00 · Ana");
 
-		roteiro(ferramenta("agenda_remarcar", Map.of("compromisso_id", id, "novo_inicio", "2026-10-20T10:00:00-03:00")), responder("Remarcado para terça, 20/10, às 10:00."));
+		roteiro(ferramenta("agenda_remarcar", Map.of("compromisso_id", id, "novo_inicio", "2026-10-20T10:00:00-03:00")),
+				responder("Remarcado para terça, 20/10, às 10:00."));
 		cicloCom("pode ser terça às 10?");
 		esperarAte(() -> enviadasAo(GRUPO_INTERNO).size() >= 2, 15);
 		assertThat(enviadasAo(GRUPO_INTERNO)).last().isEqualTo("🔁 Remarcado pela IA: Corte · de segunda, 19/10, às 15:00 para terça, 20/10, às 10:00 · Ana");
@@ -109,7 +114,8 @@ class EfeitosDaAgendaTest extends BaseDaAgendaNaIa {
 		esperarAte(() -> contar("SELECT count(*) FROM atendimento_evento WHERE tipo = 'agenda'") >= 3, 15);
 		var linha = jdbc.sql("SELECT origem, dados_json::text AS d FROM atendimento_evento WHERE tipo = 'agenda' ORDER BY id").query().listOfRows();
 		assertThat(linha).extracting(l -> l.get("origem")).containsOnly("ia");
-		assertThat(linha.stream().map(l -> l.get("d").toString()).toList()).anySatisfy(d -> assertThat(d).contains("\"acao\": \"cancelado\"").contains("\"compromisso_id\": " + id));
+		assertThat(linha.stream().map(l -> l.get("d").toString()).toList())
+				.anySatisfy(d -> assertThat(d).contains("\"acao\": \"cancelado\"").contains("\"compromisso_id\": " + id));
 		assertThat(contar("SELECT count(*) FROM agenda_envio WHERE tipo = 'aviso_da_equipe'")).isEqualTo(3);
 	}
 

@@ -28,12 +28,14 @@ class RecuperacaoDaAgendaTest extends BaseDaAgendaNaIa {
 		long ultima = jdbc.sql("SELECT max(id) FROM mensagem WHERE conversa_id = ? AND papel = 'user'").param(conversa).query(Long.class).single();
 		semearPedido(conversa, UUID.randomUUID().toString(), "real", agora(), respondido ? agora() : null, null, null);
 		long pedido = jdbc.sql("SELECT max(id) FROM atendimento_pedido").query(Long.class).single();
-		jdbc.sql("UPDATE atendimento_pedido SET ultima_msg_cliente_id = ?, acao = ?, enviadas = 0 WHERE id = ?").params(ultima, respondido ? "responder" : null, pedido).update();
+		jdbc.sql("UPDATE atendimento_pedido SET ultima_msg_cliente_id = ?, acao = ?, enviadas = 0 WHERE id = ?")
+				.params(ultima, respondido ? "responder" : null, pedido).update();
 		// o pedido já tinha consumido o agendamento da resposta (responder_em) quando o processo caiu
 		jdbc.sql("UPDATE atendimento_conversa SET responder_em = NULL WHERE conversa_id = ?").param(conversa).update();
 		String chave = chaves.porId(pedido);
 		var servico = 1L;
-		operacoesDaAgenda.marcar(new PedidoDeMarcacao(1, servico, null, java.time.LocalDateTime.of(2026, 10, 19, 15, 0).atZone(java.time.ZoneId.of("America/Sao_Paulo")).toInstant(),
+		operacoesDaAgenda.marcar(new PedidoDeMarcacao(1, servico, null,
+				java.time.LocalDateTime.of(2026, 10, 19, 15, 0).atZone(java.time.ZoneId.of("America/Sao_Paulo")).toInstant(),
 				null, null, new PedidoDeMarcacao.Contato(conversa, "Ana", null), Origem.IA, false, false, "", chave, Autor.ia()));
 		return conversa;
 	}
@@ -47,14 +49,16 @@ class RecuperacaoDaAgendaTest extends BaseDaAgendaNaIa {
 		assertThat(enviadasAo(CLI)).containsExactly("Marcado: segunda, 19/10, às 15:00.");
 		assertThat(mensagensDe(numA, CLI)).extracting(m -> m.get("papel")).contains("atendente");
 		assertThat(estadoDe(numA, CLI)).as("a IA continua a conversa").isEqualTo("ia");
-		assertThat(jdbc.sql("SELECT count(*) FROM atendimento_conversa WHERE conversa_id = ? AND responder_em IS NOT NULL").param(conversa).query(Long.class).single()).as("não reagendado")
+		assertThat(jdbc.sql("SELECT count(*) FROM atendimento_conversa WHERE conversa_id = ? AND responder_em IS NOT NULL").param(conversa).query(Long.class)
+				.single()).as("não reagendado")
 				.isZero();
 
 		rodarAgendador();
 		agendador.recuperarInterrompidos();
 		assertThat(enviadasAo(CLI)).as("subir de novo não reenvia").hasSize(1);
 		assertThat(chamadas()).as("a IA não foi chamada").hasSize(chamadasAntes);
-		assertThat(jdbc.sql("SELECT count(*) FROM agenda_envio WHERE tipo = 'resposta_da_agenda' AND estado = 'enviada'").query(Long.class).single()).isEqualTo(1);
+		assertThat(jdbc.sql("SELECT count(*) FROM agenda_envio WHERE tipo = 'resposta_da_agenda' AND estado = 'enviada'").query(Long.class).single())
+				.isEqualTo(1);
 	}
 
 	@Test

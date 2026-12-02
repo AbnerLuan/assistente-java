@@ -56,7 +56,8 @@ public class EfeitosDaAgenda {
 	private final Clock relogio;
 
 	EfeitosDaAgenda(PortaoDaAgenda portao, EnviosDaAgenda envios, ConsultasDaAgenda consultas, AvisoAoGrupoDaAgenda grupo, MensagemAoContatoDaAgenda contato,
-			RegistroNaConversaDaAgenda registro, FreiosDaAgenda freios, EstadoDaConversa estado, ConfigDoAtendimento configs, LocksDeConversa locks, JdbcClient jdbc, Clock relogio) {
+			RegistroNaConversaDaAgenda registro, FreiosDaAgenda freios, EstadoDaConversa estado, ConfigDoAtendimento configs, LocksDeConversa locks,
+			JdbcClient jdbc, Clock relogio) {
 		this.portao = portao;
 		this.envios = envios;
 		this.consultas = consultas;
@@ -125,7 +126,8 @@ public class EfeitosDaAgenda {
 		switch (ev.tipo()) {
 			case "criado" -> {
 				if (pelaIa) {
-					grupo.avisar(eventoId, conversa.numeroId(), pendente ? TextosDaAgenda.avisoAguardando(servico, texto, nome) : TextosDaAgenda.avisoMarcado(servico, texto, nome));
+					grupo.avisar(eventoId, conversa.numeroId(),
+							pendente ? TextosDaAgenda.avisoAguardando(servico, texto, nome) : TextosDaAgenda.avisoMarcado(servico, texto, nome));
 					if (c.waMsgId() != null) {
 						registro.gravarMarcacao(conversaId, conversa.numeroId(), c.waMsgId(), nome, servico, texto, pendente, c.inicio(), c.id());
 					}
@@ -133,7 +135,8 @@ public class EfeitosDaAgenda {
 			}
 			case "remarcado" -> {
 				if (pelaIa && ev.deInicio() != null) {
-					grupo.avisar(eventoId, conversa.numeroId(), TextosDaAgenda.avisoRemarcado(servico, consultas.textoDoHorario(ev.deInicio(), profissional(c)), texto, nome));
+					grupo.avisar(eventoId, conversa.numeroId(),
+							TextosDaAgenda.avisoRemarcado(servico, consultas.textoDoHorario(ev.deInicio(), profissional(c)), texto, nome));
 				}
 				registro.atualizar(c.id(), c.situacao() == Situacao.PENDENTE ? "pre_agendado" : "marcado", c.inicio(), texto);
 			}
@@ -145,13 +148,15 @@ public class EfeitosDaAgenda {
 			}
 			case "aprovado" -> {
 				registro.atualizar(c.id(), "marcado", null, null);
-				completo = aoContato(eventoId, conversa, conversaId, EnviosDaAgenda.APROVADO, TextosDaAgenda.confirmado(servico, texto), servico, texto, nome, false);
+				completo = aoContato(eventoId, conversa, conversaId, EnviosDaAgenda.APROVADO, TextosDaAgenda.confirmado(servico, texto), servico, texto, nome,
+						false);
 			}
 			case "expirado" -> {
 				registro.atualizar(c.id(), "pre_agendado", null, null);
 				if (c.origem() == Origem.IA) {
 					grupo.avisar(eventoId, conversa.numeroId(), TextosDaAgenda.avisoVenceu(servico, texto, nome));
-					completo = aoContato(eventoId, conversa, conversaId, EnviosDaAgenda.EXPIRADO, configs.config(conversa.numeroId()).mensagemTransferencia(), servico, texto, nome,
+					completo = aoContato(eventoId, conversa, conversaId, EnviosDaAgenda.EXPIRADO, configs.config(conversa.numeroId()).mensagemTransferencia(),
+							servico, texto, nome,
 							true);
 				}
 			}
@@ -174,15 +179,18 @@ public class EfeitosDaAgenda {
 	 * A mensagem ao contato (aprovado ou vencido), pelos freios: fora da janela de 08:00 às 20:00 ela espera (devolve falso: o evento fica sem a marca para o varredor); no teto do dia
 	 * ela não sai e a equipe é avisada. No vencimento a conversa passa para a equipe com o motivo {@code pre_agendamento} antes da mensagem do número.
 	 */
-	private boolean aoContato(long eventoId, Conversa conversa, long conversaId, String tipo, String texto, String servico, String horario, String nome, boolean transferir) {
+	private boolean aoContato(long eventoId, Conversa conversa, long conversaId, String tipo, String texto, String servico, String horario, String nome,
+			boolean transferir) {
 		ZoneId fuso = ZoneId.of(consultas.agenda().fuso());
 		Instant agora = relogio.instant();
 		if (!freios.dentroDaJanela(agora, fuso)) {
 			return false;
 		}
 		// A transferência só acontece a partir de "ia": repetir (varredor) acha a conversa já passada por este motivo e segue para a mensagem, que a reserva garante uma vez
-		boolean transferida = !transferir || locks.comLock(conversa.numeroId(), conversa.jid(), () -> estado.transferir(conversaId, "pre_agendamento", "sistema"))
-				|| jdbc.sql("SELECT count(*) FROM atendimento_conversa WHERE conversa_id = ? AND estado = 'humano' AND motivo_transferencia = 'pre_agendamento'")
+		boolean transferida = !transferir
+				|| locks.comLock(conversa.numeroId(), conversa.jid(), () -> estado.transferir(conversaId, "pre_agendamento", "sistema"))
+				|| jdbc.sql(
+						"SELECT count(*) FROM atendimento_conversa WHERE conversa_id = ? AND estado = 'humano' AND motivo_transferencia = 'pre_agendamento'")
 						.param(conversaId).query(Long.class).single() > 0;
 		if (freios.tetoAtingido(agora, fuso, conversa.numeroId())) {
 			grupo.avisar(eventoId, conversa.numeroId(),

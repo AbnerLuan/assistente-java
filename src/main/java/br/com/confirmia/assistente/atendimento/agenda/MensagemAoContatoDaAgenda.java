@@ -45,7 +45,8 @@ class MensagemAoContatoDaAgenda {
 		long id = reserva.get();
 		try {
 			var resultado = envio.enviarNaConversa(conversaId, texto, waMsgId -> {
-				estado.registrarMensagemDaAgenda(new ConversaDoModulo(conversaId, numeroId, jid, "", true, "MODULO", EstadoDaConversa.NOME), texto, waMsgId, tipo);
+				estado.registrarMensagemDaAgenda(new ConversaDoModulo(conversaId, numeroId, jid, "", true, "MODULO", EstadoDaConversa.NOME), texto, waMsgId,
+						tipo);
 				return 0L;
 			}, ESPERA_DO_LOCK, null);
 			String desfecho = resultado.ok() ? "enviada" : resultado.incerto() ? "incerta" : "falhou";

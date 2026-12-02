@@ -24,13 +24,16 @@ class ChaveDoPedido {
 
 	/** Pelo {@code pedido_id} (o UUID que o provedor recebe). */
 	String porPedidoId(String pedidoId) {
-		return daLinha(jdbc.sql("SELECT id, ultima_msg_cliente_id FROM atendimento_pedido WHERE pedido_id = ?").param(pedidoId).query(this::linha).optional().orElse(null),
+		return daLinha(
+				jdbc.sql("SELECT id, ultima_msg_cliente_id FROM atendimento_pedido WHERE pedido_id = ?").param(pedidoId).query(this::linha).optional()
+						.orElse(null),
 				"pedido:" + pedidoId);
 	}
 
 	/** Pelo id da linha de {@code atendimento_pedido}. */
 	String porId(long pedidoDbId) {
-		return daLinha(jdbc.sql("SELECT id, ultima_msg_cliente_id FROM atendimento_pedido WHERE id = ?").param(pedidoDbId).query(this::linha).optional().orElse(null),
+		return daLinha(
+				jdbc.sql("SELECT id, ultima_msg_cliente_id FROM atendimento_pedido WHERE id = ?").param(pedidoDbId).query(this::linha).optional().orElse(null),
 				"pedido:" + pedidoDbId);
 	}
 
