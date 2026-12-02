@@ -160,13 +160,22 @@ public class LacoDaConfirmacao implements SmartLifecycle {
 			return 0;
 		}
 		avisos.semConfirmacao(agenda, numeroId, doNumero, fuso, agora);
-		if (freios.pausado(numeroId, agora) || freios.esperandoOEspacamento(numeroId, agora) || freios.tetoAtingido(agora, fuso, numeroId)) {
+		if (freios.pausado(numeroId, agora) || freios.esperandoOEspacamento(numeroId, agora)) {
 			return 0;
 		}
-		if (lembretes(ctx, numeroId, doNumero, agora)) {
-			return 1;
+		// A vez do número é reivindicada no banco: dos laços que chegam juntos, um só passa; o teto é lido depois, já com a vez na mão (ninguém mais envia por este número enquanto isso)
+		Instant vez = freios.reivindicarAVez(numeroId, agora);
+		if (vez == null) {
+			return 0;
 		}
-		return confirmacoes(ctx, numeroId, doNumero, agora) ? 1 : 0;
+		int enviadas = 0;
+		if (!freios.tetoAtingido(agora, fuso, numeroId)) {
+			enviadas = lembretes(ctx, numeroId, doNumero, agora) || confirmacoes(ctx, numeroId, doNumero, agora) ? 1 : 0;
+		}
+		if (enviadas == 0) {
+			freios.devolverAVez(numeroId, vez);
+		}
+		return enviadas;
 	}
 
 	/** O lembrete: sai em {@code inicio − lembrete_min_antes}, dentro da janela (antes das 08:00 sai às 08:00 se ainda faltar mais de 30 min); mais de 30 min atrasado, fica pulado (DG5.5). */
@@ -231,13 +240,11 @@ public class LacoDaConfirmacao implements SmartLifecycle {
 		if (restantes.isEmpty()) {
 			return;
 		}
-		boolean teto = freios.tetoAtingido(agora, ctx.fuso(), numeroId);
+		// O que não coube até o fim da janela (teto, espaçamento ou a própria janela) fica pulado com o motivo "teto" e a equipe é avisada (DG5.4)
 		for (Compromisso c : restantes) {
-			envioDoCompromisso.pular(c, numeroId, EnviosDaAgenda.CONFIRMACAO, teto ? TETO : JANELA);
+			envioDoCompromisso.pular(c, numeroId, EnviosDaAgenda.CONFIRMACAO, TETO);
 		}
-		if (teto) {
-			avisos.teto(numeroId, restantes, ctx.fuso(), agora);
-		}
+		avisos.teto(numeroId, restantes, ctx.fuso(), agora);
 	}
 
 	// --- o ciclo de vida ---

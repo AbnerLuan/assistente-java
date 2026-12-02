@@ -6,6 +6,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -87,6 +88,21 @@ class FreiosDaAgenda {
 		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM retomada_envio r JOIN conversa c ON c.id = r.conversa_id WHERE c.numero_id = ? AND r.reservada_em >= ? "
 				+ "AND r.estado IN ('enviando', 'enviada', 'incerta'))").params(numeroId, java.time.OffsetDateTime.ofInstant(desde, java.time.ZoneOffset.UTC))
 				.query(Boolean.class).single();
+	}
+
+	/**
+	 * Reivindica a vez do número na volta (atômico no banco): sorteia o espaçamento e o marca como o próximo envio; só um dos laços que chegam juntos fica com ela. Devolve o próximo marcado (para
+	 * {@link #devolverAVez}), ou nulo se outro laço chegou antes.
+	 */
+	@Nullable
+	Instant reivindicarAVez(long numeroId, Instant agora) {
+		Instant proximo = agora.plusSeconds(sorteio.randint(ESPACO_MIN_S, ESPACO_MAX_S));
+		return envios.reivindicarVez(numeroId, agora, proximo) ? proximo : null;
+	}
+
+	/** Nada saiu na volta: o número não espera por um espaçamento que não houve. */
+	void devolverAVez(long numeroId, Instant proximo) {
+		envios.devolverVez(numeroId, proximo);
 	}
 
 	/** Depois de uma mensagem do número: o próximo envio só daqui a 45 a 180 s (sorteados); três falhas seguidas pausam o número por uma hora. */
