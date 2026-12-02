@@ -452,7 +452,6 @@ atendimento/infra/RepositorioDePedidos.java | NullAway | passing @Nullable param
 atendimento/painel/BloqueiosController.java | NullAway | passing @Nullable parameter 'motivo' where @NonNull is required
 atendimento/painel/ConversasDoAtendimentoController.java | NullAway | passing @Nullable parameter 'invalido.getMessage()' where @NonNull is required
 atendimento/painel/ConversasDoAtendimentoController.java | NullAway | passing @Nullable parameter 'recusado.getMessage()' where @NonNull is required
-atendimento/painel/ConversasDoAtendimentoController.java | NullAway | passing @Nullable parameter 'usuarioId' where @NonNull is required
 atendimento/painel/ConversasDoAtendimentoController.java | NullAway | unboxing of a @Nullable expression 'EnvioNaConversa.STATUS.get(recusa.codigo())'
 atendimento/painel/EnvioPeloPainel.java | NullAway | passing @Nullable parameter 'gravado[0] < 0 ? null : gravado[0]' where @NonNull is required
 atendimento/painel/EnvioPeloPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
