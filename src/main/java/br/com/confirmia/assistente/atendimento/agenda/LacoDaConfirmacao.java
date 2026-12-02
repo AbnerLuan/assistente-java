@@ -183,13 +183,10 @@ public class LacoDaConfirmacao implements SmartLifecycle {
 			if (efetivo == null) {
 				envioDoCompromisso.pular(c, numeroId, EnviosDaAgenda.LEMBRETE, JANELA);
 			}
-			else if (efetivo.isAfter(agora)) {
-				continue;
-			}
-			else if (agora.isAfter(efetivo.plus(TOLERANCIA_DO_LEMBRETE))) {
+			else if (!efetivo.isAfter(agora) && agora.isAfter(efetivo.plus(TOLERANCIA_DO_LEMBRETE))) {
 				envioDoCompromisso.pular(c, numeroId, EnviosDaAgenda.LEMBRETE, ATRASADO);
 			}
-			else if (envioDoCompromisso.tentar(c, EnviosDaAgenda.LEMBRETE, numeroId, ctx)) {
+			else if (!efetivo.isAfter(agora) && envioDoCompromisso.tentar(c, EnviosDaAgenda.LEMBRETE, numeroId, ctx)) {
 				return true;
 			}
 		}

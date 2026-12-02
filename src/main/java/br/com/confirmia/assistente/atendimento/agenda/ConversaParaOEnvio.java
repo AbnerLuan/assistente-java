@@ -67,9 +67,8 @@ class ConversaParaOEnvio {
 	}
 
 	private @Nullable LinhaDaConversa conversa(long conversaId) {
-		return jdbc.sql("SELECT id, numero_id, jid, tipo_jid FROM conversa WHERE id = ?").param(conversaId)
-				.query((rs, i) -> new LinhaDaConversa(rs.getLong("id"), rs.getLong("numero_id"), rs.getString("jid"), rs.getString("tipo_jid"))).optional()
-				.orElse(null);
+		return primeiro(jdbc.sql("SELECT id, numero_id, jid, tipo_jid FROM conversa WHERE id = ?").param(conversaId)
+				.query((rs, i) -> new LinhaDaConversa(rs.getLong("id"), rs.getLong("numero_id"), rs.getString("jid"), rs.getString("tipo_jid"))).list());
 	}
 
 	/** O alvo do compromisso, sem criar nada. {@code numerosDaAgenda} são os números apontados para a agenda, por id. */
@@ -94,9 +93,13 @@ class ConversaParaOEnvio {
 		return Resolvido.sem(SEM_NUMERO);
 	}
 
+	private static <T> @Nullable T primeiro(List<T> lista) {
+		return lista.isEmpty() ? null : lista.getFirst();
+	}
+
 	/** A instância do número, só para o log da conversa aberta. */
 	private @Nullable String instanciaDo(long numeroId) {
-		return jdbc.sql("SELECT instancia FROM numero WHERE id = ?").param(numeroId).query(String.class).optional().orElse(null);
+		return primeiro(jdbc.sql("SELECT instancia FROM numero WHERE id = ?").param(numeroId).query(String.class).list());
 	}
 
 	/** O número que envia o compromisso, sem ler a Evolution (para repartir os compromissos entre os números da agenda): o da conversa, senão o primeiro ativo; sem nenhum, o primeiro da lista. */
@@ -114,10 +117,9 @@ class ConversaParaOEnvio {
 		if (telefone == null) {
 			return Resolvido.sem(SEM_TELEFONE);
 		}
-		LinhaDaConversa existente = jdbc.sql("SELECT id, numero_id, jid, tipo_jid FROM conversa WHERE numero_id = ? AND tipo_jid = 'individual' AND "
+		LinhaDaConversa existente = primeiro(jdbc.sql("SELECT id, numero_id, jid, tipo_jid FROM conversa WHERE numero_id = ? AND tipo_jid = 'individual' AND "
 				+ ContatosIgnorados.chaveSql("jid") + " = " + ContatosIgnorados.chaveSql("?::text") + " ORDER BY id LIMIT 1").params(alvo.numeroId(), telefone)
-				.query((rs, i) -> new LinhaDaConversa(rs.getLong("id"), rs.getLong("numero_id"), rs.getString("jid"), rs.getString("tipo_jid"))).optional()
-				.orElse(null);
+				.query((rs, i) -> new LinhaDaConversa(rs.getLong("id"), rs.getLong("numero_id"), rs.getString("jid"), rs.getString("tipo_jid"))).list());
 		if (existente != null) {
 			operacoes.ligarAConversa(c.id(), existente.id());
 			return Resolvido.de(new Alvo(alvo.numeroId(), existente.id(), existente.jid(), telefone));
@@ -138,7 +140,7 @@ class ConversaParaOEnvio {
 		if (jid == null || jid.isEmpty()) {
 			return Resolvido.sem(SEM_WHATSAPP);
 		}
-		var aberta = estado.abrirConversa(alvo.numeroId(), Objects.requireNonNullElse(instanciaDo(alvo.numeroId()), ""), jid, null);
+		var aberta = estado.abrirConversa(alvo.numeroId(), Objects.requireNonNullElse(instanciaDo(alvo.numeroId()), ""), jid, c.contatoNome());
 		operacoes.ligarAConversa(c.id(), aberta.id());
 		return Resolvido.de(new Alvo(alvo.numeroId(), aberta.id(), jid, telefone));
 	}

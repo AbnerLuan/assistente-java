@@ -478,7 +478,9 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 			throw new IllegalArgumentException("tipo de evento do sistema desconhecido");
 		}
 		portao.exigir();
-		repositorio.inserirEventoDoSistema(compromissoId, tipoDoEvento, relogio.instant()).orElseThrow(OperacoesDaAgendaPadrao::naoEncontrado);
+		if (repositorio.inserirEventoDoSistema(compromissoId, tipoDoEvento, relogio.instant()).isEmpty()) {
+			throw naoEncontrado();
+		}
 	}
 
 	@Override
