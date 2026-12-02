@@ -39,7 +39,7 @@ class MigracaoDaV42Test {
 		assertThat(um(s,
 				"SELECT count(*) FROM information_schema.columns WHERE table_schema = 'equipe' AND table_name = 'resumo_do_cliente' AND column_name = 'sem_resposta_agora'"))
 				.as("a V41 ainda não tem a coluna").isEqualTo("0");
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V42 e a V43 são novas sobre a V41").isEqualTo(5);
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V42 e a V43 são novas sobre a V41").isEqualTo(6);
 		assertThat(um(s,
 				"SELECT data_type || '/' || is_nullable FROM information_schema.columns WHERE table_schema = 'equipe' AND table_name = 'resumo_do_cliente' "
 						+ "AND column_name = 'sem_resposta_agora'"))
