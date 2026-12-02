@@ -155,7 +155,8 @@ class QaListaDeEsperaRotasTest extends BaseDoCalendario {
 			}
 		}
 		assertThat(falhas).isEmpty();
-		assertThat(Long.parseLong(comoSuperusuario("SELECT count(*) FROM conversa WHERE tenant_id = 2"))).as("nenhuma conversa aberta por telefone inválido").isEqualTo(antes);
+		assertThat(Long.parseLong(comoSuperusuario("SELECT count(*) FROM conversa WHERE tenant_id = 2"))).as("nenhuma conversa aberta por telefone inválido")
+				.isEqualTo(antes);
 		assertThat(entradasGravadas()).isZero();
 	}
 
@@ -216,7 +217,8 @@ class QaListaDeEsperaRotasTest extends BaseDoCalendario {
 	@Test
 	void cag6_8_servico_sem_recursos_listados_aceita_um_profissional_ativo_como_o_motor() {
 		long ana = conversa(JID_ANA, "Ana");
-		assertThat(comoSuperusuario("SELECT count(*) FROM agenda_servico_recurso WHERE servico_id = " + limpeza)).as("serviço padrão: nenhum recurso listado").isEqualTo("0");
+		assertThat(comoSuperusuario("SELECT count(*) FROM agenda_servico_recurso WHERE servico_id = " + limpeza)).as("serviço padrão: nenhum recurso listado")
+				.isEqualTo("0");
 		var r = post(recepcao, "/espera", corpo(ana, "\"recurso_id\":" + carla));
 		assertThat(status(r)).as("o motor oferece a Carla para esse serviço: " + texto(r)).isEqualTo(201);
 	}
@@ -339,7 +341,8 @@ class QaListaDeEsperaRotasTest extends BaseDoCalendario {
 		String deC = tokenDoUsuario(390);
 		assertThat(status(get(deC, ""))).isEqualTo(200);
 		PostgresDeTeste.compartilhado().semearComoDono(3, "UPDATE agenda SET lista_de_espera = true");
-		String antes = comoSuperusuario("SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text), '[]'::jsonb)::text FROM agenda_espera t WHERE tenant_id = 2");
+		String antes = comoSuperusuario(
+				"SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text), '[]'::jsonb)::text FROM agenda_espera t WHERE tenant_id = 2");
 
 		var lista = corpo(get(deC, "/espera"));
 		assertThat(lista.get("entradas")).as("o cliente 3 não vê a lista do 2").isEmpty();
@@ -348,7 +351,8 @@ class QaListaDeEsperaRotasTest extends BaseDoCalendario {
 		Map<String, String> tentativas = new LinkedHashMap<>();
 		tentativas.put("conversa de B", "{\"conversa_id\":" + conversaDeB + ",\"servico_id\":" + servicoDeB + "}");
 		tentativas.put("servico de B", "{\"nome\":\"Invasor\",\"telefone\":\"5542999990009\",\"servico_id\":" + servicoDeB + "}");
-		tentativas.put("recurso de B", "{\"nome\":\"Invasor\",\"telefone\":\"5542999990009\",\"servico_id\":" + servicoDeB + ",\"recurso_id\":" + recursoDeB + "}");
+		tentativas.put("recurso de B",
+				"{\"nome\":\"Invasor\",\"telefone\":\"5542999990009\",\"servico_id\":" + servicoDeB + ",\"recurso_id\":" + recursoDeB + "}");
 		for (var t : tentativas.entrySet()) {
 			var r = post(deC, "/espera", t.getValue());
 			if (status(r) != 404 && status(r) != 422) {
@@ -363,7 +367,8 @@ class QaListaDeEsperaRotasTest extends BaseDoCalendario {
 		var delInexistente = pedirFora("DELETE", B + "/espera/99999999", deC, null);
 		assertThat(texto(del)).as("o corpo de 'é de outro cliente' é igual ao de 'não existe'").isEqualTo(texto(delInexistente));
 		assertThat(falhas).isEmpty();
-		assertThat(comoSuperusuario("SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text), '[]'::jsonb)::text FROM agenda_espera t WHERE tenant_id = 2"))
+		assertThat(comoSuperusuario(
+				"SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text), '[]'::jsonb)::text FROM agenda_espera t WHERE tenant_id = 2"))
 				.as("a lista do cliente 2 ficou igual").isEqualTo(antes);
 		assertThat(comoSuperusuario("SELECT count(*) FROM agenda_espera WHERE tenant_id = 3")).isEqualTo("0");
 		assertThat(evo.chamadas("sendtext")).isEmpty();

@@ -77,7 +77,8 @@ public class LacoDaListaDeEspera implements SmartLifecycle {
 	private volatile @Nullable Thread laco;
 
 	LacoDaListaDeEspera(PercursoDosClientes percurso, PortaoDaAgenda portao, ConsultasDaAgenda consultas, ListaDeEspera espera, EnvioDaOferta envioDaOferta,
-			FreiosDaAgenda freios, ElegibilidadeDoContato contato, NumerosDoAgendador numeros, JdbcClient jdbc, Clock relogio, PropriedadesDasTarefasDoAtendimento tarefas) {
+			FreiosDaAgenda freios, ElegibilidadeDoContato contato, NumerosDoAgendador numeros, JdbcClient jdbc, Clock relogio,
+			PropriedadesDasTarefasDoAtendimento tarefas) {
 		this.percurso = percurso;
 		this.portao = portao;
 		this.consultas = consultas;
@@ -131,7 +132,8 @@ public class LacoDaListaDeEspera implements SmartLifecycle {
 					throw parando;
 				}
 				catch (RuntimeException falha) {
-					log.error("Agenda: falha na volta da lista de espera acordada pelo compromisso {} ({})", mudou.compromissoId(), falha.getClass().getSimpleName());
+					log.error("Agenda: falha na volta da lista de espera acordada pelo compromisso {} ({})", mudou.compromissoId(),
+							falha.getClass().getSimpleName());
 				}
 			}));
 		}

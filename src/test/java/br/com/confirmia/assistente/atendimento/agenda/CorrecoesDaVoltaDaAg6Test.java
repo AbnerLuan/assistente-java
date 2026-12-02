@@ -49,7 +49,8 @@ class CorrecoesDaVoltaDaAg6Test extends BaseDaEspera {
 		// entre a leitura e o aceite a equipe cancela o pendente (a ocupação sai)
 		operacoesDaAgenda.cancelar(lida.compromissoId(), Autor.painel(7));
 
-		assertThatThrownBy(() -> espera.aceitar(lida, true, Autor.ia())).isInstanceOfSatisfying(ErroDaAgenda.class, e -> assertThat(e.codigo()).isEqualTo("horario_ocupado"));
+		assertThatThrownBy(() -> espera.aceitar(lida, true, Autor.ia())).isInstanceOfSatisfying(ErroDaAgenda.class,
+				e -> assertThat(e.codigo()).isEqualTo("horario_ocupado"));
 		assertThat(situacaoDoCompromissoDaOferta("cancelado")).as("continua cancelado").isEqualTo(1);
 		assertThat(situacaoDoCompromissoDaOferta("pendente")).isZero();
 		assertThat(contarDaAgenda("agenda_ocupacao")).as("nenhuma ocupação nasce sem compromisso vivo").isZero();
@@ -63,7 +64,8 @@ class CorrecoesDaVoltaDaAg6Test extends BaseDaEspera {
 		relogio.avancar(Duration.ofMinutes(31));
 		operacoesDaAgenda.expirarVencidos();
 
-		assertThatThrownBy(() -> espera.aceitar(lida, true, Autor.ia())).isInstanceOfSatisfying(ErroDaAgenda.class, e -> assertThat(e.codigo()).isEqualTo("horario_ocupado"));
+		assertThatThrownBy(() -> espera.aceitar(lida, true, Autor.ia())).isInstanceOfSatisfying(ErroDaAgenda.class,
+				e -> assertThat(e.codigo()).isEqualTo("horario_ocupado"));
 		assertThat(situacaoDoCompromissoDaOferta("pendente")).isZero();
 		// o horário segue livre para outro: dois compromissos no mesmo horário nunca coexistem
 		ocupar(quintaProxima(15, 0));
@@ -78,7 +80,8 @@ class CorrecoesDaVoltaDaAg6Test extends BaseDaEspera {
 		relogio.avancar(Duration.ofMinutes(31));
 		operacoesDaAgenda.expirarVencidos();
 
-		assertThatThrownBy(() -> espera.aceitar(lida, false, Autor.ia())).isInstanceOfSatisfying(ErroDaAgenda.class, e -> assertThat(e.codigo()).isEqualTo("horario_ocupado"));
+		assertThatThrownBy(() -> espera.aceitar(lida, false, Autor.ia())).isInstanceOfSatisfying(ErroDaAgenda.class,
+				e -> assertThat(e.codigo()).isEqualTo("horario_ocupado"));
 		assertThat(situacaoDoCompromissoDaOferta("marcado")).isZero();
 	}
 
@@ -107,7 +110,10 @@ class CorrecoesDaVoltaDaAg6Test extends BaseDaEspera {
 		long esperaId = lida.esperaId();
 		operacoesDaAgenda.aprovar(lida.compromissoId(), Autor.ia());
 
-		assertThatThrownBy(() -> espera.sair(esperaId, Autor.painel(7))).isInstanceOfSatisfying(ErroDaAgenda.class, e -> assertThat(e.codigo()).isEqualTo("transicao_invalida"));
+		assertThatThrownBy(() -> espera.sair(esperaId, Autor.painel(7))).isInstanceOfSatisfying(ErroDaAgenda.class,
+				e -> assertThat(e.codigo()).as(
+						"a conferência assíncrona pode já ter encerrado a entrada como atendida (nao_encontrado); em qualquer caso sair não desfaz o horário")
+						.isIn("transicao_invalida", "nao_encontrado"));
 		assertThat(situacaoDoCompromissoDaOferta("marcado")).as("quem recebeu o horário continua com ele").isEqualTo(1);
 		assertThat(contarDaAgenda("agenda_ocupacao")).isEqualTo(1);
 	}
@@ -192,7 +198,8 @@ class CorrecoesDaVoltaDaAg6Test extends BaseDaEspera {
 		ofertarA(ana);
 		Oferta lida = ofertaAberta(ana);
 		long esperaId = lida.esperaId();
-		var semHorario = new Oferta(lida.esperaId(), 999_999L, lida.agendaId(), lida.conversaId(), lida.servicoId(), lida.inicio(), lida.ate(), lida.recursos());
+		var semHorario = new Oferta(lida.esperaId(), 999_999L, lida.agendaId(), lida.conversaId(), lida.servicoId(), lida.inicio(), lida.ate(),
+				lida.recursos());
 
 		assertThat(envioDaOferta.enviar(semHorario, numA, CLI)).isEqualTo(EnvioDaOferta.DESFEITA);
 		assertThat(situacaoDaEntrada(esperaId)).as("a entrada volta a esperar").isEqualTo("ativa");
@@ -271,7 +278,8 @@ class CorrecoesDaVoltaDaAg6Test extends BaseDaEspera {
 		var e3 = entrar(semInteresse, dias(), periodos());
 		var e4 = entrar(elegivel, dias(), periodos());
 		semearAg("INSERT INTO bloqueio_contato (numero_id, jid, motivo, criado_em) VALUES (" + numA + ", '" + CLI + "', 'teste', now())");
-		semearAg("INSERT INTO contato_ignorado (numero_id, contato, criado_em, criado_por) VALUES (" + numA + ", '" + CLI2.replace(SUFIXO, "") + "', now(), 'teste')");
+		semearAg("INSERT INTO contato_ignorado (numero_id, contato, criado_em, criado_por) VALUES (" + numA + ", '" + CLI2.replace(SUFIXO, "")
+				+ "', now(), 'teste')");
 		semearAg("INSERT INTO contato_sem_retomada (numero_id, jid, origem, criado_em) VALUES (" + numA + ", '" + CLI3 + "', 'palavra', now())");
 		liberar(ocupar(quintaProxima(15, 0)));
 

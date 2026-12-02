@@ -84,7 +84,8 @@ public class ListaDeEsperaPadrao implements ListaDeEspera {
 	private final Clock relogio;
 	private final PropriedadesDaEspera propriedades;
 
-	public ListaDeEsperaPadrao(RepositorioDaAgenda repositorio, RepositorioDaEspera espera, PortaoDaAgenda portao, MotorDeHorarios motor, OperacoesDaAgenda operacoes,
+	public ListaDeEsperaPadrao(RepositorioDaAgenda repositorio, RepositorioDaEspera espera, PortaoDaAgenda portao, MotorDeHorarios motor,
+			OperacoesDaAgenda operacoes,
 			ContatosParaAAgenda contatos, TransactionTemplate transacao, Clock relogio, PropriedadesDaEspera propriedades) {
 		this.repositorio = repositorio;
 		this.espera = espera;
@@ -146,7 +147,8 @@ public class ListaDeEsperaPadrao implements ListaDeEspera {
 		}
 		LocalDate validoAte = agora.atZone(ZoneId.of(agenda.fuso())).toLocalDate().plusDays(propriedades.validadeDias());
 		String preferencia = PreferenciaEmJson.escrever(new PreferenciaDaEspera(p.dias(), p.periodos()));
-		return espera.inserirEntrada(agenda.idGravado(), p.conversaId(), Objects.requireNonNull(servico.id()), recursoId, preferencia, validoAte, p.origem(), agora);
+		return espera.inserirEntrada(agenda.idGravado(), p.conversaId(), Objects.requireNonNull(servico.id()), recursoId, preferencia, validoAte, p.origem(),
+				agora);
 	}
 
 	@Override
@@ -161,7 +163,8 @@ public class ListaDeEsperaPadrao implements ListaDeEspera {
 				operacoes.cancelarSePendente(compromissoId, autor);
 			}
 			catch (ErroDaAgenda jaNaoEPendente) {
-				var atual = Objects.requireNonNull(transacao.execute(status -> repositorio.compromisso(compromissoId, false))).map(Compromisso::situacao).orElse(null);
+				var atual = Objects.requireNonNull(transacao.execute(status -> repositorio.compromisso(compromissoId, false))).map(Compromisso::situacao)
+						.orElse(null);
 				if (atual == Situacao.MARCADO || atual == Situacao.CONFIRMADO) {
 					// o "sim" chegou antes: o horário é dela; sair não desfaz (409 transicao_invalida no painel; a entrada vira atendida pelo aceite ou pela conferência)
 					throw new ErroDaAgenda("transicao_invalida");
@@ -274,15 +277,19 @@ public class ListaDeEsperaPadrao implements ListaDeEspera {
 	private List<Opcao> opcoesQueServem(Entrada e, Agenda agenda, Vaga vaga, Instant de, Instant minimo, ZoneId fuso) {
 		List<Opcao> opcoes;
 		try {
-			opcoes = motor.horariosLivres(new ConsultaDeHorarios(agenda.idGravado(), e.servicoId(), de, vaga.fim(), null, null, OPCOES_POR_CONSULTA, e.recursoId(), null));
+			opcoes = motor.horariosLivres(
+					new ConsultaDeHorarios(agenda.idGravado(), e.servicoId(), de, vaga.fim(), null, null, OPCOES_POR_CONSULTA, e.recursoId(), null));
 		}
 		catch (ErroDaAgenda semServico) {
 			return List.of();
 		}
 		var preferencia = new PreferenciaDaEspera(e.dias(), e.periodos());
-		Duration duracao = Duration.ofMinutes(Objects.requireNonNull(transacao.execute(status -> repositorio.servico(agenda.idGravado(), e.servicoId()))).map(Servico::duracaoMin).orElse(0));
-		return opcoes.stream().filter(o -> !o.inicio().plus(duracao).isAfter(vaga.fim()) && !o.inicio().isBefore(minimo) && preferencia.combina(o.inicio(), fuso)
-				&& !Boolean.TRUE.equals(transacao.execute(status -> espera.ofertaJaReservada(e.id(), o.inicio())))).toList();
+		Duration duracao = Duration.ofMinutes(
+				Objects.requireNonNull(transacao.execute(status -> repositorio.servico(agenda.idGravado(), e.servicoId()))).map(Servico::duracaoMin).orElse(0));
+		return opcoes.stream()
+				.filter(o -> !o.inicio().plus(duracao).isAfter(vaga.fim()) && !o.inicio().isBefore(minimo) && preferencia.combina(o.inicio(), fuso)
+						&& !Boolean.TRUE.equals(transacao.execute(status -> espera.ofertaJaReservada(e.id(), o.inicio()))))
+				.toList();
 	}
 
 	private record Tentativa(@Nullable Oferta oferta, boolean proximaEntrada) {
@@ -378,7 +385,8 @@ public class ListaDeEsperaPadrao implements ListaDeEspera {
 					throw parando;
 				}
 				catch (RuntimeException falha) {
-					log.error("Agenda: entrada da lista de espera não conferida depois do compromisso {} ({})", mudou.compromissoId(), falha.getClass().getSimpleName());
+					log.error("Agenda: entrada da lista de espera não conferida depois do compromisso {} ({})", mudou.compromissoId(),
+							falha.getClass().getSimpleName());
 				}
 			}));
 		}

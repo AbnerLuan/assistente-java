@@ -47,8 +47,10 @@ public abstract class BaseDaEspera extends BaseDaConfirmacao {
 	@AfterEach
 	void esperarAConferencia() throws InterruptedException {
 		for (int i = 0; i < 60; i++) {
-			long emAndamento = jdbc.sql("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid() AND state <> 'idle' "
-					+ "AND query ILIKE '%agenda_%'").query(Long.class).single();
+			long emAndamento = jdbc
+					.sql("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid() AND state <> 'idle' "
+							+ "AND query ILIKE '%agenda_%'")
+					.query(Long.class).single();
 			if (emAndamento == 0) {
 				return;
 			}

@@ -33,7 +33,8 @@ class QaEsperaEnvioForaDoArTest extends BaseDaEspera {
 		assertThat(ofertasEmAberto()).as("sem mensagem não há oferta").isZero();
 		assertThat(contarDaAgenda("agenda_ocupacao")).as("o horário voltou a ficar livre").isZero();
 		assertThat(situacaoDaEntrada(a.id())).as("a que não recebeu volta à fila").isEqualTo("ativa");
-		assertThat(jdbc.sql("SELECT count(*) FROM agenda_compromisso WHERE wa_msg_id LIKE 'espera:%' AND situacao = 'cancelado'").query(Long.class).single()).isEqualTo(1);
+		assertThat(jdbc.sql("SELECT count(*) FROM agenda_compromisso WHERE wa_msg_id LIKE 'espera:%' AND situacao = 'cancelado'").query(Long.class).single())
+				.isEqualTo(1);
 
 		// a próxima volta (passado o espaçamento) leva a vaga à Bia, que não ficou travada atrás da falha da Ana
 		voltaDaEspera(400);
@@ -61,7 +62,7 @@ class QaEsperaEnvioForaDoArTest extends BaseDaEspera {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "500", "recusada" })
+	@ValueSource(strings = {"500", "recusada"})
 	void cag6_4_resposta_incerta_mantem_a_oferta_e_nunca_reenvia(String modo) {
 		long ana = conversaDe(CLI, "Ana");
 		long bia = conversaDe(CLI2, "Bia");
@@ -72,7 +73,8 @@ class QaEsperaEnvioForaDoArTest extends BaseDaEspera {
 
 		lacoDaEspera.voltarEmCadaCliente();
 		assertThat(enviosPara(CLI)).isEqualTo(1);
-		assertThat(jdbc.sql("SELECT estado FROM agenda_envio WHERE tipo = 'oferta_da_espera'").query(String.class).single()).as("a reserva fica incerta").isEqualTo("incerta");
+		assertThat(jdbc.sql("SELECT estado FROM agenda_envio WHERE tipo = 'oferta_da_espera'").query(String.class).single()).as("a reserva fica incerta")
+				.isEqualTo("incerta");
 		assertThat(situacaoDaEntrada(a.id())).as("pode ter chegado: a oferta fica").isEqualTo("ofertada");
 		assertThat(ofertasEmAberto()).isEqualTo(1);
 

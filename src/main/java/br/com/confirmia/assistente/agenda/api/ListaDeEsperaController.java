@@ -60,10 +60,12 @@ class ListaDeEsperaController {
 	/** A janela do indicador "recuperados pela lista de espera" na tela. */
 	static final int DIAS_DO_INDICADOR = 30;
 
-	@JsonPropertyOrder({"id", "conversa_id", "contato", "servico_id", "servico", "recurso_id", "recurso", "preferencia", "dias", "periodos", "situacao", "ofertado_inicio", "ofertado_ate",
+	@JsonPropertyOrder({"id", "conversa_id", "contato", "servico_id", "servico", "recurso_id", "recurso", "preferencia", "dias", "periodos", "situacao",
+			"ofertado_inicio", "ofertado_ate",
 			"valido_ate", "origem", "criado_em"})
 	record EntradaOut(long id, @JsonProperty("conversa_id") long conversaId, String contato, @JsonProperty("servico_id") long servicoId, String servico,
-			@JsonProperty("recurso_id") @Nullable Long recursoId, @Nullable String recurso, String preferencia, List<String> dias, List<String> periodos, String situacao,
+			@JsonProperty("recurso_id") @Nullable Long recursoId, @Nullable String recurso, String preferencia, List<String> dias, List<String> periodos,
+			String situacao,
 			@JsonProperty("ofertado_inicio") @Nullable String ofertadoInicio, @JsonProperty("ofertado_ate") @Nullable String ofertadoAte,
 			@JsonProperty("valido_ate") String validoAte, String origem, @JsonProperty("criado_em") String criadoEm) {
 	}
@@ -96,8 +98,10 @@ class ListaDeEsperaController {
 
 	private static EntradaOut saida(Entrada e, ZoneId fuso) {
 		return new EntradaOut(e.id(), e.conversaId(), e.contatoNome(), e.servicoId(), e.servicoNome(), e.recursoId(), e.recursoNome(), e.preferencia(),
-				e.dias().stream().sorted().map(d -> DIAS.get(d.getValue() - 1)).toList(), e.periodos().stream().sorted().map(p -> p.name().toLowerCase(java.util.Locale.ROOT)).toList(),
-				e.situacao().valor(), instanteOuNulo(e.ofertadoInicio(), fuso), instanteOuNulo(e.ofertadoAte(), fuso), e.validoAte().toString(), e.origem().valor(),
+				e.dias().stream().sorted().map(d -> DIAS.get(d.getValue() - 1)).toList(),
+				e.periodos().stream().sorted().map(p -> p.name().toLowerCase(java.util.Locale.ROOT)).toList(),
+				e.situacao().valor(), instanteOuNulo(e.ofertadoInicio(), fuso), instanteOuNulo(e.ofertadoAte(), fuso), e.validoAte().toString(),
+				e.origem().valor(),
 				instante(e.criadoEm(), fuso));
 	}
 
@@ -114,7 +118,8 @@ class ListaDeEsperaController {
 		return new EsperaOut(agenda.listaDeEspera(), recuperados, DIAS_DO_INDICADOR, entradas);
 	}
 
-	private record Corpo(@Nullable Long conversaId, @Nullable String nome, @Nullable String telefone, long servicoId, @Nullable Long recursoId, Set<DayOfWeek> dias, Set<Periodo> periodos) {
+	private record Corpo(@Nullable Long conversaId, @Nullable String nome, @Nullable String telefone, long servicoId, @Nullable Long recursoId,
+			Set<DayOfWeek> dias, Set<Periodo> periodos) {
 	}
 
 	private static @Nullable Corpo ler(HttpServletRequest requisicao, Erros erros) {
@@ -212,7 +217,8 @@ class ListaDeEsperaController {
 			}
 		}
 		else {
-			conversaId = contatos.conversaDoTelefone(agenda.idGravado(), Objects.requireNonNull(corpo.nome()), Objects.requireNonNull(corpo.telefone())).orElse(null);
+			conversaId = contatos.conversaDoTelefone(agenda.idGravado(), Objects.requireNonNull(corpo.nome()), Objects.requireNonNull(corpo.telefone()))
+					.orElse(null);
 			if (conversaId == null) {
 				erros.adicionar(Pydantic.loc("body", "telefone"), "telefone inválido, ou a agenda não tem número ativo para falar com essa pessoa");
 				erros.lancarSeHouver();
