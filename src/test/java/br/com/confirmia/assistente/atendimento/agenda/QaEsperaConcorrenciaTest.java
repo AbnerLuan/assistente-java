@@ -58,7 +58,10 @@ class QaEsperaConcorrenciaTest extends BaseDaEspera {
 	/** Zera a fila entre as rodadas de um mesmo teste: ninguém espera e nenhuma vaga resta. */
 	private void limparAFila() {
 		semearAg("UPDATE agenda_espera SET situacao = 'saiu', ofertado_inicio = NULL, ofertado_ate = NULL WHERE situacao IN ('ativa', 'ofertada')",
-				"UPDATE agenda_vaga SET processada_em = now() WHERE processada_em IS NULL");
+				"UPDATE agenda_vaga SET processada_em = now() WHERE processada_em IS NULL",
+				// a Ana com marcado futuro do serviço encerraria a entrada da rodada seguinte como atendida (DG6.6): a rodada começa sem compromisso vivo
+				"DELETE FROM agenda_ocupacao WHERE compromisso_id IN (SELECT id FROM agenda_compromisso WHERE situacao IN ('marcado', 'pendente', 'confirmado'))",
+				"UPDATE agenda_compromisso SET situacao = 'cancelado' WHERE situacao IN ('marcado', 'pendente', 'confirmado')");
 	}
 
 	private long ocupacoes() {

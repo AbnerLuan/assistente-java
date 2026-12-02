@@ -185,7 +185,10 @@ class QaListaDeEsperaRotasTest extends BaseDoCalendario {
 		// outro profissional da mesma agenda que não faz o serviço, outro inativo, e um da "outra agenda"
 		PostgresDeTeste.compartilhado().semearComoDono(2,
 				"INSERT INTO agenda_recurso (id, agenda_id, tipo, nome) VALUES (7001, " + agendaId + ", 'profissional', 'Sem o servico')",
-				"INSERT INTO agenda_recurso (id, agenda_id, tipo, nome, ativo) VALUES (7002, " + agendaId + ", 'profissional', 'Inativo', false)");
+				"INSERT INTO agenda_recurso (id, agenda_id, tipo, nome, ativo) VALUES (7002, " + agendaId + ", 'profissional', 'Inativo', false)",
+				"INSERT INTO agenda_recurso (id, agenda_id, tipo, nome) VALUES (7003, " + agendaId + ", 'profissional', 'Listada')",
+				// com recursos listados só eles fazem o serviço (sem lista, qualquer profissional ativo serve, como o motor)
+				"INSERT INTO agenda_servico_recurso (agenda_id, servico_id, recurso_id) VALUES (" + agendaId + ", " + limpeza + ", 7003)");
 		var falhas = new ArrayList<String>();
 		for (String recurso : List.of("7001", "7002", "999999999", "1")) {
 			if (recurso.equals("1") && carla == 1) {
