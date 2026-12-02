@@ -7,7 +7,7 @@
 #   na própria main. Depois: `publicar` (constrói, prova e publica as imagens no GHCR) e `deploy` (SSH na VPS + smoke,
 #   spec 18c). Sem VPS_HOST o deploy é pulado, com aviso.
 # workflow_dispatch: testa tudo.
-# Spec 18f (esteira rápida): o `backend` (Maven) é uma matriz de 4 shards (scripts/ci_shards.py) e só roda se a mudança
+# Spec 18f (esteira rápida): o `backend` (Maven) é uma matriz de 8 shards (scripts/ci_shards.py) e só roda se a mudança
 #   toca algo que um teste Java lê; os testes Python (scripts/tests, deploy/tests, transcritor) ficam no job `python`,
 #   que roda em qualquer mudança que não seja só documentação. `pronto` exige todos.
 # Spec 22b: o job `avisos` compila com Error Prone + NullAway (perfil `avisos`) e compara os avisos com a linha de base
@@ -157,7 +157,7 @@ jobs:
         run: python3 scripts/ci_conferir.py "$GITHUB_REPOSITORY" "$GITHUB_SHA"
 
   backend:
-    name: backend (shard ${{ matrix.shard }}/4)
+    name: backend (shard ${{ matrix.shard }}/8)
     needs: [mudancas, conferir]
     if: >-
       !cancelled() && (
@@ -170,7 +170,7 @@ jobs:
       fail-fast: false
       # Mudar o número de shards exige mudar `shard`, o nome acima e o N nos passos (testado em deploy/tests/test_esteira_rapida.py)
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -182,9 +182,9 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
-      # A união dos 4 shards tem de ser todas as classes de teste: disjuntos e completos, senão o job falha
+      # A união dos 8 shards tem de ser todas as classes de teste: disjuntos e completos, senão o job falha
       - name: Partição dos shards
-        run: python3 scripts/ci_shards.py particao 4
+        run: python3 scripts/ci_shards.py particao 8
       # Spec 22a: formato do Java (Spotless/Eclipse, config/eclipse-formatter.xml). Só o shard 1 confere (os 4 veriam o
       # mesmo código); sem compilar nem subir runner a mais. Para corrigir: ./mvnw spotless:apply
       - name: Formato do Java (spotless:check)
@@ -201,7 +201,7 @@ jobs:
             echo "Testcontainers: host do daemon = host.docker.internal"
           fi
       - name: Testes do shard
-        run: ./mvnw -q -B test -Dtest="$(python3 scripts/ci_shards.py classes 4 ${{ matrix.shard }})"
+        run: ./mvnw -q -B test -Dtest="$(python3 scripts/ci_shards.py classes 8 ${{ matrix.shard }})"
       - name: Resumo dos testes
         if: always()
         run: |
@@ -212,17 +212,17 @@ jobs:
               r = ET.parse(p).getroot()
               t += int(r.get("tests", 0)); f += int(r.get("failures", 0))
               e += int(r.get("errors", 0)); s += int(r.get("skipped", 0))
-          linha = f"shard ${{ matrix.shard }}/4: testes={t} falhas={f} erros={e} pulados={s}"
+          linha = f"shard ${{ matrix.shard }}/8: testes={t} falhas={f} erros={e} pulados={s}"
           print(linha)
           with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a") as arq:
               arq.write(linha + "\n")
           EOF
       # Toda classe do shard tem de ter rodado (relatório do surefire); classe que ficou de fora reprova
       - name: Todas as classes do shard rodaram
-        run: python3 scripts/ci_shards.py conferir 4 ${{ matrix.shard }}
+        run: python3 scripts/ci_shards.py conferir 8 ${{ matrix.shard }}
 
   # Spec 22b (ADR-003, D6): Error Prone + NullAway em modo aviso. Job próprio e não passo dos shards: a compilação com Error Prone
-  # mede ~2,5x a sem (medido na 22b), então rodá-la nos 4 shards custaria 4x. Mesma condição do `backend` (src/**, pom.xml, .mvn/**).
+  # mede ~2,5x a sem (medido na 22b), então rodá-la nos 8 shards custaria 8x. Mesma condição do `backend` (src/**, pom.xml, .mvn/**).
   # Aviso novo (fora de config/linha-de-base/error-prone.txt) reprova; aviso a menos só pede para encolher a base.
   avisos:
     name: avisos (Error Prone + NullAway)
