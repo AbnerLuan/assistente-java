@@ -420,7 +420,7 @@ public class FerramentasDaAgenda {
 					c.servicoId() == null ? null : consulta(s, c.servicoId(), novo.isAfter(relogio.instant()) ? novo : relogio.instant(), recurso, null));
 		}
 		registrarEfeito(s, "remarcar", depois);
-		return Resultado.ok(com(depois, "ok", false));
+		return Resultado.ok(com(depois, "ok", true));
 	}
 
 	private Map<String, Object> com(Compromisso c, String chave, Object valor) {

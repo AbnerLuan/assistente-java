@@ -3,10 +3,12 @@ package br.com.confirmia.assistente.agenda.application;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.confirmia.assistente.agenda.EnviosDaAgenda;
 import br.com.confirmia.assistente.agenda.EventoDaAgenda;
@@ -20,8 +22,10 @@ public class EnviosDaAgendaPadrao implements EnviosDaAgenda {
 
 	private final RepositorioDaAgenda repositorio;
 	private final Clock relogio;
+	private final TransactionTemplate transacao;
 
-	public EnviosDaAgendaPadrao(RepositorioDaAgenda repositorio, Clock relogio) {
+	public EnviosDaAgendaPadrao(RepositorioDaAgenda repositorio, Clock relogio, TransactionTemplate transacao) {
+		this.transacao = transacao;
 		this.repositorio = repositorio;
 		this.relogio = relogio;
 	}
@@ -38,7 +42,8 @@ public class EnviosDaAgendaPadrao implements EnviosDaAgenda {
 
 	@Override
 	public Optional<EventoDaAgenda> evento(long eventoId) {
-		return repositorio.evento(eventoId);
+		// Uma transação só: ler o compromisso consulta os recursos com o resultado aberto, e o pool é de uma conexão
+		return Objects.requireNonNull(transacao.execute(status -> repositorio.evento(eventoId)));
 	}
 
 	@Override
@@ -48,7 +53,7 @@ public class EnviosDaAgendaPadrao implements EnviosDaAgenda {
 
 	@Override
 	public Optional<Long> ultimoEventoDaMarcacao(long conversaId, String waMsgId) {
-		return repositorio.compromissoPorMensagem(conversaId, waMsgId).flatMap(c -> repositorio.ultimoEventoDoCompromisso(c.id()));
+		return Objects.requireNonNull(transacao.execute(status -> repositorio.compromissoPorMensagem(conversaId, waMsgId).flatMap(c -> repositorio.ultimoEventoDoCompromisso(c.id()))));
 	}
 
 	@Override
