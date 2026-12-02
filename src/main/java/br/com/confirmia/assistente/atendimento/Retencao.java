@@ -1,6 +1,7 @@
 package br.com.confirmia.assistente.atendimento;
 
 import java.math.BigInteger;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -16,6 +17,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.agenda.RetencaoDaAgenda;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
@@ -67,16 +69,20 @@ public class Retencao {
 	private final EstadoDaConversa estado;
 	private final ComandosDoAtendente comandos;
 	private final HashDaSupressao supressao;
+	private final RetencaoDaAgenda agenda;
+	private final Clock relogio;
 	private final int mensagensDias;
 	private final int pedidosDias;
 
-	Retencao(JdbcClient jdbc, EstadoDaConversa estado, ComandosDoAtendente comandos, HashDaSupressao supressao,
+	Retencao(JdbcClient jdbc, EstadoDaConversa estado, ComandosDoAtendente comandos, HashDaSupressao supressao, RetencaoDaAgenda agenda, Clock relogio,
 			@Value("${assistente.atendimento.retencao-mensagens-dias:}") String mensagensDias,
 			@Value("${assistente.atendimento.retencao-pedidos-dias:}") String pedidosDias) {
 		this.jdbc = jdbc;
 		this.estado = estado;
 		this.comandos = comandos;
 		this.supressao = supressao;
+		this.agenda = agenda;
+		this.relogio = relogio;
 		this.mensagensDias = lerDias("RETENCAO_MENSAGENS_DIAS", mensagensDias, MENSAGENS_DIAS_PADRAO);
 		this.pedidosDias = lerDias("RETENCAO_PEDIDOS_DIAS", pedidosDias, PEDIDOS_DIAS_PADRAO);
 	}
@@ -128,6 +134,8 @@ public class Retencao {
 			if (proximosPassos > 0) {
 				log.info("Atendimento: {} resumo(s) de próximo passo expurgado(s)", proximosPassos);
 			}
+			// Spec AG1 (D14): a agenda tem o prazo próprio e as contagens dela vão a log; o conjunto de chaves deste mapa é contrato
+			agenda.expurgar(momento.atZone(relogio.getZone()).toInstant());
 			var contagens = new LinkedHashMap<String, Long>();
 			contagens.put("mensagens", mensagens);
 			contagens.put("pedidos", pedidos);
@@ -264,6 +272,8 @@ public class Retencao {
 			}
 			Long conversaId = jdbc.sql("SELECT id FROM conversa WHERE numero_id = ? AND jid = ?").params(numeroId, jid)
 					.query(Long.class).optional().orElse(null);
+			// Spec AG1 (D14, DA19): os compromissos da conversa e os sem conversa com o telefone do titular perdem nome, telefone e observação; horário e situação ficam (indicadores)
+			agenda.anonimizarTitular(numeroId, conversaId, telefone != null ? formas : List.of());
 			// Spec 42: os fios da assistente técnica que citam a conversa ou o telefone saem inteiros
 			long fios = apagarFiosDaAssistente(conversaId, telefone != null ? formas : List.of(), jid);
 			var contagem = new LinkedHashMap<String, Long>();

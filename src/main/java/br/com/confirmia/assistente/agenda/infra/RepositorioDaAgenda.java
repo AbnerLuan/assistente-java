@@ -13,6 +13,7 @@ import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.agenda.Agenda;
 import br.com.confirmia.assistente.agenda.Bloqueio;
@@ -25,11 +26,14 @@ import br.com.confirmia.assistente.agenda.Situacao;
 import br.com.confirmia.assistente.agenda.Tipo;
 import br.com.confirmia.assistente.agenda.domain.CandidatosDeInicio.Ocupado;
 import br.com.confirmia.assistente.agenda.domain.Intervalo;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * Todo o SQL da agenda (JdbcClient). O cliente vem da conexão (RLS e DEFAULT da coluna): nenhum SQL daqui cita o cliente. Instantes entram como OffsetDateTime UTC e saem como milissegundos
  * desde a época (a borda do banco devolve data como texto no fuso da instalação, e aqui o fuso não pode importar).
  */
+@Component
+@NoPerfilAtendimento
 public class RepositorioDaAgenda {
 
 	private static final String MS = "(extract(epoch from %s) * 1000)::bigint";

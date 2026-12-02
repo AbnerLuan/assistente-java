@@ -89,6 +89,38 @@ public final class CalculoDeOfertas {
 		return OfertaInteligente.selecionar(livres, quantidade, umDiaSo);
 	}
 
+	/** O que o motor diz de um início pedido: livre, ocupado (cabe nas regras, mas o recurso está tomado) ou fora da oferta (nem a grade, o expediente, o bloqueio ou o horizonte o oferecem). */
+	public enum Veredito {
+		LIVRE, OCUPADO, FORA_DA_OFERTA
+	}
+
+	/** O veredito e, quando livre, os recursos escolhidos (um de cada tipo exigido). */
+	public record Avaliacao(Veredito veredito, List<RecursoDaOferta> recursos) {
+	}
+
+	/**
+	 * Confere um início pedido. {@code regrasDaIa} (origem {@code ia}, DA10): o início tem de ser um que o motor ofereceria agora (grade ou colado, expediente, bloqueio, antecedência, horizonte,
+	 * intervalo depois); a equipe só esbarra em ocupação, e o {@code encaixe} nem nela. {@code fixos} limita um tipo a um recurso.
+	 */
+	public Avaliacao avaliar(Instant agora, Instant inicio, Map<Tipo, Long> fixos, boolean regrasDaIa, boolean encaixe) {
+		if (regrasDaIa) {
+			Instant fim = inicio.plusSeconds(r.duracaoMin() * 60L);
+			if (inicio.isBefore(primeiroInstanteOferecivel(agora)) || fim.isAfter(limiteDoHorizonte(agora))) {
+				return new Avaliacao(Veredito.FORA_DA_OFERTA, List.of());
+			}
+			LocalDate dia = inicio.atZone(r.fuso()).toLocalDate();
+			List<Intervalo> faixas = r.expediente().faixasDoDia(dia);
+			if (faixas.isEmpty() || !CandidatosDeInicio.doDia(dia, r.fuso(), faixas, r.duracaoMin(), r.intervaloDepoisMin(), r.passoMin(), r.ocupacoes()).contains(inicio)
+					|| escolher(inicio, fixos, null, true, true).isEmpty()) {
+				return new Avaliacao(Veredito.FORA_DA_OFERTA, List.of());
+			}
+			var livres = escolher(inicio, fixos, null, true, false);
+			return livres.isPresent() ? new Avaliacao(Veredito.LIVRE, livres.get()) : new Avaliacao(Veredito.OCUPADO, List.of());
+		}
+		var livres = escolher(inicio, fixos, null, false, encaixe);
+		return livres.isPresent() ? new Avaliacao(Veredito.LIVRE, livres.get()) : new Avaliacao(Veredito.OCUPADO, List.of());
+	}
+
 	private Map<Tipo, Long> preferidoComoFixo(long preferido) {
 		var mapa = new EnumMap<Tipo, Long>(Tipo.class);
 		for (RecursoDaOferta rec : r.recursos()) {

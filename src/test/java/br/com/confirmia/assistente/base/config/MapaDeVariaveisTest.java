@@ -45,7 +45,9 @@ class MapaDeVariaveisTest {
 			// retomada: o segredo do HMAC da lista de supressão
 			"RETOMADA_SUPRESSAO_SEGREDO",
 			// spec A, cobrança: o modo da régua, as chaves do Asaas e do webhook, a URL e os dois segredos (a chave da API e o token do webhook nunca vão a log, resposta, prompt ou banco)
-			"COBRANCA_REGUA_MODO", "ASAAS_ATIVO", "ASAAS_URL", "ASAAS_WEBHOOK_ATIVO", "ASAAS_API_KEY", "ASAAS_WEBHOOK_TOKEN");
+			"COBRANCA_REGUA_MODO", "ASAAS_ATIVO", "ASAAS_URL", "ASAAS_WEBHOOK_ATIVO", "ASAAS_API_KEY", "ASAAS_WEBHOOK_TOKEN",
+			// spec AG1: a chave geral da agenda (padrão desligada)
+			"AGENDA_ATIVO");
 	/** Do processo ou da imagem, sem leitura no codigo. */
 	private static final Set<String> DA_IMAGEM = Set.of("TZ", "SERVER_PORT");
 
