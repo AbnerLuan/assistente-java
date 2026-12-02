@@ -46,7 +46,8 @@ public class MotorDeHorariosPadrao implements MotorDeHorarios {
 			Instant agora = relogio.instant();
 			ZoneId fuso = ZoneId.of(agenda.fuso());
 			Instant horizonte = agora.atZone(fuso).toLocalDate().plusDays(agenda.horizonteDias() + 1L).atStartOfDay(fuso).toInstant();
-			Instant de = consulta.de().isBefore(agora) ? agora : consulta.de();
+			// o começo nunca passa de um dia antes de agora (nada antes de agora é oferecido, e um dia basta para o cálculo continuar no mesmo dia local)
+			Instant de = consulta.de().isBefore(agora.minus(java.time.Duration.ofDays(1))) ? agora.minus(java.time.Duration.ofDays(1)) : consulta.de();
 			Instant ate = consulta.ate().isAfter(horizonte) ? horizonte : consulta.ate();
 			if (!ate.isAfter(de)) {
 				return List.<Opcao>of();
@@ -55,7 +56,7 @@ public class MotorDeHorariosPadrao implements MotorDeHorarios {
 			if (montado.faltaRecurso()) {
 				return List.<Opcao>of();
 			}
-			return montado.calculo().calcular(agora, consulta.de(), ate, consulta.recursoPreferido(), consulta.periodo(), consulta.quantidade());
+			return montado.calculo().calcular(agora, de, ate, consulta.recursoPreferido(), consulta.periodo(), consulta.quantidade());
 		}));
 	}
 }

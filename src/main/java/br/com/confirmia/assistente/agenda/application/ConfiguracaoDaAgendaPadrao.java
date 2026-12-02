@@ -101,7 +101,7 @@ public class ConfiguracaoDaAgendaPadrao implements ConfiguracaoDaAgenda {
 		return Objects.requireNonNull(transacao.execute(status -> {
 			var agora = relogio.instant();
 			if (valida.id() == null) {
-				return valida.comId(repositorio.inserirAgenda(valida.comAtiva(false), false, agora));
+				return valida.comAtiva(false).comId(repositorio.inserirAgenda(valida.comAtiva(false), false, agora));
 			}
 			Agenda atual = repositorio.agenda(valida.id()).orElseThrow(() -> new ErroDaAgenda("nao_encontrado"));
 			repositorio.atualizarAgenda(valida, agora);
