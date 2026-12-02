@@ -71,6 +71,13 @@ class ListaDeEsperaRotasTest extends BaseDoCalendario {
 	}
 
 	@Test
+	void cag6_8_telefone_invalido_aponta_o_campo_telefone_do_corpo() {
+		var r = post(recepcao, "/espera", "{\"nome\":\"Ana\",\"telefone\":\"123\",\"servico_id\":" + limpeza + "}");
+		assertThat(status(r)).isEqualTo(422);
+		assertThat(corpo(r).get("detail").get(0).get("loc").toString()).as("o campo da tela, não o de um contato aninhado").isEqualTo("[\"body\",\"telefone\"]");
+	}
+
+	@Test
 	void cag6_8_campos_invalidos_sao_422_junto_do_campo() {
 		long ana = conversa(JID_ANA, "Ana");
 		var semServico = post(recepcao, "/espera", "{\"conversa_id\":" + ana + "}");

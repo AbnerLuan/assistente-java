@@ -136,7 +136,7 @@ class ListaDeEsperaController {
 		String telefone = null;
 		if ((no = obj.get("telefone")) != null && !no.isNull()) {
 			String bruta = Pydantic.texto(erros, Pydantic.loc("body", "telefone"), no, true, null, 40, null);
-			telefone = bruta == null || bruta.isEmpty() ? null : CalendarioJson.telefoneEmDigitos(erros, bruta);
+			telefone = bruta == null || bruta.isEmpty() ? null : CalendarioJson.telefoneEmDigitos(erros, bruta, Pydantic.loc("body", "telefone"));
 		}
 		Long servicoId = null;
 		if ((no = obj.get("servico_id")) == null) {

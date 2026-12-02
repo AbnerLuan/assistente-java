@@ -10,6 +10,9 @@
 [WARNING] Could not transfer metadata /.meta/prefixes.txt from/to flyway-community-db-support (https://maven.pkg.github.com/flyway/flyway-community-db-support): HTTP Status: 401
 [WARNING] Could not transfer metadata /.meta/prefixes.txt from/to MavenFeed (https://red-gate.pkgs.visualstudio.com/MavenFeed/_packaging/MavenFeed/maven/v1/): HTTP Status: 401
 [INFO] 
+[INFO] --- clean:3.5.0:clean (default-clean) @ assistente ---
+[INFO] Deleting C:\Temp\wtag6\target
+[INFO] 
 [INFO] --- resources:3.5.0:resources (default-resources) @ assistente ---
 [INFO] Copying 1 resource from src\main\resources to target\classes
 [INFO] Copying 71 resources from src\main\resources to target\classes
@@ -2252,6 +2255,6 @@
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 [INFO] ------------------------------------------------------------------------
-[INFO] Total time:  25.012 s
-[INFO] Finished at: 2026-12-02T12:48:46-03:00
+[INFO] Total time:  20.910 s
+[INFO] Finished at: 2026-12-02T13:09:25-03:00
 [INFO] ------------------------------------------------------------------------
