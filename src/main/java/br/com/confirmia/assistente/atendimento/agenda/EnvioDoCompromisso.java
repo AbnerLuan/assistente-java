@@ -1,0 +1,229 @@
+package br.com.confirmia.assistente.atendimento.agenda;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Function;
+
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+import br.com.confirmia.assistente.agenda.Agenda;
+import br.com.confirmia.assistente.agenda.Compromisso;
+import br.com.confirmia.assistente.agenda.CompromissoVisto;
+import br.com.confirmia.assistente.agenda.ConsultasDaAgenda;
+import br.com.confirmia.assistente.agenda.DadosIniciaisDaAgenda;
+import br.com.confirmia.assistente.agenda.EnviosDaAgenda;
+import br.com.confirmia.assistente.agenda.ErroDaAgenda;
+import br.com.confirmia.assistente.agenda.OperacoesDaAgenda;
+import br.com.confirmia.assistente.agenda.PortaoDaAgenda;
+import br.com.confirmia.assistente.agenda.Situacao;
+import br.com.confirmia.assistente.atendimento.ConversaDoModulo;
+import br.com.confirmia.assistente.atendimento.EnvioNaConversa;
+import br.com.confirmia.assistente.atendimento.EstadoDaConversa;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.canal.Envio;
+
+/**
+ * Uma confirmação ou um lembrete a um compromisso (AG5, DG5.1 e DG5.6): descarta o que não vale (bloqueado, ignorado da IA, "sem interesse", sem telefone), acha ou cria a conversa
+ * (DG5.7), reserva {@code (compromisso, tipo, início)} em {@code agenda_envio} <b>sob o lock da conversa</b> relendo tudo (compromisso na mesma situação e horário, agenda e portão
+ * ligados, contato ainda elegível) e envia pelo {@link EnvioNaConversa}, que grava a {@code mensagem_enviada} antes de soltar o lock (garantia 8). Quem não reservou não envia (garantia
+ * 6); queda entre o envio e a marca vira {@code incerta} e nunca é reenviada. Só texto, nunca IA nem mídia. O telefone, o jid e o texto não vão a log.
+ */
+@Component
+@NoPerfilAtendimento
+class EnvioDoCompromisso {
+
+	private static final Logger log = LoggerFactory.getLogger(EnvioDoCompromisso.class);
+	private static final Duration ESPERA_DO_LOCK = Duration.ofSeconds(30);
+
+	static final String AGENDA_DESLIGADA = "agenda_desligada";
+	static final String DESATIVADA = "desativada";
+	static final String SITUACAO_MUDOU = "situacao_mudou";
+	static final String HORARIO_MUDOU = "horario_mudou";
+	static final String REMOVIDO = "removido";
+
+	/** O que a volta sabe do cliente: a agenda, o fuso e os números dela. */
+	record Contexto(Agenda agenda, ZoneId fuso, List<Long> numeros) {
+	}
+
+	/** A reserva não foi feita (outro fio chegou antes, ou o compromisso deixou de valer sob o lock): nada é enviado. */
+	private static final class NaoReservada extends RuntimeException {
+
+		NaoReservada() {
+			super("reserva não feita", null, false, false);
+		}
+	}
+
+	private final ConsultasDaAgenda consultas;
+	private final EnviosDaAgenda envios;
+	private final OperacoesDaAgenda operacoes;
+	private final EnvioNaConversa envio;
+	private final EstadoDaConversa estado;
+	private final ConversaParaOEnvio conversas;
+	private final ElegibilidadeDoContato contato;
+	private final FreiosDaAgenda freios;
+	private final PortaoDaAgenda portao;
+	private final DadosIniciaisDaAgenda dados;
+	private final Clock relogio;
+
+	EnvioDoCompromisso(ConsultasDaAgenda consultas, EnviosDaAgenda envios, OperacoesDaAgenda operacoes, EnvioNaConversa envio, EstadoDaConversa estado,
+			ConversaParaOEnvio conversas, ElegibilidadeDoContato contato, FreiosDaAgenda freios, PortaoDaAgenda portao, DadosIniciaisDaAgenda dados,
+			Clock relogio) {
+		this.consultas = consultas;
+		this.envios = envios;
+		this.operacoes = operacoes;
+		this.envio = envio;
+		this.estado = estado;
+		this.conversas = conversas;
+		this.contato = contato;
+		this.freios = freios;
+		this.portao = portao;
+		this.dados = dados;
+		this.relogio = relogio;
+	}
+
+	/** Registra a mensagem do compromisso como pulada, com o motivo em código; o log leva só ids. */
+	void pular(Compromisso c, long numeroId, String tipo, String motivo) {
+		if (envios.registrarPulado(c.id(), numeroId, tipo, c.inicio(), motivo)) {
+			log.info("Agenda: {} do compromisso {} pulada ({})", tipo, c.id(), motivo);
+		}
+	}
+
+	/** True se a tentativa consumiu a vez do número na volta (reservada, com qualquer desfecho, ou o número saiu do ar); false se nada saiu e a volta segue para o próximo. */
+	boolean tentar(Compromisso c, String tipo, long numeroDaVolta, Contexto ctx) {
+		var resolvido = conversas.resolver(c, ctx.numeros());
+		var alvo = resolvido.alvo();
+		if (alvo == null) {
+			pular(c, numeroDaVolta, tipo, motivoOu(resolvido.motivo()));
+			return false;
+		}
+		Optional<String> impedido = alvo.conversaId() != null && alvo.jid() != null ? contato.motivoDaConversa(alvo.numeroId(), alvo.conversaId(), alvo.jid())
+				: contato.motivoDoContato(alvo.numeroId(), motivoOu(alvo.telefone()));
+		if (impedido.isPresent()) {
+			pular(c, alvo.numeroId(), tipo, impedido.get());
+			return false;
+		}
+		var garantida = conversas.garantirConversa(alvo, c);
+		var com = garantida.alvo();
+		if (com == null || com.conversaId() == null || com.jid() == null) {
+			String motivo = motivoOu(garantida.motivo());
+			if (ConversaParaOEnvio.EVOLUTION_FORA.equals(motivo)) {
+				// Nada foi reservado: a próxima volta tenta de novo; a falha conta no ritmo do número
+				freios.depoisDoEnvio(alvo.numeroId(), false, relogio.instant());
+				return true;
+			}
+			pular(c, alvo.numeroId(), tipo, motivo);
+			return false;
+		}
+		return enviar(c, tipo, com.numeroId(), com.conversaId(), com.jid(), ctx);
+	}
+
+	private boolean enviar(Compromisso c, String tipo, long numeroId, long conversaId, String jid, Contexto ctx) {
+		String texto = texto(c, tipo, ctx);
+		var reservaId = new AtomicLong();
+		Runnable reservar = () -> {
+			String motivo = conferirSobOLock(c, tipo, numeroId, conversaId, jid);
+			if (motivo != null) {
+				pular(c, numeroId, tipo, motivo);
+				throw new NaoReservada();
+			}
+			var id = envios.reservarDoCompromisso(c.id(), numeroId, tipo, c.inicio());
+			if (id.isEmpty()) {
+				throw new NaoReservada();
+			}
+			reservaId.set(id.get());
+		};
+		String eventoDoSistema = EnviosDaAgenda.CONFIRMACAO.equals(tipo) ? OperacoesDaAgenda.CONFIRMACAO_PEDIDA : OperacoesDaAgenda.LEMBRETE_ENVIADO;
+		Function<String, Long> registrar = waMsgId -> {
+			estado.registrarMensagemDaAgenda(new ConversaDoModulo(conversaId, numeroId, jid, "", true, "MODULO", EstadoDaConversa.NOME), texto, waMsgId, tipo);
+			operacoes.registrarEnvio(c.id(), eventoDoSistema);
+			return 0L;
+		};
+		Envio resultado;
+		try {
+			resultado = envio.enviarNaConversa(conversaId, texto, registrar, ESPERA_DO_LOCK, reservar);
+		}
+		catch (NaoReservada naoReservada) {
+			return false;
+		}
+		catch (EnvioNaConversa.Recusa recusa) {
+			// Nada foi reservado nem enviado: a recusa da conversa (ocupada, não autorizada) passa para o próximo; só o número indisponível encerra a volta
+			log.info("Agenda: {} do compromisso {} não enviada ({})", tipo, c.id(), recusa.codigo());
+			return "numero_indisponivel".equals(recusa.codigo());
+		}
+		catch (CancellationException interrompida) {
+			// O desligamento no meio do envio: pode ter saído, então a reserva vira incerta antes de subir a interrupção
+			if (reservaId.get() != 0) {
+				fechar(reservaId.get(), numeroId, "incerta", null);
+			}
+			throw interrompida;
+		}
+		catch (RuntimeException erro) {
+			if (reservaId.get() == 0) {
+				throw erro;
+			}
+			// Depois da reserva não se sabe se saiu: incerta (nunca reenviada), conta no ritmo do número
+			log.error("Agenda: falha no envio {} do compromisso {} depois da reserva; fica incerta ({})", tipo, c.id(), erro.getClass().getSimpleName());
+			fechar(reservaId.get(), numeroId, "incerta", null);
+			return true;
+		}
+		fechar(reservaId.get(), numeroId, resultado.ok() ? "enviada" : resultado.incerto() ? "incerta" : "falhou", resultado.ok() ? resultado.waMsgId() : null);
+		return true;
+	}
+
+	private void fechar(long reservaId, long numeroId, String desfecho, @Nullable String waMsgId) {
+		envios.concluirDoCompromisso(reservaId, desfecho, waMsgId, null);
+		freios.depoisDoEnvio(numeroId, "enviada".equals(desfecho), relogio.instant());
+	}
+
+	/** Sob o lock da conversa, antes do POST: o compromisso ainda vale para esta mensagem? O motivo se não vale, nulo se vale. */
+	private @Nullable String conferirSobOLock(Compromisso c, String tipo, long numeroId, long conversaId, String jid) {
+		if (portao.valeParaNumero(numeroId).isEmpty()) {
+			return AGENDA_DESLIGADA;
+		}
+		Agenda agenda = consultas.agenda();
+		boolean confirmacao = EnviosDaAgenda.CONFIRMACAO.equals(tipo);
+		if (confirmacao ? !agenda.confirmacaoAtiva() : agenda.lembreteMinAntes() == null) {
+			return DESATIVADA;
+		}
+		CompromissoVisto atual;
+		try {
+			atual = consultas.compromisso(c.id());
+		}
+		catch (ErroDaAgenda naoAchou) {
+			return REMOVIDO;
+		}
+		Compromisso agora = atual.compromisso();
+		if (!agora.inicio().equals(c.inicio())) {
+			return HORARIO_MUDOU;
+		}
+		boolean serve = confirmacao ? agora.situacao() == Situacao.MARCADO : agora.situacao() == Situacao.MARCADO || agora.situacao() == Situacao.CONFIRMADO;
+		if (!serve) {
+			return SITUACAO_MUDOU;
+		}
+		return contato.motivoDaConversa(numeroId, conversaId, jid).orElse(null);
+	}
+
+	private static String motivoOu(@Nullable String valor) {
+		return Objects.requireNonNullElse(valor, "sem_motivo");
+	}
+
+	private String texto(Compromisso c, String tipo, Contexto ctx) {
+		CompromissoVisto visto = consultas.compromisso(c.id());
+		boolean confirmacao = EnviosDaAgenda.CONFIRMACAO.equals(tipo);
+		var valores = new TextosDaAgenda.Valores(TextosDaAgenda.primeiroNome(c.contatoNome()), visto.servicoNome(),
+				confirmacao ? TextosDaAgenda.diaDaConfirmacao(c.inicio(), ctx.fuso()) : TextosDaAgenda.DIA_DO_LEMBRETE,
+				TextosDaAgenda.horaDe(c.inicio(), ctx.fuso()),
+				consultas.profissionalParaOTexto(c), dados.nomeDoNegocio());
+		return confirmacao ? TextosDaAgenda.confirmacao(ctx.agenda().textoConfirmacao(), valores)
+				: TextosDaAgenda.lembrete(ctx.agenda().textoLembrete(), valores);
+	}
+}

@@ -32,6 +32,12 @@ public class NumerosDoAgendador {
 		return numero == null || !numero.ativo() || "desconectado".equals(numero.status());
 	}
 
+	/** A instância da Evolution do número (só para o log da conversa aberta), ou {@code null} se ele não existe mais. */
+	@Nullable
+	public String instancia(long numeroId) {
+		return numeros.achar(numeroId).map(Numero::instancia).orElse(null);
+	}
+
 	/** O canal do número, ou {@code null} se ele não existe mais. */
 	@Nullable
 	public CanalDoNumero canal(long numeroId) {

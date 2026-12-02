@@ -58,20 +58,37 @@ class AvisoAoGrupoDaAgenda {
 			return MensagemAoContatoDaAgenda.PULADA;
 		}
 		long id = reserva.get();
+		String desfecho = enviarAoGrupo(numeroId, grupo, texto);
+		envios.concluir(id, desfecho, null);
+		return desfecho;
+	}
+
+	/** O número tem grupo interno e está de pé (o aviso do dia só reserva o dia se vai poder sair)? */
+	boolean podeAvisar(long numeroId) {
+		String grupo = configs.config(numeroId).grupoInternoJid();
+		return grupo != null && !grupo.isEmpty() && !numeros.parado(numeroId);
+	}
+
+	/** O aviso do dia (AG5, DG5.8): quem chama já reservou o dia em {@code agenda_aviso_do_dia}. O desfecho: {@code enviada}, {@code falhou}, {@code incerta} ou {@link #SEM_GRUPO}. */
+	String avisarODia(long numeroId, String texto) {
+		String grupo = configs.config(numeroId).grupoInternoJid();
+		if (grupo == null || grupo.isEmpty() || numeros.parado(numeroId)) {
+			return SEM_GRUPO;
+		}
+		return enviarAoGrupo(numeroId, grupo, texto);
+	}
+
+	private String enviarAoGrupo(long numeroId, String grupo, String texto) {
 		try {
 			CanalDoNumero canal = numeros.canal(numeroId);
 			if (canal == null) {
-				envios.concluir(id, "falhou", null);
 				return "falhou";
 			}
 			Envio envio = locks.comLock(numeroId, grupo, () -> travas.comTrava(grupo, numeroId, texto, () -> enviarAoGrupo(canal, grupo, texto)));
-			String desfecho = envio.ok() ? "enviada" : envio.incerto() ? "incerta" : "falhou";
-			envios.concluir(id, desfecho, envio.ok() ? envio.waMsgId() : null);
-			return desfecho;
+			return envio.ok() ? "enviada" : envio.incerto() ? "incerta" : "falhou";
 		}
 		catch (RuntimeException falha) {
 			log.error("Agenda: falha ao avisar a equipe (número {}, {})", numeroId, falha.getClass().getSimpleName());
-			envios.concluir(id, "incerta", null);
 			return "incerta";
 		}
 	}

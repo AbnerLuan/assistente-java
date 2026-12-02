@@ -7,7 +7,20 @@ public record Agenda(@Nullable Long id, String nome, String fuso, String expedie
 		int passoMin,
 		int ofertas, int maxFuturosPorContato, int iaAlteraAteHoras, String distribuicao, @Nullable Integer sugerirAposFaltas, int pendenteValidadeMin,
 		boolean confirmacaoAtiva, String confirmacaoHora, @Nullable Integer lembreteMinAntes, boolean listaDeEspera, @Nullable String textoConfirmacao,
-		@Nullable String textoLembrete) {
+		@Nullable String textoLembrete, String avisoSemConfirmacaoHora) {
+
+	/** A hora do aviso "sem confirmação" ao grupo, quando a agenda nasce (AG5, DG5.2). */
+	public static final String AVISO_SEM_CONFIRMACAO_PADRAO = "08:30";
+
+	/** As 21 primeiras colunas (as da AG1 a AG4): a hora do aviso "sem confirmação" fica no padrão. */
+	public Agenda(@Nullable Long id, String nome, String fuso, String expedienteJson, boolean ativa, String modoIa, int antecedenciaMin, int horizonteDias,
+			int passoMin, int ofertas, int maxFuturosPorContato, int iaAlteraAteHoras, String distribuicao, @Nullable Integer sugerirAposFaltas,
+			int pendenteValidadeMin, boolean confirmacaoAtiva, String confirmacaoHora, @Nullable Integer lembreteMinAntes, boolean listaDeEspera,
+			@Nullable String textoConfirmacao, @Nullable String textoLembrete) {
+		this(id, nome, fuso, expedienteJson, ativa, modoIa, antecedenciaMin, horizonteDias, passoMin, ofertas, maxFuturosPorContato, iaAlteraAteHoras,
+				distribuicao, sugerirAposFaltas, pendenteValidadeMin, confirmacaoAtiva, confirmacaoHora, lembreteMinAntes, listaDeEspera, textoConfirmacao,
+				textoLembrete, AVISO_SEM_CONFIRMACAO_PADRAO);
+	}
 
 	/** Os padrões do modelo, com o nome, o fuso e o expediente dados (uma agenda nova nasce desativada). */
 	public static Agenda padrao(String nome, String fuso, String expedienteJson) {
@@ -18,13 +31,14 @@ public record Agenda(@Nullable Long id, String nome, String fuso, String expedie
 		return new Agenda(novoId, nome, fuso, expedienteJson, ativa, modoIa, antecedenciaMin, horizonteDias, passoMin, ofertas, maxFuturosPorContato,
 				iaAlteraAteHoras,
 				distribuicao, sugerirAposFaltas, pendenteValidadeMin, confirmacaoAtiva, confirmacaoHora, lembreteMinAntes, listaDeEspera, textoConfirmacao,
-				textoLembrete);
+				textoLembrete, avisoSemConfirmacaoHora);
 	}
 
 	public Agenda comAtiva(boolean novaAtiva) {
 		return new Agenda(id, nome, fuso, expedienteJson, novaAtiva, modoIa, antecedenciaMin, horizonteDias, passoMin, ofertas, maxFuturosPorContato,
 				iaAlteraAteHoras, distribuicao,
-				sugerirAposFaltas, pendenteValidadeMin, confirmacaoAtiva, confirmacaoHora, lembreteMinAntes, listaDeEspera, textoConfirmacao, textoLembrete);
+				sugerirAposFaltas, pendenteValidadeMin, confirmacaoAtiva, confirmacaoHora, lembreteMinAntes, listaDeEspera, textoConfirmacao, textoLembrete,
+				avisoSemConfirmacaoHora);
 	}
 
 	/** O id de quem já foi gravado (lido do banco ou devolvido por quem gravou). */

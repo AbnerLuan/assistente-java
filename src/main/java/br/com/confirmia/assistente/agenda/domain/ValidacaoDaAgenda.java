@@ -61,8 +61,11 @@ public final class ValidacaoDaAgenda {
 		if (a.lembreteMinAntes() != null) {
 			faixa(erros, "lembrete_min_antes", a.lembreteMinAntes(), 30, 1440, "minutos");
 		}
-		opcional(erros, "texto_confirmacao", a.textoConfirmacao(), 300);
-		opcional(erros, "texto_lembrete", a.textoLembrete(), 300);
+		if (!HORA.matcher(a.avisoSemConfirmacaoHora()).matches()) {
+			erros.put("aviso_sem_confirmacao_hora", "informe a hora no formato HH:MM, de 00:00 a 23:59");
+		}
+		String textoConfirmacao = modelo(erros, "texto_confirmacao", a.textoConfirmacao());
+		String textoLembrete = modelo(erros, "texto_lembrete", a.textoLembrete());
 		if (!erros.isEmpty()) {
 			throw new ErrosDeValidacao(erros);
 		}
@@ -70,7 +73,7 @@ public final class ValidacaoDaAgenda {
 				a.maxFuturosPorContato(),
 				a.iaAlteraAteHoras(), a.distribuicao(), a.sugerirAposFaltas(), a.pendenteValidadeMin(), a.confirmacaoAtiva(), a.confirmacaoHora(),
 				a.lembreteMinAntes(),
-				a.listaDeEspera(), a.textoConfirmacao(), a.textoLembrete());
+				a.listaDeEspera(), textoConfirmacao, textoLembrete, a.avisoSemConfirmacaoHora());
 	}
 
 	public static Recurso validar(Recurso r) {
@@ -139,13 +142,20 @@ public final class ValidacaoDaAgenda {
 		}
 	}
 
-	private static void opcional(Map<String, String> erros, String campo, @Nullable String valor, int max) {
+	/** O modelo de texto da confirmação ou do lembrete (AG5, DG5.11): nulo vale o padrão; senão aparado e conferido por {@link ModeloDeTexto}. */
+	private static @Nullable String modelo(Map<String, String> erros, String campo, @Nullable String valor) {
+		if (valor == null) {
+			return null;
+		}
 		if (temNulo(valor)) {
 			erros.put(campo, "não pode conter o caractere nulo");
+			return valor;
 		}
-		else if (valor != null && (valor.isEmpty() || valor.codePointCount(0, valor.length()) > max)) {
-			erros.put(campo, "informe de 1 a " + max + " caracteres, ou deixe em branco");
+		var conferido = ModeloDeTexto.conferir(valor);
+		if (conferido.erro() != null) {
+			erros.put(campo, conferido.erro());
 		}
+		return conferido.texto();
 	}
 
 	private static void faixa(Map<String, String> erros, String campo, int valor, int min, int max, String unidade) {

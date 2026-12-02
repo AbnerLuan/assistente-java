@@ -473,6 +473,21 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 	}
 
 	@Override
+	public void registrarEnvio(long compromissoId, String tipoDoEvento) {
+		if (!CONFIRMACAO_PEDIDA.equals(tipoDoEvento) && !LEMBRETE_ENVIADO.equals(tipoDoEvento)) {
+			throw new IllegalArgumentException("tipo de evento do sistema desconhecido");
+		}
+		portao.exigir();
+		repositorio.inserirEventoDoSistema(compromissoId, tipoDoEvento, relogio.instant()).orElseThrow(OperacoesDaAgendaPadrao::naoEncontrado);
+	}
+
+	@Override
+	public void ligarAConversa(long compromissoId, long conversaId) {
+		portao.exigir();
+		repositorio.ligarAConversa(compromissoId, conversaId);
+	}
+
+	@Override
 	public Compromisso marcarFalta(long compromissoId, Autor autor) {
 		return mudar(compromissoId, Acao.FALTOU, autor, "faltou");
 	}

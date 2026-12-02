@@ -28,6 +28,16 @@ public interface OperacoesDaAgenda {
 
 	Compromisso marcarAtendido(long compromissoId, Autor autor);
 
+	/** Os tipos de evento do sistema que {@link #registrarEnvio} grava (AG5): a confirmação pedida e o lembrete enviado. */
+	String CONFIRMACAO_PEDIDA = "confirmacao_pedida";
+	String LEMBRETE_ENVIADO = "lembrete_enviado";
+
+	/** Grava o evento {@code tipoDoEvento} (origem {@code sistema}, com o início atual) quando a confirmação ou o lembrete saiu; não muda o compromisso nem dispara os efeitos do evento. */
+	void registrarEnvio(long compromissoId, String tipoDoEvento);
+
+	/** Liga o compromisso à conversa (a criada no envio da confirmação, AG5 DG5.7) se ele ainda não tem uma; não grava evento. */
+	void ligarAConversa(long compromissoId, long conversaId);
+
 	Bloqueio bloquear(PedidoDeBloqueio pedido);
 
 	void removerBloqueio(long bloqueioId, Autor autor);
