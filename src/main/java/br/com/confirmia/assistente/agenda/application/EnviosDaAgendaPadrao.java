@@ -48,7 +48,12 @@ public class EnviosDaAgendaPadrao implements EnviosDaAgenda {
 
 	@Override
 	public boolean registrarPulado(long compromissoId, long numeroId, String tipo, Instant referenciaInicio, String motivo) {
-		return repositorio.registrarEnvioPulado(compromissoId, numeroId, tipo, referenciaInicio, motivo, relogio.instant());
+		return registrarPulado(compromissoId, numeroId, tipo, referenciaInicio, motivo, relogio.instant());
+	}
+
+	@Override
+	public boolean registrarPulado(long compromissoId, long numeroId, String tipo, Instant referenciaInicio, String motivo, Instant quando) {
+		return repositorio.registrarEnvioPulado(compromissoId, numeroId, tipo, referenciaInicio, motivo, quando);
 	}
 
 	@Override

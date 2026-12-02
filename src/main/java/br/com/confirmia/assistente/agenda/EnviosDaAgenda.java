@@ -44,6 +44,9 @@ public interface EnviosDaAgenda {
 	/** Registra a mensagem do compromisso como {@code pulada} com o motivo em código; falso se a chave já tinha linha. */
 	boolean registrarPulado(long compromissoId, long numeroId, String tipo, Instant referenciaInicio, String motivo);
 
+	/** O mesmo, com o instante em que o pulo vale (o do fechamento que não rodou): o aviso do dia agrupa os pulos por esse instante. */
+	boolean registrarPulado(long compromissoId, long numeroId, String tipo, Instant referenciaInicio, String motivo, Instant quando);
+
 	/** O desfecho da reserva do compromisso, com o motivo se pulou. */
 	void concluirDoCompromisso(long reservaId, String estado, @Nullable String waMsgId, @Nullable String motivo);
 

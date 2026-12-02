@@ -96,7 +96,12 @@ class EnvioDoCompromisso {
 
 	/** Registra a mensagem do compromisso como pulada, com o motivo em código; o log leva só ids. */
 	void pular(Compromisso c, long numeroId, String tipo, String motivo) {
-		if (envios.registrarPulado(c.id(), numeroId, tipo, c.inicio(), motivo)) {
+		pular(c, numeroId, tipo, motivo, relogio.instant());
+	}
+
+	/** O mesmo, valendo em {@code quando} (o fechamento da janela da véspera que o laço não fez: o pulo e o aviso dele são do dia da véspera). */
+	void pular(Compromisso c, long numeroId, String tipo, String motivo, java.time.Instant quando) {
+		if (envios.registrarPulado(c.id(), numeroId, tipo, c.inicio(), motivo, quando)) {
 			log.info("Agenda: {} do compromisso {} pulada ({})", tipo, c.id(), motivo);
 		}
 	}

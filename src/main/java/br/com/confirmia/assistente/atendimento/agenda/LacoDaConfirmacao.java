@@ -55,6 +55,9 @@ public class LacoDaConfirmacao implements SmartLifecycle {
 	static final String JANELA = "janela";
 	static final String TETO = "teto";
 	static final String NUMERO_PARADO = "numero_parado";
+	/** Os motivos de compromisso sem alvo: no fechamento valem no lugar do motivo do número. */
+	private static final java.util.Set<String> SEM_ALVO = java.util.Set.of(ConversaParaOEnvio.SEM_TELEFONE, ConversaParaOEnvio.TELEFONE_INVALIDO,
+			ConversaParaOEnvio.CONVERSA_INDISPONIVEL, ConversaParaOEnvio.LID);
 
 	private final PercursoDosClientes percurso;
 	private final PortaoDaAgenda portao;
@@ -130,15 +133,35 @@ public class LacoDaConfirmacao implements SmartLifecycle {
 		ZoneId fuso = ZoneId.of(agenda.fuso());
 		List<Long> ids = consultas.numerosDaAgenda(agenda.idGravado());
 		var ctx = new EnvioDoCompromisso.Contexto(agenda, fuso, ids);
-		int enviadas = 0;
-		if (freios.passouDaJanela(agora, fuso)) {
-			fecharODia(ctx, agora);
+		if (ids.isEmpty()) {
+			// Agenda ativa sem número apontado: nada a enviar nem a pular (e o fechamento não acharia dono para os compromissos)
+			return 0;
 		}
+		boolean antesDaAbertura = agora.atZone(fuso).toLocalTime().isBefore(freios.abre());
+		try {
+			if (freios.passouDaJanela(agora, fuso)) {
+				fecharODia(ctx, agora.atZone(fuso).toLocalDate().plusDays(1), agora);
+			}
+			else if (antesDaAbertura) {
+				// Fechamento atrasado: o laço parado entre o fim da janela e a meia-noite (deploy, queda) deixou o dia de hoje sem fechar
+				// ... e os pulos valem na hora de fechar da véspera (o aviso deles é do dia anterior, e o fechamento das 20:00 de hoje mantém o dele)
+				Instant daVespera = agora.atZone(fuso).toLocalDate().minusDays(1).atTime(freios.fecha()).atZone(fuso).toInstant();
+				fecharODia(ctx, agora.atZone(fuso).toLocalDate(), daVespera);
+			}
+		}
+		catch (CancellationException parando) {
+			throw parando;
+		}
+		catch (RuntimeException erro) {
+			// Uma falha no fechamento não impede a volta dos números nem o aviso; nenhum dado de contato vai para o log
+			log.error("Agenda: falha ao fechar o dia da confirmação ({})", erro.getClass().getSimpleName());
+		}
+		int enviadas = 0;
 		for (long numeroId : ids) {
 			try {
-				if (portao.valeParaNumero(numeroId).isPresent()) {
-					// O aviso do que não saiu ontem ou hoje é tentado a cada volta até sair, mesmo fora da janela (e antes de a volta do número começar)
-					avisos.puladosDoDia(agenda, numeroId, fuso, agora);
+				// O aviso do que não saiu é tentado a cada volta até sair, mas nunca de madrugada: antes da abertura da janela espera; e o que ele lançar não tira a vez do número
+				if (!antesDaAbertura && portao.valeParaNumero(numeroId).isPresent()) {
+					avisarOsPulados(agenda, numeroId, fuso, agora);
 				}
 				enviadas += voltaDoNumero(ctx, numeroId, agora);
 			}
@@ -151,6 +174,18 @@ public class LacoDaConfirmacao implements SmartLifecycle {
 			}
 		}
 		return enviadas;
+	}
+
+	private void avisarOsPulados(Agenda agenda, long numeroId, ZoneId fuso, Instant agora) {
+		try {
+			avisos.puladosDoDia(agenda, numeroId, fuso, agora);
+		}
+		catch (CancellationException parando) {
+			throw parando;
+		}
+		catch (RuntimeException erro) {
+			log.error("Agenda: falha no aviso dos pulados do número {} ({})", numeroId, erro.getClass().getSimpleName());
+		}
 	}
 
 	private int voltaDoNumero(EnvioDoCompromisso.Contexto ctx, long numeroId, Instant agora) {
@@ -254,25 +289,31 @@ public class LacoDaConfirmacao implements SmartLifecycle {
 	}
 
 	/**
-	 * Fechou a janela: a confirmação de amanhã que não saiu vira {@code pulada}, sempre, por agenda (inclusive os compromissos de números parados, cuja volta não começa): {@code teto} se o
-	 * teto do número foi atingido, {@code numero_parado} se ele está parado ou desconectado, senão {@code janela}. Portão fechado para o número não pula (CAG5.4). O aviso à equipe é à parte
-	 * ({@link AvisosDoDia#puladosDoDia}) e não condiciona o pulo.
+	 * Fechou a janela (ou o laço voltou antes da abertura): a confirmação dos compromissos de {@code dia} que não saiu vira {@code pulada}, sempre, por agenda (inclusive os compromissos de
+	 * números parados, cuja volta não começa): o motivo real quando o compromisso não tem alvo ({@code telefone_invalido}, {@code sem_telefone}, {@code conversa_indisponivel},
+	 * {@code lid}); senão {@code teto} se o teto do número foi atingido, {@code numero_parado} se ele está parado ou desconectado, senão {@code janela}. Portão fechado para o número não pula
+	 * (CAG5.4). O aviso à equipe é à parte ({@link AvisosDoDia#puladosDoDia}) e não condiciona o pulo.
 	 */
-	private void fecharODia(EnvioDoCompromisso.Contexto ctx, Instant agora) {
+	private void fecharODia(EnvioDoCompromisso.Contexto ctx, LocalDate dia, Instant quando) {
 		Agenda agenda = ctx.agenda();
 		if (!agenda.confirmacaoAtiva()) {
 			return;
 		}
-		LocalDate amanha = agora.atZone(ctx.fuso()).toLocalDate().plusDays(1);
 		var motivoDoNumero = new java.util.HashMap<Long, String>();
-		for (Compromisso c : consultas.paraConfirmar(agenda.idGravado(), amanha)) {
+		for (Compromisso c : consultas.paraConfirmar(agenda.idGravado(), dia)) {
 			long dono = conversas.numeroDe(c, ctx.numeros());
 			if (portao.valeParaNumero(dono).isEmpty()) {
 				continue;
 			}
+			var resolvido = conversas.resolver(c, ctx.numeros());
+			String semAlvo = resolvido.alvo() == null ? resolvido.motivo() : null;
+			if (semAlvo != null && SEM_ALVO.contains(semAlvo)) {
+				envioDoCompromisso.pular(c, dono, EnviosDaAgenda.CONFIRMACAO, semAlvo, quando);
+				continue;
+			}
 			String motivo = motivoDoNumero.computeIfAbsent(dono,
-					n -> numeros.parado(n) ? NUMERO_PARADO : freios.tetoAtingido(agora, ctx.fuso(), n) ? TETO : JANELA);
-			envioDoCompromisso.pular(c, dono, EnviosDaAgenda.CONFIRMACAO, motivo);
+					n -> numeros.parado(n) ? NUMERO_PARADO : freios.tetoAtingido(quando, ctx.fuso(), n) ? TETO : JANELA);
+			envioDoCompromisso.pular(c, dono, EnviosDaAgenda.CONFIRMACAO, motivo, quando);
 		}
 	}
 
