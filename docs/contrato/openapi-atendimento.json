@@ -294,6 +294,106 @@
     "title": "BloqueioDoCalendarioIn",
     "type": "object"
    },
+   "EntradaDaEsperaIn": {
+    "properties": {
+     "conversa_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Conversa Id"
+     },
+     "nome": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nome"
+     },
+     "telefone": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Telefone"
+     },
+     "servico_id": {
+      "title": "Servico Id",
+      "type": "integer"
+     },
+     "recurso_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recurso Id"
+     },
+     "dias": {
+      "anyOf": [
+       {
+        "items": {
+         "enum": [
+          "seg",
+          "ter",
+          "qua",
+          "qui",
+          "sex",
+          "sab",
+          "dom"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dias"
+     },
+     "periodos": {
+      "anyOf": [
+       {
+        "items": {
+         "enum": [
+          "manha",
+          "tarde",
+          "noite"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Periodos"
+     }
+    },
+    "required": [
+     "servico_id"
+    ],
+    "title": "EntradaDaEsperaIn",
+    "type": "object",
+    "additionalProperties": false
+   },
    "BloqueioIn": {
     "properties": {
      "jid": {
@@ -6665,6 +6765,259 @@
     "summary": "Faltas Da Agenda"
    }
   },
+  "/api/cliente/agenda/situacao": {
+   "get": {
+    "description": "A situacao da agenda do cliente para a ficha da equipe (spec AG8): ligada, agenda ativa, modo da IA, servicos, recursos por tipo, numeros apontados, grupo, confirmacao, lembrete, lista de espera e avisos ao dono. Com a funcao desligada responde ligada falso (nao 404). So na sessao de acesso da equipe a um cliente; sem acesso aberto, 403. Funcao agenda (ver).",
+    "operationId": "situacao_da_agenda_api_cliente_agenda_situacao_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     }
+    },
+    "summary": "Situacao Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/uso-da-ia": {
+   "get": {
+    "description": "O uso da IA na agenda no periodo (spec AG8): pedidos com a agenda, voltas por pedido, custo por marcacao, comandos do grupo e envios ativos. So na sessao de acesso da equipe a um cliente; para a sessao do cliente, 403. Funcao agenda (ver).",
+    "operationId": "uso_da_ia_na_agenda_api_cliente_agenda_uso_da_ia_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "desde",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Desde"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ate",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ate"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Uso Da Ia Na Agenda"
+   }
+  },
+  "/api/cliente/agenda/espera": {
+   "get": {
+    "description": "Lista de espera da agenda: as entradas ativas e ofertadas (por ordem de chegada, com a preferencia em portugues e, se ofertada, o horario e ate quando vale) e o indicador de horarios recuperados pela lista nos ultimos 30 dias. Funcao agenda (ver).",
+    "operationId": "lista_de_espera_da_agenda_api_cliente_agenda_espera_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     }
+    },
+    "summary": "Lista De Espera Da Agenda"
+   },
+   "post": {
+    "description": "Inclui uma pessoa na lista de espera: a conversa (conversa_id) ou o nome e o telefone (acha a conversa nos numeros da agenda ou abre uma), o servico, o profissional preferido (opcional) e a preferencia (dias seg a dom e periodos manha, tarde, noite; vazios: qualquer). 409 ja_na_lista e lista_de_espera_desligada. Funcao agenda (editar).",
+    "operationId": "incluir_na_lista_de_espera_da_agenda_api_cliente_agenda_espera_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EntradaDaEsperaIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Incluir Na Lista De Espera Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/espera/{id}": {
+   "delete": {
+    "description": "Tira da lista de espera. Uma oferta em aberto e cancelada e o horario volta a quem esperava. 404 para a entrada de outro cliente, ja encerrada ou inexistente. Funcao agenda (editar).",
+    "operationId": "tirar_da_lista_de_espera_da_agenda_api_cliente_agenda_espera_id_delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Tirar Da Lista De Espera Da Agenda"
+   }
+  },
   "/api/cliente/agenda/hoje": {
    "get": {
     "description": "Os numeros da agenda no Inicio (DAG3.13): total, confirmados e sem confirmacao do dia, pendentes de aprovacao (ate 5, de qualquer dia) e marcados pela IA nos ultimos 7 dias. Funcao agenda (ver).",
@@ -8275,6 +8628,85 @@
      }
     },
     "summary": "Indicadores Do Cliente Csv"
+   }
+  },
+  "/api/cliente/indicadores/agenda": {
+   "get": {
+    "description": "Os indicadores da agenda no periodo (spec AG8): marcados por origem, marcados pela IA fora do horario de atendimento (com feriado, fim de semana e noite), remarcados, cancelados, expirados, taxa de confirmacao, faltas, recuperados pela lista de espera e ocupacao por profissional. Mesmos periodos da O4 (desde e ate; sem datas, os ultimos 7 dias, no fuso da agenda). Funcao atendimento_indicadores (ver); com a funcao agenda desligada, 404.",
+    "operationId": "indicadores_da_agenda_api_cliente_indicadores_agenda_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "desde",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Desde"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ate",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ate"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Indicadores Da Agenda"
    }
   },
   "/api/cliente/indicadores/por-atendente": {
@@ -18475,6 +18907,354 @@
      },
      "required": true
     }
+   }
+  },
+  "/api/cliente/agenda/avisos": {
+   "get": {
+    "description": "Os avisos ligados, a hora do resumo da manhã e os telefones do dono (spec AG7, DG7.10).",
+    "operationId": "ver_avisos_da_agenda_api_cliente_agenda_avisos_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     }
+    },
+    "summary": "Ver Avisos Da Agenda"
+   },
+   "put": {
+    "description": "Liga ou desliga os avisos e muda a hora do resumo (parcial). 422 por campo (spec AG7, DG7.8 e DG7.9). A hora do resumo precisa estar na janela de envio da agenda (de 2 h antes de ela abrir até o fechamento); fora dela, 422.",
+    "operationId": "gravar_avisos_da_agenda_api_cliente_agenda_avisos_put",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Gravar Avisos Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/avisos/telefones": {
+   "post": {
+    "description": "Cadastra um telefone do dono (até 3) que recebe o resumo e os avisos; o telefone entra na lista de ignorados dos números (spec AG7, DG7.10). 409 repetido, 422 lista cheia ou telefone inválido.",
+    "operationId": "adicionar_telefone_do_dono_api_cliente_agenda_avisos_telefones_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Adicionar Telefone Do Dono"
+   }
+  },
+  "/api/cliente/agenda/avisos/telefones/{id}": {
+   "delete": {
+    "description": "Remove um telefone do dono; sai da lista de ignorados só a linha criada pela agenda. 404 se não existe.",
+    "operationId": "remover_telefone_do_dono_api_cliente_agenda_avisos_telefones__id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     }
+    },
+    "summary": "Remover Telefone Do Dono"
+   }
+  },
+  "/api/cliente/agenda/numeros/{numero_id}/grupo": {
+   "get": {
+    "description": "O grupo da equipe gravado hoje no número (grupo_jid, null se não há), para a tela mostrar a escolha ao reabrir (spec AG7, DG7.11). 404 com a agenda desligada ou número que não é da agenda.",
+    "operationId": "ver_grupo_da_agenda_api_cliente_agenda_numeros__numero_id__grupo_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     }
+    },
+    "summary": "Ver Grupo Da Agenda"
+   },
+   "put": {
+    "description": "Grava o grupo da equipe do número (o grupo_interno_jid da transferência) com a mesma validação do painel; null desliga (spec AG7, DG7.11). 422 se o grupo não está na lista do número.",
+    "operationId": "escolher_grupo_da_agenda_api_cliente_agenda_numeros__numero_id__grupo_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Escolher Grupo Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/numeros/{numero_id}/grupos": {
+   "get": {
+    "description": "Os grupos de que o número participa (spec AG7, DG7.11), para escolher o grupo da equipe. 404 com a agenda desligada ou número que não é da agenda. 502 se a Evolution falha ou o número está desconectado. O grupo sem nome vem com \"nome\" vazio (a tela nunca mostra o jid).",
+    "operationId": "listar_grupos_da_agenda_api_cliente_agenda_numeros__numero_id__grupos_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "502": {
+      "description": "Bad Gateway"
+     }
+    },
+    "summary": "Listar Grupos Da Agenda"
    }
   }
  }

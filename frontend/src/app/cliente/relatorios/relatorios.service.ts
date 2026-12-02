@@ -38,6 +38,13 @@ export interface ConteudoDoRelatorio {
   // Sem a conta, o motivo diz por quê: sem_valor_medio (a tela convida a informar) ou sem_proximo_passo (o bloco some).
   conta_em_reais?: ContaEmReais;
   conta_em_reais_motivo?: 'sem_valor_medio' | 'sem_proximo_passo';
+  // Spec AG8 (DAG8.5): só quando a função da agenda estava ligada; sem ela a chave nem vem e o relatório é o de sempre. Percentuais de 0 a 100.
+  agenda?: {
+    marcados: { ia: number; painel: number; grupo: number; total: number };
+    fora_do_horario: { total: number; percentual: number | null; feriado: number; fim_de_semana: number; noite: number };
+    faltas: { atendidos: number; faltas: number; taxa: number | null; sem_registro: number };
+    recuperados_pela_espera: number;
+  };
 }
 
 // A estimativa com o valor que a clínica informou: tudo em centavos inteiros.

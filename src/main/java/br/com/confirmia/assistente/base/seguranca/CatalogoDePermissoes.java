@@ -124,7 +124,7 @@ public final class CatalogoDePermissoes {
 				rotas(
 						"GET /api/atendimento/indicadores", "GET /api/atendimento/indicadores/sem-resposta",
 						"GET /api/atendimento/indicadores.csv", "GET /api/cliente/inicio", "GET /api/cliente/indicadores", "GET /api/cliente/indicadores.csv",
-						"GET /api/cliente/indicadores/por-atendente"),
+						"GET /api/cliente/indicadores/por-atendente", "GET /api/cliente/indicadores/agenda"),
 				rotas());
 		adicionar(funcoes, "atendimento_conversas", "Conversas do atendimento", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
@@ -173,25 +173,35 @@ public final class CatalogoDePermissoes {
 		adicionar(funcoes, "cliente_config", "Configurar a IA", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
 						"GET /api/cliente/atendimento/{numero_id}", "GET /api/atendimento/numeros/{numero_id}/memoria",
-						"GET /api/cliente/agenda/configuracao"),
+						"GET /api/cliente/agenda/configuracao",
+						// Spec AG7: os grupos do número, os avisos e os telefones do dono
+						"GET /api/cliente/agenda/numeros/{numero_id}/grupos", "GET /api/cliente/agenda/numeros/{numero_id}/grupo",
+						"GET /api/cliente/agenda/avisos"),
 				rotas(
 						"PUT /api/cliente/atendimento/{numero_id}", "POST /api/cliente/atendimento/{numero_id}/copiar-de/{origem_id}",
 						"POST /api/cliente/primeiros-passos", "PUT /api/atendimento/numeros/{numero_id}/memoria",
 						// Spec AG2 (DAG2.2): configurar a agenda é cliente_config; a função de painel "agenda" (AG3) cobre o calendário
 						"PUT /api/cliente/agenda/configuracao", "POST /api/cliente/agenda/recursos", "PUT /api/cliente/agenda/recursos/{id}",
 						"POST /api/cliente/agenda/servicos", "PUT /api/cliente/agenda/servicos/{id}", "POST /api/cliente/agenda/servicos/sugestao",
-						"POST /api/cliente/agenda/ligar", "POST /api/cliente/agenda/desligar"));
+						"POST /api/cliente/agenda/ligar", "POST /api/cliente/agenda/desligar",
+						"PUT /api/cliente/agenda/numeros/{numero_id}/grupo", "PUT /api/cliente/agenda/avisos", "POST /api/cliente/agenda/avisos/telefones",
+						"DELETE /api/cliente/agenda/avisos/telefones/{id}"));
 		// Spec AG3 (DAG3.1): o calendário da agenda. Ver = as leituras; editar = marcar, mover, cancelar, as mudanças de situação e os bloqueios. Configurar a agenda segue em cliente_config (AG2)
 		adicionar(funcoes, "agenda", "Agenda", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
 						"GET /api/cliente/agenda", "GET /api/cliente/agenda/compromissos", "GET /api/cliente/agenda/bloqueios",
-						"GET /api/cliente/agenda/horarios", "GET /api/cliente/agenda/hoje", "GET /api/cliente/agenda/faltas"),
+						"GET /api/cliente/agenda/horarios", "GET /api/cliente/agenda/hoje", "GET /api/cliente/agenda/faltas",
+						// Spec AG8: a situação da agenda (ficha da equipe) e o uso da IA na agenda (só a sessão de acesso da equipe; para o cliente, 403)
+						"GET /api/cliente/agenda/situacao", "GET /api/cliente/agenda/uso-da-ia",
+						// Spec AG6: a lista de espera
+						"GET /api/cliente/agenda/espera"),
 				rotas(
 						"POST /api/cliente/agenda/compromissos/previa", "POST /api/cliente/agenda/compromissos",
 						"POST /api/cliente/agenda/compromissos/{id}/mover", "POST /api/cliente/agenda/compromissos/{id}/cancelar",
 						"POST /api/cliente/agenda/compromissos/{id}/aprovar", "POST /api/cliente/agenda/compromissos/{id}/confirmar",
 						"POST /api/cliente/agenda/compromissos/{id}/atendido", "POST /api/cliente/agenda/compromissos/{id}/falta",
-						"POST /api/cliente/agenda/bloqueios/previa", "POST /api/cliente/agenda/bloqueios", "DELETE /api/cliente/agenda/bloqueios/{id}"));
+						"POST /api/cliente/agenda/bloqueios/previa", "POST /api/cliente/agenda/bloqueios", "DELETE /api/cliente/agenda/bloqueios/{id}",
+						"POST /api/cliente/agenda/espera", "DELETE /api/cliente/agenda/espera/{id}"));
 		// Spec P, P4 (D16): a equipe da clínica. Só o responsável da conta recebe (os perfis prontos Recepção e Gestão não têm); o painel mostra "Equipe" só a quem tem
 		adicionar(funcoes, "cliente_equipe", "Equipe do cliente", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(

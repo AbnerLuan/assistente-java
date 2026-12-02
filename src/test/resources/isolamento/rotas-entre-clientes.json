@@ -542,6 +542,27 @@
   "POST /api/cliente/agenda/desligar": {
    "classe": "escrita"
   },
+  "GET /api/cliente/agenda/numeros/{numero_id}/grupos": {
+   "classe": "por_id"
+  },
+  "GET /api/cliente/agenda/numeros/{numero_id}/grupo": {
+   "classe": "por_id"
+  },
+  "PUT /api/cliente/agenda/numeros/{numero_id}/grupo": {
+   "classe": "por_id"
+  },
+  "GET /api/cliente/agenda/avisos": {
+   "classe": "global"
+  },
+  "PUT /api/cliente/agenda/avisos": {
+   "classe": "escrita"
+  },
+  "POST /api/cliente/agenda/avisos/telefones": {
+   "classe": "escrita"
+  },
+  "DELETE /api/cliente/agenda/avisos/telefones/{id}": {
+   "classe": "por_id"
+  },
   "GET /api/cliente/agenda": {
    "classe": "global"
   },
@@ -557,8 +578,23 @@
   "GET /api/cliente/agenda/hoje": {
    "classe": "global"
   },
+  "GET /api/cliente/agenda/situacao": {
+   "classe": "global"
+  },
+  "GET /api/cliente/agenda/uso-da-ia": {
+   "classe": "global"
+  },
   "GET /api/cliente/agenda/faltas": {
    "classe": "global"
+  },
+  "GET /api/cliente/agenda/espera": {
+   "classe": "global"
+  },
+  "POST /api/cliente/agenda/espera": {
+   "classe": "escrita"
+  },
+  "DELETE /api/cliente/agenda/espera/{id}": {
+   "classe": "por_id"
   },
   "POST /api/cliente/agenda/compromissos/previa": {
    "classe": "escrita"
@@ -634,6 +670,9 @@
   },
   "GET /api/cliente/indicadores.csv": {
    "classe": "lista"
+  },
+  "GET /api/cliente/indicadores/agenda": {
+   "classe": "global"
   },
   "GET /api/cliente/indicadores/por-atendente": {
    "classe": "lista"

@@ -77,6 +77,18 @@ class TratadorDosErrosDaAgenda {
 			}
 			case "horario_ocupado" ->
 				ResponseEntity.status(HttpStatus.CONFLICT).contentType(MediaType.APPLICATION_JSON).body(ConflitoDeHorario.corpo(List.of(), List.of()));
+			case "ja_na_lista" -> {
+				var corpo = new LinkedHashMap<String, Object>();
+				corpo.put("detail", "Essa pessoa já está na lista de espera deste serviço.");
+				corpo.put("codigo", "ja_na_lista");
+				yield ResponseEntity.status(HttpStatus.CONFLICT).contentType(MediaType.APPLICATION_JSON).body(corpo);
+			}
+			case "lista_de_espera_desligada" -> {
+				var corpo = new LinkedHashMap<String, Object>();
+				corpo.put("detail", "A lista de espera não está ligada nesta agenda.");
+				corpo.put("codigo", "lista_de_espera_desligada");
+				yield ResponseEntity.status(HttpStatus.CONFLICT).contentType(MediaType.APPLICATION_JSON).body(corpo);
+			}
 			case "sugestao_limite" -> resposta(HttpStatus.TOO_MANY_REQUESTS, PEDIU_5);
 			case "sugestao_indisponivel" -> resposta(HttpStatus.SERVICE_UNAVAILABLE, SEM_SUGESTAO);
 			default -> throw erro;

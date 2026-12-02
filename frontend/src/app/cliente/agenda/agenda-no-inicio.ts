@@ -1,10 +1,13 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
+import { inteiro } from '../../atendimento/indicadores/formato';
 import { EuService } from '../../core/eu.service';
 import { PainelDoClienteService } from '../painel-do-cliente.service';
 import { AgendaService } from './agenda.service';
 import { HojeNaAgenda } from './agenda.tipos';
+import { IndicadoresDaAgendaService } from './indicadores-da-agenda.service';
+import { FILTRO_INDICADORES_PADRAO, periodoDoFiltro } from '../../atendimento/indicadores/indicadores.service';
 
 // Os números da agenda no Início (spec AG3, DAG3.13). Só existe com o item `agenda` no menu: sem ele não aparece nada e a rota não é chamada.
 // A rota do Início não muda; esta é a /api/cliente/agenda/hoje.
@@ -27,14 +30,14 @@ import { HojeNaAgenda } from './agenda.tipos';
         <section class="cliente-grade" aria-label="Agenda" data-agenda-no-inicio>
           <article class="otz-card cliente-caixa" aria-labelledby="ag-inicio-hoje" data-cartao="hoje">
             <h2 class="otz-secao__titulo" id="ag-inicio-hoje">Hoje na agenda</h2>
-            <p class="cliente-destaque__numero" data-total>{{ h.total }}</p>
-            <p class="otz-kpi__referencia" data-confirmados>{{ h.confirmados }} confirmados</p>
-            <p class="otz-kpi__referencia" data-sem-confirmacao>{{ h.sem_confirmacao }} sem confirmação</p>
+            <p class="cliente-destaque__numero" data-total>{{ inteiro(h.total) }}</p>
+            <p class="otz-kpi__referencia" data-confirmados>{{ inteiro(h.confirmados) }} confirmados</p>
+            <p class="otz-kpi__referencia" data-sem-confirmacao>{{ inteiro(h.sem_confirmacao) }} sem confirmação</p>
             <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/agenda" data-ver-agenda>Ver a agenda</a>
           </article>
           <article class="otz-card cliente-caixa" aria-labelledby="ag-inicio-pendentes" data-cartao="pendentes">
             <h2 class="otz-secao__titulo" id="ag-inicio-pendentes">Pendentes de aprovação</h2>
-            <p class="cliente-destaque__numero" data-total>{{ h.pendentes.total }}</p>
+            <p class="cliente-destaque__numero" data-total>{{ inteiro(h.pendentes.total) }}</p>
             @if (h.pendentes.itens.length) {
               <ul class="cal-pendentes">
                 @for (p of h.pendentes.itens.slice(0, 5); track p.id) {
@@ -54,8 +57,15 @@ import { HojeNaAgenda } from './agenda.tipos';
           </article>
           <article class="otz-card cliente-caixa" aria-labelledby="ag-inicio-ia" data-cartao="ia">
             <h2 class="otz-secao__titulo" id="ag-inicio-ia">Marcados pela IA nos últimos 7 dias</h2>
-            <p class="cliente-destaque__numero" data-total>{{ h.marcados_pela_ia_7_dias }}</p>
+            <p class="cliente-destaque__numero" data-total>{{ inteiro(h.marcados_pela_ia_7_dias) }}</p>
           </article>
+          @if (foraDoHorario() !== null) {
+            <article class="otz-card cliente-caixa" aria-labelledby="ag-inicio-fora" data-cartao="fora-do-horario">
+              <h2 class="otz-secao__titulo" id="ag-inicio-fora">Marcados fora do horário nos últimos 7 dias</h2>
+              <p class="cliente-destaque__numero" data-total>{{ inteiro(foraDoHorario() ?? 0) }}</p>
+              <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/indicadores" data-ver-indicadores-da-agenda>Ver os indicadores</a>
+            </article>
+          }
         </section>
       }
     }
@@ -65,9 +75,13 @@ export class AgendaNoInicio {
   private readonly servico = inject(AgendaService);
   private readonly painel = inject(PainelDoClienteService);
   private readonly eu = inject(EuService);
+  private readonly indicadores = inject(IndicadoresDaAgendaService);
   private pedida = false;
 
+  protected readonly inteiro = inteiro;
   protected readonly hoje = signal<HojeNaAgenda | null>(null);
+  // Só com o item Indicadores no menu e a agenda ligada: sem ele, nenhum pedido e nenhum cartão
+  protected readonly foraDoHorario = signal<number | null>(null);
 
   constructor() {
     effect(() => {
@@ -87,11 +101,23 @@ export class AgendaNoInicio {
 
   private carregar(): void {
     this.servico.hoje().subscribe({
-      next: (h) => this.hoje.set(h),
+      next: (h) => {
+        this.hoje.set(h);
+        if (h.ativa && this.painel.temNoMenu('indicadores')) this.carregarForaDoHorario();
+      },
       // Chave desligada ou função tirada (404) ou qualquer falha: o Início segue sem os cartões
       error: (e: unknown) => {
         if (!(e instanceof HttpErrorResponse)) this.hoje.set(null);
       },
+    });
+  }
+
+  private carregarForaDoHorario(): void {
+    const periodo = periodoDoFiltro({ ...FILTRO_INDICADORES_PADRAO, preset: '7d' });
+    if ('erro' in periodo) return;
+    this.indicadores.buscar(periodo.desde, periodo.ate).subscribe({
+      next: (d) => this.foraDoHorario.set(d ? d.fora_do_horario.total : null),
+      error: () => this.foraDoHorario.set(null),
     });
   }
 }

@@ -96,6 +96,7 @@ const ORIGENS: [string, string][] = [
   ['canal', 'Canal do WhatsApp'],
   ['evolution_admin', 'Conexão dos números'],
   ['numeros', 'Números'],
+  ['agenda', 'Agenda'],
   ['central', 'Central'],
   ['agentes', 'Agentes'],
   ['custos', 'Custos'],

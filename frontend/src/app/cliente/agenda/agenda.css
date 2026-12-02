@@ -176,3 +176,26 @@
   min-height: var(--otz-control-height-lg);
   white-space: normal;
 }
+
+/* Lista de espera (AG6): os dias e os períodos ficam em linha, o botão da tabela não quebra */
+.esp-opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--otz-space-xs) var(--otz-space-sm);
+}
+
+.esp-opcoes label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--otz-space-2xs, 0.25rem);
+}
+
+.esp-dias {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+/* o botao da tabela nao encolhe abaixo do proprio texto: a tabela rola dentro do cartao em vez de quebrar o rotulo */
+[data-tirar] {
+  min-inline-size: max-content;
+}

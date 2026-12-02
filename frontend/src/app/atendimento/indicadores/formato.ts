@@ -21,6 +21,22 @@ export function inteiro(valor: number): string {
   return new Intl.NumberFormat('pt-BR').format(valor);
 }
 
+// Uma casa decimal em pt-BR: 2,4 (a média de voltas, o percentual do servidor)
+export function decimal(valor: number): string {
+  return new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(valor);
+}
+
+// "2026-12-07" -> "07/12/2026", sem passar por Date
+export function dataCompleta(dia: string): string {
+  const [ano, mes, d] = dia.split('-');
+  return `${d}/${mes}/${ano}`;
+}
+
+// "1 profissional", "2 profissionais", "1.012 horários"
+export function plural(n: number, singular: string, pluralDe: string): string {
+  return `${inteiro(n)} ${n === 1 ? singular : pluralDe}`;
+}
+
 // "os 7 dias anteriores", "o dia anterior".
 export function periodoAnterior(dias: number): string {
   return dias === 1 ? 'o dia anterior' : `os ${dias} dias anteriores`;

@@ -103,7 +103,7 @@ abstract class BaseDoAtendimentoSemAgenda extends BaseDaNuvem {
 				caso.get("config").get("ia_base").asString());
 		PonteDasFalsas.nuvemRoteiro(Nuvem.naoResponder("x"));
 		var antes = leituras();
-		assertThat(antes).as("as treze tabelas agenda* aparecem na medição (V44 e V48)").hasSize(13);
+		assertThat(antes).as("as dezesseis tabelas aparecem na medição").hasSize(16);
 
 		cicloCom("oi, quero ver meu pedido");
 

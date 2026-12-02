@@ -23,8 +23,9 @@ import { AbasDaFicha } from '../abas-da-ficha';
 import { EquipeService } from '../equipe.service';
 import { AvisoDoAcesso } from '../operacao-na-ficha/aviso-do-acesso';
 import { AcessoNaFicha } from '../qualidade-da-ia/acesso-na-ficha';
+import { UsoDaIaNaAgenda } from './uso-da-ia-na-agenda';
 
-type Parte = 'conversas' | 'logs';
+type Parte = 'conversas' | 'logs' | 'uso-da-ia';
 
 // Spec O, O6: o que o servidor devolve para o "ver como" é só o que é daquele cliente; a lista de conversas é a técnica (destino, autorização), lida pelo token do acesso da F4
 @Component({
@@ -128,6 +129,13 @@ export class ConversasTecnicasDoCliente implements OnInit {
               </button>
             }
           </span>
+        </div>
+        <div class="otz-campo">
+          <label class="otz-campo__rotulo" for="tecnico-logs-origem">Origem</label>
+          <select class="otz-campo__controle" id="tecnico-logs-origem" name="origem" data-filtro="origem" (change)="mudar({ origem: valorDe($event) })">
+            <option value="" [selected]="filtro().origem === ''">Todas</option>
+            <option value="agenda" [selected]="filtro().origem === 'agenda'">Agenda</option>
+          </select>
         </div>
         @if (filtro().periodo === 'intervalo') {
           <div class="otz-campo">
@@ -296,7 +304,7 @@ export class LogsDoCliente implements OnInit {
 // clientes nunca aparecem aqui; ficam em Administração › Logs.
 @Component({
   selector: 'app-tecnico-do-cliente',
-  imports: [RouterLink, AbasDaFicha, AvisoDoAcesso, ConversasTecnicasDoCliente, LogsDoCliente],
+  imports: [RouterLink, AbasDaFicha, AvisoDoAcesso, ConversasTecnicasDoCliente, LogsDoCliente, UsoDaIaNaAgenda],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // O AcessoNaFicha vem do pai da ficha (FichaDoClienteRaiz): um acesso por visita, não por aba (spec U5 lote 3, U7)
   styles: `
@@ -326,9 +334,12 @@ export class LogsDoCliente implements OnInit {
       <span class="otz-segmentado" role="group" aria-label="Parte da aba">
         <button type="button" class="otz-segmentado__opcao" data-parte-botao="conversas" [attr.aria-pressed]="parte() === 'conversas'" (click)="parte.set('conversas')">Conversas (técnico)</button>
         <button type="button" class="otz-segmentado__opcao" data-parte-botao="logs" [attr.aria-pressed]="parte() === 'logs'" (click)="parte.set('logs')">Logs</button>
+        <button type="button" class="otz-segmentado__opcao" data-parte-botao="uso-da-ia" [attr.aria-pressed]="parte() === 'uso-da-ia'" (click)="parte.set('uso-da-ia')">Uso da IA na agenda</button>
       </span>
       @if (parte() === 'conversas') {
         <app-conversas-tecnicas-do-cliente />
+      } @else if (parte() === 'uso-da-ia') {
+        <app-uso-da-ia-na-agenda />
       } @else {
         <app-logs-do-cliente />
       }

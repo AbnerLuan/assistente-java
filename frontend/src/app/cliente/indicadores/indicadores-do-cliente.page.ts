@@ -10,6 +10,7 @@ import {
   PresetPeriodo,
   periodoDoFiltro,
 } from '../../atendimento/indicadores/indicadores.service';
+import { IndicadoresDaAgendaSecao } from '../agenda/indicadores-da-agenda';
 import { PainelDoClienteService } from '../painel-do-cliente.service';
 import { IndicadoresDoClienteService } from './indicadores-do-cliente.service';
 
@@ -24,7 +25,7 @@ const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
 // equipe demora depois que a IA passa e, só para o responsável da conta, o que cada pessoa da equipe atendeu. Período (hoje, 7, 30 dias ou datas) e CSV. Tudo vem do servidor, só dos números dele.
 @Component({
   selector: 'app-indicadores-do-cliente-page',
-  imports: [RouterLink, MapaCalor, BarraProporcional],
+  imports: [RouterLink, MapaCalor, BarraProporcional, IndicadoresDaAgendaSecao],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -209,6 +210,10 @@ const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
         }
       </section>
 
+      @if (temAgenda()) {
+        <app-indicadores-da-agenda [desde]="d.periodo.desde" [ate]="d.periodo.ate" />
+      }
+
       @if (responsavel()) {
         <section class="otz-card" aria-labelledby="ind-atendentes" data-bloco="por-atendente">
           <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ind-atendentes">Por membro da equipe</h2></div>
@@ -260,6 +265,8 @@ export class IndicadoresDoClientePage {
   protected readonly filtro = signal<FiltroIndicadores>(FILTRO_INDICADORES_PADRAO);
   protected readonly erroPeriodo = signal<string | null>(null);
 
+  // Sem o item `agenda` no menu a seção nem é pedida
+  protected readonly temAgenda = computed(() => this.painel.temNoMenu('agenda'));
   protected readonly responsavel = computed(() => this.painel.painel()?.responsavel === true);
   protected readonly numeros = computed(() => this.servico.dados()?.numeros ?? []);
   protected readonly maiorDia = computed(() => Math.max(0, ...(this.servico.dados()?.por_dia ?? []).map((d) => d.conversas)));

@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { mensagemErro } from '../../shared/erro';
 import { AgendaConfigService } from './agenda-config.service';
 import { AgendaConfigIn, ConfiguracaoDaAgendaOut, ModoDaIa } from './agenda.tipos';
+import { EquipeNoWhatsapp } from './equipe-no-whatsapp';
 import { AcoesDoPasso, PassoDaAgenda } from './passo-base';
 import { LIMITE_DO_TEXTO, conferirModelo, exemploDaConfirmacao, exemploDoLembrete, montarTexto } from './modelo-de-texto';
 import { errosDoServidor } from './validacoes-da-agenda';
@@ -42,7 +43,7 @@ export function podeLigar(config: ConfiguracaoDaAgendaOut): boolean {
 // Passo 4 (spec AG2, DAG2.18): como a IA age e os avisos. No assistente fecha com "Ligar a agenda"; nas abas, "Salvar".
 @Component({
   selector: 'app-passo-ia-e-avisos',
-  imports: [AcoesDoPasso],
+  imports: [AcoesDoPasso, EquipeNoWhatsapp],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../cliente.css', './agenda.css'],
   template: `
@@ -194,6 +195,16 @@ export function podeLigar(config: ConfiguracaoDaAgendaOut): boolean {
         </fieldset>
       </section>
 
+      @if (!guiado()) {
+        <!-- Spec AG7: só nas abas, e só carrega ao abrir (não muda o que a tela pede ao servidor ao entrar) -->
+        <details class="otz-card" data-equipe-detalhes (toggle)="abriuEquipe.set(true)">
+          <summary class="otz-secao__titulo">A equipe pelo WhatsApp</summary>
+          @if (abriuEquipe()) {
+            <app-equipe-no-whatsapp [editavel]="editavel()" />
+          }
+        </details>
+      }
+
       @if (erroGeral(); as mensagem) {
         <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="gravar">
           <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ mensagem }}</span>
@@ -253,6 +264,7 @@ export class PassoIaEAvisos extends PassoDaAgenda {
   protected readonly textoLembrete = signal('');
   protected readonly limite = LIMITE_DO_TEXTO;
   protected readonly erros = signal<Record<string, string>>({});
+  protected readonly abriuEquipe = signal(false);
 
   // A prévia usa um compromisso de exemplo (nenhum dado de contato real)
   protected readonly previaDaConfirmacao = computed(() => montarTexto(this.textoConfirmacao(), 'confirmacao', exemploDaConfirmacao()));

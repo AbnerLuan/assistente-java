@@ -266,6 +266,12 @@ public class ContatosIgnorados {
 				.params(numeroId, contato).update() > 0;
 	}
 
+	/** Tira da lista só a linha criada por {@code criadoPor} (a agenda, AG7 DG7.10: o telefone que a equipe ignorou antes de a agenda o incluir fica). False se não havia essa linha. */
+	public boolean removerCriadoPor(long numeroId, String contato, String criadoPor) {
+		return jdbc.sql("DELETE FROM contato_ignorado WHERE numero_id = ? AND criado_por = ? AND " + chaveSql("contato") + " = " + chaveSql("?::text"))
+				.params(numeroId, criadoPor, contato).update() > 0;
+	}
+
 	/** O contato da lista de uma conversa pelo jid: o telefone (só dígitos) ou o "&lt;id&gt;@lid". Invalido se o jid não é de um contato. */
 	static String contatoDoJid(String jid) {
 		String telefone = Jids.telefoneDoJid(jid);

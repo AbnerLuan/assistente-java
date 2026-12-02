@@ -176,6 +176,13 @@ export const routes: Routes = [
         loadComponent: () => import('./cliente/agenda/faltas.page').then((m) => m.FaltasDaAgendaPage),
       },
       {
+        // Spec AG6: a lista de espera (a função `agenda`)
+        path: 'agenda/espera',
+        title: 'Lista de espera',
+        data: { funcao: 'agenda' },
+        loadComponent: () => import('./cliente/agenda/espera.page').then((m) => m.EsperaDaAgendaPage),
+      },
+      {
         path: 'agenda/configurar',
         title: 'Agenda',
         data: { funcao: 'cliente_config' },
@@ -685,6 +692,14 @@ export const routes: Routes = [
             data: exige({ master: true }),
             loadComponent: () =>
               import('./equipe/operacao-na-ficha/indicadores-do-cliente.page').then((m) => m.IndicadoresDoClientePage),
+          },
+          {
+            // Spec AG8: a aba Agenda da ficha (situação, indicadores e o atalho para a agenda do cliente), pelo acesso da equipe
+            path: 'equipe/clientes/:id/agenda',
+            title: 'Agenda do cliente',
+            canDeactivate: [alteracoesPendentesGuard],
+            data: exige({ master: true }),
+            loadComponent: () => import('./equipe/operacao-na-ficha/agenda-do-cliente.page').then((m) => m.AgendaDoClientePage),
           },
           {
             // Spec O, O3 (lote D): a aba WhatsApp e IA da ficha (abre a página do número pelo "ver como" da equipe)

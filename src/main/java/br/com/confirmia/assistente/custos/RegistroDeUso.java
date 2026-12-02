@@ -72,13 +72,18 @@ public class RegistroDeUso {
 	 * chamada: não serve para tipo com limite por hora, que reserva a vaga antes (a sugestão da agenda, {@code agenda_sugestao}, usa {@link ReservaDeUso}); a AG7 a reusa nos tipos sem limite.
 	 */
 	public void registrarSemConversa(String modelo, String tipo, JsonNode usage) {
+		registrarSemConversa(modelo, tipo, usage, "-");
+	}
+
+	/** O mesmo, com o {@code jid} de quem a chamada atendeu (a AG7 grava o do grupo da equipe: {@code agenda_comando}, sem conversa, DG7.7). */
+	public void registrarSemConversa(String modelo, String tipo, JsonNode usage, String jid) {
 		try {
 			ContagensDeUso n = ContagensDeUso.de(usage);
 			double custo = precos.custoUsd(modelo, usage);
 			jdbc.sql(
 					"INSERT INTO uso (conversa_id, jid, agente_id, modelo, tipo, tokens_entrada, tokens_cache_lido, tokens_cache_gravado, tokens_saida, buscas_web, custo_usd, criado_em) "
-							+ "VALUES (NULL, '-', NULL, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS timestamptz))")
-					.params(java.util.Arrays.<Object>asList(modelo, tipo, cabe(n.tokensEntrada()), cabe(n.tokensCacheLido()), cabe(n.tokensCacheGravado()),
+							+ "VALUES (NULL, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS timestamptz))")
+					.params(java.util.Arrays.<Object>asList(jid, modelo, tipo, cabe(n.tokensEntrada()), cabe(n.tokensCacheLido()), cabe(n.tokensCacheGravado()),
 							cabe(n.tokensSaida()),
 							cabe(n.buscasWeb()), custo, agora()))
 					.update();

@@ -145,6 +145,14 @@ class GoldenAtendimentoTest extends GoldenBase {
 		l.add(new Erro("POST " + ag + "/servicos/sugestao", "404", "POST", ag + "/servicos/sugestao", null));
 		l.add(new Erro("POST " + ag + "/ligar", "404", "POST", ag + "/ligar", null));
 		l.add(new Erro("POST " + ag + "/desligar", "404", "POST", ag + "/desligar", null));
+		// Spec AG7: o grupo da equipe, os avisos e os telefones do dono também respondem 404 com a agenda desligada
+		l.add(new Erro("GET " + ag + "/numeros/{numero_id}/grupos", "404", "GET", ag + "/numeros/1/grupos", null));
+		l.add(new Erro("GET " + ag + "/numeros/{numero_id}/grupo", "404", "GET", ag + "/numeros/1/grupo", null));
+		l.add(new Erro("PUT " + ag + "/numeros/{numero_id}/grupo", "404", "PUT", ag + "/numeros/1/grupo", "{\"grupo_jid\":null}"));
+		l.add(new Erro("GET " + ag + "/avisos", "404", "GET", ag + "/avisos", null));
+		l.add(new Erro("PUT " + ag + "/avisos", "404", "PUT", ag + "/avisos", "{}"));
+		l.add(new Erro("POST " + ag + "/avisos/telefones", "404", "POST", ag + "/avisos/telefones", "{\"telefone\":\"5500000000001\"}"));
+		l.add(new Erro("DELETE " + ag + "/avisos/telefones/{id}", "404", "DELETE", ag + "/avisos/telefones/1", null));
 		// Spec AG3: o calendário. Com a chave desligada e a função agenda desligada, as 16 rotas respondem 404 antes de ler qualquer tabela da agenda (CAG3.16, CAG3.17)
 		l.add(new Erro("GET " + ag, "404", "GET", ag, null));
 		l.add(new Erro("GET " + ag + "/compromissos", "404", "GET", ag + "/compromissos?de=2026-10-01&ate=2026-10-02", null));
@@ -153,6 +161,10 @@ class GoldenAtendimentoTest extends GoldenBase {
 		l.add(new Erro("GET " + ag + "/hoje", "404", "GET", ag + "/hoje", null));
 		// Spec AG5: o relatório de faltas também responde 404 com a agenda desligada
 		l.add(new Erro("GET " + ag + "/faltas", "404", "GET", ag + "/faltas?de=2026-10-01&ate=2026-10-02", null));
+		// Spec AG6: a lista de espera também responde 404 com a agenda desligada
+		l.add(new Erro("GET " + ag + "/espera", "404", "GET", ag + "/espera", null));
+		l.add(new Erro("POST " + ag + "/espera", "404", "POST", ag + "/espera", "{}"));
+		l.add(new Erro("DELETE " + ag + "/espera/{id}", "404", "DELETE", ag + "/espera/1", null));
 		l.add(new Erro("POST " + ag + "/compromissos/previa", "404", "POST", ag + "/compromissos/previa", "{}"));
 		l.add(new Erro("POST " + ag + "/compromissos", "404", "POST", ag + "/compromissos", "{}"));
 		l.add(new Erro("POST " + ag + "/compromissos/{id}/mover", "404", "POST", ag + "/compromissos/1/mover", "{}"));
@@ -310,6 +322,10 @@ class GoldenAtendimentoTest extends GoldenBase {
 				"POST /api/equipe/ia/regras-da-agenda/versoes/{versao}/voltar"}) {
 			m.put(rota,
 					"rota nova da AG4 (aba Regras da agenda), só da equipe, no molde das regras fixas, com versões e datas geradas: coberta por RegrasDaAgendaDaEquipeTest");
+		}
+		for (String rota : new String[]{"GET /api/cliente/agenda/situacao", "GET /api/cliente/agenda/uso-da-ia", "GET /api/cliente/indicadores/agenda"}) {
+			m.put(rota,
+					"rota nova da AG8 (ficha da equipe e indicadores da agenda), sem comportamento do Python para comparar, com datas e valores do cenario: coberta por SituacaoDoGrupoEDosAvisosTest, UsoDaIaNaAgendaTest e IndicadoresDaAgendaNoPainelTest");
 		}
 		for (String rota : new String[]{"GET /api/equipe/membros", "PUT /api/equipe/membros/{id}/publicar-ia"}) {
 			m.put(rota,

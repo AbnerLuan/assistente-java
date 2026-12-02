@@ -24,6 +24,11 @@ export function textoDoErro(erro: unknown, padrao: string): string {
   if (erro instanceof HttpErrorResponse) {
     const detalhe = (erro.error as { detail?: unknown } | null)?.detail;
     if (typeof detalhe === 'string' && detalhe.trim()) return detalhe;
+    // 422 no formato {"detail": [{loc, msg}]}: as mensagens, em ordem
+    if (Array.isArray(detalhe)) {
+      const msgs = (detalhe as { msg?: unknown }[]).map((i) => (typeof i.msg === 'string' ? i.msg.trim() : '')).filter(Boolean);
+      if (msgs.length) return msgs.join(' ');
+    }
     if (erro.status === 0) return 'Sem conexão com o servidor.';
   }
   return padrao;

@@ -52,11 +52,24 @@ public class PortaoDaAgenda {
 	 * não aponta, a agenda está inativa ou o {@code modo_ia} é {@code desligada}.
 	 */
 	public Optional<AgendaDoNumero> valeParaNumero(long numeroId) {
+		return ler(numeroId, true);
+	}
+
+	/**
+	 * O mesmo para a equipe pelo grupo (AG7, DG7.1): a agenda ativa a que o número aponta, <b>sem olhar o {@code modo_ia}</b> (a agenda da equipe funciona com a IA da agenda desligada). Vazio se o portão fecha,
+	 * o número não aponta ou a agenda está inativa.
+	 */
+	public Optional<AgendaDoNumero> valeParaEquipe(long numeroId) {
+		return ler(numeroId, false);
+	}
+
+	private Optional<AgendaDoNumero> ler(long numeroId, boolean comModoDaIa) {
 		if (!valeParaCliente()) {
 			return Optional.empty();
 		}
 		return jdbc.sql("SELECT a.id, a.fuso, a.modo_ia, a.ia_altera_ate_horas, a.ofertas, a.sugerir_apos_faltas, a.pendente_validade_min, a.lista_de_espera "
-				+ "FROM agenda_numero an JOIN agenda a ON a.id = an.agenda_id WHERE an.numero_id = ? AND a.ativa AND a.modo_ia <> 'desligada'").param(numeroId)
+				+ "FROM agenda_numero an JOIN agenda a ON a.id = an.agenda_id WHERE an.numero_id = ? AND a.ativa"
+				+ (comModoDaIa ? " AND a.modo_ia <> 'desligada'" : "")).param(numeroId)
 				.query((rs, i) -> {
 					int lido = rs.getInt("sugerir_apos_faltas");
 					Integer faltas = rs.wasNull() ? null : lido;

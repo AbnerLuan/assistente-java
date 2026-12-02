@@ -49,6 +49,7 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | `/cliente/agenda` | cliente: Agenda | `assistente.agenda.ativo` e função extra `agenda` | `agenda` (ver; editar para marcar, mover, cancelar e bloquear) | Spec AG3: calendário (Dia, Semana e Lista); 404 ("Página não encontrada") sem a chave ou a função. |
 | `/cliente/agenda/configurar` | cliente: Agenda | `assistente.agenda.ativo` e função extra `agenda` | `cliente_config` | Spec AG2: assistente da primeira vez e abas; 404 ("Página não encontrada") sem a chave ou a função. |
 | `/cliente/agenda/faltas` | cliente: Agenda | `assistente.agenda.ativo` e função extra `agenda` | `agenda` (ver) | Spec AG5: relatório Agenda › Faltas (período, total, faltas, taxa, sem registro e por serviço); 404 ("Página não encontrada") sem a chave ou a função. |
+| `/cliente/agenda/espera` | cliente: Agenda | `assistente.agenda.ativo` e função extra `agenda` | `agenda` (ver; incluir e tirar pedem editar) | Spec AG6: Agenda › Lista de espera (entradas ativas e ofertadas por serviço, incluir por nome e telefone, tirar da lista, horários recuperados); 404 ("Página não encontrada") sem a chave ou a função. |
 | `/cliente/ia-avancada` | nenhum | painel-cliente | `cliente_config`, só no "Ver como" da equipe (spec I3) | Aberta pelo bloco "IA (avançado)" da ficha do cliente; fora do "Ver como" não abre. |
 | `/cliente/numeros-ignorados` | nenhum | painel-cliente | `atendimento_bloqueios` | Link direto (spec G3); a mesma lista é a etapa "Números ignorados" de Configurar a IA, fora do modo guiado. |
 | `/cliente/whatsapp` | cliente: Meu WhatsApp | painel-cliente | `numeros` | — |
@@ -138,6 +139,7 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | `/equipe/clientes/:id/conversas/:id` | nenhum | `suporte.ativo` | `master` | A conversa aberta dentro da aba "Conversas" (só leitura). |
 | `/equipe/clientes/:id/indicadores` | nenhum | `suporte.ativo` | `master` | Aba "Indicadores" da ficha do cliente (spec O4): a Visão geral no contexto do cliente, com a Saúde do sistema. |
 | `/equipe/clientes/:id/whatsapp-e-ia` | nenhum | `suporte.ativo` | `master` | Aba "WhatsApp e IA" da ficha do cliente (spec O3): abre a página do número pelo "ver como". |
+| `/equipe/clientes/:id/agenda` | nenhum | `suporte.ativo` | `master` | Aba "Agenda" da ficha do cliente (spec AG8): situação da agenda (ligada, grupo, avisos ao dono) e uso da IA na agenda, pelo acesso de ver da F4. |
 | `/equipe/clientes/:id/envio-em-massa` | nenhum | `suporte.ativo` | `master` | Aba "Envio em massa" da ficha do cliente (spec O5; opera pelo acesso da F4, mesmo com a função desligada). |
 | `/equipe/clientes/:id/envio-em-massa/novo` | nenhum | `suporte.ativo` | `master` | Botão "Novo envio" da aba Envio em massa da ficha. |
 | `/equipe/clientes/:id/envio-em-massa/:id` | nenhum | `suporte.ativo` | `master` | Linha da lista da aba Envio em massa da ficha. |

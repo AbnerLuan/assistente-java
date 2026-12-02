@@ -23,7 +23,7 @@ class IaMarcandoTest extends BaseDaAgendaNaIa {
 		var primeira = chamadas();
 		assertThat(primeira).as("uma chamada com a consulta e a segunda com o resultado").hasSize(2);
 		var corpo1 = primeira.get(0).json();
-		assertThat(corpo1.path("tools")).hasSize(6);
+		assertThat(corpo1.path("tools")).as("decidir, as cinco da agenda e a da lista de espera (ligada por padrão)").hasSize(7);
 		assertThat(corpo1.path("tools").get(0).path("name").asString()).isEqualTo("decidir");
 		assertThat(corpo1.path("tools").get(1).path("name").asString()).isEqualTo("agenda_horarios");
 		assertThat(corpo1.path("tool_choice").path("type").asString()).isEqualTo("any");

@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -73,6 +74,11 @@ final class CanalEvolution implements CanalDoNumero {
 
 	@Override
 	public Envio enviarTexto(String jid, String texto, Long conversaId) {
+		return enviarTexto(jid, texto, conversaId, null);
+	}
+
+	@Override
+	public Envio enviarTexto(String jid, String texto, Long conversaId, @Nullable Citacao citando) {
 		// A instância de outro perfil é recusada antes de qualquer outra conferência
 		if (deOutroPerfil("enviar mensagem")) {
 			return new Envio(false, null);
@@ -81,7 +87,7 @@ final class CanalEvolution implements CanalDoNumero {
 			throw new IllegalStateException("enviarTexto sem o lock da conversa (" + numeroId + ", " + jid
 					+ "): o eco do envio poderia ser avaliado antes do registro");
 		}
-		return enviar(jid, texto, conversaId);
+		return enviar(jid, texto, conversaId, citando);
 	}
 
 	@Override
@@ -94,11 +100,28 @@ final class CanalEvolution implements CanalDoNumero {
 
 	/** O envio em si, depois das conferências de perfil e de lock. */
 	private Envio enviar(String jid, String texto, Long conversaId) {
+		return enviar(jid, texto, conversaId, null);
+	}
+
+	private Envio enviar(String jid, String texto, Long conversaId, @Nullable Citacao citando) {
 		Resposta r;
 		try {
 			var corpo = JSON.createObjectNode();
 			corpo.put("number", jid);
 			corpo.put("text", texto);
+			if (citando != null) {
+				var citada = corpo.putObject("quoted");
+				var chave = citada.putObject("key");
+				chave.put("id", citando.waMsgId());
+				chave.put("remoteJid", jid);
+				chave.put("fromMe", false);
+				if (citando.participante() != null) {
+					chave.put("participant", citando.participante());
+				}
+				if (citando.texto() != null) {
+					citada.putObject("message").put("conversation", citando.texto());
+				}
+			}
 			r = canais.pedidos.postarRegistrado(canais.httpEnvio, urlDe("/message/sendText"), JSON.writeValueAsString(corpo));
 			PedidosDaEvolution.exigirSucesso(r);
 		}
@@ -106,7 +129,7 @@ final class CanalEvolution implements CanalDoNumero {
 			if (Thread.currentThread().isInterrupted()) {
 				throw new CancellationException("envio interrompido");
 			}
-			log.error("Falha ao enviar mensagem pela Evolution (instância {}) para {}", instancia, jid, erro);
+			log.error("Falha ao enviar mensagem pela Evolution (instância {}) para {}", instancia, mascarado(jid), erro);
 			// A conexão nem abriu, ou a Evolution recusou o pedido (3xx e 4xx): a mensagem não saiu
 			boolean recusado = erro instanceof StatusRecusado s && s.status < 500;
 			boolean incerto = !(erro instanceof ConnectException || erro instanceof UnknownHostException)
@@ -118,7 +141,7 @@ final class CanalEvolution implements CanalDoNumero {
 		}
 		String waMsgId = idDaResposta(r.corpo());
 		if (waMsgId == null) {
-			log.warn("A Evolution não devolveu o key.id do envio para {}: o eco será reconhecido pelo texto", jid);
+			log.warn("A Evolution não devolveu o key.id do envio para {}: o eco será reconhecido pelo texto", mascarado(jid));
 			canais.emDuvida.registrar(numeroId, jid, texto);
 			return new Envio(true, null);
 		}
@@ -129,7 +152,7 @@ final class CanalEvolution implements CanalDoNumero {
 		}
 		catch (Exception erro) {
 			// A mensagem já saiu: o envio continua valendo, só o eco dela não será reconhecido
-			log.error("Falha ao registrar o envio {} para {}", waMsgId, jid, erro);
+			log.error("Falha ao registrar o envio {} para {}", waMsgId, mascarado(jid), erro);
 		}
 		return new Envio(true, waMsgId);
 	}
@@ -316,5 +339,13 @@ final class CanalEvolution implements CanalDoNumero {
 			ids.add(lid);
 		}
 		return ids;
+	}
+
+	/** O jid para o log sem o telefone inteiro: só o sufixo e os 4 últimos dígitos do número. */
+	static String mascarado(String jid) {
+		int arroba = jid.indexOf('@');
+		String numero = arroba < 0 ? jid : jid.substring(0, arroba);
+		String resto = arroba < 0 ? "" : jid.substring(arroba);
+		return "***" + (numero.length() <= 4 ? numero : numero.substring(numero.length() - 4)) + resto;
 	}
 }

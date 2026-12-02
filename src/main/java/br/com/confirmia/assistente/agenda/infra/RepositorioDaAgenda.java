@@ -352,6 +352,12 @@ public class RepositorioDaAgenda {
 				.params(Arrays.asList(situacao.valor(), pendenteAte == null ? null : ts(pendenteAte), ts(agora), compromissoId)).update();
 	}
 
+	/** Renova o prazo do pendente só se ele ainda é pendente (nunca ressuscita um cancelado ou expirado, que já perdeu a ocupação): falso se a linha não mudou. */
+	public boolean renovarPendente(long compromissoId, Instant pendenteAte, Instant agora) {
+		return jdbc.sql("UPDATE agenda_compromisso SET pendente_ate = ?, atualizado_em = ? WHERE id = ? AND situacao = 'pendente'")
+				.params(ts(pendenteAte), ts(agora), compromissoId).update() > 0;
+	}
+
 	public boolean conversaExiste(long conversaId) {
 		return jdbc.sql("SELECT count(*) FROM conversa WHERE id = ?").param(conversaId).query(Long.class).single() > 0;
 	}
@@ -551,6 +557,33 @@ public class RepositorioDaAgenda {
 
 	public boolean apagarBloqueio(long id) {
 		return jdbc.sql("DELETE FROM agenda_bloqueio WHERE id = ?").param(id).update() > 0;
+	}
+
+	/**
+	 * Grava na fila a vaga que o compromisso deixa ao liberar o horário (AG6, DG6.2), na mesma transação de quem o libera e antes de as ocupações saírem (os recursos vêm delas). Só se a agenda
+	 * tem lista de espera e existe entrada ativa; o encaixe não ocupava nada e não gera vaga.
+	 */
+	public void registrarVagaDoCompromisso(long compromissoId, String motivo, Instant agora) {
+		jdbc.sql("INSERT INTO agenda_vaga (agenda_id, recurso_ids, periodo, motivo, criada_em) "
+				+ "SELECT c.agenda_id, ARRAY(SELECT DISTINCT o.recurso_id FROM agenda_ocupacao o WHERE o.compromisso_id = c.id ORDER BY 1), tstzrange(c.inicio, c.fim, '[)'), ?, ? "
+				+ "FROM agenda_compromisso c JOIN agenda a ON a.id = c.agenda_id WHERE c.id = ? AND NOT c.encaixe AND a.lista_de_espera "
+				+ "AND EXISTS (SELECT 1 FROM agenda_ocupacao o WHERE o.compromisso_id = c.id) "
+				+ "AND EXISTS (SELECT 1 FROM agenda_espera e WHERE e.agenda_id = c.agenda_id AND e.situacao = 'ativa')")
+				.params(motivo, ts(agora), compromissoId).update();
+	}
+
+	/** O mesmo para o bloqueio que sai (AG6, DG6.2): o período e os recursos dele (todos os ativos da agenda, se o bloqueio era geral); antes de apagar o bloqueio. */
+	public void registrarVagaDoBloqueio(long bloqueioId, Instant agora) {
+		jdbc.sql("INSERT INTO agenda_vaga (agenda_id, recurso_ids, periodo, motivo, criada_em) "
+				+ "SELECT b.agenda_id, CASE WHEN b.recurso_id IS NULL THEN ARRAY(SELECT r.id FROM agenda_recurso r WHERE r.agenda_id = b.agenda_id AND r.ativo ORDER BY r.id) "
+				+ "ELSE ARRAY[b.recurso_id] END, b.periodo, 'bloqueio_removido', ? FROM agenda_bloqueio b JOIN agenda a ON a.id = b.agenda_id "
+				+ "WHERE b.id = ? AND a.lista_de_espera AND EXISTS (SELECT 1 FROM agenda_espera e WHERE e.agenda_id = b.agenda_id AND e.situacao = 'ativa')")
+				.params(ts(agora), bloqueioId).update();
+	}
+
+	/** A retenção das vagas da lista de espera (AG6, DG6.11): as processadas antes do limite. */
+	public long apagarVagasProcessadasAte(Instant limite) {
+		return jdbc.sql("DELETE FROM agenda_vaga WHERE processada_em IS NOT NULL AND processada_em < ?").param(ts(limite)).update();
 	}
 
 	/** Grava o evento e devolve o id dele (o {@link br.com.confirmia.assistente.agenda.CompromissoMudou} leva esse id). */

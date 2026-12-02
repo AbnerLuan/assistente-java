@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 
 /** O canal de envio de um número: cada conversa fala pela instância da Evolution do número dela. */
@@ -21,6 +22,18 @@ public interface CanalDoNumero {
 	 * deste envio só é avaliado depois do registro. Sem o lock, é erro de programação: lança {@link IllegalStateException}.
 	 */
 	Envio enviarTexto(String jid, String texto, Long conversaId);
+
+	/**
+	 * Igual, citando uma mensagem (o {@code quoted} do {@code sendText} da Evolution; a resposta da equipe no grupo cita o comando, AG7 DG7.6). Sem citação, é o envio comum. O padrão ignora a citação (quem não
+	 * sabe citar envia sem); o canal da Evolution a leva.
+	 */
+	default Envio enviarTexto(String jid, String texto, Long conversaId, @Nullable Citacao citando) {
+		return enviarTexto(jid, texto, conversaId);
+	}
+
+	/** A mensagem citada: o id dela, quem a escreveu no grupo (o {@code key.participant}, só em memória) e o texto (para a prévia da citação; nunca é gravado). */
+	record Citacao(String waMsgId, @Nullable String participante, @Nullable String texto) {
+	}
 
 	/** Igual, sem conferir o lock: só para quem tem motivo explícito para enviar sem ele. */
 	Envio enviarTextoSemLock(String jid, String texto, Long conversaId);

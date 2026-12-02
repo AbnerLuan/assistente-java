@@ -43,12 +43,14 @@ import br.com.confirmia.assistente.agenda.ServicoComUso;
 import br.com.confirmia.assistente.agenda.ServicoParaIa;
 import br.com.confirmia.assistente.agenda.Situacao;
 import br.com.confirmia.assistente.agenda.Tipo;
+import br.com.confirmia.assistente.agenda.VaoLivre;
 import br.com.confirmia.assistente.agenda.VisaoDaConfiguracao;
 import br.com.confirmia.assistente.agenda.domain.Expediente;
 import br.com.confirmia.assistente.agenda.domain.Intervalo;
 import br.com.confirmia.assistente.agenda.domain.PartesDoServico;
 import br.com.confirmia.assistente.agenda.domain.TextoDaOpcao;
 import br.com.confirmia.assistente.agenda.infra.RepositorioDaAgenda;
+import br.com.confirmia.assistente.agenda.infra.RepositorioDaEspera;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /** As leituras da agenda (AG2 e AG3). O portão fecha antes de qualquer tabela da agenda ser lida; cada leitura é uma transação só. */
@@ -65,9 +67,11 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 	private final Clock relogio;
 	private final TransactionTemplate transacao;
 	private final RetratosDaAgenda retratos;
+	private final RepositorioDaEspera espera;
 
 	public ConsultasDaAgendaPadrao(RepositorioDaAgenda repositorio, PortaoDaAgenda portao, Clock relogio, TransactionTemplate transacao,
-			RetratosDaAgenda retratos) {
+			RetratosDaAgenda retratos, RepositorioDaEspera espera) {
+		this.espera = espera;
 		this.transacao = transacao;
 		this.repositorio = repositorio;
 		this.portao = portao;
@@ -362,6 +366,59 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 	}
 
 	@Override
+	public List<VaoLivre> vaosLivres(LocalDate dia) {
+		VisaoDaConfiguracao visao = configuracao();
+		Agenda agenda = visao.agenda();
+		ZoneId fuso = ZoneId.of(agenda.fuso());
+		int minimo = visao.servicos().stream().filter(s -> s.servico().ativo()).mapToInt(s -> s.servico().duracaoMin()).min().orElse(30);
+		Instant agora = relogio.instant();
+		List<CompromissoVisto> compromissos = compromissos(dia, dia, null, false);
+		List<Bloqueio> bloqueios = bloqueios(dia, dia);
+		var saida = new ArrayList<VaoLivre>();
+		for (RecursoComUso r : visao.recursos()) {
+			Recurso recurso = r.recurso();
+			if (!recurso.ativo() || recurso.tipo() != Tipo.PROFISSIONAL) {
+				continue;
+			}
+			String json = recurso.expedienteJson() == null ? agenda.expedienteJson() : recurso.expedienteJson();
+			var ocupados = new ArrayList<Intervalo>();
+			for (CompromissoVisto v : compromissos) {
+				Compromisso c = v.compromisso();
+				if (c.recursos().stream().anyMatch(x -> x.id() == recurso.idGravado()) && c.fim().isAfter(c.inicio())) {
+					ocupados.add(new Intervalo(c.inicio(), c.fim()));
+				}
+			}
+			for (Bloqueio b : bloqueios) {
+				if ((b.recursoId() == null || b.recursoId() == recurso.idGravado()) && b.fim().isAfter(b.inicio())) {
+					ocupados.add(new Intervalo(b.inicio(), b.fim()));
+				}
+			}
+			ocupados.sort(java.util.Comparator.comparing(Intervalo::inicio));
+			for (Intervalo faixa : Expediente.de(json, fuso).faixasDoDia(dia)) {
+				Instant cursor = faixa.inicio().isBefore(agora) ? agora : faixa.inicio();
+				for (Intervalo o : ocupados) {
+					if (!o.fim().isAfter(cursor) || !o.inicio().isBefore(faixa.fim())) {
+						continue;
+					}
+					adicionarVao(saida, cursor, o.inicio(), minimo, recurso);
+					if (o.fim().isAfter(cursor)) {
+						cursor = o.fim();
+					}
+				}
+				adicionarVao(saida, cursor, faixa.fim(), minimo, recurso);
+			}
+		}
+		saida.sort(java.util.Comparator.comparing(VaoLivre::inicio).thenComparing(VaoLivre::recursoNome));
+		return saida;
+	}
+
+	private static void adicionarVao(List<VaoLivre> saida, Instant de, Instant ate, int minimoMin, Recurso recurso) {
+		if (ate.isAfter(de) && Duration.between(de, ate).toMinutes() >= minimoMin) {
+			saida.add(new VaoLivre(de, ate, recurso.idGravado(), recurso.nome()));
+		}
+	}
+
+	@Override
 	public int faltasDaConversa(long conversaId, Instant desde) {
 		return lendo(() -> repositorio.faltasDaConversa(conversaId, desde));
 	}
@@ -369,6 +426,14 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 	@Override
 	public Map<Long, Integer> faltasPorConversa(java.util.Collection<Long> conversaIds, Instant desde) {
 		return lendo(() -> repositorio.faltasPorConversa(conversaIds, desde));
+	}
+
+	@Override
+	public int recuperadosPelaEspera(LocalDate de, LocalDate ate) {
+		return lendo(() -> {
+			ZoneId fuso = ZoneId.of(agendaDoCliente().fuso());
+			return espera.recuperadosPelaEspera(comecoDoDia(de, fuso), comecoDoDia(ate.plusDays(1), fuso));
+		});
 	}
 
 	@Override

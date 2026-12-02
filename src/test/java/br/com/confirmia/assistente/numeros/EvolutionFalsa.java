@@ -220,7 +220,7 @@ public final class EvolutionFalsa {
 
 	/**
 	 * Roteiro do sendText, consumido em ordem, um por pedido, quando nao ha falhar("sendtext") nem modo por destino. Modos: "ok",
-	 * "400" (recusado), "500" (incerto), "recusada" (fecha a conexao depois do pedido: incerto), "sem_key_id" (200 sem key.id: incerto).
+	 * "400" (recusado), "500" (incerto), "recusada" (fecha a conexao depois do pedido: incerto), "sem_key_id" (200 sem key.id: enviada, não incerta).
 	 */
 	public void roteiroDoSendText(String... modos) {
 		filaDoSendText.addAll(List.of(modos));

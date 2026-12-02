@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.agenda.AvisosDaAgenda;
 import br.com.confirmia.assistente.agenda.EnviosDaAgenda;
 import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
 import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
@@ -31,13 +32,33 @@ class AvisoAoGrupoDaAgenda {
 	private final NumerosDoAgendador numeros;
 	private final LocksDeConversa locks;
 	private final TravasDeEnvio travas;
+	private final AvisosDaAgenda avisos;
+	private final AvisosAoDono dono;
 
-	AvisoAoGrupoDaAgenda(EnviosDaAgenda envios, ConfigDoAtendimento configs, NumerosDoAgendador numeros, LocksDeConversa locks, TravasDeEnvio travas) {
+	AvisoAoGrupoDaAgenda(EnviosDaAgenda envios, ConfigDoAtendimento configs, NumerosDoAgendador numeros, LocksDeConversa locks, TravasDeEnvio travas,
+			AvisosDaAgenda avisos, AvisosAoDono dono) {
 		this.envios = envios;
 		this.configs = configs;
 		this.numeros = numeros;
 		this.locks = locks;
 		this.travas = travas;
+		this.avisos = avisos;
+		this.dono = dono;
+	}
+
+	/**
+	 * O aviso do evento com o liga/desliga da agenda (AG7, DG7.8): desligado, a reserva fica {@code pulada} e nada sai; ligado, vai ao grupo e, por reserva própria, aos telefones do dono (DG7.10).
+	 * {@code chave} é um tipo de {@link AvisosDaAgenda#TIPOS}.
+	 */
+	String avisarSe(String chave, long eventoId, long numeroId, String texto) {
+		if (!avisos.ligado(chave)) {
+			envios.reservar(eventoId, numeroId, EnviosDaAgenda.AVISO_DA_EQUIPE).ifPresent(id -> envios.concluir(id, "pulada", null));
+			return MensagemAoContatoDaAgenda.PULADA;
+		}
+		String desfecho = avisar(eventoId, numeroId, texto);
+		// O dono não depende do grupo (sem grupo ou número parado ele recebe do mesmo jeito), com reserva própria
+		dono.avisarEvento(eventoId, texto);
+		return desfecho;
 	}
 
 	/** O desfecho: {@code enviada}, {@code falhou}, {@code incerta}, {@code pulada} (já reservado) ou {@link #SEM_GRUPO}. */
@@ -62,6 +83,13 @@ class AvisoAoGrupoDaAgenda {
 		var resultado = enviarAoGrupo(numeroId, grupo, texto);
 		envios.concluir(id, resultado.desfecho(), resultado.waMsgId());
 		return resultado.desfecho();
+	}
+
+	/** O grupo interno do número, ou {@code null}. */
+	@Nullable
+	String grupoDe(long numeroId) {
+		String grupo = configs.config(numeroId).grupoInternoJid();
+		return grupo == null || grupo.isEmpty() ? null : grupo;
 	}
 
 	/** O número tem grupo interno e está de pé (o aviso do dia só reserva o dia se vai poder sair)? */

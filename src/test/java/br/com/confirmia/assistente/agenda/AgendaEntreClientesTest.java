@@ -25,7 +25,7 @@ class AgendaEntreClientesTest {
 
 	private static final List<String> TABELAS = List.of("agenda", "agenda_numero", "agenda_recurso", "agenda_servico", "agenda_servico_recurso",
 			"agenda_compromisso", "agenda_ocupacao",
-			"agenda_bloqueio", "agenda_evento", "agenda_espera", "agenda_envio");
+			"agenda_bloqueio", "agenda_evento", "agenda_espera", "agenda_envio", "agenda_vaga");
 
 	private static AgendaDeTeste a;
 	private static AgendaDeTeste b;
@@ -46,7 +46,10 @@ class AgendaEntreClientesTest {
 				"INSERT INTO agenda_espera (agenda_id, conversa_id, servico_id, valido_ate, criado_em) VALUES (" + a.agendaId + ", 1, " + a.corteId
 						+ ", '2026-12-31', now())",
 				"INSERT INTO agenda_envio (numero_id, compromisso_id, tipo, referencia_inicio, reservada_em) VALUES (1, " + compromissoDeA
-						+ ", 'lembrete', now(), now())");
+						+ ", 'lembrete', now(), now())",
+				// AG6: a vaga da lista de espera é de A
+				"INSERT INTO agenda_vaga (agenda_id, recurso_ids, periodo, motivo, criada_em) VALUES (" + a.agendaId + ", ARRAY[" + a.carlaId
+						+ "]::bigint[], tstzrange(now() + interval '1 day', now() + interval '1 day 1 hour', '[)'), 'cancelado', now())");
 		b = new AgendaDeTeste(banco, 2, true);
 	}
 
@@ -116,6 +119,13 @@ class AgendaEntreClientesTest {
 				.as("recurso de A").isEqualTo("23503");
 		assertThat(executar(b.fonte, "INSERT INTO agenda_ocupacao (compromisso_id, recurso_id, periodo) VALUES (" + compromissoDeA + ", " + recursoDeB
 				+ ", tstzrange(now(), now() + interval '1 hour', '[)'))")).as("compromisso de A").isEqualTo("23503");
+		// AG6 (CAG6.9): a vaga não aponta a agenda de A, e a entrada da espera de B não aponta o pendente de A como oferta
+		assertThat(executar(b.fonte, "INSERT INTO agenda_vaga (agenda_id, recurso_ids, periodo, motivo, criada_em) VALUES (" + a.agendaId
+				+ ", '{}', tstzrange(now(), now() + interval '1 hour', '[)'), 'cancelado', now())")).as("agenda de A na vaga").isEqualTo("23503");
+		assertThat(
+				executar(b.fonte, "INSERT INTO agenda_espera (agenda_id, conversa_id, servico_id, compromisso_id, valido_ate, criado_em) VALUES (" + b.agendaId
+						+ ", NULL, " + servicoDeB + ", " + compromissoDeA + ", '2026-12-31', now())"))
+				.as("oferta de A na espera de B").isNotEqualTo("OK 1");
 	}
 
 	@Test

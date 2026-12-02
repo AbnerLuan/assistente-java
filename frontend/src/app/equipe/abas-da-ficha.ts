@@ -32,6 +32,8 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         routerLinkActive ariaCurrentWhenActive="page">Indicadores</a>
       <a class="otz-abas__aba" data-aba="whatsapp-e-ia" [routerLink]="['/equipe/clientes', clienteId(), 'whatsapp-e-ia']"
         routerLinkActive ariaCurrentWhenActive="page">WhatsApp e IA</a>
+      <a class="otz-abas__aba" data-aba="agenda" [routerLink]="['/equipe/clientes', clienteId(), 'agenda']"
+        routerLinkActive ariaCurrentWhenActive="page">Agenda</a>
       <a class="otz-abas__aba" data-aba="envio-em-massa" [routerLink]="['/equipe/clientes', clienteId(), 'envio-em-massa']"
         routerLinkActive ariaCurrentWhenActive="page">Envio em massa</a>
       <a class="otz-abas__aba" data-aba="tecnico" [routerLink]="['/equipe/clientes', clienteId(), 'tecnico']"

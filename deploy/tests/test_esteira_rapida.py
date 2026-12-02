@@ -141,7 +141,7 @@ class CA18_71_Shards(unittest.TestCase):
     def test_CA18_71_1_os_shards_do_repo_sao_uma_particao_exata_das_classes(self):
         classes = shards.descobrir()
         self.assertGreater(len(classes), 300)
-        for n in (1, 2, 3, 4, 5):
+        for n in (1, 2, 3, 4, 5, 8):
             partes = shards.repartir(classes, n)
             todas = [c for p in partes for c in p]
             self.assertEqual(len(todas), len(set(todas)), "classe repetida (n=%d)" % n)
@@ -211,12 +211,12 @@ class CA18_71_Shards(unittest.TestCase):
 
 
 class CA18_72_Workflow(unittest.TestCase):
-    def test_CA18_72_1_backend_e_uma_matriz_de_4_shards_sem_fail_fast(self):
+    def test_CA18_72_1_backend_e_uma_matriz_de_8_shards_sem_fail_fast(self):
         b = JOBS["backend"]
-        self.assertRegex(b, r"strategy:\s+fail-fast: false\s+(#[^\n]*\n\s+)*matrix:\s+shard: \[1, 2, 3, 4\]")
-        self.assertIn("scripts/ci_shards.py particao 4", b)
-        self.assertRegex(b, r'\./mvnw -q -B test -Dtest="\$\(python3 scripts/ci_shards\.py classes 4 \$\{\{ matrix\.shard \}\}\)"')
-        self.assertIn("scripts/ci_shards.py conferir 4 ${{ matrix.shard }}", b)
+        self.assertRegex(b, r"strategy:\s+fail-fast: false\s+(#[^\n]*\n\s+)*matrix:\s+shard: \[1, 2, 3, 4, 5, 6, 7, 8\]")
+        self.assertIn("scripts/ci_shards.py particao 8", b)
+        self.assertRegex(b, r'\./mvnw -q -B test -Dtest="\$\(python3 scripts/ci_shards\.py classes 8 \$\{\{ matrix\.shard \}\}\)"')
+        self.assertIn("scripts/ci_shards.py conferir 8 ${{ matrix.shard }}", b)
         self.assertNotRegex(b, r"(?m)run: \./mvnw -q -B test\s*$")
 
     def test_CA22a_4_spotless_check_roda_no_backend_antes_dos_testes(self):

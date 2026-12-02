@@ -136,6 +136,28 @@
   min-width: 0;
 }
 
+/* Lista de descrição (rótulo e valor), usada nas fichas da equipe. */
+.otz-lista-descricao {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--otz-space-md);
+  margin: 0;
+}
+
+.otz-lista-descricao > div {
+  min-width: 0;
+}
+
+.otz-lista-descricao dt {
+  font: var(--otz-typography-label, inherit);
+  color: var(--otz-color-text-muted, inherit);
+}
+
+.otz-lista-descricao dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- Card e seção ---------- */
 
 .otz-card {

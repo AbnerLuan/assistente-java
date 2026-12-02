@@ -125,6 +125,10 @@ public class RecuperacaoDaAgenda {
 			case "criado" -> ev.compromisso().situacao() == Situacao.PENDENTE ? TextosDaAgenda.reservado(horario) : TextosDaAgenda.marcado(horario);
 			case "remarcado" -> TextosDaAgenda.remarcado(horario);
 			case "cancelado" -> TextosDaAgenda.cancelado(horario);
+			// AG6: o "sim" à oferta da lista de espera aprovou o pendente (ou o deixou à espera da equipe, em sugere)
+			case "aprovado" ->
+				ev.compromisso().situacao() == Situacao.MARCADO || ev.compromisso().situacao() == Situacao.CONFIRMADO ? TextosDaAgenda.marcado(horario) : null;
+			case "oferta_da_espera" -> ev.compromisso().situacao() == Situacao.PENDENTE ? TextosDaAgenda.reservado(horario) : null;
 			default -> null;
 		};
 	}

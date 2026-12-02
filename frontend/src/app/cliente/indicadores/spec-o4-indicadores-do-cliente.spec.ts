@@ -195,7 +195,7 @@ describe('Indicadores do cliente (CAO4.2)', () => {
     // personalizado: datas trocadas não saem do navegador
     el.querySelector<HTMLButtonElement>('[data-periodo="personalizado"]')!.click();
     await estabilizar(fixture, 2);
-    http.match((r) => r.url.startsWith('/api/cliente/indicadores')).forEach((r) => r.flush(r.request.url.endsWith('atendente') ? ATENDENTES : DADOS));
+    http.match((r) => r.url.startsWith('/api/cliente/indicadores') && !r.url.endsWith('/agenda')).forEach((r) => r.flush(r.request.url.endsWith('atendente') ? ATENDENTES : DADOS));
     const desde = el.querySelector<HTMLInputElement>('[data-desde]')!;
     desde.value = '2026-10-15';
     desde.dispatchEvent(new Event('change'));
