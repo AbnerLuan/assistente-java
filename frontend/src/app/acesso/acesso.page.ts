@@ -66,6 +66,7 @@ const DESTINOS = new Map([
   ['configurar', '/cliente/configurar'],
   ['ia', '/cliente/ia-avancada'],
   ['whatsapp', '/cliente/whatsapp'],
+  ['agenda', '/cliente/agenda'],
 ]);
 
 function lerDestino(fragmento: string): string {

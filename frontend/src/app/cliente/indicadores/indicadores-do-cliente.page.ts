@@ -10,6 +10,7 @@ import {
   PresetPeriodo,
   periodoDoFiltro,
 } from '../../atendimento/indicadores/indicadores.service';
+import { IndicadoresDaAgendaSecao } from '../agenda/indicadores-da-agenda';
 import { PainelDoClienteService } from '../painel-do-cliente.service';
 import { IndicadoresDoClienteService } from './indicadores-do-cliente.service';
 
@@ -24,7 +25,7 @@ const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
 // equipe demora depois que a IA passa e, só para o responsável da conta, o que cada pessoa da equipe atendeu. Período (hoje, 7, 30 dias ou datas) e CSV. Tudo vem do servidor, só dos números dele.
 @Component({
   selector: 'app-indicadores-do-cliente-page',
-  imports: [RouterLink, MapaCalor, BarraProporcional],
+  imports: [RouterLink, MapaCalor, BarraProporcional, IndicadoresDaAgendaSecao],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -208,6 +209,8 @@ const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
           <p data-sem-motivos>Nenhuma conversa foi passada para a equipe neste período.</p>
         }
       </section>
+
+      <app-indicadores-da-agenda [desde]="d.periodo.desde" [ate]="d.periodo.ate" />
 
       @if (responsavel()) {
         <section class="otz-card" aria-labelledby="ind-atendentes" data-bloco="por-atendente">

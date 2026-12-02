@@ -687,6 +687,14 @@ export const routes: Routes = [
               import('./equipe/operacao-na-ficha/indicadores-do-cliente.page').then((m) => m.IndicadoresDoClientePage),
           },
           {
+            // Spec AG8: a aba Agenda da ficha (situação, indicadores e o atalho para a agenda do cliente), pelo acesso da equipe
+            path: 'equipe/clientes/:id/agenda',
+            title: 'Agenda do cliente',
+            canDeactivate: [alteracoesPendentesGuard],
+            data: exige({ master: true }),
+            loadComponent: () => import('./equipe/operacao-na-ficha/agenda-do-cliente.page').then((m) => m.AgendaDoClientePage),
+          },
+          {
             // Spec O, O3 (lote D): a aba WhatsApp e IA da ficha (abre a página do número pelo "ver como" da equipe)
             path: 'equipe/clientes/:id/whatsapp-e-ia',
             title: 'WhatsApp e IA do cliente',

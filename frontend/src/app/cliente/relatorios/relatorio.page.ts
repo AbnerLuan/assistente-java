@@ -145,6 +145,32 @@ export function fraseDoDia3(atendidas: number, foraDoHorario: number): string {
           }
         </section>
 
+        @if (r.conteudo.agenda; as ag) {
+          <section class="relatorio-grade" aria-label="Agenda" data-agenda-do-relatorio>
+            <h2 class="relatorio-secao">Agenda</h2>
+            <div class="relatorio-numero" data-numero="agenda-marcados">
+              <p class="relatorio-numero__valor">{{ ag.marcados.total }}</p>
+              <p class="relatorio-numero__rotulo">
+                Horários marcados ({{ ag.marcados.ia }} pela IA, {{ ag.marcados.painel }} pelo painel, {{ ag.marcados.grupo }} pelo grupo)
+              </p>
+            </div>
+            <div class="relatorio-numero" data-numero="agenda-fora-do-horario">
+              <p class="relatorio-numero__valor">{{ ag.fora_do_horario.total }}</p>
+              <p class="relatorio-numero__rotulo">Marcados pela IA fora do horário de atendimento</p>
+            </div>
+            <div class="relatorio-numero" data-numero="agenda-faltas">
+              <p class="relatorio-numero__valor">{{ ag.faltas.faltas }}</p>
+              <p class="relatorio-numero__rotulo">
+                Faltas@if (ag.faltas.taxa !== null) { ({{ ag.faltas.taxa }}% dos atendimentos registrados) }
+              </p>
+            </div>
+            <div class="relatorio-numero" data-numero="agenda-recuperados">
+              <p class="relatorio-numero__valor">{{ ag.recuperados_pela_espera }}</p>
+              <p class="relatorio-numero__rotulo">Horários recuperados pela lista de espera</p>
+            </div>
+          </section>
+        }
+
         @if (r.conteudo.conta_em_reais; as conta) {
           <section class="relatorio-conta" aria-label="A conta em reais" data-conta-em-reais>
             <h2 class="relatorio-secao">A conta</h2>
