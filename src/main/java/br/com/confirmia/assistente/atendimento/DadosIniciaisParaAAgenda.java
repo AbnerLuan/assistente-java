@@ -76,7 +76,9 @@ class DadosIniciaisParaAAgenda implements DadosIniciaisDaAgenda {
 	@Override
 	public String nomeDoNegocio() {
 		String exibicao = jdbc.sql("SELECT nome_exibicao FROM painel_do_cliente").query(String.class).optional().orElse("");
-		String nome = exibicao.isBlank() ? jdbc.sql("SELECT nome FROM cliente WHERE id = ?").param(ContextoDoCliente.exigir().valor()).query(String.class).optional().orElse("") : exibicao;
+		String nome = exibicao.isBlank()
+				? jdbc.sql("SELECT nome FROM cliente WHERE id = ?").param(ContextoDoCliente.exigir().valor()).query(String.class).optional().orElse("")
+				: exibicao;
 		int pontos = nome.codePointCount(0, nome.length());
 		return pontos <= NOME_MAXIMO ? nome : nome.substring(0, nome.offsetByCodePoints(0, NOME_MAXIMO));
 	}

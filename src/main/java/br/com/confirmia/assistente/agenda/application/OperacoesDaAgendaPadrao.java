@@ -102,7 +102,8 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 
 	private static boolean horarioOcupado(RuntimeException erro) {
 		// o impasse de duas operações que se cruzam (remarcações trocando de horário) é horário tomado por outra: o banco desfez esta
-		return sqlState(erro, EXCLUSAO) || sqlState(erro, IMPASSE) || erro instanceof ErroDaAgenda e && OCUPADO.equals(e.codigo()) && e.alternativas().isEmpty();
+		return sqlState(erro, EXCLUSAO) || sqlState(erro, IMPASSE)
+				|| erro instanceof ErroDaAgenda e && OCUPADO.equals(e.codigo()) && e.alternativas().isEmpty();
 	}
 
 	// --- marcar ---
@@ -207,7 +208,8 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 		}
 		Situacao situacao = p.pendente() ? Situacao.PENDENTE : Situacao.MARCADO;
 		Instant pendenteAte = p.pendente() ? agora.plus(Duration.ofMinutes(agenda.pendenteValidadeMin())) : null;
-		long id = repositorio.inserirCompromisso(agenda.id(), p.servicoId(), titulo, conversaId, p.contato().nome().strip(), p.contato().telefone(), p.inicio(), fim, situacao, p.origem(),
+		long id = repositorio.inserirCompromisso(agenda.id(), p.servicoId(), titulo, conversaId, p.contato().nome().strip(), p.contato().telefone(), p.inicio(),
+				fim, situacao, p.origem(),
 				p.encaixe(), p.observacao() == null ? "" : p.observacao(), pendenteAte, p.waMsgId(), p.autor().usuarioId(), agora);
 		gravarOcupacoes(id, escolhidos, p.inicio(), fim, duracaoMin, pausaInicio, pausa, p.encaixe());
 		repositorio.inserirEvento(id, "criado", p.origem(), null, p.inicio(), p.autor().usuarioId(), agora);
@@ -267,7 +269,8 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 	}
 
 	/** Pergunta ao motor se o início serve e quais recursos ficam com ele: {@code recurso_invalido}, {@code fora_da_oferta} (IA) ou {@code horario_ocupado}. */
-	private List<RecursoEscolhido> escolherRecursos(Agenda agenda, Servico servico, Instant inicio, @Nullable Map<Tipo, Long> pedidos, Instant agora, boolean ia, boolean encaixe) {
+	private List<RecursoEscolhido> escolherRecursos(Agenda agenda, Servico servico, Instant inicio, @Nullable Map<Tipo, Long> pedidos, Instant agora,
+			boolean ia, boolean encaixe) {
 		Instant fim = inicio.plusSeconds(servico.duracaoMin() * 60L);
 		var montado = retratos.montar(agenda, servico, inicio, fim);
 		if (montado.faltaRecurso()) {
@@ -286,7 +289,8 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 		return avaliar(montado, agora, inicio, fixos, ia, encaixe);
 	}
 
-	private static List<RecursoEscolhido> avaliar(RetratosDaAgenda.Montado montado, Instant agora, Instant inicio, Map<Tipo, Long> fixos, boolean ia, boolean encaixe) {
+	private static List<RecursoEscolhido> avaliar(RetratosDaAgenda.Montado montado, Instant agora, Instant inicio, Map<Tipo, Long> fixos, boolean ia,
+			boolean encaixe) {
 		Avaliacao avaliacao = montado.calculo().avaliar(agora, inicio, fixos, ia, encaixe);
 		if (avaliacao.veredito() == Veredito.FORA_DA_OFERTA) {
 			throw new ErroDaAgenda("fora_da_oferta");
@@ -298,12 +302,14 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 	}
 
 	/** As ocupações em ordem de recurso e de início (duas operações que disputam dois recursos tomam as linhas na mesma ordem: sem impasse). */
-	private void gravarOcupacoes(long compromissoId, List<RecursoEscolhido> recursos, Instant inicio, Instant fim, int duracaoMin, @Nullable Integer pausaInicio,
+	private void gravarOcupacoes(long compromissoId, List<RecursoEscolhido> recursos, Instant inicio, Instant fim, int duracaoMin,
+			@Nullable Integer pausaInicio,
 			@Nullable Integer pausa, boolean encaixe) {
 		var ordenados = new ArrayList<>(recursos);
 		ordenados.sort(Comparator.comparingLong(RecursoEscolhido::id));
 		for (RecursoEscolhido r : ordenados) {
-			List<Intervalo> partes = duracaoMin == 0 ? List.of(new Intervalo(inicio, fim)) : PartesDoServico.ocupacoes(r.tipo(), inicio, duracaoMin, pausaInicio, pausa);
+			List<Intervalo> partes = duracaoMin == 0 ? List.of(new Intervalo(inicio, fim))
+					: PartesDoServico.ocupacoes(r.tipo(), inicio, duracaoMin, pausaInicio, pausa);
 			for (Intervalo parte : partes) {
 				repositorio.inserirOcupacao(compromissoId, r.id(), parte, encaixe);
 			}
@@ -337,7 +343,8 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 				var atual = transacao.execute(status -> repositorio.compromisso(compromissoId, false));
 				if (atual != null && atual.isPresent()) {
 					var c = atual.get();
-					Long preferido = primeiroRecurso(recursos) != null ? primeiroRecurso(recursos) : c.recursos().stream().map(RecursoEscolhido::id).findFirst().orElse(null);
+					Long preferido = primeiroRecurso(recursos) != null ? primeiroRecurso(recursos)
+							: c.recursos().stream().map(RecursoEscolhido::id).findFirst().orElse(null);
 					throw new ErroDaAgenda(OCUPADO, alternativas(c.agendaId(), c.servicoId(), novoInicio, preferido));
 				}
 			}
@@ -520,7 +527,8 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 			if (pedido.recursoId() != null) {
 				recursoDaAgenda(agenda, pedido.recursoId());
 			}
-			return repositorio.inserirBloqueio(agenda.id(), pedido.recursoId(), new Intervalo(pedido.inicio(), pedido.fim()), motivo, origem, pedido.autor().usuarioId(),
+			return repositorio.inserirBloqueio(agenda.id(), pedido.recursoId(), new Intervalo(pedido.inicio(), pedido.fim()), motivo, origem,
+					pedido.autor().usuarioId(),
 					agora);
 		}));
 	}

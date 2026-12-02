@@ -44,9 +44,11 @@ class MotorDeHorariosIntegracaoTest {
 	void feriado_zera_o_dia() {
 		var t = AgendaDeTeste.nova();
 		var atual = t.repositorio.agenda(t.agendaId).orElseThrow();
-		t.configuracao.salvarAgenda(new Agenda(atual.id(), atual.nome(), atual.fuso(), "{\"ter\":[[\"09:00\",\"18:00\"]],\"qua\":[[\"09:00\",\"18:00\"]],\"feriados\":[\"2026-10-13\"]}",
+		t.configuracao.salvarAgenda(new Agenda(atual.id(), atual.nome(), atual.fuso(),
+				"{\"ter\":[[\"09:00\",\"18:00\"]],\"qua\":[[\"09:00\",\"18:00\"]],\"feriados\":[\"2026-10-13\"]}",
 				atual.ativa(), atual.modoIa(), atual.antecedenciaMin(), atual.horizonteDias(), atual.passoMin(), atual.ofertas(), atual.maxFuturosPorContato(),
-				atual.iaAlteraAteHoras(), atual.distribuicao(), atual.sugerirAposFaltas(), atual.pendenteValidadeMin(), atual.confirmacaoAtiva(), atual.confirmacaoHora(),
+				atual.iaAlteraAteHoras(), atual.distribuicao(), atual.sugerirAposFaltas(), atual.pendenteValidadeMin(), atual.confirmacaoAtiva(),
+				atual.confirmacaoHora(),
 				atual.lembreteMinAntes(), atual.listaDeEspera(), atual.textoConfirmacao(), atual.textoLembrete()));
 		assertThat(dia(t, t.corteId, "2026-10-13")).isEmpty();
 		assertThat(dia(t, t.corteId, "2026-10-14")).isNotEmpty();
@@ -56,8 +58,9 @@ class MotorDeHorariosIntegracaoTest {
 	void bloqueio_da_agenda_e_do_recurso_tiram_os_horarios_que_o_tocam() {
 		var t = AgendaDeTeste.nova();
 		t.operacoes.bloquear(new PedidoDeBloqueio(t.agendaId, null, terca("10:00"), terca("12:00"), "reunião", Autor.painel(7)));
-		assertThat(inicios(dia(t, t.corteId, "2026-10-13"))).doesNotContain(terca("09:30"), terca("10:00"), terca("10:30"), terca("11:00"), terca("11:30")).contains(terca("09:00"),
-				terca("12:00"));
+		assertThat(inicios(dia(t, t.corteId, "2026-10-13"))).doesNotContain(terca("09:30"), terca("10:00"), terca("10:30"), terca("11:00"), terca("11:30"))
+				.contains(terca("09:00"),
+						terca("12:00"));
 		var porRecurso = t.operacoes.bloquear(new PedidoDeBloqueio(t.agendaId, t.carlaId, terca("14:00"), terca("15:00"), "médico", Autor.painel(7)));
 		assertThat(inicios(dia(t, t.corteId, "2026-10-13"))).doesNotContain(terca("13:30"), terca("14:00"), terca("14:30")).contains(terca("15:00"));
 		// o bloqueio removido devolve o horário
@@ -72,9 +75,12 @@ class MotorDeHorariosIntegracaoTest {
 		assertThat(inicios(dia(t, t.corteId, "2026-10-12"))).isNotEmpty().allSatisfy(i -> assertThat(i).isAfterOrEqualTo(h("2026-10-12T12:00")));
 		// horizonte de 1 dia: hoje (segunda) e amanhã (terça), nada na quarta
 		var atual = t.repositorio.agenda(t.agendaId).orElseThrow();
-		t.configuracao.salvarAgenda(new Agenda(atual.id(), atual.nome(), atual.fuso(), atual.expedienteJson(), atual.ativa(), atual.modoIa(), atual.antecedenciaMin(), 1, atual.passoMin(),
-				atual.ofertas(), atual.maxFuturosPorContato(), atual.iaAlteraAteHoras(), atual.distribuicao(), atual.sugerirAposFaltas(), atual.pendenteValidadeMin(),
-				atual.confirmacaoAtiva(), atual.confirmacaoHora(), atual.lembreteMinAntes(), atual.listaDeEspera(), atual.textoConfirmacao(), atual.textoLembrete()));
+		t.configuracao.salvarAgenda(new Agenda(atual.id(), atual.nome(), atual.fuso(), atual.expedienteJson(), atual.ativa(), atual.modoIa(),
+				atual.antecedenciaMin(), 1, atual.passoMin(),
+				atual.ofertas(), atual.maxFuturosPorContato(), atual.iaAlteraAteHoras(), atual.distribuicao(), atual.sugerirAposFaltas(),
+				atual.pendenteValidadeMin(),
+				atual.confirmacaoAtiva(), atual.confirmacaoHora(), atual.lembreteMinAntes(), atual.listaDeEspera(), atual.textoConfirmacao(),
+				atual.textoLembrete()));
 		assertThat(dia(t, t.corteId, "2026-10-13")).isNotEmpty();
 		assertThat(dia(t, t.corteId, "2026-10-14")).isEmpty();
 	}
@@ -99,8 +105,10 @@ class MotorDeHorariosIntegracaoTest {
 		long exigeSala = t.servico("Com sala", 60, null, null, 0, true, t.carlaId, sala);
 		long soSala = t.servico("Só sala", 60, null, null, 0, true, sala);
 		t.operacoes.marcar(t.pedido(soSala, terca("10:00"), Origem.PAINEL));
-		assertThat(inicios(dia(t, exigeSala, "2026-10-13"))).doesNotContain(terca("09:30"), terca("10:00"), terca("10:30")).contains(terca("09:00"), terca("11:00"));
-		assertThat(dia(t, exigeSala, "2026-10-13")).allSatisfy(o -> assertThat(o.recursos()).extracting(RecursoEscolhido::tipo).containsExactly(Tipo.PROFISSIONAL, Tipo.SALA));
+		assertThat(inicios(dia(t, exigeSala, "2026-10-13"))).doesNotContain(terca("09:30"), terca("10:00"), terca("10:30")).contains(terca("09:00"),
+				terca("11:00"));
+		assertThat(dia(t, exigeSala, "2026-10-13"))
+				.allSatisfy(o -> assertThat(o.recursos()).extracting(RecursoEscolhido::tipo).containsExactly(Tipo.PROFISSIONAL, Tipo.SALA));
 	}
 
 	@Test
@@ -128,9 +136,12 @@ class MotorDeHorariosIntegracaoTest {
 
 		// prioridade: a de menor ordem, mesmo mais carregada
 		var atual = t.repositorio.agenda(t.agendaId).orElseThrow();
-		t.configuracao.salvarAgenda(new Agenda(atual.id(), atual.nome(), atual.fuso(), atual.expedienteJson(), atual.ativa(), atual.modoIa(), atual.antecedenciaMin(), atual.horizonteDias(),
-				atual.passoMin(), atual.ofertas(), atual.maxFuturosPorContato(), atual.iaAlteraAteHoras(), "prioridade", atual.sugerirAposFaltas(), atual.pendenteValidadeMin(),
-				atual.confirmacaoAtiva(), atual.confirmacaoHora(), atual.lembreteMinAntes(), atual.listaDeEspera(), atual.textoConfirmacao(), atual.textoLembrete()));
+		t.configuracao.salvarAgenda(new Agenda(atual.id(), atual.nome(), atual.fuso(), atual.expedienteJson(), atual.ativa(), atual.modoIa(),
+				atual.antecedenciaMin(), atual.horizonteDias(),
+				atual.passoMin(), atual.ofertas(), atual.maxFuturosPorContato(), atual.iaAlteraAteHoras(), "prioridade", atual.sugerirAposFaltas(),
+				atual.pendenteValidadeMin(),
+				atual.confirmacaoAtiva(), atual.confirmacaoHora(), atual.lembreteMinAntes(), atual.listaDeEspera(), atual.textoConfirmacao(),
+				atual.textoLembrete()));
 		var tarde = t.livres(livre, terca("15:00"), terca("15:30"), 1).get(0);
 		assertThat(tarde.recursos()).extracting(RecursoEscolhido::id).containsExactly(t.carlaId);
 	}

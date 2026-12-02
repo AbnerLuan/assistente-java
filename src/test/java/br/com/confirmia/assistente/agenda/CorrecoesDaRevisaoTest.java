@@ -69,11 +69,13 @@ class CorrecoesDaRevisaoTest {
 	void compromisso_livre_sem_encaixe_nao_passa_por_cima_de_ocupacao_de_encaixe() {
 		var t = AgendaDeTeste.nova();
 		t.operacoes.marcar(t.com(t.pedidoDoPainel(terca("15:00")), null, true, false, null, null));
-		var livre = new PedidoDeMarcacao(t.agendaId, null, "Reunião", terca("15:00"), terca("16:00"), Map.of(Tipo.PROFISSIONAL, t.carlaId), new PedidoDeMarcacao.Contato(null, "Equipe", null),
+		var livre = new PedidoDeMarcacao(t.agendaId, null, "Reunião", terca("15:00"), terca("16:00"), Map.of(Tipo.PROFISSIONAL, t.carlaId),
+				new PedidoDeMarcacao.Contato(null, "Equipe", null),
 				Origem.PAINEL, false, false, "", null, Autor.painel(7));
 		assertThat(codigo(() -> t.operacoes.marcar(livre))).isEqualTo("horario_ocupado");
 		assertThat(t.contar("agenda_compromisso")).isEqualTo(1);
-		var comEncaixe = new PedidoDeMarcacao(t.agendaId, null, "Reunião", terca("15:00"), terca("16:00"), Map.of(Tipo.PROFISSIONAL, t.carlaId), new PedidoDeMarcacao.Contato(null, "Equipe", null),
+		var comEncaixe = new PedidoDeMarcacao(t.agendaId, null, "Reunião", terca("15:00"), terca("16:00"), Map.of(Tipo.PROFISSIONAL, t.carlaId),
+				new PedidoDeMarcacao.Contato(null, "Equipe", null),
 				Origem.PAINEL, true, false, "", null, Autor.painel(7));
 		assertThat(t.operacoes.marcar(comEncaixe).encaixe()).isTrue();
 	}
@@ -92,7 +94,8 @@ class CorrecoesDaRevisaoTest {
 		var t = AgendaDeTeste.nova();
 		t.operacoes.marcar(t.pedidoDoPainel(terca("15:00")));
 		var encaixado = t.operacoes.marcar(t.com(t.pedidoDoPainel(terca("15:00")), null, true, false, null, null));
-		assertThat(codigo(() -> t.operacoes.remarcar(encaixado.id(), terca("15:00"), null, Autor.painel(7)))).as("o encaixe não vale para o horário novo").isEqualTo("horario_ocupado");
+		assertThat(codigo(() -> t.operacoes.remarcar(encaixado.id(), terca("15:00"), null, Autor.painel(7)))).as("o encaixe não vale para o horário novo")
+				.isEqualTo("horario_ocupado");
 		assertThat(t.repositorio.compromisso(encaixado.id(), false).orElseThrow().encaixe()).as("falhou: segue como estava").isTrue();
 		var livre = t.operacoes.remarcar(encaixado.id(), terca("16:00"), null, Autor.painel(7));
 		assertThat(livre.encaixe()).isFalse();
@@ -105,7 +108,8 @@ class CorrecoesDaRevisaoTest {
 		var impasse = new RepositorioDaAgenda(JdbcClient.create(t.fonte)) {
 			@Override
 			public void inserirOcupacao(long compromissoId, long recursoId, Intervalo periodo, boolean encaixe) {
-				throw new DeadlockLoserDataAccessException("impasse", new org.postgresql.util.PSQLException("impasse", org.postgresql.util.PSQLState.DEADLOCK_DETECTED));
+				throw new DeadlockLoserDataAccessException("impasse",
+						new org.postgresql.util.PSQLException("impasse", org.postgresql.util.PSQLState.DEADLOCK_DETECTED));
 			}
 		};
 		var t2 = new OperacoesDaAgendaPadrao(impasse, t.portao, t.motor, t.transacao, t.relogio, t.eventos::add);

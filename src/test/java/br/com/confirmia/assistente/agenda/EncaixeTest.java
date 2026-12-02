@@ -55,7 +55,8 @@ class EncaixeTest {
 		var pedido = t.com(t.pedidoDaIa(terca("15:00")), null, true, false, null, null);
 		assertThat(AgendaDeTeste.erro(() -> t.operacoes.marcar(pedido)).codigo()).isEqualTo("encaixe_so_da_equipe");
 		assertThat(t.contar("agenda_compromisso")).isZero();
-		String sql = "INSERT INTO agenda_compromisso (agenda_id, titulo, contato_nome, situacao, origem, encaixe, inicio, fim, criado_em, atualizado_em) VALUES (" + t.agendaId
+		String sql = "INSERT INTO agenda_compromisso (agenda_id, titulo, contato_nome, situacao, origem, encaixe, inicio, fim, criado_em, atualizado_em) VALUES ("
+				+ t.agendaId
 				+ ", 'Livre', 'Ana', 'marcado', 'ia', true, now() + interval '1 day', now() + interval '2 day', now(), now())";
 		assertThat(sqlState(t, sql)).as("CHECK NOT (encaixe AND origem = 'ia')").isEqualTo("23514");
 		assertThat(sqlState(t, sql.replace("'ia', true", "'painel', true"))).isEqualTo("ACEITO");

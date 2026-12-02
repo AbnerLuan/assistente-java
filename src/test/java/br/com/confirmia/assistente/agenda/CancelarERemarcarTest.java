@@ -49,7 +49,8 @@ class CancelarERemarcarTest {
 		var depois = t.repositorio.compromisso(b.id(), false).orElseThrow();
 		assertThat(depois.inicio()).isEqualTo(terca("16:00"));
 		assertThat(depois.fim()).isEqualTo(terca("17:00"));
-		assertThat(t.consultar("SELECT count(*) FROM agenda_ocupacao WHERE compromisso_id = " + b.id())).as("a ocupação velha voltou com a transação").isEqualTo(1);
+		assertThat(t.consultar("SELECT count(*) FROM agenda_ocupacao WHERE compromisso_id = " + b.id())).as("a ocupação velha voltou com a transação")
+				.isEqualTo(1);
 		assertThat(t.consultar("SELECT count(*) FROM agenda_evento WHERE compromisso_id = " + b.id() + " AND tipo = 'remarcado'")).isZero();
 	}
 
@@ -61,7 +62,8 @@ class CancelarERemarcarTest {
 		assertThat(remarcado.inicio()).isEqualTo(terca("11:00"));
 		assertThat(remarcado.situacao()).isEqualTo(Situacao.MARCADO);
 		assertThat(inicios(t.livres(t.corteId, terca("09:00"), terca("18:00"), 50))).contains(terca("15:00")).doesNotContain(terca("11:00"));
-		assertThat(t.consultar("SELECT count(*) FROM agenda_evento WHERE compromisso_id = " + c.id() + " AND tipo = 'remarcado' AND de_inicio IS NOT NULL AND para_inicio IS NOT NULL"))
+		assertThat(t.consultar("SELECT count(*) FROM agenda_evento WHERE compromisso_id = " + c.id()
+				+ " AND tipo = 'remarcado' AND de_inicio IS NOT NULL AND para_inicio IS NOT NULL"))
 				.isEqualTo(1);
 	}
 

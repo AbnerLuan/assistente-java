@@ -40,7 +40,8 @@ class AgendaPadraoComChaveDesligadaTest extends TesteDaEquipe {
 		for (String tabela : AgendaPadraoComChaveDesligadaTest.tabelas()) {
 			assertThat(comoSuperusuario("SELECT count(*) FROM " + tabela)).as(tabela).isEqualTo("0");
 		}
-		assertThat(comoSuperusuario("SELECT count(*) FROM equipe.funcao_do_cliente WHERE funcao = 'agenda' AND ligada")).as("o histórico da equipe grava a mudança").isEqualTo("1");
+		assertThat(comoSuperusuario("SELECT count(*) FROM equipe.funcao_do_cliente WHERE funcao = 'agenda' AND ligada"))
+				.as("o histórico da equipe grava a mudança").isEqualTo("1");
 	}
 
 	/** As leituras acumuladas das tabelas agenda_*; a conexão do pool só solta as estatísticas ociosa depois de 10 s (PGSTAT_IDLE_INTERVAL), e é esse o tempo que se espera. */
@@ -51,11 +52,13 @@ class AgendaPadraoComChaveDesligadaTest extends TesteDaEquipe {
 		catch (InterruptedException interrompido) {
 			Thread.currentThread().interrupt();
 		}
-		return Long.parseLong(comoSuperusuario("SELECT COALESCE(sum(seq_scan + COALESCE(idx_scan, 0)), 0) FROM pg_stat_user_tables WHERE relname LIKE 'agenda%'"));
+		return Long
+				.parseLong(comoSuperusuario("SELECT COALESCE(sum(seq_scan + COALESCE(idx_scan, 0)), 0) FROM pg_stat_user_tables WHERE relname LIKE 'agenda%'"));
 	}
 
 	static java.util.List<String> tabelas() {
-		return java.util.List.of("agenda", "agenda_numero", "agenda_recurso", "agenda_servico", "agenda_servico_recurso", "agenda_compromisso", "agenda_ocupacao", "agenda_bloqueio",
+		return java.util.List.of("agenda", "agenda_numero", "agenda_recurso", "agenda_servico", "agenda_servico_recurso", "agenda_compromisso",
+				"agenda_ocupacao", "agenda_bloqueio",
 				"agenda_evento", "agenda_espera", "agenda_envio");
 	}
 }

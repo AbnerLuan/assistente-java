@@ -68,11 +68,13 @@ class QaConcorrenciaDaAgendaTest {
 		for (int rodada = 0; rodada < 20; rodada++) {
 			var c = t.operacoes.marcar(t.pedidoDoPainel(h("2026-10-20T09:00").plus(Duration.ofDays(rodada))));
 			var novo = c.inicio().plus(Duration.ofHours(3));
-			var saidas = disparar(List.of(() -> t.operacoes.remarcar(c.id(), novo, null, Autor.painel(7)), () -> t.operacoes.cancelar(c.id(), Autor.painel(8))));
+			var saidas = disparar(
+					List.of(() -> t.operacoes.remarcar(c.id(), novo, null, Autor.painel(7)), () -> t.operacoes.cancelar(c.id(), Autor.painel(8))));
 			soDominio(saidas, "rodada " + rodada);
 			assertThat(saidas.get(1).codigo()).as("cancelar sempre vence ou empata").isEqualTo("ok");
 			assertThat(t.repositorio.compromisso(c.id(), false).orElseThrow().situacao()).isEqualTo(Situacao.CANCELADO);
-			assertThat(t.consultar("SELECT count(*) FROM agenda_ocupacao WHERE compromisso_id = " + c.id())).as("sem ocupação órfã na rodada " + rodada).isZero();
+			assertThat(t.consultar("SELECT count(*) FROM agenda_ocupacao WHERE compromisso_id = " + c.id())).as("sem ocupação órfã na rodada " + rodada)
+					.isZero();
 			assertThat(t.consultar("SELECT count(*) FROM agenda_evento WHERE compromisso_id = " + c.id() + " AND tipo = 'cancelado'")).isEqualTo(1);
 		}
 	}
@@ -85,7 +87,8 @@ class QaConcorrenciaDaAgendaTest {
 			t.relogio.definir(base);
 			var c = t.operacoes.marcar(t.com(t.pedidoDoPainel(h("2026-10-20T09:00").plus(Duration.ofDays(rodada))), null, false, true, null, null));
 			t.relogio.definir(base.plus(Duration.ofHours(13)));
-			var saidas = disparar(List.of(() -> t.operacoes.aprovar(c.id(), Autor.painel(7)), () -> t.operacoes.expirarVencidos(), () -> t.operacoes.expirarVencidos()));
+			var saidas = disparar(
+					List.of(() -> t.operacoes.aprovar(c.id(), Autor.painel(7)), () -> t.operacoes.expirarVencidos(), () -> t.operacoes.expirarVencidos()));
 			soDominio(saidas, "rodada " + rodada);
 			var depois = t.repositorio.compromisso(c.id(), false).orElseThrow();
 			long ocup = t.consultar("SELECT count(*) FROM agenda_ocupacao WHERE compromisso_id = " + c.id());
@@ -111,7 +114,8 @@ class QaConcorrenciaDaAgendaTest {
 			var dia = h("2026-10-20T09:00").plus(Duration.ofDays(rodada));
 			var a = t.operacoes.marcar(t.pedidoDoPainel(dia));
 			var b = t.operacoes.marcar(t.pedidoDoPainel(dia.plus(Duration.ofHours(1))));
-			var saidas = disparar(List.of(() -> t.operacoes.remarcar(a.id(), b.inicio(), null, Autor.painel(7)), () -> t.operacoes.remarcar(b.id(), a.inicio(), null, Autor.painel(8))));
+			var saidas = disparar(List.of(() -> t.operacoes.remarcar(a.id(), b.inicio(), null, Autor.painel(7)),
+					() -> t.operacoes.remarcar(b.id(), a.inicio(), null, Autor.painel(8))));
 			soDominio(saidas, "troca na rodada " + rodada);
 			assertThat(t.consultar("SELECT count(*) FROM agenda_ocupacao WHERE compromisso_id IN (" + a.id() + "," + b.id() + ")")).isEqualTo(2);
 		}
@@ -129,8 +133,10 @@ class QaConcorrenciaDaAgendaTest {
 		var saidas = disparar(tarefas);
 		soDominio(saidas, "marcar x cancelar");
 		assertThat(saidas.subList(1, saidas.size()).stream().filter(s -> s.erro() == null)).hasSizeLessThanOrEqualTo(1);
-		assertThat(t.consultar("SELECT count(*) FROM agenda_ocupacao o JOIN agenda_compromisso c ON c.id = o.compromisso_id WHERE c.situacao <> 'cancelado' AND lower(o.periodo) = '"
-				+ terca("15:00") + "'")).isLessThanOrEqualTo(1);
+		assertThat(t.consultar(
+				"SELECT count(*) FROM agenda_ocupacao o JOIN agenda_compromisso c ON c.id = o.compromisso_id WHERE c.situacao <> 'cancelado' AND lower(o.periodo) = '"
+						+ terca("15:00") + "'"))
+				.isLessThanOrEqualTo(1);
 	}
 
 	@Test

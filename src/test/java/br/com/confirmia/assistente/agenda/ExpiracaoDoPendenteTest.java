@@ -26,7 +26,8 @@ class ExpiracaoDoPendenteTest {
 		assertThat(expirado.situacao()).isEqualTo(Situacao.CANCELADO);
 		assertThat(expirado.pendenteAte()).isNull();
 		assertThat(t.consultar("SELECT count(*) FROM agenda_ocupacao WHERE compromisso_id = " + a.id())).isZero();
-		assertThat(t.consultar("SELECT count(*) FROM agenda_evento WHERE compromisso_id = " + a.id() + " AND tipo = 'expirado' AND origem = 'sistema'")).isEqualTo(1);
+		assertThat(t.consultar("SELECT count(*) FROM agenda_evento WHERE compromisso_id = " + a.id() + " AND tipo = 'expirado' AND origem = 'sistema'"))
+				.isEqualTo(1);
 		assertThat(t.eventos).containsExactly(new CompromissoExpirado(a.id(), t.agendaId));
 		assertThat(t.livres(t.corteId, terca("09:00"), terca("18:00"), 50)).extracting(Opcao::inicio).contains(terca("15:00")).doesNotContain(terca("16:00"));
 		// o ainda válido não mudou

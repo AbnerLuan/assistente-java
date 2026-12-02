@@ -64,8 +64,10 @@ public final class ValidacaoDaAgenda {
 		if (!erros.isEmpty()) {
 			throw new ErrosDeValidacao(erros);
 		}
-		return new Agenda(a.id(), a.nome().strip(), fuso, expediente, a.ativa(), a.modoIa(), a.antecedenciaMin(), a.horizonteDias(), a.passoMin(), a.ofertas(), a.maxFuturosPorContato(),
-				a.iaAlteraAteHoras(), a.distribuicao(), a.sugerirAposFaltas(), a.pendenteValidadeMin(), a.confirmacaoAtiva(), a.confirmacaoHora(), a.lembreteMinAntes(),
+		return new Agenda(a.id(), a.nome().strip(), fuso, expediente, a.ativa(), a.modoIa(), a.antecedenciaMin(), a.horizonteDias(), a.passoMin(), a.ofertas(),
+				a.maxFuturosPorContato(),
+				a.iaAlteraAteHoras(), a.distribuicao(), a.sugerirAposFaltas(), a.pendenteValidadeMin(), a.confirmacaoAtiva(), a.confirmacaoHora(),
+				a.lembreteMinAntes(),
 				a.listaDeEspera(), a.textoConfirmacao(), a.textoLembrete());
 	}
 
@@ -112,7 +114,8 @@ public final class ValidacaoDaAgenda {
 		if (!erros.isEmpty()) {
 			throw new ErrosDeValidacao(erros);
 		}
-		return new Servico(s.id(), s.agendaId(), s.nome().strip(), s.duracaoMin(), s.pausaInicioMin(), s.pausaMin(), s.intervaloDepoisMin(), s.iaPodeMarcar(), s.notaParaIa(), s.ativo(),
+		return new Servico(s.id(), s.agendaId(), s.nome().strip(), s.duracaoMin(), s.pausaInicioMin(), s.pausaMin(), s.intervaloDepoisMin(), s.iaPodeMarcar(),
+				s.notaParaIa(), s.ativo(),
 				s.recursoIds());
 	}
 

@@ -26,7 +26,8 @@ public final class CandidatosDeInicio {
 	private CandidatosDeInicio() {
 	}
 
-	public static List<Instant> doDia(LocalDate dia, ZoneId fuso, List<Intervalo> faixas, int duracaoMin, int intervaloDepoisMin, int passoMin, Collection<Ocupado> ocupacoes) {
+	public static List<Instant> doDia(LocalDate dia, ZoneId fuso, List<Intervalo> faixas, int duracaoMin, int intervaloDepoisMin, int passoMin,
+			Collection<Ocupado> ocupacoes) {
 		var saida = new TreeSet<Instant>();
 		long duracao = duracaoMin * 60L;
 		for (Intervalo faixa : faixas) {

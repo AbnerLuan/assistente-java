@@ -66,7 +66,8 @@ final class RetratosDaAgenda {
 		var recursos = new ArrayList<RecursoDaOferta>();
 		if (!falta) {
 			for (Recurso r : elegiveis) {
-				recursos.add(new RecursoDaOferta(r.id(), r.tipo(), r.nome(), r.ordem(), r.expedienteJson() == null ? null : Expediente.de(r.expedienteJson(), fuso)));
+				recursos.add(new RecursoDaOferta(r.id(), r.tipo(), r.nome(), r.ordem(),
+						r.expedienteJson() == null ? null : Expediente.de(r.expedienteJson(), fuso)));
 			}
 		}
 		Instant janelaDe = de.minus(java.time.Duration.ofDays(MARGEM_DIAS));
@@ -81,8 +82,10 @@ final class RetratosDaAgenda {
 			menorServico = Math.min(menorServico, s.duracaoMin());
 		}
 		int profissionais = (int) todos.stream().filter(r -> r.ativo() && r.tipo() == Tipo.PROFISSIONAL).count();
-		var retrato = new Retrato(fuso, expediente, agenda.antecedenciaMin(), agenda.horizonteDias(), agenda.passoMin(), agenda.distribuicao(), servico.duracaoMin(),
-				servico.pausaInicioMin(), servico.pausaMin(), servico.intervaloDepoisMin(), menorServico, List.copyOf(recursos), ocupacoes, List.copyOf(bloqueios), profissionais);
+		var retrato = new Retrato(fuso, expediente, agenda.antecedenciaMin(), agenda.horizonteDias(), agenda.passoMin(), agenda.distribuicao(),
+				servico.duracaoMin(),
+				servico.pausaInicioMin(), servico.pausaMin(), servico.intervaloDepoisMin(), menorServico, List.copyOf(recursos), ocupacoes,
+				List.copyOf(bloqueios), profissionais);
 		return new Montado(retrato, falta);
 	}
 }

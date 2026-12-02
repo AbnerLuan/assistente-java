@@ -28,8 +28,10 @@ final class RetratoDeTeste {
 	int passoMin = 30;
 	String distribuicao = "equilibrio";
 	int duracaoMin = 60;
-	@Nullable Integer pausaInicioMin;
-	@Nullable Integer pausaMin;
+	@Nullable
+	Integer pausaInicioMin;
+	@Nullable
+	Integer pausaMin;
 	int intervaloDepoisMin = 0;
 	int menorServicoMin = 30;
 	final List<RecursoDaOferta> recursos = new ArrayList<>();
@@ -63,8 +65,9 @@ final class RetratoDeTeste {
 	}
 
 	CalculoDeOfertas motor() {
-		return new CalculoDeOfertas(new Retrato(fuso, Expediente.de(expediente, fuso), antecedenciaMin, horizonteDias, passoMin, distribuicao, duracaoMin, pausaInicioMin, pausaMin,
-				intervaloDepoisMin, menorServicoMin, List.copyOf(recursos), List.copyOf(ocupacoes), List.copyOf(bloqueios), profissionaisAtivos));
+		return new CalculoDeOfertas(
+				new Retrato(fuso, Expediente.de(expediente, fuso), antecedenciaMin, horizonteDias, passoMin, distribuicao, duracaoMin, pausaInicioMin, pausaMin,
+						intervaloDepoisMin, menorServicoMin, List.copyOf(recursos), List.copyOf(ocupacoes), List.copyOf(bloqueios), profissionaisAtivos));
 	}
 
 	/** Um horário de parede de terça 08/12/2026 em São Paulo ("10:30"), ou de outra data ("2026-12-09T10:30"). */

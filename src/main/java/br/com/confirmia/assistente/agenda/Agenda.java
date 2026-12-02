@@ -3,7 +3,8 @@ package br.com.confirmia.assistente.agenda;
 import org.jspecify.annotations.Nullable;
 
 /** Uma agenda e as regras dela (as colunas de {@code agenda}). {@code id} é nulo ao criar. {@code expedienteJson} segue o formato do {@code horario_json}. */
-public record Agenda(@Nullable Long id, String nome, String fuso, String expedienteJson, boolean ativa, String modoIa, int antecedenciaMin, int horizonteDias, int passoMin,
+public record Agenda(@Nullable Long id, String nome, String fuso, String expedienteJson, boolean ativa, String modoIa, int antecedenciaMin, int horizonteDias,
+		int passoMin,
 		int ofertas, int maxFuturosPorContato, int iaAlteraAteHoras, String distribuicao, @Nullable Integer sugerirAposFaltas, int pendenteValidadeMin,
 		boolean confirmacaoAtiva, String confirmacaoHora, @Nullable Integer lembreteMinAntes, boolean listaDeEspera, @Nullable String textoConfirmacao,
 		@Nullable String textoLembrete) {
@@ -14,12 +15,15 @@ public record Agenda(@Nullable Long id, String nome, String fuso, String expedie
 	}
 
 	public Agenda comId(long novoId) {
-		return new Agenda(novoId, nome, fuso, expedienteJson, ativa, modoIa, antecedenciaMin, horizonteDias, passoMin, ofertas, maxFuturosPorContato, iaAlteraAteHoras,
-				distribuicao, sugerirAposFaltas, pendenteValidadeMin, confirmacaoAtiva, confirmacaoHora, lembreteMinAntes, listaDeEspera, textoConfirmacao, textoLembrete);
+		return new Agenda(novoId, nome, fuso, expedienteJson, ativa, modoIa, antecedenciaMin, horizonteDias, passoMin, ofertas, maxFuturosPorContato,
+				iaAlteraAteHoras,
+				distribuicao, sugerirAposFaltas, pendenteValidadeMin, confirmacaoAtiva, confirmacaoHora, lembreteMinAntes, listaDeEspera, textoConfirmacao,
+				textoLembrete);
 	}
 
 	public Agenda comAtiva(boolean novaAtiva) {
-		return new Agenda(id, nome, fuso, expedienteJson, novaAtiva, modoIa, antecedenciaMin, horizonteDias, passoMin, ofertas, maxFuturosPorContato, iaAlteraAteHoras, distribuicao,
+		return new Agenda(id, nome, fuso, expedienteJson, novaAtiva, modoIa, antecedenciaMin, horizonteDias, passoMin, ofertas, maxFuturosPorContato,
+				iaAlteraAteHoras, distribuicao,
 				sugerirAposFaltas, pendenteValidadeMin, confirmacaoAtiva, confirmacaoHora, lembreteMinAntes, listaDeEspera, textoConfirmacao, textoLembrete);
 	}
 }

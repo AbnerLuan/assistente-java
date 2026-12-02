@@ -53,7 +53,8 @@ class ChecksDoBancoTest {
 	}
 
 	private static String compromisso(String colunas, String valores) {
-		return "INSERT INTO agenda_compromisso (agenda_id, contato_nome, situacao, origem, criado_em, atualizado_em, " + colunas + ") VALUES (1, 'Ana', 'marcado', 'painel', now(), now(), "
+		return "INSERT INTO agenda_compromisso (agenda_id, contato_nome, situacao, origem, criado_em, atualizado_em, " + colunas
+				+ ") VALUES (1, 'Ana', 'marcado', 'painel', now(), now(), "
 				+ valores + ")";
 	}
 
@@ -61,7 +62,8 @@ class ChecksDoBancoTest {
 	void cag1_12_o_banco_recusa_os_valores_invalidos_do_modelo() {
 		var casos = new LinkedHashMap<String, String>();
 		casos.put("nome vazio", "INSERT INTO agenda (nome, fuso, criado_em, atualizado_em) VALUES ('', 'America/Sao_Paulo', now(), now())");
-		casos.put("nome longo", "INSERT INTO agenda (nome, fuso, criado_em, atualizado_em) VALUES ('" + "x".repeat(61) + "', 'America/Sao_Paulo', now(), now())");
+		casos.put("nome longo",
+				"INSERT INTO agenda (nome, fuso, criado_em, atualizado_em) VALUES ('" + "x".repeat(61) + "', 'America/Sao_Paulo', now(), now())");
 		casos.put("passo fora da lista", agenda("passo_min", "25"));
 		casos.put("confirmacao_hora malformada", agenda("confirmacao_hora", "'25:00'"));
 		casos.put("confirmacao_hora sem zero", agenda("confirmacao_hora", "'9:00'"));
@@ -82,18 +84,25 @@ class ChecksDoBancoTest {
 		casos.put("fim igual ao início", compromisso("inicio, fim, servico_id", "'2026-12-10T10:00Z', '2026-12-10T10:00Z', 1"));
 		casos.put("fim antes do início", compromisso("inicio, fim, servico_id", "'2026-12-10T10:00Z', '2026-12-10T09:00Z', 1"));
 		casos.put("telefone curto", compromisso("inicio, fim, servico_id, contato_telefone", "'2026-12-10T10:00Z', '2026-12-10T11:00Z', 1, '1234'"));
-		casos.put("telefone com letra", compromisso("inicio, fim, servico_id, contato_telefone", "'2026-12-10T10:00Z', '2026-12-10T11:00Z', 1, '55419999abcd'"));
-		casos.put("pendente sem pendente_ate", "INSERT INTO agenda_compromisso (agenda_id, servico_id, contato_nome, inicio, fim, situacao, origem, criado_em, atualizado_em) "
-				+ "VALUES (1, 1, 'Ana', '2026-12-10T10:00Z', '2026-12-10T11:00Z', 'pendente', 'painel', now(), now())");
+		casos.put("telefone com letra",
+				compromisso("inicio, fim, servico_id, contato_telefone", "'2026-12-10T10:00Z', '2026-12-10T11:00Z', 1, '55419999abcd'"));
+		casos.put("pendente sem pendente_ate",
+				"INSERT INTO agenda_compromisso (agenda_id, servico_id, contato_nome, inicio, fim, situacao, origem, criado_em, atualizado_em) "
+						+ "VALUES (1, 1, 'Ana', '2026-12-10T10:00Z', '2026-12-10T11:00Z', 'pendente', 'painel', now(), now())");
 		casos.put("marcado com pendente_ate", compromisso("inicio, fim, servico_id, pendente_ate", "'2026-12-10T10:00Z', '2026-12-10T11:00Z', 1, now()"));
-		casos.put("encaixe da IA", "INSERT INTO agenda_compromisso (agenda_id, servico_id, contato_nome, inicio, fim, situacao, origem, encaixe, criado_em, atualizado_em) "
-				+ "VALUES (1, 1, 'Ana', '2026-12-10T10:00Z', '2026-12-10T11:00Z', 'marcado', 'ia', true, now(), now())");
-		casos.put("situação inválida", "INSERT INTO agenda_compromisso (agenda_id, servico_id, contato_nome, inicio, fim, situacao, origem, criado_em, atualizado_em) "
-				+ "VALUES (1, 1, 'Ana', '2026-12-10T10:00Z', '2026-12-10T11:00Z', 'expirado', 'painel', now(), now())");
-		casos.put("serviço de outra agenda no compromisso", "INSERT INTO agenda_compromisso (agenda_id, servico_id, contato_nome, inicio, fim, situacao, origem, criado_em, atualizado_em) "
-				+ "VALUES (2, 1, 'Ana', '2026-12-10T10:00Z', '2026-12-10T11:00Z', 'marcado', 'painel', now(), now())");
-		casos.put("bloqueio com período vazio", "INSERT INTO agenda_bloqueio (agenda_id, periodo, origem, criado_em) VALUES (1, 'empty'::tstzrange, 'painel', now())");
-		casos.put("bloqueio com período aberto", "INSERT INTO agenda_bloqueio (agenda_id, periodo, origem, criado_em) VALUES (1, tstzrange('2026-12-10T10:00Z', NULL), 'painel', now())");
+		casos.put("encaixe da IA",
+				"INSERT INTO agenda_compromisso (agenda_id, servico_id, contato_nome, inicio, fim, situacao, origem, encaixe, criado_em, atualizado_em) "
+						+ "VALUES (1, 1, 'Ana', '2026-12-10T10:00Z', '2026-12-10T11:00Z', 'marcado', 'ia', true, now(), now())");
+		casos.put("situação inválida",
+				"INSERT INTO agenda_compromisso (agenda_id, servico_id, contato_nome, inicio, fim, situacao, origem, criado_em, atualizado_em) "
+						+ "VALUES (1, 1, 'Ana', '2026-12-10T10:00Z', '2026-12-10T11:00Z', 'expirado', 'painel', now(), now())");
+		casos.put("serviço de outra agenda no compromisso",
+				"INSERT INTO agenda_compromisso (agenda_id, servico_id, contato_nome, inicio, fim, situacao, origem, criado_em, atualizado_em) "
+						+ "VALUES (2, 1, 'Ana', '2026-12-10T10:00Z', '2026-12-10T11:00Z', 'marcado', 'painel', now(), now())");
+		casos.put("bloqueio com período vazio",
+				"INSERT INTO agenda_bloqueio (agenda_id, periodo, origem, criado_em) VALUES (1, 'empty'::tstzrange, 'painel', now())");
+		casos.put("bloqueio com período aberto",
+				"INSERT INTO agenda_bloqueio (agenda_id, periodo, origem, criado_em) VALUES (1, tstzrange('2026-12-10T10:00Z', NULL), 'painel', now())");
 		casos.put("bloqueio de recurso de outra agenda", "INSERT INTO agenda_bloqueio (agenda_id, recurso_id, periodo, origem, criado_em) "
 				+ "VALUES (1, 2, tstzrange('2026-12-10T10:00Z', '2026-12-10T11:00Z'), 'painel', now())");
 		casos.put("evento de tipo desconhecido", "INSERT INTO agenda_evento (compromisso_id, tipo, origem, em) VALUES (1, 'x', 'ia', now())");

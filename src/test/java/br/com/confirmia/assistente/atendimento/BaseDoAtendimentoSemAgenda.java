@@ -43,7 +43,8 @@ abstract class BaseDoAtendimentoSemAgenda extends BaseDaNuvem {
 	/** Com a função ligada no banco para o cliente (a chave geral desligada continua vencendo). */
 	protected static void ligarAFuncaoNoBanco() {
 		try (Connection c = PostgresDeTeste.compartilhado().comoDonoNaCamada().getConnection(); var s = c.createStatement()) {
-			s.execute("INSERT INTO equipe.funcao_do_cliente (cliente_id, funcao, ligada, limite, motivo, feito_por, feito_em) VALUES (1, 'agenda', true, NULL, 'teste', 1, now())");
+			s.execute(
+					"INSERT INTO equipe.funcao_do_cliente (cliente_id, funcao, ligada, limite, motivo, feito_por, feito_em) VALUES (1, 'agenda', true, NULL, 'teste', 1, now())");
 		}
 		catch (SQLException erro) {
 			throw new IllegalStateException(erro);
@@ -98,7 +99,8 @@ abstract class BaseDoAtendimentoSemAgenda extends BaseDaNuvem {
 	void cag1_10_a_mensagem_nao_le_a_agenda_e_o_pedido_a_ia_e_o_do_golden() {
 		semearAgenda();
 		JsonNode caso = Oraculo12b.linhas("parametros").stream().filter(c -> c.get("nome").asString().equals("integracao_base")).findFirst().orElseThrow();
-		config(numA, "modo", "sombra", "ia_instrucoes", caso.get("config").get("ia_instrucoes").asString(), "ia_base", caso.get("config").get("ia_base").asString());
+		config(numA, "modo", "sombra", "ia_instrucoes", caso.get("config").get("ia_instrucoes").asString(), "ia_base",
+				caso.get("config").get("ia_base").asString());
 		PonteDasFalsas.nuvemRoteiro(Nuvem.naoResponder("x"));
 		var antes = leituras();
 		assertThat(antes).as("as onze tabelas aparecem na medição").hasSize(11);
@@ -107,7 +109,8 @@ abstract class BaseDoAtendimentoSemAgenda extends BaseDaNuvem {
 
 		var pedidos = PonteDasFalsas.nuvemPedidos();
 		assertThat(pedidos).hasSize(1);
-		assertThat(Oraculo12b.JSON.writeValueAsString(pedidos.getFirst().json())).as("o pedido à IA é o do golden").isEqualTo(Oraculo12b.JSON.writeValueAsString(caso.get("parametros")));
+		assertThat(Oraculo12b.JSON.writeValueAsString(pedidos.getFirst().json())).as("o pedido à IA é o do golden")
+				.isEqualTo(Oraculo12b.JSON.writeValueAsString(caso.get("parametros")));
 		assertThat(pedidos.getFirst().texto()).doesNotContain("agenda");
 		assertThat(leituras()).as("nenhuma tabela agenda_* foi lida").isEqualTo(antes);
 
