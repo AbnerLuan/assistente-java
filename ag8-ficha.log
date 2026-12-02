@@ -1,0 +1,198 @@
+11:12:46.189 [main] INFO com.tngtech.archunit.ArchConfiguration -- Reading ArchUnit properties from file:/C:/Temp/wtag8/target/test-classes/archunit.properties
+11:12:46.340 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [br.com.confirmia.assistente.isolamento.AgendaNaFichaTest]: AgendaNaFichaTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+11:12:46.492 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration br.com.confirmia.assistente.AssistenteApplication for test class br.com.confirmia.assistente.isolamento.AgendaNaFichaTest
+11:12:46.559 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [br.com.confirmia.assistente.isolamento.AgendaNaFichaTest]: AgendaNaFichaTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+11:12:46.560 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [br.com.confirmia.assistente.base.teste.TesteDaEquipe]: TesteDaEquipe does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+11:12:46.561 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [br.com.confirmia.assistente.base.teste.TesteBase]: TesteBase does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+11:12:46.565 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration br.com.confirmia.assistente.AssistenteApplication for test class br.com.confirmia.assistente.isolamento.AgendaNaFichaTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.1.2)
+
+2026-12-02T11:12:47.050-03:00  INFO 20164 --- [           main] org.testcontainers.images.PullPolicy     : Image pull policy will be performed by: DefaultPullPolicy()
+2026-12-02T11:12:47.053-03:00  INFO 20164 --- [           main] o.t.utility.ImageNameSubstitutor         : Image name substitution will be performed by: DefaultImageNameSubstitutor (composite of 'ConfigurationFileImageNameSubstitutor' and 'PrefixingImageNameSubstitutor')
+2026-12-02T11:12:47.076-03:00  INFO 20164 --- [           main] org.testcontainers.DockerClientFactory   : Testcontainers version: 2.0.5
+2026-12-02T11:12:47.258-03:00  INFO 20164 --- [           main] o.t.d.DockerClientProviderStrategy       : Loaded org.testcontainers.dockerclient.NpipeSocketClientProviderStrategy from ~/.testcontainers.properties, will try it first
+2026-12-02T11:12:47.544-03:00  INFO 20164 --- [           main] o.t.d.DockerClientProviderStrategy       : Found Docker environment with local Npipe socket (npipe:////./pipe/docker_engine)
+2026-12-02T11:12:47.545-03:00  INFO 20164 --- [           main] org.testcontainers.DockerClientFactory   : Docker host IP address is localhost
+2026-12-02T11:12:47.569-03:00  INFO 20164 --- [           main] org.testcontainers.DockerClientFactory   : Connected to docker: 
+  Server Version: 29.8.1
+  API Version: 1.56
+  Operating System: Docker Desktop (containerized)
+  Total Memory: 11957 MB
+  Labels: 
+    com.docker.desktop.address=npipe://\\.\pipe\docker_cli
+2026-12-02T11:12:47.700-03:00  INFO 20164 --- [           main] tc.testcontainers/ryuk:0.14.0            : Creating container for image: testcontainers/ryuk:0.14.0
+2026-12-02T11:12:47.769-03:00  INFO 20164 --- [           main] o.t.utility.RegistryAuthLocator          : Credential helper/store (docker-credential-desktop) does not have credentials for https://index.docker.io/v1/
+2026-12-02T11:12:47.930-03:00  INFO 20164 --- [           main] tc.testcontainers/ryuk:0.14.0            : Container testcontainers/ryuk:0.14.0 is starting: cc5ac0836586d6edc73e35ab6c972fe17a7ca348cb56d21b844f619e4a9b991e
+2026-12-02T11:12:48.233-03:00  INFO 20164 --- [           main] tc.testcontainers/ryuk:0.14.0            : Container testcontainers/ryuk:0.14.0 started in PT0.5328317S
+2026-12-02T11:12:48.240-03:00  INFO 20164 --- [           main] o.t.utility.RyukResourceReaper           : Ryuk started - will monitor and terminate Testcontainers containers on JVM exit
+2026-12-02T11:12:48.240-03:00  INFO 20164 --- [           main] org.testcontainers.DockerClientFactory   : Checking the system...
+2026-12-02T11:12:48.240-03:00  INFO 20164 --- [           main] org.testcontainers.DockerClientFactory   : ✔︎ Docker server version should be at least 1.6.0
+2026-12-02T11:12:48.241-03:00  INFO 20164 --- [           main] tc.postgres:16-alpine                    : Creating container for image: postgres:16-alpine
+2026-12-02T11:12:48.314-03:00  INFO 20164 --- [           main] tc.postgres:16-alpine                    : Container postgres:16-alpine is starting: 2b7c464a6627df15b83d061a0f085e39b61612efe4a77911cbd016282808fa7d
+2026-12-02T11:12:49.448-03:00  INFO 20164 --- [           main] tc.postgres:16-alpine                    : Container postgres:16-alpine started in PT1.2070116S
+2026-12-02T11:12:49.449-03:00  INFO 20164 --- [           main] tc.postgres:16-alpine                    : Container is started (JDBC URL: jdbc:postgresql://localhost:51128/test?loggerLevel=OFF)
+2026-12-02T11:12:49.801-03:00  INFO 20164 --- [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:51128/teste_1_35da7751bf1c?adaptiveFetch=false&adaptiveFetchMaximum=-1&adaptiveFetchMinimum=0&allowEncodingChanges=false&ApplicationName=PostgreSQL+JDBC+Driver&autosave=never&binaryTransfer=true&binaryTransferDisable=&binaryTransferEnable=&cancelSignalTimeout=10&channelBinding=prefer&classLoaderStrategy=driver-first&cleanupSavepoints=false&connectTimeout=10&convertBooleanToNumeric=false&databaseMetadataCacheFields=65536&databaseMetadataCacheFieldsMiB=5&defaultRowFetchSize=0&disableColumnSanitiser=false&escapeSyntaxCallMode=select&flushCacheOnDdl=true&groupStartupParameters=false&gssEncMode=allow&gsslib=auto&gssResponseTimeout=5000&gssUseDefaultCreds=false&hideUnprivilegedObjects=false&hostRecheckSeconds=10&jaasApplicationName=pgjdbc&jaasLogin=true&loadBalanceHosts=false&loggerLevel=OFF&loginTimeout=0&logServerErrorDetail=true&logUnclosedConnections=false&maxSendBufferSize=8192&pemKeyAlgorithm=RSA&preferQueryMode=extended&preparedStatementCacheQueries=256&preparedStatementCacheSizeMiB=5&prepareThreshold=5&protocolVersion=3&queryTimeout=0&quoteReturningIdentifiers=true&readOnly=false&readOnlyMode=transaction&receiveBufferSize=-1&reWriteBatchedInserts=false&reWriteBatchedInsertsSize=0&scramMaxIterations=100000&sendBufferSize=-1&socketTimeout=0&sslfactory=org.postgresql.ssl.LibPQFactory&sslNegotiation=postgres&sslResponseTimeout=5000&sspiServiceClass=POSTGRES&targetServerType=any&tcpKeepAlive=false&tcpNoDelay=true&unknownLength=2147483647&useSpnego=false&xmlFactoryFactory= (PostgreSQL 16.15)
+2026-12-02T11:12:49.873-03:00  INFO 20164 --- [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table "public"."flyway_schema_history" does not exist yet
+2026-12-02T11:12:49.878-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbValidate     : Successfully validated 48 migrations (execution time 00:00.035s)
+2026-12-02T11:12:49.891-03:00  INFO 20164 --- [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table "public"."flyway_schema_history" ...
+2026-12-02T11:12:49.928-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": << Empty Schema >>
+2026-12-02T11:12:49.949-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "1 - schema"
+2026-12-02T11:12:50.102-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "2 - permissoes"
+2026-12-02T11:12:50.125-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "3 - ajustes da troca"
+2026-12-02T11:12:50.196-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 3 migrations to schema "public", now at version v3 (execution time 00:00.205s)
+2026-12-02T11:12:50.302-03:00  INFO 20164 --- [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:51128/teste_2_35da9c116744?adaptiveFetch=false&adaptiveFetchMaximum=-1&adaptiveFetchMinimum=0&allowEncodingChanges=false&ApplicationName=PostgreSQL+JDBC+Driver&autosave=never&binaryTransfer=true&binaryTransferDisable=&binaryTransferEnable=&cancelSignalTimeout=10&channelBinding=prefer&classLoaderStrategy=driver-first&cleanupSavepoints=false&connectTimeout=10&convertBooleanToNumeric=false&databaseMetadataCacheFields=65536&databaseMetadataCacheFieldsMiB=5&defaultRowFetchSize=0&disableColumnSanitiser=false&escapeSyntaxCallMode=select&flushCacheOnDdl=true&groupStartupParameters=false&gssEncMode=allow&gsslib=auto&gssResponseTimeout=5000&gssUseDefaultCreds=false&hideUnprivilegedObjects=false&hostRecheckSeconds=10&jaasApplicationName=pgjdbc&jaasLogin=true&loadBalanceHosts=false&loggerLevel=OFF&loginTimeout=0&logServerErrorDetail=true&logUnclosedConnections=false&maxSendBufferSize=8192&pemKeyAlgorithm=RSA&preferQueryMode=extended&preparedStatementCacheQueries=256&preparedStatementCacheSizeMiB=5&prepareThreshold=5&protocolVersion=3&queryTimeout=0&quoteReturningIdentifiers=true&readOnly=false&readOnlyMode=transaction&receiveBufferSize=-1&reWriteBatchedInserts=false&reWriteBatchedInsertsSize=0&scramMaxIterations=100000&sendBufferSize=-1&socketTimeout=0&sslfactory=org.postgresql.ssl.LibPQFactory&sslNegotiation=postgres&sslResponseTimeout=5000&sspiServiceClass=POSTGRES&targetServerType=any&tcpKeepAlive=false&tcpNoDelay=true&unknownLength=2147483647&useSpnego=false&xmlFactoryFactory= (PostgreSQL 16.15)
+2026-12-02T11:12:50.338-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbValidate     : Successfully validated 48 migrations (execution time 00:00.019s)
+2026-12-02T11:12:50.356-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": 3
+2026-12-02T11:12:50.367-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "4 - cliente e tenant"
+2026-12-02T11:12:50.378-03:00  INFO 20164 --- [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : +--------+
+| setval |
++--------+
+| 1      |
++--------+
+
+2026-12-02T11:12:50.572-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "5 - rls"
+2026-12-02T11:12:50.630-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "6 - resolucao do cliente"
+2026-12-02T11:12:50.649-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "7 - percurso dos clientes"
+2026-12-02T11:12:50.669-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "8 - limites do cliente"
+2026-12-02T11:12:50.696-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "9 - webhook pelo menos uma vez"
+2026-12-02T11:12:50.712-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "10 - camada da equipe"
+2026-12-02T11:12:50.738-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "11 - acesso da equipe"
+2026-12-02T11:12:50.764-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "12 - modelo comercial"
+2026-12-02T11:12:50.803-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "13 - retomada"
+2026-12-02T11:12:50.835-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "14 - ativacao pela equipe"
+2026-12-02T11:12:50.879-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "15 - nicho"
+2026-12-02T11:12:50.891-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "16 - proximo passo"
+2026-12-02T11:12:50.916-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "17 - cadastro por email"
+2026-12-02T11:12:50.969-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "18 - resumo do cliente"
+2026-12-02T11:12:50.990-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "19 - atendimento de suporte"
+2026-12-02T11:12:51.007-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "20 - painel do cliente"
+2026-12-02T11:12:51.026-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "21 - relatorio emitido"
+2026-12-02T11:12:51.048-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "22 - formulario de ativacao"
+2026-12-02T11:12:51.077-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "23 - identidade do cliente"
+2026-12-02T11:12:51.091-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "24 - usuarios por cliente"
+2026-12-02T11:12:51.108-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "25 - alerta da equipe"
+2026-12-02T11:12:51.127-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "26 - relatorio config"
+2026-12-02T11:12:51.145-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "27 - aviso juridico"
+2026-12-02T11:12:51.179-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "28 - auditoria so inclusao"
+2026-12-02T11:12:51.198-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "29 - cobranca asaas"
+2026-12-02T11:12:51.244-03:00  INFO 20164 --- [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : +------------+
+| set_config |
++------------+
+| equipe     |
++------------+
+
+2026-12-02T11:12:51.247-03:00  INFO 20164 --- [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : +------------+
+| set_config |
++------------+
+|            |
++------------+
+
+2026-12-02T11:12:51.264-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "30 - tema do cliente"
+2026-12-02T11:12:51.275-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "31 - convite da equipe"
+2026-12-02T11:12:51.298-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "32 - nome da clinica na aprovacao"
+2026-12-02T11:12:51.316-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "33 - dados cadastrais"
+2026-12-02T11:12:51.344-03:00  INFO 20164 --- [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : +------------+
+| set_config |
++------------+
+| equipe     |
++------------+
+
+2026-12-02T11:12:51.349-03:00  INFO 20164 --- [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : +-------------------------+
+| carga_inicial_dos_dados |
++-------------------------+
+| 1                       |
++-------------------------+
+
+2026-12-02T11:12:51.350-03:00  INFO 20164 --- [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : +------------+
+| set_config |
++------------+
+|            |
++------------+
+
+2026-12-02T11:12:51.363-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "34 - ia em camadas"
+2026-12-02T11:12:51.383-03:00  INFO 20164 --- [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : +------------+
+| set_config |
++------------+
+| equipe     |
++------------+
+
+2026-12-02T11:12:51.385-03:00  INFO 20164 --- [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : +------------+
+| set_config |
++------------+
+|            |
++------------+
+
+2026-12-02T11:12:51.404-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "35 - contato ignorado"
+2026-12-02T11:12:51.422-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "36 - agente do cliente"
+2026-12-02T11:12:51.430-03:00  INFO 20164 --- [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : +------------+
+| set_config |
++------------+
+| equipe     |
++------------+
+
+2026-12-02T11:12:51.434-03:00  INFO 20164 --- [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : +------------+
+| set_config |
++------------+
+|            |
++------------+
+
+2026-12-02T11:12:51.444-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "37 - memoria do contato"
+2026-12-02T11:12:51.479-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "38 - permissao do membro"
+2026-12-02T11:12:51.501-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "39 - funcoes do cliente"
+2026-12-02T11:12:51.520-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "40 - log do cliente"
+2026-12-02T11:12:51.531-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "41 - preco do numero adicional"
+2026-12-02T11:12:51.544-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "42 - sem resposta agora na fotografia"
+2026-12-02T11:12:51.556-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "43 - conversa leitura"
+2026-12-02T11:12:51.575-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "44 - agenda"
+2026-12-02T11:12:51.712-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "45 - agenda configurar"
+2026-12-02T11:12:51.723-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "46 - agenda no painel"
+2026-12-02T11:12:51.734-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "47 - agenda ia"
+2026-12-02T11:12:51.751-03:00  INFO 20164 --- [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : +------------+
+| set_config |
++------------+
+| equipe     |
++------------+
+
+2026-12-02T11:12:51.752-03:00  INFO 20164 --- [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : +------------+
+| set_config |
++------------+
+|            |
++------------+
+
+2026-12-02T11:12:51.765-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "48 - agenda confirmacao"
+2026-12-02T11:12:51.781-03:00  INFO 20164 --- [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : +------------+
+| set_config |
++------------+
+| equipe     |
++------------+
+
+2026-12-02T11:12:51.783-03:00  INFO 20164 --- [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : +------------+
+| set_config |
++------------+
+|            |
++------------+
+
+2026-12-02T11:12:51.789-03:00  INFO 20164 --- [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 45 migrations to schema "public", now at version v48 (execution time 00:01.049s)
+2026-12-02T11:12:52.006-03:00  INFO 20164 --- [           main] b.c.c.a.isolamento.AgendaNaFichaTest     : Starting AgendaNaFichaTest using Java 25.0.4.1 with PID 20164 (started by Abner in C:\Temp\wtag8)
+2026-12-02T11:12:52.007-03:00  INFO 20164 --- [           main] b.c.c.a.isolamento.AgendaNaFichaTest     : The following 1 profile is active: "test"
+2026-12-02T11:12:55.985-03:00  INFO 20164 --- [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-02T11:12:55.985-03:00  INFO 20164 --- [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-02T11:12:55.987-03:00  INFO 20164 --- [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+2026-12-02T11:12:56.066-03:00  INFO 20164 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-02T11:12:56.084-03:00  INFO 20164 --- [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@3ed2a30c
+2026-12-02T11:12:56.086-03:00  INFO 20164 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-02T11:12:56.306-03:00  INFO 20164 --- [           main] b.c.c.a.isolamento.AgendaNaFichaTest     : Started AgendaNaFichaTest in 9.595 seconds (process running for 10.578)
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+WARNING: A Java agent has been loaded dynamically (C:\Users\Abner\.m2\repository\net\bytebuddy\byte-buddy-agent\1.18.15\byte-buddy-agent-1.18.15.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
