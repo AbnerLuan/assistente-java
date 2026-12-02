@@ -50,7 +50,20 @@ final class TextosDaAgenda {
 		return "amanhã, " + SEMANA.get(local.getDayOfWeek().getValue() - 1) + ", " + String.format("%02d/%02d", local.getDayOfMonth(), local.getMonthValue());
 	}
 
-	static final String DIA_DO_LEMBRETE = "hoje";
+	/** O {@code {dia}} do lembrete: "hoje" se o compromisso é no dia do envio; saindo na véspera (lembrete com mais de 24 h de antecedência), "amanhã, quinta, 12/12" e, mais adiante, "quinta, 12/12". */
+	static String diaDoLembrete(Instant inicio, Instant agora, ZoneId fuso) {
+		var dia = inicio.atZone(fuso).toLocalDate();
+		long dias = java.time.temporal.ChronoUnit.DAYS.between(agora.atZone(fuso).toLocalDate(), dia);
+		if (dias <= 0) {
+			return "hoje";
+		}
+		return dias == 1 ? diaDaConfirmacao(inicio, fuso) : semana(inicio, fuso);
+	}
+
+	private static String semana(Instant inicio, ZoneId fuso) {
+		var local = inicio.atZone(fuso);
+		return SEMANA.get(local.getDayOfWeek().getValue() - 1) + ", " + String.format("%02d/%02d", local.getDayOfMonth(), local.getMonthValue());
+	}
 
 	static String horaDe(Instant inicio, ZoneId fuso) {
 		var local = inicio.atZone(fuso);
@@ -64,7 +77,8 @@ final class TextosDaAgenda {
 		}
 		String de = v.servico() == null ? "" : " de " + v.servico();
 		String com = v.profissional() == null ? "" : ", com " + v.profissional();
-		return "Oi, " + v.nome() + "! Confirmando seu horário" + de + " " + v.dia() + ", às " + v.hora() + com
+		String saudacao = v.nome().isBlank() ? "Oi!" : "Oi, " + v.nome() + "!";
+		return saudacao + " Confirmando seu horário" + de + " " + v.dia() + ", às " + v.hora() + com
 				+ ". Pode confirmar respondendo *sim*? Se precisar mudar, é só falar aqui.";
 	}
 
@@ -74,7 +88,7 @@ final class TextosDaAgenda {
 			return ModeloDeTexto.montar(modelo, v.mapa());
 		}
 		String de = v.servico() == null ? "" : " de " + v.servico();
-		return "Lembrete: seu horário" + de + " é hoje às " + v.hora() + ". Até já!";
+		return "Lembrete: seu horário" + de + " é " + v.dia() + " às " + v.hora() + ". Até já!";
 	}
 
 	static final int LINHAS_DO_AVISO = 30;

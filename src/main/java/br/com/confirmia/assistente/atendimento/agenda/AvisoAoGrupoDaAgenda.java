@@ -1,5 +1,6 @@
 package br.com.confirmia.assistente.atendimento.agenda;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -58,9 +59,9 @@ class AvisoAoGrupoDaAgenda {
 			return MensagemAoContatoDaAgenda.PULADA;
 		}
 		long id = reserva.get();
-		String desfecho = enviarAoGrupo(numeroId, grupo, texto);
-		envios.concluir(id, desfecho, null);
-		return desfecho;
+		var resultado = enviarAoGrupo(numeroId, grupo, texto);
+		envios.concluir(id, resultado.desfecho(), resultado.waMsgId());
+		return resultado.desfecho();
 	}
 
 	/** O número tem grupo interno e está de pé (o aviso do dia só reserva o dia se vai poder sair)? */
@@ -75,21 +76,25 @@ class AvisoAoGrupoDaAgenda {
 		if (grupo == null || grupo.isEmpty() || numeros.parado(numeroId)) {
 			return SEM_GRUPO;
 		}
-		return enviarAoGrupo(numeroId, grupo, texto);
+		return enviarAoGrupo(numeroId, grupo, texto).desfecho();
 	}
 
-	private String enviarAoGrupo(long numeroId, String grupo, String texto) {
+	/** O desfecho do envio ao grupo e, se saiu, o {@code wa_msg_id} (guardado na reserva do aviso). */
+	private record Resultado(String desfecho, @Nullable String waMsgId) {
+	}
+
+	private Resultado enviarAoGrupo(long numeroId, String grupo, String texto) {
 		try {
 			CanalDoNumero canal = numeros.canal(numeroId);
 			if (canal == null) {
-				return "falhou";
+				return new Resultado("falhou", null);
 			}
 			Envio envio = locks.comLock(numeroId, grupo, () -> travas.comTrava(grupo, numeroId, texto, () -> enviarAoGrupo(canal, grupo, texto)));
-			return envio.ok() ? "enviada" : envio.incerto() ? "incerta" : "falhou";
+			return new Resultado(envio.ok() ? "enviada" : envio.incerto() ? "incerta" : "falhou", envio.ok() ? envio.waMsgId() : null);
 		}
 		catch (RuntimeException falha) {
 			log.error("Agenda: falha ao avisar a equipe (número {}, {})", numeroId, falha.getClass().getSimpleName());
-			return "incerta";
+			return new Resultado("incerta", null);
 		}
 	}
 

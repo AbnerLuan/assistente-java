@@ -143,7 +143,14 @@ class EnvioDoCompromisso {
 		};
 		String eventoDoSistema = EnviosDaAgenda.CONFIRMACAO.equals(tipo) ? OperacoesDaAgenda.CONFIRMACAO_PEDIDA : OperacoesDaAgenda.LEMBRETE_ENVIADO;
 		Function<String, Long> registrar = waMsgId -> {
-			estado.registrarMensagemDaAgenda(new ConversaDoModulo(conversaId, numeroId, jid, "", true, "MODULO", EstadoDaConversa.NOME), texto, waMsgId, tipo);
+			try {
+				estado.registrarMensagemDaAgenda(new ConversaDoModulo(conversaId, numeroId, jid, "", true, "MODULO", EstadoDaConversa.NOME), texto, waMsgId,
+						tipo);
+			}
+			catch (RuntimeException falha) {
+				// A mensagem já saiu: o evento "confirmação pedida" é gravado mesmo sem o registro na conversa (o eco dela está coberto por mensagem_enviada)
+				log.error("Agenda: {} do compromisso {} enviada, mas não registrada na conversa ({})", tipo, c.id(), falha.getClass().getSimpleName());
+			}
 			operacoes.registrarEnvio(c.id(), eventoDoSistema);
 			return 0L;
 		};
@@ -155,9 +162,16 @@ class EnvioDoCompromisso {
 			return false;
 		}
 		catch (EnvioNaConversa.Recusa recusa) {
-			// Nada foi reservado nem enviado: a recusa da conversa (ocupada, não autorizada) passa para o próximo; só o número indisponível encerra a volta
+			// Nada foi reservado nem enviado. Conversa ocupada: tenta de novo na próxima volta. Número indisponível: encerra a volta. O resto (conversa não autorizada...) não muda sozinho: pulada, com o motivo
 			log.info("Agenda: {} do compromisso {} não enviada ({})", tipo, c.id(), recusa.codigo());
-			return "numero_indisponivel".equals(recusa.codigo());
+			if ("conversa_ocupada".equals(recusa.codigo())) {
+				return false;
+			}
+			if ("numero_indisponivel".equals(recusa.codigo())) {
+				return true;
+			}
+			pular(c, numeroId, tipo, recusa.codigo());
+			return false;
 		}
 		catch (CancellationException interrompida) {
 			// O desligamento no meio do envio: pode ter saído, então a reserva vira incerta antes de subir a interrupção
@@ -220,7 +234,7 @@ class EnvioDoCompromisso {
 		CompromissoVisto visto = consultas.compromisso(c.id());
 		boolean confirmacao = EnviosDaAgenda.CONFIRMACAO.equals(tipo);
 		var valores = new TextosDaAgenda.Valores(TextosDaAgenda.primeiroNome(c.contatoNome()), visto.servicoNome(),
-				confirmacao ? TextosDaAgenda.diaDaConfirmacao(c.inicio(), ctx.fuso()) : TextosDaAgenda.DIA_DO_LEMBRETE,
+				confirmacao ? TextosDaAgenda.diaDaConfirmacao(c.inicio(), ctx.fuso()) : TextosDaAgenda.diaDoLembrete(c.inicio(), relogio.instant(), ctx.fuso()),
 				TextosDaAgenda.horaDe(c.inicio(), ctx.fuso()),
 				consultas.profissionalParaOTexto(c), dados.nomeDoNegocio());
 		return confirmacao ? TextosDaAgenda.confirmacao(ctx.agenda().textoConfirmacao(), valores)
