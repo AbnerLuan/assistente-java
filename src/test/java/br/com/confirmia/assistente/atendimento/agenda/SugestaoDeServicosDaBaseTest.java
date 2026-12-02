@@ -271,7 +271,9 @@ class SugestaoDeServicosDaBaseTest {
 	void cag2_13_so_le_a_base_dos_numeros_da_agenda_que_a_tela_edita() {
 		jdbc.sql("UPDATE atendimento_config SET ia_base = 'sem a seção' WHERE numero_id = 8").update();
 		jdbc.sql("INSERT INTO numero (id, instancia, apelido, criado_em) VALUES (9, 'inst-sug-9', 'n9', now())").update();
-		jdbc.sql("INSERT INTO atendimento_config (numero_id, modo, horario_json, fuso, atualizado_em, ia_base) VALUES (9, 'ia_primeiro', '{}', 'America/Sao_Paulo', now(), ?)").param(BASE)
+		jdbc.sql(
+				"INSERT INTO atendimento_config (numero_id, modo, horario_json, fuso, atualizado_em, ia_base) VALUES (9, 'ia_primeiro', '{}', 'America/Sao_Paulo', now(), ?)")
+				.param(BASE)
 				.update();
 		jdbc.sql("INSERT INTO agenda (id, nome, fuso, criado_em, atualizado_em) VALUES (2, 'Outra', 'America/Sao_Paulo', now(), now())").update();
 		jdbc.sql("INSERT INTO agenda_numero (numero_id, agenda_id) VALUES (9, 2)").update();
