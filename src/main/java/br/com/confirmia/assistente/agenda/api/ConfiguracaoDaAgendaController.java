@@ -111,7 +111,8 @@ class ConfiguracaoDaAgendaController {
 			// o id de outro cliente é invisível sob o RLS: o mesmo 404 do id que não existe
 			throw new ErroDaAgenda("nao_encontrado");
 		}
-		Recurso novo = ConfiguracaoDaAgendaJson.lerRecurso(requisicao, Objects.requireNonNull(visao.agenda().id()), atual == null ? null : atual.recurso(), 0, erros);
+		Recurso novo = ConfiguracaoDaAgendaJson.lerRecurso(requisicao, Objects.requireNonNull(visao.agenda().id()), atual == null ? null : atual.recurso(), 0,
+				erros);
 		erros.lancarSeHouver();
 		configuracao.salvarRecurso(Objects.requireNonNull(novo));
 		return ConfiguracaoDaAgendaJson.recurso(Objects.requireNonNull(releituraDoRecurso(id)));
@@ -144,7 +145,8 @@ class ConfiguracaoDaAgendaController {
 		if (id != null && atual == null) {
 			throw new ErroDaAgenda("nao_encontrado");
 		}
-		Servico novo = ConfiguracaoDaAgendaJson.lerServico(requisicao, Objects.requireNonNull(visao.agenda().id()), atual == null ? null : atual.servico(), erros);
+		Servico novo = ConfiguracaoDaAgendaJson.lerServico(requisicao, Objects.requireNonNull(visao.agenda().id()), atual == null ? null : atual.servico(),
+				erros);
 		erros.lancarSeHouver();
 		configuracao.salvarServico(Objects.requireNonNull(novo));
 		return ConfiguracaoDaAgendaJson.servico(Objects.requireNonNull(releituraDoServico(id)));
