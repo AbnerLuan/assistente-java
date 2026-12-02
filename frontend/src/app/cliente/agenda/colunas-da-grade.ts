@@ -63,17 +63,30 @@ interface BloqueioPosicionado {
               <span class="cal-traco" aria-hidden="true" [style.top.%]="topoDaLinha(l)"></span>
             }
             @for (p of bloqueiosDe(col); track p.b.id) {
-              <button
-                type="button"
-                class="cal-bloqueio"
-                [style.top.%]="p.topo"
-                [style.height.%]="p.altura"
-                [attr.data-bloqueio]="p.b.id"
-                [attr.aria-label]="'Bloqueado' + (p.b.motivo ? ': ' + p.b.motivo : '')"
-                (click)="$event.stopPropagation(); abrirBloqueio.emit({ bloqueio: p.b, evento: $event })"
-              >
-                <span class="cal-bloqueio__rotulo" aria-hidden="true">Bloqueado{{ p.b.motivo ? ': ' + p.b.motivo : '' }}</span>
-              </button>
+              @if (podeMarcar()) {
+                <button
+                  type="button"
+                  class="cal-bloqueio"
+                  [style.top.%]="p.topo"
+                  [style.height.%]="p.altura"
+                  [attr.data-bloqueio]="p.b.id"
+                  [attr.aria-label]="'Bloqueado' + (p.b.motivo ? ': ' + p.b.motivo : '')"
+                  (click)="$event.stopPropagation(); abrirBloqueio.emit({ bloqueio: p.b, evento: $event })"
+                >
+                  <span class="cal-bloqueio__rotulo" aria-hidden="true">Bloqueado{{ p.b.motivo ? ': ' + p.b.motivo : '' }}</span>
+                </button>
+              } @else {
+                <div
+                  class="cal-bloqueio"
+                  [style.top.%]="p.topo"
+                  [style.height.%]="p.altura"
+                  [attr.data-bloqueio]="p.b.id"
+                  role="img"
+                  [attr.aria-label]="'Bloqueado' + (p.b.motivo ? ': ' + p.b.motivo : '')"
+                >
+                  <span class="cal-bloqueio__rotulo" aria-hidden="true">Bloqueado{{ p.b.motivo ? ': ' + p.b.motivo : '' }}</span>
+                </div>
+              }
             }
             @for (p of posicionados(col); track p.c.id) {
               <div

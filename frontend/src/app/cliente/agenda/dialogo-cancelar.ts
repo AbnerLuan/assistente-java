@@ -13,7 +13,10 @@ export interface ContextoDoCancelar {
 
 // O texto padrão que o servidor manda ao contato (DAG3.11): a tela só mostra a prévia, sem a observação e sem nada do compromisso além de dia e hora
 export function textoDoAvisoDeCancelamento(c: CompromissoOut): string {
-  return `Olá, ${c.contato.nome}! Seu horário de ${nomeDoCompromisso(c)} ${rotuloDoDia(c.data_local, '')}, às ${c.hora_local} foi cancelado. Se quiser marcar outro, é só responder aqui.`;
+  const nome = c.contato.nome.trim();
+  // Nome que é só o telefone (só dígitos): a saudação fica sem nome, como no servidor
+  const saudacao = !nome || /^[0-9]+$/.test(nome) ? 'Olá!' : `Olá, ${nome}!`;
+  return `${saudacao} Seu horário de ${nomeDoCompromisso(c)} (${rotuloDoDia(c.data_local, '')}, às ${c.hora_local}) foi cancelado. Se quiser marcar outro, é só responder aqui.`;
 }
 
 // Cancelar (spec AG3, DAG3.11): confirmação com a caixa "Avisar o contato pelo WhatsApp", marcada por padrão quando há conversa. O cancelamento vale mesmo se

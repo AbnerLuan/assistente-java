@@ -480,6 +480,8 @@ export class AgendaPage {
   }
 
   protected async abrirBloqueio(b: BloqueioOut): Promise<void> {
+    // Sem editar a agenda o bloqueio só se vê: remover daria 403 depois da pergunta
+    if (!this.podeEditar()) return;
     const ok = await firstValueFrom(
       this.confirmacao.perguntar({
         titulo: 'Remover bloqueio?',

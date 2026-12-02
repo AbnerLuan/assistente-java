@@ -99,6 +99,8 @@ export interface RecursoDoCalendario {
   nome: string;
   ordem: number;
   expediente: HorarioDoCliente | null;
+  // Falso: recurso desativado que ainda tem compromisso na janela (o servidor o manda para a coluna não sumir); ausente vale ativo
+  ativo?: boolean;
 }
 
 export interface ServicoDoCalendario {

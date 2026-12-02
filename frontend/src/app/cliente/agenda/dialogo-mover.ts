@@ -30,7 +30,7 @@ export interface ContextoDoMover {
       <p class="otz-kpi__referencia" data-resumo>
         {{ c.contato.nome }}, {{ nome }}: marcado para {{ diaAtual }} às {{ c.hora_local }}.
       </p>
-      <app-escolha-de-horario idBase="cal-mover" [servicoId]="c.servico?.id ?? null" [recursoId]="recursoId" [(data)]="data" [(hora)]="hora" />
+      <app-escolha-de-horario idBase="cal-mover" [servicoId]="c.servico?.id ?? null" [recursoId]="recursoId" [compromissoId]="c.id" [(data)]="data" [(hora)]="hora" />
 
       <div class="cal-previa" aria-live="polite" data-previa>
         @if (previa(); as p) {

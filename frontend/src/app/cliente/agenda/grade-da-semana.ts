@@ -70,7 +70,7 @@ export class GradeDaSemana {
       titulo: rotuloCurtoDoDia(data),
       data,
       recursoId: this.recursoId(),
-      compromissos: this.doRecurso().filter((c) => c.data_local === data),
+      compromissos: this.doRecurso().filter((c) => pedacoDoCompromisso(c, data) !== null),
       bloqueios: this.bloqueiosDoRecurso(),
       ehHoje: data === this.calendario().hoje,
     })),

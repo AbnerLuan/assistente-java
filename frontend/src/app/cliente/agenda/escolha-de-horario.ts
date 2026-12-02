@@ -61,8 +61,10 @@ export class EscolhaDeHorario {
 
   readonly idBase = input('horario');
   readonly servicoId = input<number | null>(null);
-  // Quem atende escolhido (o motor prefere essa pessoa); null = qualquer um
+  // Quem atende escolhido (o motor só oferece com essa pessoa); null = qualquer um
   readonly recursoId = input<number | null>(null);
+  // Em Mover: o compromisso que está sendo movido (o motor não o conta como ocupação)
+  readonly compromissoId = input<number | null>(null);
   readonly data = model('');
   readonly hora = model('');
 
@@ -72,17 +74,17 @@ export class EscolhaDeHorario {
   protected readonly temSugestoes = computed(() => this.sugestoes().length > 0);
 
   constructor() {
-    combineLatest([toObservable(this.servicoId), toObservable(this.data), toObservable(this.recursoId)])
+    combineLatest([toObservable(this.servicoId), toObservable(this.data), toObservable(this.recursoId), toObservable(this.compromissoId)])
       .pipe(
         tap(() => this.falhou.set(false)),
-        switchMap(([servicoId, data, recursoId]) => {
+        switchMap(([servicoId, data, recursoId, compromissoId]) => {
           if (servicoId === null || !data) {
             this.sugestoes.set([]);
             this.carregando.set(false);
             return of(null);
           }
           this.carregando.set(true);
-          return this.servico.horarios(servicoId, data, recursoId).pipe(
+          return this.servico.horarios(servicoId, data, recursoId, compromissoId).pipe(
             catchError(() => {
               this.falhou.set(true);
               return of([] as HorarioSugerido[]);

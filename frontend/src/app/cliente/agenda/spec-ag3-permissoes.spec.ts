@@ -1,7 +1,7 @@
 // Spec AG3, CAG3.7 no front: quem tem `agenda` só ver não vê botões de ação (Marcar, Bloquear, ações da Lista e do detalhe, tocar na grade);
 // a Recepção opera e não vê "Configurar"; Gestão e responsável veem "Configurar"; a agenda desligada avisa e continua operável.
 import { Eu } from '../../core/api';
-import { PAINEL_AG3, abrirAgenda, calendario, clicar, comp, dialogo, estabilizar, eu, limparJanelas, simularDialogo, texto } from '../../test/ag3';
+import { PAINEL_AG3, abrirAgenda, bloq, calendario, clicar, comp, dialogo, estabilizar, eu, limparJanelas, simularDialogo, texto } from '../../test/ag3';
 
 let restaurar: () => void;
 beforeEach(() => (restaurar = simularDialogo()));
@@ -20,6 +20,16 @@ describe('Agenda: permissões (CAG3.7)', () => {
     expect(t.el.querySelector('[data-bloquear]')).toBeNull();
     expect(t.el.querySelector('[data-configurar]')).toBeNull();
     expect(t.el.querySelector('[data-compromisso="1"]')).toBeTruthy();
+  });
+
+  it('agenda só ver: o bloqueio só se vê, sem botão nem pergunta de remover', async () => {
+    const t = await abrirAgenda({ eu: SO_VER, bloqueios: [bloq({ id: 4, recurso_id: null, motivo: 'Feriado' })] });
+    const faixas = t.el.querySelectorAll('[data-bloqueio="4"]');
+    expect(faixas.length).toBeGreaterThan(0);
+    faixas.forEach((f) => expect(f.tagName).not.toBe('BUTTON'));
+    await clicar(t, faixas[0], t.el);
+    expect(t.confirmacao.perguntas.length).toBe(0);
+    t.http.expectNone((r) => r.method === 'DELETE');
   });
 
   it('agenda só ver: o detalhe mostra os dados sem nenhuma ação, e a Lista também', async () => {

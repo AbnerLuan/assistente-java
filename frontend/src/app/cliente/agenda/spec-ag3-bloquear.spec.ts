@@ -98,6 +98,31 @@ describe('Agenda: bloquear (CAG3.12)', () => {
     expect(texto(d.querySelector('[data-erro="periodo"]'))).toBe('O período não pode passar de 60 dias.');
   });
 
+  it('depois do 422 do servidor o botão segue valendo: novo clique tenta de novo, e editar limpa o erro', async () => {
+    const t = await abrirAgenda({});
+    const d = await abrirBloquear(t);
+    await clicar(t, '[data-bloquear]', d);
+    pedido(t.http, 'POST', '/bloqueios').flush({ detail: [{ loc: ['body', 'ate'], msg: 'O período não pode passar de 60 dias.' }] }, { status: 422, statusText: 'Unprocessable' });
+    await estabilizar(t.fixture, 3);
+    expect((d.querySelector('[data-bloquear]') as HTMLButtonElement).disabled).toBe(false);
+    await clicar(t, '[data-bloquear]', d);
+    pedido(t.http, 'POST', '/bloqueios').flush(bloq({ id: 9 }), { status: 201, statusText: 'Created' });
+    await estabilizar(t.fixture, 4);
+    expect(dialogo()).toBeNull();
+  });
+
+  it('editar o motivo depois do 422 limpa a mensagem do servidor', async () => {
+    const t = await abrirAgenda({});
+    const d = await abrirBloquear(t);
+    await clicar(t, '[data-bloquear]', d);
+    pedido(t.http, 'POST', '/bloqueios').flush({ detail: [{ loc: ['body', 'ate'], msg: 'Erro do servidor.' }] }, { status: 422, statusText: 'Unprocessable' });
+    await estabilizar(t.fixture, 3);
+    expect(d.querySelector('[data-erro="periodo"]')).toBeTruthy();
+    digitar(d.querySelector('[data-campo="motivo"]'), 'Outro motivo');
+    await estabilizar(t.fixture, 3);
+    expect(d.querySelector('[data-erro="periodo"]')).toBeNull();
+  });
+
   it('o motivo vem com o aviso de saúde e limite de 80', async () => {
     const t = await abrirAgenda({});
     const d = await abrirBloquear(t);

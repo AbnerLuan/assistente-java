@@ -39,7 +39,8 @@ export class GradeDoDia {
 
   protected readonly recursos = computed<RecursoDoCalendario[]>(() =>
     this.calendario()
-      .recursos.filter((r) => (this.grupo() === 'profissionais' ? r.tipo === 'profissional' : r.tipo !== 'profissional'))
+      // Com um recurso escolhido no filtro, o agrupamento não esconde a coluna dele (sala ou aparelho com "Profissionais" ficaria vazio)
+      .recursos.filter((r) => this.filtro() !== null || (this.grupo() === 'profissionais' ? r.tipo === 'profissional' : r.tipo !== 'profissional'))
       .filter((r) => this.filtro() === null || r.id === this.filtro())
       .sort((a, b) => a.ordem - b.ordem || a.id - b.id),
   );
@@ -63,7 +64,8 @@ export class GradeDoDia {
     const cal = this.calendario();
     return this.recursos().map((r) => ({
       chave: `r${r.id}`,
-      titulo: r.nome,
+      // Recurso desativado que ainda tem compromisso na janela: a coluna segue, marcada
+      titulo: r.ativo === false ? `${r.nome} (inativo)` : r.nome,
       data,
       recursoId: r.id,
       compromissos: this.compromissos().filter((c) => c.recursos.some((x) => x.id === r.id)),
