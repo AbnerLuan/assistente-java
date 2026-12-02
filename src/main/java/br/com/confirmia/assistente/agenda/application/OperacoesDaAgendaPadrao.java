@@ -208,7 +208,7 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 		Situacao situacao = p.pendente() ? Situacao.PENDENTE : Situacao.MARCADO;
 		Instant pendenteAte = p.pendente() ? agora.plus(Duration.ofMinutes(agenda.pendenteValidadeMin())) : null;
 		long id = repositorio.inserirCompromisso(agenda.id(), p.servicoId(), titulo, conversaId, p.contato().nome().strip(), p.contato().telefone(), p.inicio(), fim, situacao, p.origem(),
-				p.encaixe(), p.observacao(), pendenteAte, p.waMsgId(), p.autor().usuarioId(), agora);
+				p.encaixe(), p.observacao() == null ? "" : p.observacao(), pendenteAte, p.waMsgId(), p.autor().usuarioId(), agora);
 		gravarOcupacoes(id, escolhidos, p.inicio(), fim, duracaoMin, pausaInicio, pausa, p.encaixe());
 		repositorio.inserirEvento(id, "criado", p.origem(), null, p.inicio(), p.autor().usuarioId(), agora);
 		return repositorio.compromisso(id, false).orElseThrow();
@@ -233,10 +233,11 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 		else if (p.titulo() != null && p.titulo().codePointCount(0, p.titulo().length()) > 80) {
 			erros.put("titulo", "use até 80 caracteres");
 		}
-		if (ValidacaoDaAgenda.temNulo(p.observacao())) {
+		String observacao = p.observacao() == null ? "" : p.observacao();
+		if (ValidacaoDaAgenda.temNulo(observacao)) {
 			erros.put("observacao", "não pode conter o caractere nulo");
 		}
-		else if (p.observacao().codePointCount(0, p.observacao().length()) > 300) {
+		else if (observacao.codePointCount(0, observacao.length()) > 300) {
 			erros.put("observacao", "use até 300 caracteres");
 		}
 		if (!erros.isEmpty()) {
@@ -367,8 +368,18 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 			if (pedidos != null && !pedidos.isEmpty()) {
 				escolhidos = recursosExplicitos(agenda, pedidos);
 			}
+			else {
+				// sem escolha nova, os recursos de antes precisam seguir ativos e da agenda (DA10)
+				for (RecursoEscolhido atual : atuais) {
+					recursoDaAgenda(agenda, atual.id());
+				}
+			}
 			if (ia) {
 				throw new ErroDaAgenda("servico_nao_marcavel_pela_ia");
+			}
+			if (!repositorio.ocupacoes(escolhidos.stream().map(RecursoEscolhido::id).toList(), novoInicio, novoFim).isEmpty()) {
+				// as ocupações velhas já saíram; o banco só confere as que não são de encaixe, então a conferência completa é daqui, como no marcar livre
+				throw new ErroDaAgenda(OCUPADO);
 			}
 		}
 		else {
@@ -496,10 +507,11 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 			if (!pedido.fim().isAfter(pedido.inicio())) {
 				erros.put("fim", "o fim precisa ser depois do início");
 			}
-			if (ValidacaoDaAgenda.temNulo(pedido.motivo())) {
+			String motivo = pedido.motivo() == null ? "" : pedido.motivo();
+			if (ValidacaoDaAgenda.temNulo(motivo)) {
 				erros.put("motivo", "não pode conter o caractere nulo");
 			}
-			else if (pedido.motivo().codePointCount(0, pedido.motivo().length()) > 80) {
+			else if (motivo.codePointCount(0, motivo.length()) > 80) {
 				erros.put("motivo", "use até 80 caracteres");
 			}
 			if (!erros.isEmpty()) {
@@ -508,7 +520,7 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 			if (pedido.recursoId() != null) {
 				recursoDaAgenda(agenda, pedido.recursoId());
 			}
-			return repositorio.inserirBloqueio(agenda.id(), pedido.recursoId(), new Intervalo(pedido.inicio(), pedido.fim()), pedido.motivo(), origem, pedido.autor().usuarioId(),
+			return repositorio.inserirBloqueio(agenda.id(), pedido.recursoId(), new Intervalo(pedido.inicio(), pedido.fim()), motivo, origem, pedido.autor().usuarioId(),
 					agora);
 		}));
 	}
@@ -516,6 +528,9 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 	@Override
 	public void removerBloqueio(long bloqueioId, Autor autor) {
 		portao.exigir();
+		if (autor.origem() != Origem.PAINEL && autor.origem() != Origem.GRUPO) {
+			throw new IllegalArgumentException("só a equipe remove bloqueio");
+		}
 		Boolean removido = transacao.execute(status -> repositorio.apagarBloqueio(bloqueioId));
 		if (!Boolean.TRUE.equals(removido)) {
 			throw naoEncontrado();
