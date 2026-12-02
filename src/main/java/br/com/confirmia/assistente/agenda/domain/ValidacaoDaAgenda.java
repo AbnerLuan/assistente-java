@@ -82,7 +82,8 @@ public final class ValidacaoDaAgenda {
 		if (!HORA.matcher(a.avisoSemConfirmacaoHora()).matches()) {
 			erros.put("aviso_sem_confirmacao_hora", "informe a hora no formato HH:MM, de 00:00 a 23:59");
 		}
-		else {
+		else if (anterior == null || !a.avisoSemConfirmacaoHora().equals(anterior.avisoSemConfirmacaoHora())) {
+			// Como nos textos, só se confere o que mudou: a hora gravada antes de a janela mudar não trava o salvamento de outros campos
 			LocalTime hora = LocalTime.parse(a.avisoSemConfirmacaoHora());
 			if (hora.isBefore(janelaInicio) || !hora.isBefore(janelaFim)) {
 				// Fora da janela de envio o aviso nunca sairia (CAG5.6)

@@ -88,25 +88,55 @@ public class ConfiguracaoDaAgendaPadrao implements ConfiguracaoDaAgenda {
 	/** O expediente e o fuso copiados do número; fuso estranho troca só o fuso pelo da instalação (o horário fica); se o horário também não vale, a agenda nasce com o expediente vazio. */
 	private Agenda padraoValido(String horario, String fuso) {
 		try {
-			return ValidacaoDaAgenda.validar(Agenda.padrao(NOME_PADRAO, fuso, horario));
+			return validarComAJanela(novaPadrao(fuso, horario), null);
 		}
 		catch (ErrosDeValidacao invalido) {
 			// segue com o fuso da instalação
 		}
 		try {
-			return ValidacaoDaAgenda.validar(Agenda.padrao(NOME_PADRAO, fusoDaInstalacao, horario));
+			return validarComAJanela(novaPadrao(fusoDaInstalacao, horario), null);
 		}
 		catch (ErrosDeValidacao invalido) {
-			return ValidacaoDaAgenda.validar(Agenda.padrao(NOME_PADRAO, fusoDaInstalacao, "{}"));
+			return validarComAJanela(novaPadrao(fusoDaInstalacao, "{}"), null);
 		}
+	}
+
+	private Agenda novaPadrao(String fuso, String horario) {
+		return Agenda.padrao(NOME_PADRAO, fuso, horario).comAvisoSemConfirmacaoHora(avisoPadraoNaJanela());
+	}
+
+	private java.time.LocalTime inicioDaJanela() {
+		return java.time.LocalTime.parse(janelaInicio.strip());
+	}
+
+	private java.time.LocalTime fimDaJanela() {
+		return java.time.LocalTime.parse(janelaFim.strip());
+	}
+
+	/** A hora do aviso "sem confirmação" de uma agenda nova: 08:30 se cabe na janela configurada; senão o início dela mais 30 min, limitado ao último minuto antes do fim. */
+	String avisoPadraoNaJanela() {
+		var hora = java.time.LocalTime.parse(Agenda.AVISO_SEM_CONFIRMACAO_PADRAO);
+		var inicio = inicioDaJanela();
+		var fim = fimDaJanela();
+		if (hora.isBefore(inicio) || !hora.isBefore(fim)) {
+			hora = inicio.plusMinutes(30);
+			if (!hora.isBefore(fim)) {
+				hora = fim.minusMinutes(1);
+			}
+		}
+		return hora.toString();
+	}
+
+	/** Valida com a janela de envio configurada (a hora do aviso só é conferida se mudou em relação à agenda gravada, quando há). */
+	private Agenda validarComAJanela(Agenda agenda, Agenda gravada) {
+		return ValidacaoDaAgenda.validar(agenda, gravada, inicioDaJanela(), fimDaJanela());
 	}
 
 	@Override
 	public Agenda salvarAgenda(Agenda agenda) {
 		portao.exigir();
 		Agenda gravada = agenda.id() == null ? null : repositorio.agenda(agenda.id()).orElse(null);
-		Agenda valida = ValidacaoDaAgenda.validar(agenda, gravada, java.time.LocalTime.parse(janelaInicio.strip()),
-				java.time.LocalTime.parse(janelaFim.strip()));
+		Agenda valida = validarComAJanela(agenda, gravada);
 		return Objects.requireNonNull(transacao.execute(status -> {
 			var agora = relogio.instant();
 			if (valida.id() == null) {
