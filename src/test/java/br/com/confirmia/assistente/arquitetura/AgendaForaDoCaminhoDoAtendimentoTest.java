@@ -35,12 +35,15 @@ class AgendaForaDoCaminhoDoAtendimentoTest {
 			}).should().dependOnClassesThat().resideInAPackage(AGENDA + "..").allowEmptyShould(true);
 
 	@ArchTest
-	static final ArchRule as_duas_autorizadas_so_usam_a_raiz_da_agenda = noClasses().that().resideInAPackage(Modulos.RAIZ + ".atendimento").and().haveSimpleName("Retencao").or()
-			.haveSimpleName("DadosIniciaisParaAAgenda").or().haveSimpleName("SugestaoDeServicosDaBase").should().dependOnClassesThat().resideInAnyPackage(AGENDA + ".application..", AGENDA + ".domain..", AGENDA + ".infra..")
+	static final ArchRule as_duas_autorizadas_so_usam_a_raiz_da_agenda = noClasses().that().resideInAPackage(Modulos.RAIZ + ".atendimento").and()
+			.haveSimpleName("Retencao").or()
+			.haveSimpleName("DadosIniciaisParaAAgenda").or().haveSimpleName("SugestaoDeServicosDaBase").should().dependOnClassesThat()
+			.resideInAnyPackage(AGENDA + ".application..", AGENDA + ".domain..", AGENDA + ".infra..")
 			.allowEmptyShould(true);
 
 	@ArchTest
-	static final ArchRule a_agenda_nao_depende_do_atendimento_so_de_base_e_da_raiz_de_numeros = classes().that().resideInAPackage(AGENDA + "..").should(soDependerDoPermitido())
+	static final ArchRule a_agenda_nao_depende_do_atendimento_so_de_base_e_da_raiz_de_numeros = classes().that().resideInAPackage(AGENDA + "..")
+			.should(soDependerDoPermitido())
 			.allowEmptyShould(true);
 
 	private static ArchCondition<JavaClass> soDependerDoPermitido() {

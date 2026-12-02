@@ -51,7 +51,8 @@ class SugestaoDeServicosDaBaseTest {
 	private ClienteAnthropic modelo;
 	private SugestaoDeServicosDaBase sugestao;
 	private final AtomicInteger chamadas = new AtomicInteger();
-	private final java.util.concurrent.atomic.AtomicReference<Instant> agora = new java.util.concurrent.atomic.AtomicReference<>(Instant.parse("2026-12-01T13:00:00Z"));
+	private final java.util.concurrent.atomic.AtomicReference<Instant> agora = new java.util.concurrent.atomic.AtomicReference<>(
+			Instant.parse("2026-12-01T13:00:00Z"));
 
 	@BeforeEach
 	void montar() throws Exception {
@@ -200,7 +201,8 @@ class SugestaoDeServicosDaBaseTest {
 			assertThat(org.assertj.core.api.Assertions.catchThrowableOfType(ErroDaAgenda.class, lento::sugerir).codigo()).isEqualTo("sugestao_indisponivel");
 		}
 		assertThat(usos()).as("as cinco tentativas contam").isEqualTo(5);
-		assertThat(jdbc.sql("SELECT coalesce(sum(tokens_entrada + tokens_saida), 0) FROM uso WHERE tipo = 'agenda_sugestao'").query(Long.class).single()).isZero();
+		assertThat(jdbc.sql("SELECT coalesce(sum(tokens_entrada + tokens_saida), 0) FROM uso WHERE tipo = 'agenda_sugestao'").query(Long.class).single())
+				.isZero();
 		assertThat(jdbc.sql("SELECT coalesce(sum(custo_usd), 0) FROM uso WHERE tipo = 'agenda_sugestao'").query(Double.class).single()).isZero();
 		int antes = chamadas.get();
 		var sexta = org.assertj.core.api.Assertions.catchThrowableOfType(ErroDaAgenda.class, falha::sugerir);
@@ -225,7 +227,8 @@ class SugestaoDeServicosDaBaseTest {
 		}
 		Instant inicio = agora.get();
 		agora.set(inicio.plusSeconds(3599));
-		assertThat(org.assertj.core.api.Assertions.catchThrowableOfType(ErroDaAgenda.class, sugestao::sugerir).codigo()).as("59:59 ainda conta").isEqualTo("sugestao_limite");
+		assertThat(org.assertj.core.api.Assertions.catchThrowableOfType(ErroDaAgenda.class, sugestao::sugerir).codigo()).as("59:59 ainda conta")
+				.isEqualTo("sugestao_limite");
 		assertThat(chamadas.get()).isEqualTo(5);
 		agora.set(inicio.plusSeconds(3600));
 		assertThat(sugestao.sugerir().motivo()).as("60:00 libera").isNull();
@@ -257,8 +260,10 @@ class SugestaoDeServicosDaBaseTest {
 		}
 		assertThat(anexo.list).as("o teste enxerga o log da sugestão").isNotEmpty();
 		for (var evento : anexo.list) {
-			String tudo = evento.getFormattedMessage() + " " + (evento.getThrowableProxy() == null ? "" : ch.qos.logback.classic.spi.ThrowableProxyUtil.asString(evento.getThrowableProxy()));
-			assertThat(tudo).doesNotContain("Limpeza de pele").doesNotContain("Massagem").doesNotContain("Design de sobrancelha").doesNotContain("R$ 120").doesNotContain("Aceita cartão");
+			String tudo = evento.getFormattedMessage() + " "
+					+ (evento.getThrowableProxy() == null ? "" : ch.qos.logback.classic.spi.ThrowableProxyUtil.asString(evento.getThrowableProxy()));
+			assertThat(tudo).doesNotContain("Limpeza de pele").doesNotContain("Massagem").doesNotContain("Design de sobrancelha").doesNotContain("R$ 120")
+					.doesNotContain("Aceita cartão");
 		}
 	}
 }

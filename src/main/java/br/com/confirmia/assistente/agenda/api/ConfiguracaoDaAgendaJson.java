@@ -29,15 +29,20 @@ import tools.jackson.databind.JsonNode;
 final class ConfiguracaoDaAgendaJson {
 
 	/** A lista de fusos que a tela oferece (a mesma do Configurar a IA; a agenda aceita qualquer fuso válido). */
-	static final List<String> FUSOS = List.of("America/Sao_Paulo", "America/Noronha", "America/Belem", "America/Fortaleza", "America/Recife", "America/Araguaina", "America/Maceio",
-			"America/Bahia", "America/Santarem", "America/Cuiaba", "America/Campo_Grande", "America/Manaus", "America/Porto_Velho", "America/Boa_Vista", "America/Rio_Branco",
+	static final List<String> FUSOS = List.of("America/Sao_Paulo", "America/Noronha", "America/Belem", "America/Fortaleza", "America/Recife",
+			"America/Araguaina", "America/Maceio",
+			"America/Bahia", "America/Santarem", "America/Cuiaba", "America/Campo_Grande", "America/Manaus", "America/Porto_Velho", "America/Boa_Vista",
+			"America/Rio_Branco",
 			"America/Eirunepe");
 
-	private static final Set<String> CAMPOS_DA_AGENDA = Set.of("nome", "fuso", "expediente", "modo_ia", "antecedencia_min", "horizonte_dias", "passo_min", "ofertas",
-			"max_futuros_por_contato", "ia_altera_ate_horas", "distribuicao", "sugerir_apos_faltas", "pendente_validade_min", "confirmacao_ativa", "confirmacao_hora",
+	private static final Set<String> CAMPOS_DA_AGENDA = Set.of("nome", "fuso", "expediente", "modo_ia", "antecedencia_min", "horizonte_dias", "passo_min",
+			"ofertas",
+			"max_futuros_por_contato", "ia_altera_ate_horas", "distribuicao", "sugerir_apos_faltas", "pendente_validade_min", "confirmacao_ativa",
+			"confirmacao_hora",
 			"lembrete_min_antes", "lista_de_espera", "texto_confirmacao", "texto_lembrete");
 	private static final Set<String> CAMPOS_DO_RECURSO = Set.of("tipo", "nome", "expediente", "ordem", "ativo");
-	private static final Set<String> CAMPOS_DO_SERVICO = Set.of("nome", "duracao_min", "pausa_inicio_min", "pausa_min", "intervalo_depois_min", "ia_pode_marcar", "nota_para_ia", "ativo",
+	private static final Set<String> CAMPOS_DO_SERVICO = Set.of("nome", "duracao_min", "pausa_inicio_min", "pausa_min", "intervalo_depois_min",
+			"ia_pode_marcar", "nota_para_ia", "ativo",
 			"recurso_ids");
 	private static final long GRANDE = Integer.MAX_VALUE;
 
@@ -278,7 +283,8 @@ final class ConfiguracaoDaAgendaJson {
 		if (erros.tamanho() > antes) {
 			return null;
 		}
-		return new Agenda(atual.id(), nome, fuso, expediente, atual.ativa(), modo, antecedencia, horizonte, passo, ofertas, maxFuturos, iaAltera, distribuicao, faltas, validade,
+		return new Agenda(atual.id(), nome, fuso, expediente, atual.ativa(), modo, antecedencia, horizonte, passo, ofertas, maxFuturos, iaAltera, distribuicao,
+				faltas, validade,
 				confirmacao, hora, lembrete, espera, textoConfirmacao, textoLembrete);
 	}
 
@@ -288,7 +294,8 @@ final class ConfiguracaoDaAgendaJson {
 	}
 
 	/** O recurso do corpo: no POST ({@code atual} nulo) {@code tipo} e {@code nome} são obrigatórios; no PUT o que não veio fica como está e o tipo não muda. */
-	static @Nullable Recurso lerRecurso(jakarta.servlet.http.HttpServletRequest requisicao, long agendaId, @Nullable Recurso atual, int ordemPadrao, Erros erros) {
+	static @Nullable Recurso lerRecurso(jakarta.servlet.http.HttpServletRequest requisicao, long agendaId, @Nullable Recurso atual, int ordemPadrao,
+			Erros erros) {
 		JsonNode obj = corpo(requisicao, erros);
 		if (obj == null) {
 			return null;

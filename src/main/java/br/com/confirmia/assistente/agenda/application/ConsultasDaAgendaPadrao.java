@@ -42,7 +42,7 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 
 	private VisaoDaConfiguracao ler() {
 		Agenda agenda = repositorio.agendaDoCliente().orElseThrow(() -> new ErroDaAgenda("nao_encontrado"));
-		long id = agenda.id();
+		long id = java.util.Objects.requireNonNull(agenda.id());
 		var agora = relogio.instant();
 		Map<Long, Long> porRecurso = repositorio.futurosPorRecurso(id, agora);
 		Map<Long, Long> porServico = repositorio.futurosPorServico(id, agora);

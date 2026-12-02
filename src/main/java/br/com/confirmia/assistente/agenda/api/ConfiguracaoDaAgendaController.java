@@ -91,7 +91,7 @@ class ConfiguracaoDaAgendaController {
 		VisaoDaConfiguracao visao = consultas.configuracao();
 		int proxima = visao.recursos().stream().mapToInt(r -> r.recurso().ordem() + 1).max().orElse(0);
 		var erros = new Erros();
-		Recurso novo = ConfiguracaoDaAgendaJson.lerRecurso(requisicao, visao.agenda().id(), null, proxima, erros);
+		Recurso novo = ConfiguracaoDaAgendaJson.lerRecurso(requisicao, Objects.requireNonNull(visao.agenda().id()), null, proxima, erros);
 		erros.lancarSeHouver();
 		Recurso salvo = configuracao.salvarRecurso(Objects.requireNonNull(novo));
 		return criado(ConfiguracaoDaAgendaJson.recurso(salvo, 0));
@@ -111,7 +111,7 @@ class ConfiguracaoDaAgendaController {
 			// o id de outro cliente é invisível sob o RLS: o mesmo 404 do id que não existe
 			throw new ErroDaAgenda("nao_encontrado");
 		}
-		Recurso novo = ConfiguracaoDaAgendaJson.lerRecurso(requisicao, visao.agenda().id(), atual == null ? null : atual.recurso(), 0, erros);
+		Recurso novo = ConfiguracaoDaAgendaJson.lerRecurso(requisicao, Objects.requireNonNull(visao.agenda().id()), atual == null ? null : atual.recurso(), 0, erros);
 		erros.lancarSeHouver();
 		configuracao.salvarRecurso(Objects.requireNonNull(novo));
 		return ConfiguracaoDaAgendaJson.recurso(Objects.requireNonNull(releituraDoRecurso(id)));
@@ -125,7 +125,7 @@ class ConfiguracaoDaAgendaController {
 		portao.exigir();
 		VisaoDaConfiguracao visao = consultas.configuracao();
 		var erros = new Erros();
-		Servico novo = ConfiguracaoDaAgendaJson.lerServico(requisicao, visao.agenda().id(), null, erros);
+		Servico novo = ConfiguracaoDaAgendaJson.lerServico(requisicao, Objects.requireNonNull(visao.agenda().id()), null, erros);
 		erros.lancarSeHouver();
 		Servico salvo = configuracao.salvarServico(Objects.requireNonNull(novo));
 		return criado(ConfiguracaoDaAgendaJson.servico(salvo, 0));
@@ -144,7 +144,7 @@ class ConfiguracaoDaAgendaController {
 		if (id != null && atual == null) {
 			throw new ErroDaAgenda("nao_encontrado");
 		}
-		Servico novo = ConfiguracaoDaAgendaJson.lerServico(requisicao, visao.agenda().id(), atual == null ? null : atual.servico(), erros);
+		Servico novo = ConfiguracaoDaAgendaJson.lerServico(requisicao, Objects.requireNonNull(visao.agenda().id()), atual == null ? null : atual.servico(), erros);
 		erros.lancarSeHouver();
 		configuracao.salvarServico(Objects.requireNonNull(novo));
 		return ConfiguracaoDaAgendaJson.servico(Objects.requireNonNull(releituraDoServico(id)));

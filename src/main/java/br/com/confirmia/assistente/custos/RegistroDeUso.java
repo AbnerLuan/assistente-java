@@ -72,9 +72,11 @@ public class RegistroDeUso {
 		try {
 			ContagensDeUso n = ContagensDeUso.de(usage);
 			double custo = precos.custoUsd(modelo, usage);
-			jdbc.sql("INSERT INTO uso (conversa_id, jid, agente_id, modelo, tipo, tokens_entrada, tokens_cache_lido, tokens_cache_gravado, tokens_saida, buscas_web, custo_usd, criado_em) "
-					+ "VALUES (NULL, '-', NULL, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS timestamptz))")
-					.params(java.util.Arrays.<Object>asList(modelo, tipo, cabe(n.tokensEntrada()), cabe(n.tokensCacheLido()), cabe(n.tokensCacheGravado()), cabe(n.tokensSaida()),
+			jdbc.sql(
+					"INSERT INTO uso (conversa_id, jid, agente_id, modelo, tipo, tokens_entrada, tokens_cache_lido, tokens_cache_gravado, tokens_saida, buscas_web, custo_usd, criado_em) "
+							+ "VALUES (NULL, '-', NULL, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS timestamptz))")
+					.params(java.util.Arrays.<Object>asList(modelo, tipo, cabe(n.tokensEntrada()), cabe(n.tokensCacheLido()), cabe(n.tokensCacheGravado()),
+							cabe(n.tokensSaida()),
 							cabe(n.buscasWeb()), custo, agora()))
 					.update();
 		}

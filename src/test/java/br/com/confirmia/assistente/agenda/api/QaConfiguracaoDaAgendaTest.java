@@ -34,7 +34,8 @@ import br.com.confirmia.assistente.ia.ClienteAnthropic;
 import tools.jackson.databind.JsonNode;
 
 /** QA da AG2: tenta quebrar as nove rotas de configurar a agenda (corpo malformado, limites, unicode, isolamento, permissões, concorrência, modelo fora do ar). Dados sintéticos; modelo mockado. */
-@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste", "assistente.painel-cliente.ativo=true", "assistente.agenda.ativo=true",
+@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste", "assistente.painel-cliente.ativo=true",
+		"assistente.agenda.ativo=true",
 		"assistente.atendimento.provedor=nuvem", "assistente.anthropic-api-key=chave-falsa-curta", "assistente.email.segundo-plano=false"})
 class QaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 
@@ -66,15 +67,18 @@ class QaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 
 	private static void numeroComBase(long cliente, long numero, String base) {
 		PostgresDeTeste.compartilhado().semearComoDono(cliente,
-				"INSERT INTO numero (id, instancia, apelido, telefone, status, criado_em) VALUES (" + numero + ", 'atend-c" + cliente + "-" + numero + "', 'Recepcao', '550000000" + numero
+				"INSERT INTO numero (id, instancia, apelido, telefone, status, criado_em) VALUES (" + numero + ", 'atend-c" + cliente + "-" + numero
+						+ "', 'Recepcao', '550000000" + numero
 						+ "', 'conectado', now())",
-				"INSERT INTO atendimento_config (numero_id, modo, horario_json, fuso, atualizado_em, ia_base) VALUES (" + numero + ", 'ia_primeiro', '" + HORARIO
+				"INSERT INTO atendimento_config (numero_id, modo, horario_json, fuso, atualizado_em, ia_base) VALUES (" + numero + ", 'ia_primeiro', '"
+						+ HORARIO
 						+ "', 'America/Sao_Paulo', now(), '" + base.replace("'", "''") + "')");
 	}
 
 	private String usuario(long cliente, long id, String login, Map<String, String> funcoes) {
 		var comandos = new ArrayList<String>();
-		comandos.add("INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (" + id + ", '" + login + "', '" + login
+		comandos.add("INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (" + id + ", '" + login + "', '"
+				+ login
 				+ "', 'x', false, now(), now())");
 		funcoes.forEach((f, n) -> comandos.add("INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (" + id + ", '" + f + "', '" + n + "')"));
 		PostgresDeTeste.compartilhado().semearComoDono(cliente, comandos.toArray(String[]::new));
@@ -118,7 +122,8 @@ class QaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 	@Test
 	void qa_ag2_corpo_malformado_ou_vazio_nunca_vira_500_e_nada_e_gravado() {
 		configuracao();
-		String[] corpos = {"", "{", "{\"nome\":", "[]", "null", "\"texto\"", "123", "true", "{\"nome\":\"X\",}", "\u0000", "{\"nome\":\"X\",\"duracao_min\":30}{\"x\":1}"};
+		String[] corpos = {"", "{", "{\"nome\":", "[]", "null", "\"texto\"", "123", "true", "{\"nome\":\"X\",}", "\u0000",
+				"{\"nome\":\"X\",\"duracao_min\":30}{\"x\":1}"};
 		String[] rotas = {"/servicos", "/recursos", "/configuracao"};
 		for (String rota : rotas) {
 			for (String c : corpos) {
@@ -126,7 +131,7 @@ class QaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 				assertThat(status(r)).as(rota + " corpo=[" + c + "] -> " + texto(r)).isBetween(400, 499);
 			}
 		}
-		for (String c : new String[] {"[]", "null", "{", ""}) {
+		for (String c : new String[]{"[]", "null", "{", ""}) {
 			assertThat(status(put(responsavel, "/servicos/1", c))).as("PUT servicos/1 " + c).isBetween(400, 499);
 			assertThat(status(put(responsavel, "/recursos/1", c))).as("PUT recursos/1 " + c).isBetween(400, 499);
 		}
@@ -149,23 +154,30 @@ class QaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 	void qa_ag2_tipos_errados_dao_422_no_campo_e_nada_e_gravado() {
 		configuracao();
 		String[][] casos = {{"{\"nome\":\"X\",\"duracao_min\":\"30\"}", "duracao_min"}, {"{\"nome\":\"X\",\"duracao_min\":30.5}", "duracao_min"},
-				{"{\"nome\":\"X\",\"duracao_min\":true}", "duracao_min"}, {"{\"nome\":\"X\",\"duracao_min\":null}", "duracao_min"}, {"{\"nome\":\"X\",\"duracao_min\":[30]}", "duracao_min"},
-				{"{\"nome\":123,\"duracao_min\":30}", "nome"}, {"{\"nome\":null,\"duracao_min\":30}", "nome"}, {"{\"nome\":[\"a\"],\"duracao_min\":30}", "nome"},
-				{"{\"nome\":\"X\",\"duracao_min\":30,\"ativo\":\"sim\"}", "ativo"}, {"{\"nome\":\"X\",\"duracao_min\":30,\"ia_pode_marcar\":1}", "ia_pode_marcar"},
-				{"{\"nome\":\"X\",\"duracao_min\":30,\"recurso_ids\":\"1\"}", "recurso_ids"}, {"{\"nome\":\"X\",\"duracao_min\":30,\"recurso_ids\":[\"a\"]}", "recurso_ids"},
-				{"{\"nome\":\"X\",\"duracao_min\":30,\"recurso_ids\":[null]}", "recurso_ids"}, {"{\"nome\":\"X\",\"duracao_min\":30,\"recurso_ids\":[-1]}", "recurso_ids"},
-				{"{\"nome\":\"X\",\"duracao_min\":30,\"nota_para_ia\":5}", "nota_para_ia"}, {"{\"nome\":\"X\",\"duracao_min\":99999999999999999999}", "duracao_min"}};
+				{"{\"nome\":\"X\",\"duracao_min\":true}", "duracao_min"}, {"{\"nome\":\"X\",\"duracao_min\":null}", "duracao_min"},
+				{"{\"nome\":\"X\",\"duracao_min\":[30]}", "duracao_min"},
+				{"{\"nome\":123,\"duracao_min\":30}", "nome"}, {"{\"nome\":null,\"duracao_min\":30}", "nome"},
+				{"{\"nome\":[\"a\"],\"duracao_min\":30}", "nome"},
+				{"{\"nome\":\"X\",\"duracao_min\":30,\"ativo\":\"sim\"}", "ativo"},
+				{"{\"nome\":\"X\",\"duracao_min\":30,\"ia_pode_marcar\":1}", "ia_pode_marcar"},
+				{"{\"nome\":\"X\",\"duracao_min\":30,\"recurso_ids\":\"1\"}", "recurso_ids"},
+				{"{\"nome\":\"X\",\"duracao_min\":30,\"recurso_ids\":[\"a\"]}", "recurso_ids"},
+				{"{\"nome\":\"X\",\"duracao_min\":30,\"recurso_ids\":[null]}", "recurso_ids"},
+				{"{\"nome\":\"X\",\"duracao_min\":30,\"recurso_ids\":[-1]}", "recurso_ids"},
+				{"{\"nome\":\"X\",\"duracao_min\":30,\"nota_para_ia\":5}", "nota_para_ia"},
+				{"{\"nome\":\"X\",\"duracao_min\":99999999999999999999}", "duracao_min"}};
 		for (String[] caso : casos) {
 			var r = post(responsavel, "/servicos", caso[0]);
 			assertThat(status(r)).as(caso[0] + " " + texto(r)).isEqualTo(422);
 			assertThat(corpo(r).get("detail").get(0).get("loc").get(1).asString()).as(caso[0]).isEqualTo(caso[1]);
 		}
 		assertThat(contar("agenda_servico")).isZero();
-		for (String e : new String[] {"[]", "\"seg\"", "5", "null"}) {
+		for (String e : new String[]{"[]", "\"seg\"", "5", "null"}) {
 			var r = put(responsavel, "/configuracao", "{\"expediente\":" + e + "}");
 			assertThat(status(r)).as("expediente=" + e + " " + texto(r)).isEqualTo(422);
 		}
-		for (String c : new String[] {"{\"ofertas\":\"3\"}", "{\"ofertas\":null}", "{\"confirmacao_ativa\":\"true\"}", "{\"lista_de_espera\":0}", "{\"fuso\":5}", "{\"modo_ia\":null}"}) {
+		for (String c : new String[]{"{\"ofertas\":\"3\"}", "{\"ofertas\":null}", "{\"confirmacao_ativa\":\"true\"}", "{\"lista_de_espera\":0}", "{\"fuso\":5}",
+				"{\"modo_ia\":null}"}) {
 			assertThat(status(put(responsavel, "/configuracao", c))).as(c).isEqualTo(422);
 		}
 	}
@@ -183,7 +195,7 @@ class QaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 	@Test
 	void qa_ag2_ids_do_caminho_invalidos_nao_viram_500() {
 		configuracao();
-		for (String id : new String[] {"abc", "0", "-1", "1.5", "99999999999999999999", "%20", "1%27%20OR%201=1"}) {
+		for (String id : new String[]{"abc", "0", "-1", "1.5", "99999999999999999999", "%20", "1%27%20OR%201=1"}) {
 			assertThat(status(put(responsavel, "/servicos/" + id, "{}"))).as("servicos/" + id).isBetween(400, 422);
 			assertThat(status(put(responsavel, "/recursos/" + id, "{}"))).as("recursos/" + id).isBetween(400, 422);
 		}
@@ -212,9 +224,11 @@ class QaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 		assertThat(status(post(responsavel, "/servicos", "{\"nome\":\"" + "x".repeat(200_000) + "\",\"duracao_min\":30}"))).isEqualTo(422);
 		assertThat(status(post(responsavel, "/servicos", "{\"nome\":\"   \",\"duracao_min\":30}"))).isEqualTo(422);
 		assertThat(status(post(responsavel, "/servicos", "{\"nome\":\"\\t\\n\",\"duracao_min\":30}"))).isEqualTo(422);
-		assertThat(status(post(responsavel, "/servicos", "{\"nome\":\"A\\u0000B\",\"duracao_min\":30}"))).as("NUL no nome (o Postgres recusa o byte)").isBetween(200, 499);
+		assertThat(status(post(responsavel, "/servicos", "{\"nome\":\"A\\u0000B\",\"duracao_min\":30}"))).as("NUL no nome (o Postgres recusa o byte)")
+				.isBetween(200, 499);
 		assertThat(status(post(responsavel, "/recursos", "{\"tipo\":\"sala\",\"nome\":\"" + "y".repeat(200_000) + "\"}"))).isEqualTo(422);
-		assertThat(status(post(responsavel, "/recursos", "{\"tipo\":\"sala\",\"nome\":\"" + "y".repeat(61) + "\"}"))).as("nome de recurso até 60").isEqualTo(422);
+		assertThat(status(post(responsavel, "/recursos", "{\"tipo\":\"sala\",\"nome\":\"" + "y".repeat(61) + "\"}"))).as("nome de recurso até 60")
+				.isEqualTo(422);
 		assertThat(status(put(responsavel, "/configuracao", "{\"texto_confirmacao\":\"" + "z".repeat(500_000) + "\"}"))).isBetween(400, 499);
 	}
 
@@ -231,7 +245,7 @@ class QaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 	@Test
 	void qa_ag2_duracao_zero_negativa_e_enorme_sao_422_e_5_e_480_sao_aceitos() {
 		configuracao();
-		for (String d : new String[] {"0", "-1", "-30", "4", "481", "2147483647", "2147483648", "-2147483648"}) {
+		for (String d : new String[]{"0", "-1", "-30", "4", "481", "2147483647", "2147483648", "-2147483648"}) {
 			var r = post(responsavel, "/servicos", "{\"nome\":\"X\",\"duracao_min\":" + d + "}");
 			assertThat(status(r)).as("duracao " + d + " " + texto(r)).isEqualTo(422);
 		}
@@ -265,8 +279,10 @@ class QaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 	void qa_ag2_expediente_invertido_sobreposto_vazio_e_malformado() {
 		configuracao();
 		String[] ruins = {"{\"seg\":[[\"08:00\",\"08:00\"]]}", "{\"seg\":[[\"18:00\",\"08:00\"]]}", "{\"seg\":[[\"08:00\",\"12:00\"],[\"11:59\",\"13:00\"]]}",
-				"{\"seg\":[[\"12:00\",\"13:00\"],[\"08:00\",\"12:30\"]]}", "{\"seg\":[[\"8:00\",\"12:00\"]]}", "{\"seg\":[[\"08:00\",\"24:01\"]]}", "{\"seg\":[[\"08:60\",\"12:00\"]]}",
-				"{\"seg\":[[\"08:00\"]]}", "{\"seg\":[[\"08:00\",\"09:00\",\"10:00\"]]}", "{\"seg\":\"08:00-12:00\"}", "{\"seg\":[[8,12]]}", "{\"seg\":[[null,null]]}",
+				"{\"seg\":[[\"12:00\",\"13:00\"],[\"08:00\",\"12:30\"]]}", "{\"seg\":[[\"8:00\",\"12:00\"]]}", "{\"seg\":[[\"08:00\",\"24:01\"]]}",
+				"{\"seg\":[[\"08:60\",\"12:00\"]]}",
+				"{\"seg\":[[\"08:00\"]]}", "{\"seg\":[[\"08:00\",\"09:00\",\"10:00\"]]}", "{\"seg\":\"08:00-12:00\"}", "{\"seg\":[[8,12]]}",
+				"{\"seg\":[[null,null]]}",
 				"{\"xyz\":[[\"08:00\",\"12:00\"]]}", "{\"seg\":null}"};
 		for (String e : ruins) {
 			var r = put(responsavel, "/configuracao", "{\"expediente\":" + e + "}");
@@ -274,14 +290,15 @@ class QaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 			assertThat(corpo(r).get("detail").get(0).get("loc").get(1).asString()).isEqualTo("expediente");
 		}
 		assertThat(configuracao().get("agenda").get("expediente").get("seg").get(0).get(0).asString()).isEqualTo("08:00");
-		assertThat(status(put(responsavel, "/configuracao", "{\"expediente\":{\"seg\":[[\"08:00\",\"12:00\"],[\"12:00\",\"18:00\"]]}}"))).as("faixas coladas").isEqualTo(200);
+		assertThat(status(put(responsavel, "/configuracao", "{\"expediente\":{\"seg\":[[\"08:00\",\"12:00\"],[\"12:00\",\"18:00\"]]}}"))).as("faixas coladas")
+				.isEqualTo(200);
 		assertThat(status(put(responsavel, "/configuracao", "{\"expediente\":{}}"))).isEqualTo(200);
 	}
 
 	@Test
 	void qa_ag2_expediente_do_recurso_invalido_e_422_e_nao_toca_o_recurso() {
 		long id = recursoPadrao();
-		for (String e : new String[] {"{\"ter\":[[\"17:00\",\"09:00\"]]}", "{\"ter\":[[\"09:00\",\"12:00\"],[\"10:00\",\"11:00\"]]}", "[]", "\"x\""}) {
+		for (String e : new String[]{"{\"ter\":[[\"17:00\",\"09:00\"]]}", "{\"ter\":[[\"09:00\",\"12:00\"],[\"10:00\",\"11:00\"]]}", "[]", "\"x\""}) {
 			assertThat(status(put(responsavel, "/recursos/" + id, "{\"expediente\":" + e + "}"))).as(e).isEqualTo(422);
 		}
 		assertThat(configuracao().get("recursos").get(0).get("expediente").isNull()).isTrue();
@@ -290,9 +307,12 @@ class QaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 	@Test
 	void qa_ag2_configuracao_da_agenda_com_valores_fora_de_faixa_e_4xx() {
 		configuracao();
-		String[] ruins = {"{\"fuso\":\"Marte/Base\"}", "{\"fuso\":\"\"}", "{\"modo_ia\":\"xpto\"}", "{\"ofertas\":0}", "{\"ofertas\":-1}", "{\"ofertas\":5}", "{\"antecedencia_min\":-1}",
-				"{\"horizonte_dias\":0}", "{\"horizonte_dias\":-7}", "{\"horizonte_dias\":100000}", "{\"passo_min\":0}", "{\"passo_min\":-5}", "{\"confirmacao_hora\":\"25:00\"}",
-				"{\"confirmacao_hora\":\"abc\"}", "{\"lembrete_min_antes\":-60}", "{\"distribuicao\":\"aleatoria\"}", "{\"max_futuros_por_contato\":-1}", "{\"antecedencia_min\":2147483648}"};
+		String[] ruins = {"{\"fuso\":\"Marte/Base\"}", "{\"fuso\":\"\"}", "{\"modo_ia\":\"xpto\"}", "{\"ofertas\":0}", "{\"ofertas\":-1}", "{\"ofertas\":5}",
+				"{\"antecedencia_min\":-1}",
+				"{\"horizonte_dias\":0}", "{\"horizonte_dias\":-7}", "{\"horizonte_dias\":100000}", "{\"passo_min\":0}", "{\"passo_min\":-5}",
+				"{\"confirmacao_hora\":\"25:00\"}",
+				"{\"confirmacao_hora\":\"abc\"}", "{\"lembrete_min_antes\":-60}", "{\"distribuicao\":\"aleatoria\"}", "{\"max_futuros_por_contato\":-1}",
+				"{\"antecedencia_min\":2147483648}"};
 		for (String c : ruins) {
 			var r = put(responsavel, "/configuracao", c);
 			assertThat(status(r)).as(c + " -> " + texto(r)).isBetween(400, 499);
@@ -351,8 +371,10 @@ class QaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 		long limpeza = servico("Limpeza", 60);
 		var inicio = LocalDateTime.of(2026, 10, 20, 10, 0).atZone(ZoneId.of("America/Sao_Paulo")).toInstant();
 		long agendaId = Long.parseLong(comoSuperusuario("SELECT id FROM agenda WHERE tenant_id = 2"));
-		var marcado = br.com.confirmia.assistente.base.teste.ForaDoContexto.chamar(() -> ContextoDoCliente.executar(new IdDoCliente(2), () -> operacoes.marcar(new PedidoDeMarcacao(agendaId,
-				limpeza, null, inicio, null, null, new PedidoDeMarcacao.Contato(null, "Ana Teste", "5500000000101"), Origem.PAINEL, false, false, "", null, new Autor(Origem.PAINEL, RESPONSAVEL)))));
+		var marcado = br.com.confirmia.assistente.base.teste.ForaDoContexto.chamar(() -> ContextoDoCliente.executar(new IdDoCliente(2),
+				() -> operacoes.marcar(new PedidoDeMarcacao(agendaId,
+						limpeza, null, inicio, null, null, new PedidoDeMarcacao.Contato(null, "Ana Teste", "5500000000101"), Origem.PAINEL, false, false, "",
+						null, new Autor(Origem.PAINEL, RESPONSAVEL)))));
 		var antes = comoSuperusuario("SELECT situacao || '|' || inicio FROM agenda_compromisso WHERE id = " + marcado.id());
 		var r = put(responsavel, "/recursos/" + carla, "{\"ativo\":false,\"nome\":\"Carla\"}");
 		assertThat(status(r)).as(texto(r)).isEqualTo(422);
@@ -378,8 +400,10 @@ class QaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 
 	@Test
 	void qa_ag2_sem_token_token_lixo_e_papel_sem_cliente_config_recebem_401_ou_403_em_todas_as_rotas() {
-		String[][] rotas = {{"GET", "/configuracao", null}, {"PUT", "/configuracao", "{}"}, {"POST", "/recursos", "{\"tipo\":\"sala\",\"nome\":\"S\"}"}, {"PUT", "/recursos/1", "{}"},
-				{"POST", "/servicos", "{\"nome\":\"X\",\"duracao_min\":30}"}, {"PUT", "/servicos/1", "{}"}, {"POST", "/servicos/sugestao", null}, {"POST", "/ligar", null},
+		String[][] rotas = {{"GET", "/configuracao", null}, {"PUT", "/configuracao", "{}"}, {"POST", "/recursos", "{\"tipo\":\"sala\",\"nome\":\"S\"}"},
+				{"PUT", "/recursos/1", "{}"},
+				{"POST", "/servicos", "{\"nome\":\"X\",\"duracao_min\":30}"}, {"PUT", "/servicos/1", "{}"}, {"POST", "/servicos/sugestao", null},
+				{"POST", "/ligar", null},
 				{"POST", "/desligar", null}};
 		for (String[] rota : rotas) {
 			assertThat(status(pedirFora(rota[0], B + rota[1], null, rota[2]))).as("sem token " + rota[0] + rota[1]).isEqualTo(401);
@@ -506,7 +530,8 @@ class QaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 			long[] ids = {carla, bia};
 			var respostas = emParalelo(2, i -> () -> status(put(responsavel, "/recursos/" + ids[i], "{\"ativo\":false}")));
 			assertThat(respostas).as("rodada " + rodada).allMatch(s -> s == 200 || s == 422);
-			assertThat(comoSuperusuario("SELECT count(*) FROM agenda_recurso WHERE tenant_id = 2 AND tipo = 'profissional' AND ativo")).as("rodada " + rodada + " " + respostas)
+			assertThat(comoSuperusuario("SELECT count(*) FROM agenda_recurso WHERE tenant_id = 2 AND tipo = 'profissional' AND ativo"))
+					.as("rodada " + rodada + " " + respostas)
 					.isNotEqualTo("0");
 		}
 	}
@@ -522,7 +547,8 @@ class QaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 	// --- sugestão com o modelo fora do ar ---
 
 	private void modeloRetorna(String json) throws Exception {
-		when(nuvem.criar(any(JsonNode.class), any(ClienteAnthropic.Cancelavel.class))).thenReturn(tools.jackson.databind.json.JsonMapper.builder().build().readTree(json));
+		when(nuvem.criar(any(JsonNode.class), any(ClienteAnthropic.Cancelavel.class)))
+				.thenReturn(tools.jackson.databind.json.JsonMapper.builder().build().readTree(json));
 	}
 
 	@Test
@@ -534,8 +560,9 @@ class QaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 		assertThat(texto(r)).doesNotContain("segredo-falso-123").doesNotContain("Limpeza de pele");
 		when(nuvem.criar(any(JsonNode.class), any(ClienteAnthropic.Cancelavel.class))).thenThrow(new java.net.http.HttpTimeoutException("prazo"));
 		assertThat(status(post(responsavel, "/servicos/sugestao", null))).isEqualTo(503);
-		for (String invalida : new String[] {"{}", "{\"content\":[]}", "{\"content\":[{\"type\":\"text\",\"text\":\"não sei\"}]}", "{\"content\":null}",
-				"{\"content\":[{\"type\":\"tool_use\",\"name\":\"sugerir_servicos\",\"input\":{}}]}", "{\"content\":[{\"type\":\"tool_use\",\"name\":\"sugerir_servicos\",\"input\":{\"nomes\":\"a\"}}]}",
+		for (String invalida : new String[]{"{}", "{\"content\":[]}", "{\"content\":[{\"type\":\"text\",\"text\":\"não sei\"}]}", "{\"content\":null}",
+				"{\"content\":[{\"type\":\"tool_use\",\"name\":\"sugerir_servicos\",\"input\":{}}]}",
+				"{\"content\":[{\"type\":\"tool_use\",\"name\":\"sugerir_servicos\",\"input\":{\"nomes\":\"a\"}}]}",
 				"{\"content\":[{\"type\":\"tool_use\",\"name\":\"sugerir_servicos\",\"input\":{\"nomes\":[1,null,{\"a\":1}]}}]}"}) {
 			modeloRetorna(invalida);
 			comoSuperusuarioExecutar("DELETE FROM uso WHERE tenant_id = 2 AND tipo = 'agenda_sugestao'");
@@ -556,7 +583,9 @@ class QaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 			nomes.append("\"Servico ").append(i).append("\",");
 		}
 		nomes.append("\"  Servico 1  \",\"SERVIÇO 2\",\"\",\"   \",\"").append("n".repeat(200)).append("\"");
-		modeloRetorna("{\"usage\":{\"input_tokens\":5,\"output_tokens\":5},\"content\":[{\"type\":\"tool_use\",\"name\":\"sugerir_servicos\",\"input\":{\"nomes\":[" + nomes + "]}}]}");
+		modeloRetorna(
+				"{\"usage\":{\"input_tokens\":5,\"output_tokens\":5},\"content\":[{\"type\":\"tool_use\",\"name\":\"sugerir_servicos\",\"input\":{\"nomes\":["
+						+ nomes + "]}}]}");
 		var r = post(responsavel, "/servicos/sugestao", null);
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 		var lista = corpo(r).get("nomes");

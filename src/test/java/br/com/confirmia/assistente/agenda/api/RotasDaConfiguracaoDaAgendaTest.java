@@ -32,7 +32,8 @@ import tools.jackson.databind.JsonNode;
  * o assistente "Só eu" e "mais de um profissional" (CAG2.1, CAG2.7, CAG2.8), as validações (CAG2.2), ligar e desligar (CAG2.10), compromissos futuros (CAG2.11), o último profissional (CAG2.12),
  * o isolamento (CAG2.13) e a sugestão que nunca grava (CAG2.6, CAG2.14). Modelo mockado; dados sintéticos.
  */
-@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste", "assistente.painel-cliente.ativo=true", "assistente.agenda.ativo=true",
+@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste", "assistente.painel-cliente.ativo=true",
+		"assistente.agenda.ativo=true",
 		"assistente.atendimento.provedor=nuvem", "assistente.anthropic-api-key=chave-falsa-curta", "assistente.email.segundo-plano=false"})
 class RotasDaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 
@@ -61,21 +62,25 @@ class RotasDaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 	}
 
 	private void ligarAFuncao(long cliente) {
-		var r = pedirFora("PUT", "/api/equipe/clientes/" + cliente + "/acessos/agenda", tokenDoDonoDaEquipe(), "{\"ligada\":true,\"motivo\":\"teste da agenda\"}");
+		var r = pedirFora("PUT", "/api/equipe/clientes/" + cliente + "/acessos/agenda", tokenDoDonoDaEquipe(),
+				"{\"ligada\":true,\"motivo\":\"teste da agenda\"}");
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 	}
 
 	private static void numeroComBase(long cliente, long numero, String base) {
 		PostgresDeTeste.compartilhado().semearComoDono(cliente,
-				"INSERT INTO numero (id, instancia, apelido, telefone, status, criado_em) VALUES (" + numero + ", 'atend-c" + cliente + "-" + numero + "', 'Recepcao', '550000000" + numero
+				"INSERT INTO numero (id, instancia, apelido, telefone, status, criado_em) VALUES (" + numero + ", 'atend-c" + cliente + "-" + numero
+						+ "', 'Recepcao', '550000000" + numero
 						+ "', 'conectado', now())",
-				"INSERT INTO atendimento_config (numero_id, modo, horario_json, fuso, atualizado_em, ia_base) VALUES (" + numero + ", 'ia_primeiro', '" + HORARIO
+				"INSERT INTO atendimento_config (numero_id, modo, horario_json, fuso, atualizado_em, ia_base) VALUES (" + numero + ", 'ia_primeiro', '"
+						+ HORARIO
 						+ "', 'America/Sao_Paulo', now(), '" + base.replace("'", "''") + "')");
 	}
 
 	private String usuario(long cliente, long id, String login, Map<String, String> funcoes) {
 		var comandos = new ArrayList<String>();
-		comandos.add("INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (" + id + ", '" + login + "', '" + login
+		comandos.add("INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (" + id + ", '" + login + "', '"
+				+ login
 				+ "', 'x', false, now(), now())");
 		funcoes.forEach((f, n) -> comandos.add("INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (" + id + ", '" + f + "', '" + n + "')"));
 		PostgresDeTeste.compartilhado().semearComoDono(cliente, comandos.toArray(String[]::new));
@@ -137,8 +142,10 @@ class RotasDaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 	void cag2_4_com_a_funcao_desligada_para_o_cliente_todas_as_rotas_respondem_404_e_o_menu_e_o_de_hoje() {
 		criarCliente(3, "Clinica Sintetica C", "ativo");
 		String c = usuario(3, 390, "resp.c", Map.of("cliente_config", "editar"));
-		String[][] rotas = {{"GET", "/configuracao", null}, {"PUT", "/configuracao", "{}"}, {"POST", "/recursos", "{\"tipo\":\"sala\",\"nome\":\"S\"}"}, {"PUT", "/recursos/1", "{}"},
-				{"POST", "/servicos", "{\"nome\":\"X\",\"duracao_min\":30}"}, {"PUT", "/servicos/1", "{}"}, {"POST", "/servicos/sugestao", null}, {"POST", "/ligar", null},
+		String[][] rotas = {{"GET", "/configuracao", null}, {"PUT", "/configuracao", "{}"}, {"POST", "/recursos", "{\"tipo\":\"sala\",\"nome\":\"S\"}"},
+				{"PUT", "/recursos/1", "{}"},
+				{"POST", "/servicos", "{\"nome\":\"X\",\"duracao_min\":30}"}, {"PUT", "/servicos/1", "{}"}, {"POST", "/servicos/sugestao", null},
+				{"POST", "/ligar", null},
 				{"POST", "/desligar", null}};
 		for (String[] rota : rotas) {
 			var r = pedirFora(rota[0], B + rota[1], c, rota[2]);
@@ -223,8 +230,9 @@ class RotasDaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 	void cag2_9_o_mais_opcoes_do_servico_grava_e_rele_todos_os_campos() {
 		long sala = corpo(post(responsavel, "/recursos", "{\"tipo\":\"sala\",\"nome\":\"Sala 1\"}")).get("id").asLong();
 		long carla = recursoPadrao();
-		var r = post(responsavel, "/servicos", "{\"nome\":\"Peeling\",\"duracao_min\":90,\"pausa_inicio_min\":30,\"pausa_min\":30,\"intervalo_depois_min\":15,\"ia_pode_marcar\":false,"
-				+ "\"nota_para_ia\":\"só depois de avaliação\",\"recurso_ids\":[" + carla + "," + sala + "]}");
+		var r = post(responsavel, "/servicos",
+				"{\"nome\":\"Peeling\",\"duracao_min\":90,\"pausa_inicio_min\":30,\"pausa_min\":30,\"intervalo_depois_min\":15,\"ia_pode_marcar\":false,"
+						+ "\"nota_para_ia\":\"só depois de avaliação\",\"recurso_ids\":[" + carla + "," + sala + "]}");
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
 		var lido = configuracao().get("servicos").get(0);
 		assertThat(lido.get("pausa_inicio_min").asInt()).isEqualTo(30);
@@ -321,9 +329,12 @@ class RotasDaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 		long limpeza = servico("Limpeza de pele", 60);
 		var inicio = LocalDateTime.of(2026, 10, 20, 10, 0).atZone(ZoneId.of("America/Sao_Paulo")).toInstant();
 		long agendaId = Long.parseLong(comoSuperusuario("SELECT id FROM agenda WHERE tenant_id = 2"));
-		var marcado = br.com.confirmia.assistente.base.teste.ForaDoContexto.chamar(() -> ContextoDoCliente.executar(new IdDoCliente(2), () -> operacoes.marcar(new PedidoDeMarcacao(agendaId, limpeza, null, inicio, null, null,
-				new PedidoDeMarcacao.Contato(null, "Ana Teste", "5500000000101"), Origem.PAINEL, false, false, "", null, new Autor(Origem.PAINEL, RESPONSAVEL)))));
-		var antes = comoSuperusuario("SELECT situacao || '|' || inicio || '|' || (SELECT count(*) FROM agenda_ocupacao WHERE compromisso_id = " + marcado.id() + ") FROM agenda_compromisso WHERE id = "
+		var marcado = br.com.confirmia.assistente.base.teste.ForaDoContexto.chamar(() -> ContextoDoCliente.executar(new IdDoCliente(2),
+				() -> operacoes.marcar(new PedidoDeMarcacao(agendaId, limpeza, null, inicio, null, null,
+						new PedidoDeMarcacao.Contato(null, "Ana Teste", "5500000000101"), Origem.PAINEL, false, false, "", null,
+						new Autor(Origem.PAINEL, RESPONSAVEL)))));
+		var antes = comoSuperusuario("SELECT situacao || '|' || inicio || '|' || (SELECT count(*) FROM agenda_ocupacao WHERE compromisso_id = " + marcado.id()
+				+ ") FROM agenda_compromisso WHERE id = "
 				+ marcado.id());
 		var c = configuracao();
 		assertThat(c.get("servicos").get(0).get("compromissos_futuros").asInt()).isEqualTo(1);
@@ -331,7 +342,8 @@ class RotasDaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 		post(responsavel, "/recursos", "{\"tipo\":\"profissional\",\"nome\":\"Bia\"}");
 		assertThat(status(put(responsavel, "/servicos/" + limpeza, "{\"ativo\":false}"))).isEqualTo(200);
 		assertThat(status(put(responsavel, "/recursos/" + carla, "{\"ativo\":false}"))).isEqualTo(200);
-		var depois = comoSuperusuario("SELECT situacao || '|' || inicio || '|' || (SELECT count(*) FROM agenda_ocupacao WHERE compromisso_id = " + marcado.id() + ") FROM agenda_compromisso WHERE id = "
+		var depois = comoSuperusuario("SELECT situacao || '|' || inicio || '|' || (SELECT count(*) FROM agenda_ocupacao WHERE compromisso_id = " + marcado.id()
+				+ ") FROM agenda_compromisso WHERE id = "
 				+ marcado.id());
 		assertThat(depois).isEqualTo(antes);
 		assertThat(configuracao().get("servicos").get(0).get("compromissos_futuros").asInt()).isEqualTo(1);
@@ -365,8 +377,9 @@ class RotasDaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 	void cag2_6_a_sugestao_nunca_grava_servico_filtra_os_ja_cadastrados_e_registra_o_custo() throws Exception {
 		configuracao();
 		servico("Limpeza de Pele", 60);
-		var resposta = tools.jackson.databind.json.JsonMapper.builder().build().readTree("{\"usage\":{\"input_tokens\":50,\"output_tokens\":10},\"content\":[{\"type\":\"tool_use\","
-				+ "\"name\":\"sugerir_servicos\",\"input\":{\"nomes\":[\"limpeza de pele\",\"Design de sobrancelha\"]}}]}");
+		var resposta = tools.jackson.databind.json.JsonMapper.builder().build()
+				.readTree("{\"usage\":{\"input_tokens\":50,\"output_tokens\":10},\"content\":[{\"type\":\"tool_use\","
+						+ "\"name\":\"sugerir_servicos\",\"input\":{\"nomes\":[\"limpeza de pele\",\"Design de sobrancelha\"]}}]}");
 		when(nuvem.criar(any(JsonNode.class), any(ClienteAnthropic.Cancelavel.class))).thenReturn(resposta);
 		long antes = contar("agenda_servico");
 		var r = post(responsavel, "/servicos/sugestao", null);
@@ -374,7 +387,9 @@ class RotasDaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 		assertThat(corpo(r).get("nomes").toString()).isEqualTo("[\"Design de sobrancelha\"]");
 		assertThat(corpo(r).get("motivo").isNull()).isTrue();
 		assertThat(contar("agenda_servico")).isEqualTo(antes);
-		assertThat(comoSuperusuario("SELECT count(*) FROM uso WHERE tenant_id = 2 AND tipo = 'agenda_sugestao' AND conversa_id IS NULL AND tokens_entrada = 50")).isEqualTo("1");
+		assertThat(
+				comoSuperusuario("SELECT count(*) FROM uso WHERE tenant_id = 2 AND tipo = 'agenda_sugestao' AND conversa_id IS NULL AND tokens_entrada = 50"))
+				.isEqualTo("1");
 	}
 
 	@Test

@@ -18,16 +18,21 @@ class MigracaoDaV45Test {
 		var banco = PostgresDeTeste.vazio();
 		var dono = banco.comoDonoSemCliente();
 		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "44");
-		banco.semearComoDono(1, "INSERT INTO agenda (id, nome, fuso, criado_em, atualizado_em) VALUES (1, 'Agenda', 'America/Sao_Paulo', now(), now())", USO.formatted("extracao"));
+		banco.semearComoDono(1, "INSERT INTO agenda (id, nome, fuso, criado_em, atualizado_em) VALUES (1, 'Agenda', 'America/Sao_Paulo', now(), now())",
+				USO.formatted("extracao"));
 		var s = banco.comoSuperusuario();
-		assertThat(MigracaoDaV44Test.um(s, "SELECT count(*) FROM information_schema.columns WHERE table_name = 'agenda' AND column_name = 'ligada_em'")).isEqualTo("0");
+		assertThat(MigracaoDaV44Test.um(s, "SELECT count(*) FROM information_schema.columns WHERE table_name = 'agenda' AND column_name = 'ligada_em'"))
+				.isEqualTo("0");
 		assertThatThrownBy(() -> banco.semearComoDono(1, USO.formatted("agenda_sugestao"))).as("antes da V45 o tipo não existe").isNotNull();
 
 		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V45 é nova sobre a V44").isEqualTo(1);
 		assertThat(MigracaoDaV44Test.um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("45");
-		assertThat(MigracaoDaV44Test.um(s, "SELECT count(*) FROM agenda WHERE ligada_em IS NULL")).as("a agenda de antes fica com ligada_em nula").isEqualTo("1");
-		assertThat(MigracaoDaV44Test.um(s, "SELECT is_nullable FROM information_schema.columns WHERE table_name = 'agenda' AND column_name = 'ligada_em'")).isEqualTo("YES");
-		assertThat(MigracaoDaV44Test.um(s, "SELECT data_type FROM information_schema.columns WHERE table_name = 'agenda' AND column_name = 'ligada_em'")).isEqualTo("timestamp with time zone");
+		assertThat(MigracaoDaV44Test.um(s, "SELECT count(*) FROM agenda WHERE ligada_em IS NULL")).as("a agenda de antes fica com ligada_em nula")
+				.isEqualTo("1");
+		assertThat(MigracaoDaV44Test.um(s, "SELECT is_nullable FROM information_schema.columns WHERE table_name = 'agenda' AND column_name = 'ligada_em'"))
+				.isEqualTo("YES");
+		assertThat(MigracaoDaV44Test.um(s, "SELECT data_type FROM information_schema.columns WHERE table_name = 'agenda' AND column_name = 'ligada_em'"))
+				.isEqualTo("timestamp with time zone");
 		for (String tipo : new String[]{"resposta", "extracao", "resumo", "atendimento_sombra", "atendimento_resposta", "agenda_sugestao"}) {
 			banco.semearComoDono(1, USO.formatted(tipo));
 		}
