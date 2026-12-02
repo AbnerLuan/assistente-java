@@ -515,6 +515,33 @@
   "POST /api/cliente/primeiros-passos": {
    "classe": "global"
   },
+  "GET /api/cliente/agenda/configuracao": {
+   "classe": "global"
+  },
+  "PUT /api/cliente/agenda/configuracao": {
+   "classe": "escrita"
+  },
+  "POST /api/cliente/agenda/recursos": {
+   "classe": "escrita"
+  },
+  "PUT /api/cliente/agenda/recursos/{id}": {
+   "classe": "por_id"
+  },
+  "POST /api/cliente/agenda/servicos": {
+   "classe": "escrita"
+  },
+  "PUT /api/cliente/agenda/servicos/{id}": {
+   "classe": "por_id"
+  },
+  "POST /api/cliente/agenda/servicos/sugestao": {
+   "classe": "escrita"
+  },
+  "POST /api/cliente/agenda/ligar": {
+   "classe": "escrita"
+  },
+  "POST /api/cliente/agenda/desligar": {
+   "classe": "escrita"
+  },
   "GET /api/cliente/uso": {
    "classe": "global"
   },

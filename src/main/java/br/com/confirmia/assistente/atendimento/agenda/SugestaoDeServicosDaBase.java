@@ -81,11 +81,20 @@ public class SugestaoDeServicosDaBase implements SugestaoDeServicos {
 		if (secao == null) {
 			return new ResultadoDaSugestao(List.of(), ResultadoDaSugestao.SEM_SERVICOS_NA_BASE);
 		}
-		if (uso.chamadasNaUltimaHora(TIPO_DE_USO) >= LIMITE_POR_HORA) {
+		// A vaga é reservada antes da chamada (atômica, por cliente): toda tentativa conta, e se a reserva não grava a sugestão é recusada sem chamar o modelo
+		java.util.OptionalLong reserva;
+		try {
+			reserva = uso.reservarSemConversa(modelo, TIPO_DE_USO, LIMITE_POR_HORA);
+		}
+		catch (RuntimeException semReserva) {
+			log.warn("Sugestão de serviços da agenda: não foi possível reservar a vaga", semReserva);
+			throw new ErroDaAgenda("sugestao_indisponivel");
+		}
+		if (reserva.isEmpty()) {
 			throw new ErroDaAgenda("sugestao_limite");
 		}
 		JsonNode resposta = chamar(secao);
-		uso.registrarSemConversa(modelo, TIPO_DE_USO, resposta.path("usage"));
+		uso.completarReserva(reserva.getAsLong(), modelo, resposta.path("usage"));
 		return new ResultadoDaSugestao(limpar(resposta), null);
 	}
 
