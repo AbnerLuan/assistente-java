@@ -54,7 +54,8 @@ public class IndicadoresDaAgendaPadrao implements IndicadoresDaAgenda {
 	@Override
 	public Indicadores calcular(@Nullable Long agendaId, LocalDate de, LocalDate ate, ForaDoHorario regra) {
 		return Objects.requireNonNull(transacao.execute(status -> {
-			List<Agenda> doCalculo = agendaId == null ? agendas.agendas() : List.of(agendas.agenda(agendaId).orElseThrow(() -> new ErroDaAgenda("nao_encontrado")));
+			List<Agenda> doCalculo = agendaId == null ? agendas.agendas()
+					: List.of(agendas.agenda(agendaId).orElseThrow(() -> new ErroDaAgenda("nao_encontrado")));
 			var partes = new ArrayList<Indicadores>();
 			Instant agora = relogio.instant();
 			for (Agenda agenda : doCalculo) {
@@ -96,7 +97,8 @@ public class IndicadoresDaAgendaPadrao implements IndicadoresDaAgenda {
 		var marcados = new PorOrigem(daIa.size(), daEquipe.painel(), daEquipe.grupo());
 		var confirmacoes = indicadores.confirmacoes(id, inicio, fim);
 		var passados = indicadores.situacoesDosPassados(id, inicio, fim, agora);
-		return new Indicadores(marcados, ForaDoHorarioDaIa.de(daIa.size(), fora[0], fora[1], fora[2]), indicadores.eventosPorOrigem(id, "remarcado", inicio, fim),
+		return new Indicadores(marcados, ForaDoHorarioDaIa.de(daIa.size(), fora[0], fora[1], fora[2]),
+				indicadores.eventosPorOrigem(id, "remarcado", inicio, fim),
 				indicadores.eventosPorOrigem(id, "cancelado", inicio, fim), indicadores.eventos(id, "expirado", inicio, fim),
 				Confirmacao.de(confirmacoes.pedidas(), confirmacoes.confirmadas()), Faltas.de(passados.atendidos(), passados.faltas(), passados.semRegistro()),
 				indicadores.recuperadosPelaEspera(id, inicio, fim), ocupacao(agenda, fuso, de, ate, inicio, fim));
@@ -139,7 +141,8 @@ public class IndicadoresDaAgendaPadrao implements IndicadoresDaAgenda {
 					k -> profissional.expedienteJson() == null ? daAgenda : Expediente.de(profissional.expedienteJson(), fuso));
 			var dele = bloqueios.stream().filter(b -> b.recursoId() == null || b.recursoId() == recursoId).map(b -> b.periodo()).toList();
 			var calculo = OcupacaoDoRecurso.calcular(expediente, de, ate, dele, ocupadas);
-			saida.add(new OcupacaoDoProfissional(recursoId, profissional.nome(), calculo.minutosDeExpediente(), calculo.minutosOcupados(), calculo.percentual()));
+			saida.add(
+					new OcupacaoDoProfissional(recursoId, profissional.nome(), calculo.minutosDeExpediente(), calculo.minutosOcupados(), calculo.percentual()));
 		}
 		return saida;
 	}

@@ -23,7 +23,8 @@ import br.com.confirmia.assistente.numeros.EvolutionFalsa;
  * (agenda e número), uma profissional (Carla) e o serviço "Limpeza de pele". Hoje é segunda 14/12/2026 10:00 (relógio injetado). Evolution só a falsa no loopback; modelo mockado; nenhum
  * WhatsApp real; dados sintéticos.
  */
-@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste", "assistente.painel-cliente.ativo=true", "assistente.agenda.ativo=true",
+@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste", "assistente.painel-cliente.ativo=true",
+		"assistente.agenda.ativo=true",
 		"assistente.atendimento.provedor=nuvem", "assistente.anthropic-api-key=chave-falsa-curta", "assistente.email.segundo-plano=false",
 		"assistente.relatorios.ativo=true"})
 abstract class BaseDaAgendaNoPainel extends TesteDaEquipe {
@@ -56,17 +57,20 @@ abstract class BaseDaAgendaNoPainel extends TesteDaEquipe {
 		evo.zerar();
 		criarCliente(CLIENTE, "Clinica Sintetica B", "ativo");
 		PostgresDeTeste.compartilhado().semearComoDono(CLIENTE,
-				"INSERT INTO numero (id, instancia, apelido, telefone, status, criado_em) VALUES (" + NUMERO + ", '" + INSTANCIA + "', 'Recepcao', '5500000000201', 'conectado', now())",
+				"INSERT INTO numero (id, instancia, apelido, telefone, status, criado_em) VALUES (" + NUMERO + ", '" + INSTANCIA
+						+ "', 'Recepcao', '5500000000201', 'conectado', now())",
 				"INSERT INTO atendimento_config (numero_id, modo, horario_json, fuso, atualizado_em) VALUES (" + NUMERO + ", 'ia_primeiro', '" + HORARIO
 						+ "', 'America/Sao_Paulo', now())");
 		evo.instancia(INSTANCIA, "open", "5500000000201@s.whatsapp.net");
-		responsavel = usuario(290, "resp.b", Map.of("cliente_config", "editar", "agenda", "editar", "atendimento_conversas", "editar", "atendimento_indicadores", "ver", "cliente_relatorio", "ver"));
+		responsavel = usuario(290, "resp.b", Map.of("cliente_config", "editar", "agenda", "editar", "atendimento_conversas", "editar",
+				"atendimento_indicadores", "ver", "cliente_relatorio", "ver"));
 		soIndicadores = usuario(291, "ind.b", Map.of("atendimento_indicadores", "ver"));
 		semIndicadores = usuario(292, "sem.b", Map.of("agenda", "ver"));
 		mudarFuncao(true);
 		// abrir a agenda cria a padrão (e aponta o número); a configuração é a da clínica de teste
 		assertThat(status(pedirFora("GET", "/api/cliente/agenda", responsavel, null))).isEqualTo(200);
-		assertThat(status(pedirFora("PUT", "/api/cliente/agenda/configuracao", responsavel, "{\"expediente\":" + HORARIO + ",\"fuso\":\"America/Sao_Paulo\"}"))).isEqualTo(200);
+		assertThat(status(pedirFora("PUT", "/api/cliente/agenda/configuracao", responsavel, "{\"expediente\":" + HORARIO + ",\"fuso\":\"America/Sao_Paulo\"}")))
+				.isEqualTo(200);
 		agendaId = Long.parseLong(comoSuperusuario("SELECT id FROM agenda WHERE tenant_id = " + CLIENTE));
 		carla = Long.parseLong(comoSuperusuario("SELECT id FROM agenda_recurso WHERE tenant_id = " + CLIENTE + " ORDER BY id LIMIT 1"));
 		var s = pedirFora("POST", "/api/cliente/agenda/servicos", responsavel, "{\"nome\":\"Limpeza de pele\",\"duracao_min\":60}");
@@ -85,7 +89,8 @@ abstract class BaseDaAgendaNoPainel extends TesteDaEquipe {
 
 	String usuario(long id, String login, Map<String, String> funcoes) {
 		var comandos = new ArrayList<String>();
-		comandos.add("INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (" + id + ", '" + login + "', '" + login
+		comandos.add("INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (" + id + ", '" + login + "', '"
+				+ login
 				+ "', 'x', false, now(), now())");
 		funcoes.forEach((f, n) -> comandos.add("INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (" + id + ", '" + f + "', '" + n + "')"));
 		PostgresDeTeste.compartilhado().semearComoDono(CLIENTE, comandos.toArray(String[]::new));
@@ -95,10 +100,12 @@ abstract class BaseDaAgendaNoPainel extends TesteDaEquipe {
 	/** Uma conversa individual do número, autorizada. Devolve o id. */
 	long conversa(String jid) {
 		PostgresDeTeste.compartilhado().semearComoDono(CLIENTE,
-				"INSERT INTO conversa (numero_id, jid, apelido, tipo_jid, destino_tipo, destino_id, destino_modulo, autorizada, criada_em) VALUES (" + NUMERO + ", '" + jid
+				"INSERT INTO conversa (numero_id, jid, apelido, tipo_jid, destino_tipo, destino_id, destino_modulo, autorizada, criada_em) VALUES (" + NUMERO
+						+ ", '" + jid
 						+ "', NULL, 'individual', 'MODULO', NULL, 'atendimento', true, now())");
 		long id = Long.parseLong(comoSuperusuario("SELECT id FROM conversa WHERE tenant_id = " + CLIENTE + " AND jid = '" + jid + "'"));
-		PostgresDeTeste.compartilhado().semearComoDono(CLIENTE, "INSERT INTO atendimento_conversa (conversa_id, estado, atualizado_em) VALUES (" + id + ", 'ia', now())");
+		PostgresDeTeste.compartilhado().semearComoDono(CLIENTE,
+				"INSERT INTO atendimento_conversa (conversa_id, estado, atualizado_em) VALUES (" + id + ", 'ia', now())");
 		return id;
 	}
 
@@ -111,13 +118,17 @@ abstract class BaseDaAgendaNoPainel extends TesteDaEquipe {
 	/** Um compromisso do serviço de limpeza, da conversa dada (ou sem), e os eventos dele (tipo, origem, momento local e, no criado de quem nasceu pendente, o quarto campo "pendente"). */
 	void compromisso(long id, String origem, Long conversaId, String situacao, String inicio, String fim, String... eventos) {
 		var comandos = new ArrayList<String>();
-		comandos.add("INSERT INTO agenda_compromisso (id, agenda_id, servico_id, conversa_id, contato_nome, inicio, fim, situacao, origem, criado_em, atualizado_em) VALUES (" + id
-				+ ", " + agendaId + ", " + limpeza + ", " + conversaId + ", 'Contato " + id + "', " + l(inicio) + ", " + l(fim) + ", '" + situacao + "', '" + origem + "', now(), now())");
+		comandos.add(
+				"INSERT INTO agenda_compromisso (id, agenda_id, servico_id, conversa_id, contato_nome, inicio, fim, situacao, origem, criado_em, atualizado_em) VALUES ("
+						+ id
+						+ ", " + agendaId + ", " + limpeza + ", " + conversaId + ", 'Contato " + id + "', " + l(inicio) + ", " + l(fim) + ", '" + situacao
+						+ "', '" + origem + "', now(), now())");
 		for (String e : eventos) {
 			String[] p = e.split("\\|");
 			// o quarto campo "pendente" é a marca do criado de quem nasceu pendente (de_inicio = início), como a operação real grava
 			String deInicio = p.length > 3 && p[3].equals("pendente") ? l(inicio) : "NULL";
-			comandos.add("INSERT INTO agenda_evento (compromisso_id, tipo, origem, de_inicio, em) VALUES (" + id + ", '" + p[0] + "', '" + p[1] + "', " + deInicio + ", " + l(p[2]) + ")");
+			comandos.add("INSERT INTO agenda_evento (compromisso_id, tipo, origem, de_inicio, em) VALUES (" + id + ", '" + p[0] + "', '" + p[1] + "', "
+					+ deInicio + ", " + l(p[2]) + ")");
 		}
 		PostgresDeTeste.compartilhado().semearComoDono(CLIENTE, comandos.toArray(String[]::new));
 	}

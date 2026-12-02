@@ -77,8 +77,10 @@ class UsoDaIaNaAgenda {
 		}
 		BigDecimal porMarcacao = marcacoes == 0 ? null : custoDasMarcacoes.divide(BigDecimal.valueOf(marcacoes), CASAS, RoundingMode.HALF_UP);
 		var envios = indicadores.enviosAtivos(desde, ate).stream().map(e -> new UsoDaIaNaAgendaOut.Envio(e.tipo(), e.estado(), e.quantos())).toList();
-		return new UsoDaIaNaAgendaOut(new UsoDaIaNaAgendaOut.Periodo(desde.toString(), ate.toString(), (int) ChronoUnit.DAYS.between(desde, ate) + 1), voltas.size(),
-				new UsoDaIaNaAgendaOut.Voltas(media(voltas), p90(voltas)), foraDoContrato, marcacoes, custoDasMarcacoes.setScale(CASAS, RoundingMode.HALF_UP), porMarcacao,
+		return new UsoDaIaNaAgendaOut(new UsoDaIaNaAgendaOut.Periodo(desde.toString(), ate.toString(), (int) ChronoUnit.DAYS.between(desde, ate) + 1),
+				voltas.size(),
+				new UsoDaIaNaAgendaOut.Voltas(media(voltas), p90(voltas)), foraDoContrato, marcacoes, custoDasMarcacoes.setScale(CASAS, RoundingMode.HALF_UP),
+				porMarcacao,
 				comandosDoGrupo(inicio, fim), envios);
 	}
 
@@ -105,7 +107,8 @@ class UsoDaIaNaAgenda {
 	}
 
 	private static @Nullable Double media(java.util.List<Integer> voltas) {
-		return voltas.isEmpty() ? null : BigDecimal.valueOf(voltas.stream().mapToInt(Integer::intValue).average().orElse(0)).setScale(1, RoundingMode.HALF_UP).doubleValue();
+		return voltas.isEmpty() ? null
+				: BigDecimal.valueOf(voltas.stream().mapToInt(Integer::intValue).average().orElse(0)).setScale(1, RoundingMode.HALF_UP).doubleValue();
 	}
 
 	/** O p90 pelo posto mais próximo: o menor valor com pelo menos 90% dos pedidos até ele. */

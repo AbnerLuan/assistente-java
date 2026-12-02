@@ -66,7 +66,8 @@ public class RepositorioDosIndicadores {
 
 	/** Quantos eventos de um tipo houve no período, de qualquer origem. */
 	public long eventos(long agendaId, String tipo, Instant de, Instant ate) {
-		return jdbc.sql("SELECT count(*) FROM agenda_evento e JOIN agenda_compromisso c ON c.id = e.compromisso_id WHERE c.agenda_id = ? AND e.tipo = ? AND e.em >= ? AND e.em < ?")
+		return jdbc.sql(
+				"SELECT count(*) FROM agenda_evento e JOIN agenda_compromisso c ON c.id = e.compromisso_id WHERE c.agenda_id = ? AND e.tipo = ? AND e.em >= ? AND e.em < ?")
 				.params(agendaId, tipo, ts(de), ts(ate)).query(Long.class).single();
 	}
 
@@ -75,16 +76,19 @@ public class RepositorioDosIndicadores {
 	 * {@code aprovado} de compromisso da IA (pelo momento da aprovação, de quem for). O que nasceu pendente (o {@code criado} leva {@code de_inicio}) só conta pelo {@code aprovado}: o pendente recusado pela equipe não conta.
 	 */
 	public List<MarcadoPelaIa> marcadosPelaIa(long agendaId, Instant de, Instant ate) {
-		return jdbc.sql("""
-				SELECT cv.numero_id, %s AS em_ms FROM (
-				  SELECT e.compromisso_id, e.em FROM agenda_evento e JOIN agenda_compromisso c ON c.id = e.compromisso_id
-				   WHERE c.agenda_id = ? AND e.tipo = 'criado' AND e.origem = 'ia' AND c.origem = 'ia' AND e.em >= ? AND e.em < ? AND c.situacao <> 'pendente' AND e.de_inicio IS NULL
-				     AND NOT EXISTS (SELECT 1 FROM agenda_evento x WHERE x.compromisso_id = c.id AND x.tipo IN ('aprovado', 'expirado'))
-				  UNION ALL
-				  SELECT e.compromisso_id, e.em FROM agenda_evento e JOIN agenda_compromisso c ON c.id = e.compromisso_id
-				   WHERE c.agenda_id = ? AND e.tipo = 'aprovado' AND c.origem = 'ia' AND e.em >= ? AND e.em < ?
-				) t JOIN agenda_compromisso c ON c.id = t.compromisso_id LEFT JOIN conversa cv ON cv.id = c.conversa_id
-				""".formatted(ms("t.em"))).params(agendaId, ts(de), ts(ate), agendaId, ts(de), ts(ate)).query((rs, i) -> {
+		return jdbc
+				.sql("""
+						SELECT cv.numero_id, %s AS em_ms FROM (
+						  SELECT e.compromisso_id, e.em FROM agenda_evento e JOIN agenda_compromisso c ON c.id = e.compromisso_id
+						   WHERE c.agenda_id = ? AND e.tipo = 'criado' AND e.origem = 'ia' AND c.origem = 'ia' AND e.em >= ? AND e.em < ? AND c.situacao <> 'pendente' AND e.de_inicio IS NULL
+						     AND NOT EXISTS (SELECT 1 FROM agenda_evento x WHERE x.compromisso_id = c.id AND x.tipo IN ('aprovado', 'expirado'))
+						  UNION ALL
+						  SELECT e.compromisso_id, e.em FROM agenda_evento e JOIN agenda_compromisso c ON c.id = e.compromisso_id
+						   WHERE c.agenda_id = ? AND e.tipo = 'aprovado' AND c.origem = 'ia' AND e.em >= ? AND e.em < ?
+						) t JOIN agenda_compromisso c ON c.id = t.compromisso_id LEFT JOIN conversa cv ON cv.id = c.conversa_id
+						"""
+						.formatted(ms("t.em")))
+				.params(agendaId, ts(de), ts(ate), agendaId, ts(de), ts(ate)).query((rs, i) -> {
 					long numero = rs.getLong("numero_id");
 					return new MarcadoPelaIa(rs.wasNull() ? null : numero, Instant.ofEpochMilli(rs.getLong("em_ms")));
 				}).list();
@@ -98,13 +102,15 @@ public class RepositorioDosIndicadores {
 
 	/** Os compromissos com início no período que receberam a confirmação, e os que confirmaram antes do início. */
 	public Confirmacoes confirmacoes(long agendaId, Instant de, Instant ate) {
-		return jdbc.sql("""
-				SELECT count(*) AS pedidas,
-				       count(*) FILTER (WHERE EXISTS (SELECT 1 FROM agenda_evento k WHERE k.compromisso_id = c.id AND k.tipo = 'confirmado' AND k.em < c.inicio)) AS confirmadas
-				  FROM agenda_compromisso c
-				 WHERE c.agenda_id = ? AND c.inicio >= ? AND c.inicio < ?
-				   AND EXISTS (SELECT 1 FROM agenda_evento p WHERE p.compromisso_id = c.id AND p.tipo = 'confirmacao_pedida')
-				""").params(agendaId, ts(de), ts(ate)).query((rs, i) -> new Confirmacoes(rs.getLong("pedidas"), rs.getLong("confirmadas"))).single();
+		return jdbc
+				.sql("""
+						SELECT count(*) AS pedidas,
+						       count(*) FILTER (WHERE EXISTS (SELECT 1 FROM agenda_evento k WHERE k.compromisso_id = c.id AND k.tipo = 'confirmado' AND k.em < c.inicio)) AS confirmadas
+						  FROM agenda_compromisso c
+						 WHERE c.agenda_id = ? AND c.inicio >= ? AND c.inicio < ?
+						   AND EXISTS (SELECT 1 FROM agenda_evento p WHERE p.compromisso_id = c.id AND p.tipo = 'confirmacao_pedida')
+						""")
+				.params(agendaId, ts(de), ts(ate)).query((rs, i) -> new Confirmacoes(rs.getLong("pedidas"), rs.getLong("confirmadas"))).single();
 	}
 
 	/** Os atendidos e as faltas dos compromissos com início no período, e os já terminados que seguem marcados ou confirmados (nem um nem outro). */
@@ -129,8 +135,10 @@ public class RepositorioDosIndicadores {
 
 	/** Os profissionais da agenda (ativos ou não), por ordem. */
 	public List<Recurso> profissionais(long agendaId) {
-		return jdbc.sql("SELECT id, nome, expediente_json::text AS expediente, ordem, ativo FROM agenda_recurso WHERE agenda_id = ? AND tipo = 'profissional' ORDER BY ordem, id")
-				.param(agendaId).query((rs, i) -> new Recurso(rs.getLong("id"), agendaId, br.com.confirmia.assistente.agenda.Tipo.PROFISSIONAL, rs.getString("nome"),
+		return jdbc.sql(
+				"SELECT id, nome, expediente_json::text AS expediente, ordem, ativo FROM agenda_recurso WHERE agenda_id = ? AND tipo = 'profissional' ORDER BY ordem, id")
+				.param(agendaId)
+				.query((rs, i) -> new Recurso(rs.getLong("id"), agendaId, br.com.confirmia.assistente.agenda.Tipo.PROFISSIONAL, rs.getString("nome"),
 						rs.getString("expediente"), rs.getInt("ordem"), rs.getBoolean("ativo")))
 				.list();
 	}
@@ -150,7 +158,8 @@ public class RepositorioDosIndicadores {
 
 	/** Algum evento da agenda no período? */
 	public boolean temEvento(long agendaId, Instant de, Instant ate) {
-		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM agenda_evento e JOIN agenda_compromisso c ON c.id = e.compromisso_id WHERE c.agenda_id = ? AND e.em >= ? AND e.em < ?)")
+		return jdbc.sql(
+				"SELECT EXISTS (SELECT 1 FROM agenda_evento e JOIN agenda_compromisso c ON c.id = e.compromisso_id WHERE c.agenda_id = ? AND e.em >= ? AND e.em < ?)")
 				.params(agendaId, ts(de), ts(ate)).query(Boolean.class).single();
 	}
 
@@ -158,7 +167,8 @@ public class RepositorioDosIndicadores {
 	public List<br.com.confirmia.assistente.agenda.IndicadoresDaAgenda.EnvioDoPeriodo> enviosAtivos(Instant de, Instant ate) {
 		return jdbc.sql("SELECT tipo, estado, count(*) AS quantos FROM agenda_envio WHERE reservada_em >= ? AND reservada_em < ? "
 				+ "AND tipo NOT IN ('resposta_da_agenda', 'efeitos_aplicados') GROUP BY tipo, estado ORDER BY tipo, estado").params(ts(de), ts(ate))
-				.query((rs, i) -> new br.com.confirmia.assistente.agenda.IndicadoresDaAgenda.EnvioDoPeriodo(rs.getString("tipo"), rs.getString("estado"), rs.getLong("quantos")))
+				.query((rs, i) -> new br.com.confirmia.assistente.agenda.IndicadoresDaAgenda.EnvioDoPeriodo(rs.getString("tipo"), rs.getString("estado"),
+						rs.getLong("quantos")))
 				.list();
 	}
 }

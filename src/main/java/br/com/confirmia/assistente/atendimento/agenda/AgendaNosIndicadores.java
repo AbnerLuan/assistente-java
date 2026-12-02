@@ -31,7 +31,8 @@ public class AgendaNosIndicadores {
 	private final ForaDoHorarioDoNumero foraDoHorario;
 	private final Clock relogio;
 
-	AgendaNosIndicadores(PortaoDaAgenda portao, ConsultasDaAgenda consultas, IndicadoresDaAgenda indicadores, ForaDoHorarioDoNumero foraDoHorario, Clock relogio) {
+	AgendaNosIndicadores(PortaoDaAgenda portao, ConsultasDaAgenda consultas, IndicadoresDaAgenda indicadores, ForaDoHorarioDoNumero foraDoHorario,
+			Clock relogio) {
 		this.portao = portao;
 		this.consultas = consultas;
 		this.indicadores = indicadores;

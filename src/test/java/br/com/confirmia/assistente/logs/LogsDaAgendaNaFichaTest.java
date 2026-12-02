@@ -35,7 +35,8 @@ class LogsDaAgendaNaFichaTest extends TesteDaEquipe {
 	}
 
 	private static String log(String nivel, String origem, String mensagem, String cliente) {
-		return "INSERT INTO log_servidor (criado_em, nivel, origem, mensagem, cliente_id) VALUES (now(), '" + nivel + "', '" + origem + "', '" + mensagem + "', " + cliente + ")";
+		return "INSERT INTO log_servidor (criado_em, nivel, origem, mensagem, cliente_id) VALUES (now(), '" + nivel + "', '" + origem + "', '" + mensagem
+				+ "', " + cliente + ")";
 	}
 
 	private List<String> mensagens(String url, String token) {

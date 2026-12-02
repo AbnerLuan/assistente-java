@@ -11,7 +11,8 @@ import org.jspecify.annotations.Nullable;
  * Os indicadores da agenda de um período (AG8, DG8.3), derivados na hora de {@code agenda_evento}, {@code agenda_compromisso} e {@code agenda_ocupacao}. Só números: nenhum nome nem telefone.
  * Os percentuais têm uma casa e são {@code null} quando o denominador é zero.
  */
-public record Indicadores(PorOrigem marcados, ForaDoHorarioDaIa foraDoHorario, PorOrigem remarcados, PorOrigem cancelados, long expirados, Confirmacao confirmacao, Faltas faltas,
+public record Indicadores(PorOrigem marcados, ForaDoHorarioDaIa foraDoHorario, PorOrigem remarcados, PorOrigem cancelados, long expirados,
+		Confirmacao confirmacao, Faltas faltas,
 		long recuperadosPelaEspera, List<OcupacaoDoProfissional> ocupacao) {
 
 	/** Uma contagem por quem fez. */
@@ -94,7 +95,8 @@ public record Indicadores(PorOrigem marcados, ForaDoHorarioDaIa foraDoHorario, P
 			recuperados += i.recuperadosPelaEspera;
 			ocupacao.addAll(i.ocupacao);
 		}
-		return new Indicadores(marcados, ForaDoHorarioDaIa.de(marcados.ia, feriado, fimDeSemana, noite), remarcados, cancelados, expirados, Confirmacao.de(pedidas, confirmadas),
+		return new Indicadores(marcados, ForaDoHorarioDaIa.de(marcados.ia, feriado, fimDeSemana, noite), remarcados, cancelados, expirados,
+				Confirmacao.de(pedidas, confirmadas),
 				Faltas.de(atendidos, faltou, semRegistro), recuperados, List.copyOf(ocupacao));
 	}
 }

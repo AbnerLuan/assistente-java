@@ -149,7 +149,8 @@ class IndicadoresDaAgendaNoPainelTest extends BaseDaAgendaNoPainel {
 	@Test
 	void cag8_4_pendente_da_ia_recusado_pela_equipe_nao_conta_como_marcado_nem_como_fora_do_horario() {
 		// nasceu pendente às 22h (noite), a equipe recusou: nunca virou aprovado
-		compromisso(305, "ia", conversa, "cancelado", "2026-12-19T10:00", "2026-12-19T11:00", "criado|ia|2026-12-09T22:00|pendente", "cancelado|painel|2026-12-10T09:00");
+		compromisso(305, "ia", conversa, "cancelado", "2026-12-19T10:00", "2026-12-19T11:00", "criado|ia|2026-12-09T22:00|pendente",
+				"cancelado|painel|2026-12-10T09:00");
 
 		JsonNode s = secao(responsavel, "?" + PERIODO);
 

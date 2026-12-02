@@ -12,7 +12,8 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
  * A resposta de {@code GET /api/cliente/agenda/situacao} (AG8, DG8.6): o retrato da agenda de um cliente, que a ficha da equipe lê pelo acesso. Só configuração e contagens, nenhum dado de
  * contato. Com a função desligada só {@code ligada} (falso) vem; o resto some.
  */
-@JsonPropertyOrder({"ligada", "agenda_ativa", "modo_ia", "fuso", "servicos", "recursos", "numeros", "grupo_configurado", "confirmacao", "lembrete", "lista_de_espera",
+@JsonPropertyOrder({"ligada", "agenda_ativa", "modo_ia", "fuso", "servicos", "recursos", "numeros", "grupo_configurado", "confirmacao", "lembrete",
+		"lista_de_espera",
 		"avisos_ao_dono"})
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record SituacaoDaAgenda(boolean ligada, @JsonProperty("agenda_ativa") @Nullable Boolean agendaAtiva, @JsonProperty("modo_ia") @Nullable String modoIa,

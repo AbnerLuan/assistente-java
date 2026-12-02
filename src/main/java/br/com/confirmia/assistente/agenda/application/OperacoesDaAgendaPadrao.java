@@ -232,7 +232,8 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 				p.encaixe(), p.observacao() == null ? "" : p.observacao(), pendenteAte, p.waMsgId(), p.autor().usuarioId(), agora);
 		gravarOcupacoes(id, escolhidos, p.inicio(), fim, duracaoMin, pausaInicio, pausa, p.encaixe());
 		// O criado de quem nasce pendente leva o início também em de_inicio: é a marca de que o compromisso nasceu pendente (os indicadores da AG8 contam o da IA só pelo aprovado)
-		registrar(id, repositorio.inserirEvento(id, "criado", p.origem(), p.pendente() ? p.inicio() : null, p.inicio(), p.autor().usuarioId(), agora), "criado", p.origem());
+		registrar(id, repositorio.inserirEvento(id, "criado", p.origem(), p.pendente() ? p.inicio() : null, p.inicio(), p.autor().usuarioId(), agora), "criado",
+				p.origem());
 		return repositorio.compromisso(id, false).orElseThrow();
 	}
 

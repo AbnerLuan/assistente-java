@@ -139,22 +139,28 @@ final class CenarioDosIndicadores {
 
 	private void compromisso(long id, String origem, Integer conversa, String situacao, String inicio, String fim) {
 		boolean encaixe = id == 118;
-		comandos.add("INSERT INTO agenda_compromisso (id, agenda_id, servico_id, conversa_id, contato_nome, inicio, fim, situacao, origem, encaixe, criado_em, atualizado_em) VALUES (" + id + ", "
-				+ t.agendaId + ", " + t.corteId + ", " + conversa + ", 'Contato " + id + "', " + l(inicio) + ", " + l(fim) + ", '" + situacao + "', '" + origem + "', " + encaixe
-				+ ", now(), now())");
+		comandos.add(
+				"INSERT INTO agenda_compromisso (id, agenda_id, servico_id, conversa_id, contato_nome, inicio, fim, situacao, origem, encaixe, criado_em, atualizado_em) VALUES ("
+						+ id + ", "
+						+ t.agendaId + ", " + t.corteId + ", " + conversa + ", 'Contato " + id + "', " + l(inicio) + ", " + l(fim) + ", '" + situacao + "', '"
+						+ origem + "', " + encaixe
+						+ ", now(), now())");
 	}
 
 	private void evento(long compromisso, String tipo, String origem, String em) {
-		comandos.add("INSERT INTO agenda_evento (compromisso_id, tipo, origem, em) VALUES (" + compromisso + ", '" + tipo + "', '" + origem + "', " + l(em) + ")");
+		comandos.add(
+				"INSERT INTO agenda_evento (compromisso_id, tipo, origem, em) VALUES (" + compromisso + ", '" + tipo + "', '" + origem + "', " + l(em) + ")");
 	}
 
 	private void ocupacao(long compromisso, long recurso, String inicio, String fim, boolean encaixe) {
-		comandos.add("INSERT INTO agenda_ocupacao (compromisso_id, recurso_id, periodo, encaixe) VALUES (" + compromisso + ", " + recurso + ", tstzrange(" + l(inicio) + ", " + l(fim) + ", '[)'), "
+		comandos.add("INSERT INTO agenda_ocupacao (compromisso_id, recurso_id, periodo, encaixe) VALUES (" + compromisso + ", " + recurso + ", tstzrange("
+				+ l(inicio) + ", " + l(fim) + ", '[)'), "
 				+ encaixe + ")");
 	}
 
 	private void bloqueio(Long recurso, String inicio, String fim) {
-		comandos.add("INSERT INTO agenda_bloqueio (agenda_id, recurso_id, periodo, motivo, origem, criado_em) VALUES (" + t.agendaId + ", " + recurso + ", tstzrange(" + l(inicio) + ", " + l(fim)
+		comandos.add("INSERT INTO agenda_bloqueio (agenda_id, recurso_id, periodo, motivo, origem, criado_em) VALUES (" + t.agendaId + ", " + recurso
+				+ ", tstzrange(" + l(inicio) + ", " + l(fim)
 				+ ", '[)'), '', 'painel', now())");
 	}
 }

@@ -19,7 +19,8 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
  */
 class DesligarAAgendaTest extends BaseDaAgendaNoPainel {
 
-	private static final String[] TABELAS = {"agenda_compromisso", "agenda_evento", "agenda_ocupacao", "agenda_espera", "agenda_envio", "agenda_servico", "agenda_recurso", "agenda"};
+	private static final String[] TABELAS = {"agenda_compromisso", "agenda_evento", "agenda_ocupacao", "agenda_espera", "agenda_envio", "agenda_servico",
+			"agenda_recurso", "agenda"};
 
 	@Autowired
 	LacoDaConfirmacao confirmacao;
@@ -57,10 +58,12 @@ class DesligarAAgendaTest extends BaseDaAgendaNoPainel {
 		// um pendente da IA que vence às 17:30 e uma entrada na lista de espera
 		PostgresDeTeste.compartilhado().semearComoDono(CLIENTE,
 				"INSERT INTO agenda_compromisso (id, agenda_id, servico_id, conversa_id, contato_nome, inicio, fim, situacao, origem, pendente_ate, criado_em, atualizado_em) VALUES (312, "
-						+ agendaId + ", " + limpeza + ", " + conversa + ", 'Contato 312', " + l("2026-12-16T10:00") + ", " + l("2026-12-16T11:00") + ", 'pendente', 'ia', "
+						+ agendaId + ", " + limpeza + ", " + conversa + ", 'Contato 312', " + l("2026-12-16T10:00") + ", " + l("2026-12-16T11:00")
+						+ ", 'pendente', 'ia', "
 						+ l("2026-12-14T17:30") + ", now(), now())",
 				"INSERT INTO agenda_evento (compromisso_id, tipo, origem, em) VALUES (312, 'criado', 'ia', " + l("2026-12-14T09:00") + ")",
-				"INSERT INTO agenda_espera (agenda_id, conversa_id, servico_id, valido_ate, criado_em) VALUES (" + agendaId + ", " + conversa + ", " + limpeza + ", '2026-12-30', now())");
+				"INSERT INTO agenda_espera (agenda_id, conversa_id, servico_id, valido_ate, criado_em) VALUES (" + agendaId + ", " + conversa + ", " + limpeza
+						+ ", '2026-12-30', now())");
 
 		assertThat(voltaDaConfirmacao()).as("a primeira confirmação sai").isEqualTo(1);
 		long enviadas = enviosAoWhatsApp();

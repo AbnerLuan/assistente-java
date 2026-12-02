@@ -17,12 +17,14 @@ class DesligarAAgendaNaIaTest extends BaseDaAgendaNaIa {
 
 	@Test
 	void cag8_1_desligada_a_funcao_o_proximo_pedido_a_ia_e_o_golden_sem_ferramentas_e_nada_da_agenda_e_apagado() {
-		semearAg("INSERT INTO agenda_compromisso (id, agenda_id, servico_id, contato_nome, inicio, fim, situacao, origem, criado_em, atualizado_em) VALUES (1, 1, 1, 'Contato', "
-				+ "'2026-10-19 12:00:00+00', '2026-10-19 13:00:00+00', 'marcado', 'painel', now(), now())");
+		semearAg(
+				"INSERT INTO agenda_compromisso (id, agenda_id, servico_id, contato_nome, inicio, fim, situacao, origem, criado_em, atualizado_em) VALUES (1, 1, 1, 'Contato', "
+						+ "'2026-10-19 12:00:00+00', '2026-10-19 13:00:00+00', 'marcado', 'painel', now(), now())");
 		long antes = contarDaAgenda("agenda_compromisso");
 		ligarAFuncao(false);
 		JsonNode caso = Oraculo12b.linhas("parametros").stream().filter(c -> c.get("nome").asString().equals("integracao_base")).findFirst().orElseThrow();
-		config(numA, "modo", "sombra", "ia_instrucoes", caso.get("config").get("ia_instrucoes").asString(), "ia_base", caso.get("config").get("ia_base").asString());
+		config(numA, "modo", "sombra", "ia_instrucoes", caso.get("config").get("ia_instrucoes").asString(), "ia_base",
+				caso.get("config").get("ia_base").asString());
 		PonteDasFalsas.nuvemRoteiro(Nuvem.naoResponder("x"));
 
 		cicloCom("oi, quero ver meu pedido");

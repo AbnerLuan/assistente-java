@@ -28,10 +28,10 @@ public record ConteudoDoRelatorio(String desde, String ate, int dias, @Nullable 
 	 * O bloco "Agenda" (spec AG8, DG8.5): marcados por origem, os marcados pela IA fora do horário, faltas e taxa e os horários recuperados pela lista de espera. Só existe quando a função da agenda
 	 * estava ligada no mês; sem ele a chave nem aparece e o relatório é o de sempre. Só números.
 	 */
-	public record AgendaDoRelatorio(IndicadoresDaAgendaOut.PorOrigem marcados, @JsonProperty("fora_do_horario") IndicadoresDaAgendaOut.ForaDoHorario foraDoHorario,
+	public record AgendaDoRelatorio(IndicadoresDaAgendaOut.PorOrigem marcados,
+			@JsonProperty("fora_do_horario") IndicadoresDaAgendaOut.ForaDoHorario foraDoHorario,
 			IndicadoresDaAgendaOut.Faltas faltas, @JsonProperty("recuperados_pela_espera") long recuperadosPelaEspera) {
 	}
-
 
 	/** Por que o bloco da conta em reais não vem (spec R, R3, D7): a clínica ainda não informou o valor médio, ou não há como contar avaliações (sem a spec V). */
 	public static final String SEM_VALOR_MEDIO = "sem_valor_medio";

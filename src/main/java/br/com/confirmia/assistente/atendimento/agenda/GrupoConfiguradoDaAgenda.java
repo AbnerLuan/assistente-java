@@ -22,7 +22,8 @@ class GrupoConfiguradoDaAgenda {
 		if (numerosDaAgenda.isEmpty()) {
 			return false;
 		}
-		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM atendimento_config c JOIN numero n ON n.id = c.numero_id WHERE c.numero_id IN (:ids) AND n.ativo AND c.grupo_interno_jid IS NOT NULL)")
+		return jdbc.sql(
+				"SELECT EXISTS (SELECT 1 FROM atendimento_config c JOIN numero n ON n.id = c.numero_id WHERE c.numero_id IN (:ids) AND n.ativo AND c.grupo_interno_jid IS NOT NULL)")
 				.param("ids", numerosDaAgenda).query(Boolean.class).single();
 	}
 }

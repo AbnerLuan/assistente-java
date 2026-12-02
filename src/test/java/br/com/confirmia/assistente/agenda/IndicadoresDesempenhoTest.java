@@ -19,12 +19,14 @@ class IndicadoresDesempenhoTest {
 		// 3.000 compromissos em 30 dias (100 por dia, a IA, o painel e o grupo em rodízio), cada um com o criado, e os da IA e do painel com confirmação pedida e confirmada
 		t.banco.semearComoDono(t.cliente,
 				"INSERT INTO agenda_compromisso (id, agenda_id, servico_id, conversa_id, contato_nome, inicio, fim, situacao, origem, criado_em, atualizado_em) "
-						+ "SELECT g, " + t.agendaId + ", " + t.corteId + ", 11, 'Contato', t0 + (g % 30) * interval '1 day' + (g % 100) * interval '5 minutes', "
+						+ "SELECT g, " + t.agendaId + ", " + t.corteId
+						+ ", 11, 'Contato', t0 + (g % 30) * interval '1 day' + (g % 100) * interval '5 minutes', "
 						+ "t0 + (g % 30) * interval '1 day' + (g % 100) * interval '5 minutes' + interval '30 minutes', "
 						+ "(ARRAY['atendido','faltou','marcado','confirmado','cancelado'])[1 + g % 5], (ARRAY['ia','painel','grupo'])[1 + g % 3], now(), now() "
 						+ "FROM generate_series(1, 3000) g, (SELECT '2026-11-20 00:00:00-03'::timestamptz AS t0) x",
 				// a ocupação da profissional (encaixe: os horários se repetem a cada 300 compromissos) e um bloqueio por dia, que a consulta da ocupação também atravessa
-				"INSERT INTO agenda_ocupacao (compromisso_id, recurso_id, periodo, encaixe) SELECT id, " + t.carlaId + ", tstzrange(inicio, fim, '[)'), true FROM agenda_compromisso",
+				"INSERT INTO agenda_ocupacao (compromisso_id, recurso_id, periodo, encaixe) SELECT id, " + t.carlaId
+						+ ", tstzrange(inicio, fim, '[)'), true FROM agenda_compromisso",
 				"INSERT INTO agenda_bloqueio (agenda_id, recurso_id, periodo, motivo, origem, criado_em) SELECT " + t.agendaId + ", " + t.carlaId
 						+ ", tstzrange(d, d + interval '2 hours', '[)'), 'Almoço', 'painel', now() FROM generate_series('2026-11-20 12:00:00-03'::timestamptz, '2026-12-19 12:00:00-03'::timestamptz, interval '1 day') d",
 				"INSERT INTO agenda_evento (compromisso_id, tipo, origem, em) SELECT id, 'criado', origem, inicio - interval '3 days' FROM agenda_compromisso",

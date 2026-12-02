@@ -42,7 +42,8 @@ public class CalculoDoRelatorio {
 	private final ObjectProvider<ConfigDoRelatorio> config;
 	private final AgendaNosIndicadores agenda;
 
-	CalculoDoRelatorio(CalculoDosIndicadores calculo, ObjectProvider<NumerosDaVenda> venda, ObjectProvider<ConfigDoRelatorio> config, AgendaNosIndicadores agenda) {
+	CalculoDoRelatorio(CalculoDosIndicadores calculo, ObjectProvider<NumerosDaVenda> venda, ObjectProvider<ConfigDoRelatorio> config,
+			AgendaNosIndicadores agenda) {
 		this.calculo = calculo;
 		this.venda = venda;
 		this.config = config;
@@ -103,7 +104,8 @@ public class CalculoDoRelatorio {
 			}
 		}
 		return new ConteudoDoRelatorio(periodo.desde().toString(), periodo.ate().toString(), periodo.dias(), abertura, numeros,
-				leitor == null ? null : leitor.retomadas(periodo), proximosPassos, mapaDeHora(indicadores), conta, motivo, numeroId == null ? blocoDaAgenda(periodo) : null);
+				leitor == null ? null : leitor.retomadas(periodo), proximosPassos, mapaDeHora(indicadores), conta, motivo,
+				numeroId == null ? blocoDaAgenda(periodo) : null);
 	}
 
 	/** O bloco da agenda (spec AG8, DG8.5): só do cliente inteiro e só se a função estava ligada no período; senão {@code null} e o relatório é o de sempre. */
@@ -111,7 +113,8 @@ public class CalculoDoRelatorio {
 		if (!agenda.noPeriodo(periodo.desde(), periodo.ate())) {
 			return null;
 		}
-		var i = IndicadoresDaAgendaOut.de(periodo.desde().toString(), periodo.ate().toString(), periodo.dias(), agenda.calcular(periodo.desde(), periodo.ate()));
+		var i = IndicadoresDaAgendaOut.de(periodo.desde().toString(), periodo.ate().toString(), periodo.dias(),
+				agenda.calcular(periodo.desde(), periodo.ate()));
 		return new AgendaDoRelatorio(i.marcados(), i.foraDoHorario(), i.faltas(), i.recuperadosPelaEspera());
 	}
 

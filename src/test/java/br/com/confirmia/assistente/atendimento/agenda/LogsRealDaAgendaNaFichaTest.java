@@ -29,7 +29,8 @@ class LogsRealDaAgendaNaFichaTest extends BaseDaAgendaNoPainel {
 	void cag8_6_a_recuperacao_na_subida_loga_com_origem_agenda_no_cliente_e_sem_dado_de_contato() throws Exception {
 		compromisso(330, "painel", conversa, "marcado", "2026-12-15T10:00", "2026-12-15T11:00", "criado|painel|2026-12-10T09:00");
 		PostgresDeTeste.compartilhado().semearComoDono(CLIENTE,
-				"INSERT INTO agenda_envio (numero_id, compromisso_id, tipo, referencia_inicio, reservada_em, estado) VALUES (" + NUMERO + ", 330, 'confirmacao', "
+				"INSERT INTO agenda_envio (numero_id, compromisso_id, tipo, referencia_inicio, reservada_em, estado) VALUES (" + NUMERO
+						+ ", 330, 'confirmacao', "
 						+ l("2026-12-15T10:00") + ", " + l("2026-12-14T17:00") + ", 'reservada')");
 
 		int incertas = ForaDoContexto.chamar(confirmacao::recuperarNaSubida);
@@ -50,6 +51,7 @@ class LogsRealDaAgendaNaFichaTest extends BaseDaAgendaNoPainel {
 
 		assertThat(linhas).anyMatch(m -> m.startsWith("Agenda: 1 confirmação(ões) ou lembrete(s) interrompido(s)"));
 		assertThat(String.join("|", linhas)).doesNotContain("Contato 330").doesNotContainPattern("[0-9]{10,}");
-		assertThat(comoSuperusuario("SELECT cliente_id FROM log_servidor WHERE origem = 'agenda' AND mensagem LIKE 'Agenda: 1 confirma%' LIMIT 1")).isEqualTo(String.valueOf(CLIENTE));
+		assertThat(comoSuperusuario("SELECT cliente_id FROM log_servidor WHERE origem = 'agenda' AND mensagem LIKE 'Agenda: 1 confirma%' LIMIT 1"))
+				.isEqualTo(String.valueOf(CLIENTE));
 	}
 }

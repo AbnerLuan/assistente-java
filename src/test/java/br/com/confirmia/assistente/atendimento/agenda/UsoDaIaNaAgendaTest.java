@@ -24,18 +24,21 @@ class UsoDaIaNaAgendaTest extends BaseDaAgendaNoPainel {
 		pedido("p4", null, "{\"voltas\":3,\"custo_usd\":0.1,\"efeitos\":[{\"acao\":\"marcar\",\"simulado\":true}]}");
 		compromisso(320, "painel", conversa, "marcado", "2026-12-15T10:00", "2026-12-15T11:00");
 		PostgresDeTeste.compartilhado().semearComoDono(CLIENTE,
-				envio(320, "confirmacao", "2026-12-15T10:00", "enviada"), envio(320, "confirmacao", "2026-12-15T11:00", "enviada"), envio(320, "lembrete", "2026-12-15T10:00", "pulada"),
+				envio(320, "confirmacao", "2026-12-15T10:00", "enviada"), envio(320, "confirmacao", "2026-12-15T11:00", "enviada"),
+				envio(320, "lembrete", "2026-12-15T10:00", "pulada"),
 				envio(320, "resposta_da_agenda", "2026-12-15T10:00", "enviada"));
 	}
 
 	private void pedido(String id, String erro, String agendaJson) {
 		PostgresDeTeste.compartilhado().semearComoDono(CLIENTE,
-				"INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, iniciado_em, concluido_em, erro, agenda_json) VALUES ('" + id + "', " + conversa + ", 'real', " + l("2026-12-10T10:00") + ", " + l("2026-12-10T10:01") + ", "
+				"INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, iniciado_em, concluido_em, erro, agenda_json) VALUES ('" + id + "', " + conversa
+						+ ", 'real', " + l("2026-12-10T10:00") + ", " + l("2026-12-10T10:01") + ", "
 						+ (erro == null ? "NULL" : "'" + erro + "'") + ", '" + agendaJson + "')");
 	}
 
 	private String envio(long compromisso, String tipo, String referencia, String estado) {
-		return "INSERT INTO agenda_envio (numero_id, compromisso_id, tipo, referencia_inicio, reservada_em, estado) VALUES (" + NUMERO + ", " + compromisso + ", '" + tipo + "', " + l(referencia)
+		return "INSERT INTO agenda_envio (numero_id, compromisso_id, tipo, referencia_inicio, reservada_em, estado) VALUES (" + NUMERO + ", " + compromisso
+				+ ", '" + tipo + "', " + l(referencia)
 				+ ", " + l("2026-12-10T10:00") + ", '" + estado + "')";
 	}
 
@@ -59,7 +62,8 @@ class UsoDaIaNaAgendaTest extends BaseDaAgendaNoPainel {
 		assertThat(u.get("custo_por_marcacao_usd").asDouble()).isEqualTo(0.02);
 		assertThat(u.has("comandos")).as("sem comandos no período o campo some").isFalse();
 		// a resposta da agenda não é envio ativo
-		assertThat(u.get("envios_ativos").toString()).isEqualTo("[{\"tipo\":\"confirmacao\",\"estado\":\"enviada\",\"total\":2},{\"tipo\":\"lembrete\",\"estado\":\"pulada\",\"total\":1}]");
+		assertThat(u.get("envios_ativos").toString())
+				.isEqualTo("[{\"tipo\":\"confirmacao\",\"estado\":\"enviada\",\"total\":2},{\"tipo\":\"lembrete\",\"estado\":\"pulada\",\"total\":1}]");
 	}
 
 	@Test

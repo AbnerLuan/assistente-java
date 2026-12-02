@@ -40,7 +40,8 @@ class OcupacaoDoRecursoTest {
 	@Test
 	void bloqueios_tiram_do_expediente_so_o_que_cai_nas_faixas_e_os_que_se_sobrepoem_contam_uma_vez() {
 		var expediente = Expediente.de(SEMANA, SP);
-		var bloqueios = List.of(de("2026-12-21T11:00", "2026-12-21T13:30"), de("2026-12-21T12:30", "2026-12-21T14:00"), de("2026-12-21T07:00", "2026-12-21T09:30"));
+		var bloqueios = List.of(de("2026-12-21T11:00", "2026-12-21T13:30"), de("2026-12-21T12:30", "2026-12-21T14:00"),
+				de("2026-12-21T07:00", "2026-12-21T09:30"));
 
 		var r = OcupacaoDoRecurso.calcular(expediente, SEGUNDA, SEGUNDA, bloqueios, List.of());
 
@@ -51,7 +52,8 @@ class OcupacaoDoRecursoTest {
 	@Test
 	void ocupacoes_sao_cortadas_ao_periodo_e_o_encaixe_conta_pelo_proprio_tamanho() {
 		var expediente = Expediente.de(SEMANA, SP);
-		var ocupacoes = List.of(de("2026-12-20T23:30", "2026-12-21T00:30"), de("2026-12-21T10:00", "2026-12-21T10:30"), de("2026-12-21T10:00", "2026-12-21T10:20"),
+		var ocupacoes = List.of(de("2026-12-20T23:30", "2026-12-21T00:30"), de("2026-12-21T10:00", "2026-12-21T10:30"),
+				de("2026-12-21T10:00", "2026-12-21T10:20"),
 				de("2026-12-21T23:30", "2026-12-22T00:30"));
 
 		var r = OcupacaoDoRecurso.calcular(expediente, SEGUNDA, SEGUNDA, List.of(), ocupacoes);
@@ -65,7 +67,8 @@ class OcupacaoDoRecursoTest {
 	void sem_expediente_no_periodo_nao_ha_percentual() {
 		var expediente = Expediente.de(SEMANA, SP);
 
-		var r = OcupacaoDoRecurso.calcular(expediente, LocalDate.of(2026, 12, 26), LocalDate.of(2026, 12, 27), List.of(), List.of(de("2026-12-26T10:00", "2026-12-26T11:00")));
+		var r = OcupacaoDoRecurso.calcular(expediente, LocalDate.of(2026, 12, 26), LocalDate.of(2026, 12, 27), List.of(),
+				List.of(de("2026-12-26T10:00", "2026-12-26T11:00")));
 
 		assertThat(r.minutosDeExpediente()).isZero();
 		assertThat(r.minutosOcupados()).isEqualTo(60);

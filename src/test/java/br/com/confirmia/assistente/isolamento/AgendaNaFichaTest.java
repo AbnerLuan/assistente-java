@@ -16,7 +16,8 @@ import br.com.confirmia.assistente.base.teste.TesteDaEquipe;
  * CAG8.3 (DG8.6): a equipe só vê a agenda de um cliente pelo acesso explícito da ficha (que fica na auditoria do cliente); sem acesso as rotas da agenda recusam o membro; e nenhuma classe da
  * camada da equipe lê tabela {@code agenda_*}.
  */
-@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste", "assistente.painel-cliente.ativo=true", "assistente.agenda.ativo=true", "assistente.suporte.ativo=true"})
+@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste", "assistente.painel-cliente.ativo=true",
+		"assistente.agenda.ativo=true", "assistente.suporte.ativo=true"})
 class AgendaNaFichaTest extends TesteDaEquipe {
 
 	private static final long B = 2;
