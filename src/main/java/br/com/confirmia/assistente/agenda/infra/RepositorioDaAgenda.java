@@ -762,7 +762,8 @@ public class RepositorioDaAgenda {
 				+ "falhas_seguidas = CASE WHEN ? OR agenda_envio_numero.falhas_seguidas + 1 >= ? THEN 0 ELSE agenda_envio_numero.falhas_seguidas + 1 END, "
 				+ "pausado_ate = CASE WHEN ? THEN NULL WHEN agenda_envio_numero.falhas_seguidas + 1 >= ? THEN CAST(? AS timestamptz) ELSE agenda_envio_numero.pausado_ate END")
 				.params(java.util.Arrays.asList(numeroId, ts(proximo), ok || pausaJa ? 0 : 1, pausaJa ? ts(pausadoAte) : null, ok, pausaApos, ok, pausaApos,
-						ts(pausadoAte))).update();
+						ts(pausadoAte)))
+				.update();
 	}
 
 	/** Reserva o aviso do dia ({@code sem_confirmacao}, {@code teto}): verdadeiro se foi esta chamada, falso se o dia já tinha o aviso deste tipo para o número. */
@@ -770,6 +771,11 @@ public class RepositorioDaAgenda {
 		return jdbc.sql("INSERT INTO agenda_aviso_do_dia (numero_id, dia, tipo, enviado_em) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING")
 				.params(numeroId, dia, tipo, ts(agora))
 				.update() > 0;
+	}
+
+	/** Solta a reserva do aviso do dia (o envio falhou de vez): a próxima volta pode tentar de novo. */
+	public void liberarAvisoDoDia(long numeroId, java.time.LocalDate dia, String tipo) {
+		jdbc.sql("DELETE FROM agenda_aviso_do_dia WHERE numero_id = ? AND dia = ? AND tipo = ?").params(numeroId, dia, tipo).update();
 	}
 
 	// --- retenção e anonimização ---

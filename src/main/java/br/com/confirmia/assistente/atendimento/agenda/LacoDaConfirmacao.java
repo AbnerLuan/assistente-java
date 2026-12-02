@@ -169,16 +169,21 @@ public class LacoDaConfirmacao implements SmartLifecycle {
 			return 0;
 		}
 		var feito = EnvioDoCompromisso.Vez.NENHUMA;
-		if (!freios.tetoAtingido(agora, fuso, numeroId)) {
-			feito = lembretes(ctx, numeroId, doNumero, agora);
-			if (feito == EnvioDoCompromisso.Vez.NENHUMA) {
-				feito = confirmacoes(ctx, numeroId, doNumero, agora);
+		try {
+			if (!freios.tetoAtingido(agora, fuso, numeroId)) {
+				feito = lembretes(ctx, numeroId, doNumero, agora);
+				if (feito == EnvioDoCompromisso.Vez.NENHUMA) {
+					feito = confirmacoes(ctx, numeroId, doNumero, agora);
+				}
 			}
 		}
-		if (feito == EnvioDoCompromisso.Vez.NENHUMA) {
-			freios.devolverAVez(numeroId, vez);
+		finally {
+			// Nada saiu (nem por exceção): o número não espera um espaçamento que não houve
+			if (feito == EnvioDoCompromisso.Vez.NENHUMA) {
+				freios.devolverAVez(numeroId, vez);
+			}
 		}
-		// Só o envio de verdade conta: número fora do ar ou Evolution fora gastam a vez sem enviar
+		// Só uma tentativa que foi ao POST conta como envio; número fora do ar ou Evolution fora gastam a vez sem enviar
 		return feito == EnvioDoCompromisso.Vez.ENVIOU ? 1 : 0;
 	}
 
@@ -214,11 +219,16 @@ public class LacoDaConfirmacao implements SmartLifecycle {
 		Instant devido = inicio.minus(Duration.ofMinutes(minutos));
 		ZonedDateTime local = devido.atZone(fuso);
 		LocalTime abre = freios.abre();
-		if (local.toLocalTime().isBefore(abre)) {
-			Instant naAbertura = local.toLocalDate().atTime(abre).atZone(fuso).toInstant();
+		if (!freios.dentroDaJanela(devido, fuso)) {
+			// Antes da abertura sai na abertura do mesmo dia; depois do fechamento, na abertura do dia seguinte (C3), sempre que ainda faltar mais de 30 min
+			var dia = local.toLocalDate();
+			if (!local.toLocalTime().isBefore(abre)) {
+				dia = dia.plusDays(1);
+			}
+			Instant naAbertura = dia.atTime(abre).atZone(fuso).toInstant();
 			return Duration.between(naAbertura, inicio).compareTo(TOLERANCIA_DO_LEMBRETE) > 0 ? naAbertura : null;
 		}
-		return freios.dentroDaJanela(devido, fuso) ? devido : null;
+		return devido;
 	}
 
 	/** A confirmação da véspera: de {@code confirmacao_hora} até o fim da janela, para quem começa amanhã, o de início mais cedo primeiro (DG5.4). */
@@ -250,11 +260,16 @@ public class LacoDaConfirmacao implements SmartLifecycle {
 		if (restantes.isEmpty()) {
 			return;
 		}
-		// O que não coube até o fim da janela (teto, espaçamento ou a própria janela) fica pulado com o motivo "teto" e a equipe é avisada (DG5.4)
-		for (Compromisso c : restantes) {
-			envioDoCompromisso.pular(c, numeroId, EnviosDaAgenda.CONFIRMACAO, TETO);
+		// O que não coube até o fim da janela: com o teto atingido, "teto" e o aviso do limite diário; senão "janela" e o aviso de que a janela fechou (a equipe sempre sabe, com o texto verdadeiro).
+		// Se o aviso falhou, nada é dado por pulado agora: a janela fechada impede o envio e a próxima volta tenta o aviso de novo
+		boolean teto = freios.tetoAtingido(agora, ctx.fuso(), numeroId);
+		boolean avisado = teto ? avisos.teto(numeroId, restantes, ctx.fuso(), agora) : avisos.janela(numeroId, restantes, ctx.fuso(), agora);
+		if (!avisado) {
+			return;
 		}
-		avisos.teto(numeroId, restantes, ctx.fuso(), agora);
+		for (Compromisso c : restantes) {
+			envioDoCompromisso.pular(c, numeroId, EnviosDaAgenda.CONFIRMACAO, teto ? TETO : JANELA);
+		}
 	}
 
 	// --- o ciclo de vida ---

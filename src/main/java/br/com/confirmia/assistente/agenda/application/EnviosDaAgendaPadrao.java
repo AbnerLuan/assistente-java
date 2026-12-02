@@ -92,6 +92,11 @@ public class EnviosDaAgendaPadrao implements EnviosDaAgenda {
 	}
 
 	@Override
+	public void liberarAvisoDoDia(long numeroId, java.time.LocalDate dia, String tipo) {
+		repositorio.liberarAvisoDoDia(numeroId, dia, tipo);
+	}
+
+	@Override
 	public Optional<EventoDaAgenda> evento(long eventoId) {
 		// Uma transação só: ler o compromisso consulta os recursos com o resultado aberto, e o pool é de uma conexão
 		return Objects.requireNonNull(transacao.execute(status -> repositorio.evento(eventoId)));

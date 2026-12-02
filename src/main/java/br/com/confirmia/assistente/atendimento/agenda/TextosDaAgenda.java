@@ -104,6 +104,12 @@ final class TextosDaAgenda {
 				+ comLimite(mostradas, quantas);
 	}
 
+	/** O aviso de que a janela do dia fechou antes de as confirmações de amanhã saírem (o teto não era a causa). */
+	static String janelaFechou(int quantas, List<String> mostradas) {
+		return "Não enviei " + quantas + " " + (quantas == 1 ? "confirmação" : "confirmações") + " de amanhã: a janela de envio fechou:\n"
+				+ comLimite(mostradas, quantas);
+	}
+
 	private static String comLimite(List<String> linhas, int total) {
 		var saida = new ArrayList<>(linhas.subList(0, Math.min(linhas.size(), LINHAS_DO_AVISO)));
 		if (total > saida.size()) {
