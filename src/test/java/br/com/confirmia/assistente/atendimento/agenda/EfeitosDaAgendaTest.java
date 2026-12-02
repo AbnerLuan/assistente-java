@@ -23,6 +23,8 @@ class EfeitosDaAgendaTest extends BaseDaAgendaNaIa {
 	EfeitosDaAgenda efeitos;
 	@Autowired
 	LacoDosEfeitosDaAgenda laco;
+	@Autowired
+	br.com.confirmia.assistente.atendimento.painel.infra.ConsultaDoPainel painel;
 
 	private long compromissoId() {
 		return jdbc.sql("SELECT max(id) FROM agenda_compromisso").query(Long.class).single();
@@ -114,6 +116,10 @@ class EfeitosDaAgendaTest extends BaseDaAgendaNaIa {
 		esperarAte(() -> contar("SELECT count(*) FROM atendimento_evento WHERE tipo = 'agenda'") >= 3, 15);
 		var linha = jdbc.sql("SELECT origem, dados_json::text AS d FROM atendimento_evento WHERE tipo = 'agenda' ORDER BY id").query().listOfRows();
 		assertThat(linha).extracting(l -> l.get("origem")).containsOnly("ia");
+		// o detalhe da conversa no painel já devolve o evento da agenda (a rota é a mesma; o texto sai no front)
+		@SuppressWarnings("unchecked")
+		var doDetalhe = (java.util.List<Map<String, Object>>) painel.detalhe(convA(), 50).orElseThrow().get("eventos");
+		assertThat(doDetalhe).extracting(e -> e.get("tipo")).contains("agenda");
 		assertThat(linha.stream().map(l -> l.get("d").toString()).toList())
 				.anySatisfy(d -> assertThat(d).contains("\"acao\": \"cancelado\"").contains("\"compromisso_id\": " + id));
 		assertThat(contar("SELECT count(*) FROM agenda_envio WHERE tipo = 'aviso_da_equipe'")).isEqualTo(3);

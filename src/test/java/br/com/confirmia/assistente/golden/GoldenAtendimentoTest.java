@@ -306,7 +306,8 @@ class GoldenAtendimentoTest extends GoldenBase {
 				"GET /api/equipe/ia/regras-da-agenda/versoes",
 				"GET /api/equipe/ia/regras-da-agenda/versoes/{versao}",
 				"POST /api/equipe/ia/regras-da-agenda/versoes/{versao}/voltar"}) {
-			m.put(rota, "rota nova da AG4 (aba Regras da agenda), só da equipe, no molde das regras fixas, com versões e datas geradas: coberta por RegrasDaAgendaDaEquipeTest");
+			m.put(rota,
+					"rota nova da AG4 (aba Regras da agenda), só da equipe, no molde das regras fixas, com versões e datas geradas: coberta por RegrasDaAgendaDaEquipeTest");
 		}
 		for (String rota : new String[]{"GET /api/equipe/membros", "PUT /api/equipe/membros/{id}/publicar-ia"}) {
 			m.put(rota,

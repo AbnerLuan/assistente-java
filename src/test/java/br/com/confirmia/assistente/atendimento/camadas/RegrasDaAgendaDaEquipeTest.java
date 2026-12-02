@@ -48,11 +48,13 @@ class RegrasDaAgendaDaEquipeTest extends BaseDaConta {
 	void a_equipe_le_a_v1_da_migracao_e_o_dono_edita_previa_publica_e_volta() {
 		var lida = ok(dono("GET", BASE));
 		assertThat(lida.path("publicada").path("versao").asInt()).isEqualTo(1);
-		assertThat(lida.path("publicada").path("texto").asString()).startsWith("- Só ofereça horários devolvidos por agenda_horarios").endsWith("- Termine sempre com decidir.");
+		assertThat(lida.path("publicada").path("texto").asString()).startsWith("- Só ofereça horários devolvidos por agenda_horarios")
+				.endsWith("- Termine sempre com decidir.");
 		assertThat(lida.path("rascunho").isNull()).isTrue();
 		assertThat(lida.path("pode_publicar").asBoolean()).isTrue();
 
-		assertThat(ok(dono("PUT", BASE + "/rascunho", "texto", "- rascunho da agenda", "base_versao", 1)).path("rascunho").path("texto").asString()).isEqualTo("- rascunho da agenda");
+		assertThat(ok(dono("PUT", BASE + "/rascunho", "texto", "- rascunho da agenda", "base_versao", 1)).path("rascunho").path("texto").asString())
+				.isEqualTo("- rascunho da agenda");
 		var previa = ok(dono("POST", BASE + "/previa", "texto", "- texto da prévia")).path("system");
 		assertThat(previa.get(0).path("text").asString()).startsWith("Você é o atendimento automático");
 		assertThat(previa.get(1).path("text").asString()).isEqualTo("<regras_da_agenda>\n- texto da prévia\n</regras_da_agenda>");
@@ -60,8 +62,10 @@ class RegrasDaAgendaDaEquipeTest extends BaseDaConta {
 		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.ia_regras_da_agenda_versao")).as("a prévia não grava").isEqualTo(1L);
 
 		assertThat(status(dono("POST", BASE + "/publicar", "texto", "- nova"))).as("sem motivo").isEqualTo(422);
-		assertThat(ok(dono("POST", BASE + "/publicar", "texto", "- regra v2", "motivo", "ajuste de teste", "base_versao", 1)).path("versao").asInt()).isEqualTo(2);
-		assertThat(status(dono("POST", BASE + "/publicar", "texto", "- outra", "motivo", "base velha", "base_versao", 1))).as("outra versão saiu").isEqualTo(409);
+		assertThat(ok(dono("POST", BASE + "/publicar", "texto", "- regra v2", "motivo", "ajuste de teste", "base_versao", 1)).path("versao").asInt())
+				.isEqualTo(2);
+		assertThat(status(dono("POST", BASE + "/publicar", "texto", "- outra", "motivo", "base velha", "base_versao", 1))).as("outra versão saiu")
+				.isEqualTo(409);
 		assertThat(ok(dono("GET", BASE)).path("rascunho").isNull()).as("publicar apaga o rascunho").isTrue();
 		assertThat(ok(dono("POST", BASE + "/versoes/1/voltar", "motivo", "a 2 piorou")).path("versao").asInt()).isEqualTo(3);
 		var historico = ok(dono("GET", BASE + "/versoes"));

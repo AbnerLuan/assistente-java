@@ -132,7 +132,8 @@ public class RegrasDaAgendaDaEquipe {
 	/** O {@code system} de exemplo com o texto (o do rascunho na tela) no lugar das regras da agenda publicadas, na posição que a IA recebe. */
 	public Map<String, Object> previa(JsonNode corpo) {
 		String texto = texto(corpo, true);
-		var exemplo = new Config(0L, "desligado", 0L, 1.0, 8, 120, 30, "{}", "America/Sao_Paulo", 30, 12, "", 10, "", "", "(instruções da empresa: entram aqui)",
+		var exemplo = new Config(0L, "desligado", 0L, 1.0, 8, 120, 30, "{}", "America/Sao_Paulo", 30, 12, "", 10, "", "",
+				"(instruções da empresa: entram aqui)",
 				"(base de conhecimento da empresa: entra aqui)", "", "atendimento", "[]", null, null, null);
 		var system = new ArrayList<>(IaNaNuvem.montarSystem(exemplo, null));
 		system.add(1, RegrasDaAgenda.bloco(texto.strip()));

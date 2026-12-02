@@ -1,3 +1,4 @@
+import { descricaoDoEventoDaAgenda } from '../shared/evento-da-agenda';
 import {
   DetalheAtendimento,
   ConversaAtendimento,
@@ -129,6 +130,8 @@ export function eventoDoCliente(ev: EventoAtendimento): string | null {
     if (ev.para === 'ia') return 'A conversa voltou para a IA';
     if (ev.para === 'silenciada') return 'A IA foi pausada nesta conversa';
   }
+  const daAgenda = descricaoDoEventoDaAgenda(ev);
+  if (daAgenda) return daAgenda;
   if (ev.tipo === 'bloqueado') return 'Contato bloqueado';
   if (ev.tipo === 'ignorado_pela_lista') return TEXTO_DO_EVENTO_IGNORADO;
   return null;

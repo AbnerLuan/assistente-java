@@ -5,6 +5,7 @@ import { Ajuda } from '../shared/ajuda/ajuda';
 import { mensagemErro } from '../shared/erro';
 import { dataHoraSp } from '../shared/formatos-da-equipe';
 import { ConfirmacaoComMotivo } from './confirmacao-com-motivo';
+import { RegrasDaAgendaAba } from './regras-da-agenda.aba';
 import {
   AjustesPadrao,
   ConfiguracoesDaIaService,
@@ -18,7 +19,7 @@ import {
 } from './configuracoes-da-ia.service';
 import { LinhaDaDiferenca, diferencaDeTexto, trechosPendentes } from './diferenca-de-texto';
 
-type Aba = 'regras' | 'segmentos' | 'ajustes';
+type Aba = 'regras' | 'agenda' | 'segmentos' | 'ajustes';
 
 // O que o servidor devolve em código vira frase para a equipe.
 const FRASES: Record<string, string> = {
@@ -90,7 +91,7 @@ function copiar(m: ModeloEmEdicao): ModeloEmEdicao {
 // apaga (voltar publica uma versão nova igual à escolhida). Quem não é administrador vê tudo e não vê os botões de gravar.
 @Component({
   selector: 'app-configuracoes-da-ia-page',
-  imports: [ConfirmacaoComMotivo, Ajuda],
+  imports: [ConfirmacaoComMotivo, Ajuda, RegrasDaAgendaAba],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -236,6 +237,10 @@ function copiar(m: ModeloEmEdicao): ModeloEmEdicao {
           </section>
         }
       }
+    }
+
+    @if (aba() === 'agenda') {
+      <app-regras-da-agenda-aba />
     }
 
     @if (aba() === 'segmentos') {
@@ -415,6 +420,7 @@ export class ConfiguracoesDaIaPage {
 
   protected readonly abas: { id: Aba; rotulo: string }[] = [
     { id: 'regras', rotulo: 'Regras fixas' },
+    { id: 'agenda', rotulo: 'Regras da agenda' },
     { id: 'segmentos', rotulo: 'Modelos de segmento' },
     { id: 'ajustes', rotulo: 'Ajustes padrão' },
   ];
@@ -445,6 +451,7 @@ export class ConfiguracoesDaIaPage {
 
   protected readonly somenteLeitura = computed(() => {
     const aba = this.aba();
+    if (aba === 'agenda') return false;
     if (aba === 'ajustes') return this.ajustes() !== null && !this.ajustes()!.pode_publicar;
     return this.regras() !== null && !this.regras()!.pode_publicar;
   });
