@@ -60,6 +60,7 @@ public class AgendaPeloGrupo {
 	static final String TIPO_DE_USO = "agenda_comando";
 	static final int MAX_VOLTAS = 5;
 	static final int LIMITE_POR_HORA = 60;
+	static final int MAXIMO_DO_COMANDO = 2000;
 	static final int MAX_TOKENS = 1024;
 
 	/** O pedido já aceito pela {@link EntradaDoGrupo}. {@code citada} é a nossa pergunta que o texto está respondendo (nulo no comando novo). */
@@ -132,6 +133,11 @@ public class AgendaPeloGrupo {
 				return;
 			}
 			responder(p, id, new Desfecho("limite", TextosDoGrupo.LIMITE, false, 0, 0));
+			return;
+		}
+		// Comando longo demais não vai ao modelo (custo e injeção): a equipe é pedida a escrever mais curto (decisão da AG7)
+		if (p.texto().codePointCount(0, p.texto().length()) > MAXIMO_DO_COMANDO) {
+			responder(p, id, new Desfecho("recusado", TextosDoGrupo.COMANDO_LONGO, false, 0, 0));
 			return;
 		}
 		responder(p, id, laco(p));

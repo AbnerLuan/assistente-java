@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 final class TextosDoGrupo {
 
 	static final String FALHA = "Não consegui fazer isso agora. Tente de novo ou use o painel.";
+	static final String COMANDO_LONGO = "O pedido ficou grande demais. Escreva um comando mais curto.";
 	static final String LIMITE = "Muitos pedidos seguidos; tente daqui a pouco.";
 	static final int LINHAS_DO_DIA = 25;
 

@@ -112,15 +112,16 @@ public class ResumoDaManha {
 		}
 		ZoneId fuso = ZoneId.of(agenda.fuso());
 		var agora = relogio.instant().atZone(fuso);
-		if (agora.toLocalTime().isBefore(LocalTime.parse(avisos.resumoHora()))) {
+		// O resumo é do dia da hora configurada: sai de {@code resumo_hora} até 2 h depois (o teto pode cair no dia seguinte: 23:30 vale até 01:30); passado o teto, o do dia é pulado
+		// (decisão da AG7: um resumo da manhã às 15 h não ajuda ninguém). Antes da hora de hoje, ainda vale o de ontem se ele estiver dentro das 2 h.
+		LocalTime hora = LocalTime.parse(avisos.resumoHora());
+		LocalDate hojeCivil = agora.toLocalDate();
+		final LocalDate hoje = agora.isBefore(hojeCivil.atTime(hora).atZone(fuso)) ? hojeCivil.minusDays(1) : hojeCivil;
+		var inicio = hoje.atTime(hora).atZone(fuso);
+		if (agora.isBefore(inicio) || agora.isAfter(inicio.plusHours(2))) {
 			return 0;
 		}
-		LocalDate hoje = agora.toLocalDate();
 		if (consultas.diasSemExpediente(hoje, hoje).contains(hoje)) {
-			return 0;
-		}
-		// Passada a hora do resumo mais 2 h, o do dia é pulado (decisão da AG7: um resumo da manhã às 15 h não ajuda ninguém)
-		if (agora.toLocalTime().isAfter(LocalTime.parse(avisos.resumoHora()).plusHours(2))) {
 			return 0;
 		}
 		List<Long> ids = consultas.numerosDaAgenda(agenda.idGravado()).stream().sorted().toList();

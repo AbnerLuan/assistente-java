@@ -307,6 +307,11 @@ class FerramentasDoGrupo {
 		return saida;
 	}
 
+	/** O recurso informado não é desta agenda (de outro cliente, de outra agenda ou inexistente)? Nunca se consulta nem se escreve com ele. */
+	private boolean recursoDesconhecido(@Nullable Long recurso) {
+		return recurso != null && consultas.configuracao().recursos().stream().noneMatch(r -> recurso.equals(r.recurso().id()));
+	}
+
 	private static @Nullable Map<Tipo, Long> recurso(@Nullable Long id) {
 		return id == null ? null : Map.of(Tipo.PROFISSIONAL, id);
 	}
@@ -339,6 +344,9 @@ class FerramentasDoGrupo {
 		LeituraDaEntrada.soCampos(entrada, Set.of("data", "recurso_id"));
 		LocalDate data = LeituraDaEntrada.data(entrada, "data");
 		Long recurso = LeituraDaEntrada.inteiroOpcional(entrada, "recurso_id");
+		if (recursoDesconhecido(recurso)) {
+			return Resultado.erro("nao_encontrado");
+		}
 		ZoneId fuso = ZoneId.of(c.agenda().fuso());
 		List<CompromissoVisto> dia = consultas.compromissos(data, data, recurso, false);
 		var pedidas = consultas.confirmacoesPedidas(dia.stream().map(v -> v.compromisso().id()).toList());
@@ -423,6 +431,9 @@ class FerramentasDoGrupo {
 		LeituraDaEntrada.soCampos(entrada, Set.of("servico_id", "recurso_id", "a_partir_de", "periodo"));
 		long servicoId = LeituraDaEntrada.inteiro(entrada, "servico_id");
 		Long recurso = LeituraDaEntrada.inteiroOpcional(entrada, "recurso_id");
+		if (recursoDesconhecido(recurso)) {
+			return Resultado.erro("nao_encontrado");
+		}
 		Periodo periodo = null;
 		if (entrada.get("periodo") != null && !entrada.get("periodo").isNull()) {
 			periodo = switch (LeituraDaEntrada.texto(entrada, "periodo")) {
@@ -461,6 +472,9 @@ class FerramentasDoGrupo {
 		Long servicoId = LeituraDaEntrada.inteiroOpcional(entrada, "servico_id");
 		Instant inicio = LeituraDaEntrada.instante(entrada, "inicio", fuso);
 		Long recurso = LeituraDaEntrada.inteiroOpcional(entrada, "recurso_id");
+		if (recursoDesconhecido(recurso)) {
+			return Resultado.erro("nao_encontrado");
+		}
 		String nome = LeituraDaEntrada.texto(entrada, "nome").strip();
 		if (nome.isEmpty() || nome.codePointCount(0, nome.length()) > 120) {
 			throw new ArgumentoInvalido();
@@ -507,6 +521,9 @@ class FerramentasDoGrupo {
 		long id = LeituraDaEntrada.inteiro(entrada, "compromisso_id");
 		Instant novo = LeituraDaEntrada.instante(entrada, "novo_inicio", fuso);
 		Long recurso = LeituraDaEntrada.inteiroOpcional(entrada, "recurso_id");
+		if (recursoDesconhecido(recurso)) {
+			return Resultado.erro("nao_encontrado");
+		}
 		CompromissoVisto antes = doCompromisso(c, id);
 		Compromisso depois = operacoes.remarcar(id, novo, recurso(recurso), false, Autor.grupo());
 		return escreveu(c, "🔁 Remarcado:", depois, antes.servicoNome(), fuso);
@@ -578,6 +595,9 @@ class FerramentasDoGrupo {
 		long conversaId = LeituraDaEntrada.inteiro(entrada, "conversa_id");
 		long servicoId = LeituraDaEntrada.inteiro(entrada, "servico_id");
 		Long recurso = LeituraDaEntrada.inteiroOpcional(entrada, "recurso_id");
+		if (recursoDesconhecido(recurso)) {
+			return Resultado.erro("nao_encontrado");
+		}
 		Set<java.time.DayOfWeek> dias = codigos(entrada, "dias", k -> DIAS.indexOf(k) < 0 ? null : java.time.DayOfWeek.of(DIAS.indexOf(k) + 1));
 		Set<Periodo> periodos = codigos(entrada, "periodos", k -> switch (k) {
 			case "manha" -> Periodo.MANHA;
@@ -624,6 +644,9 @@ class FerramentasDoGrupo {
 		Instant inicio = LeituraDaEntrada.instante(entrada, "inicio", fuso);
 		Instant fim = LeituraDaEntrada.instante(entrada, "fim", fuso);
 		Long recurso = LeituraDaEntrada.inteiroOpcional(entrada, "recurso_id");
+		if (recursoDesconhecido(recurso)) {
+			return Resultado.erro("nao_encontrado");
+		}
 		String motivo = LeituraDaEntrada.texto(entrada, "motivo").strip();
 		var pedido = new PedidoDeBloqueio(c.agenda().agendaId(), recurso, inicio, fim, motivo, Autor.grupo());
 		int noPeriodo = consultas.previaDoBloqueio(pedido).size();
