@@ -44,7 +44,7 @@ class MigracaoDaV42Test {
 				"SELECT data_type || '/' || is_nullable FROM information_schema.columns WHERE table_schema = 'equipe' AND table_name = 'resumo_do_cliente' "
 						+ "AND column_name = 'sem_resposta_agora'"))
 				.isEqualTo("integer/YES");
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("46");
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("47");
 		// o RLS da camada da equipe segue ligado e forçado, e a aplicação continua só lendo, inserindo e atualizando
 		assertThat(um(s, "SELECT relrowsecurity::text || '/' || relforcerowsecurity::text FROM pg_class WHERE oid = 'equipe.resumo_do_cliente'::regclass"))
 				.isEqualTo("true/true");

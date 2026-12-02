@@ -53,7 +53,7 @@ class MigracaoDaV30Test {
 				.isEqualTo(17);
 
 		var s = banco.comoSuperusuario();
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("46");
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("47");
 		assertThat(um(s, "SELECT nome_exibicao || '/' || tema FROM painel_do_cliente WHERE tenant_id = 1")).isEqualTo("Clinica Sintetica/deu-retorno");
 		assertThat(um(s,
 				"SELECT data_type || ':' || is_nullable || ':' || column_default FROM information_schema.columns WHERE table_name = 'painel_do_cliente' AND column_name = 'tema'"))

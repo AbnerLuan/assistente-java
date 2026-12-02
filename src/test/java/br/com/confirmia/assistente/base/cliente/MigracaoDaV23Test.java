@@ -54,7 +54,7 @@ class MigracaoDaV23Test {
 				.isEqualTo(24);
 
 		var s = banco.comoSuperusuario();
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("46");
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("47");
 		assertThat(um(s, "SELECT count(*) FROM painel_do_cliente WHERE tenant_id = 1 AND instrucoes_revisadas_em IS NOT NULL")).isEqualTo("1");
 		assertThat(um(s, "SELECT count(*) FROM painel_do_cliente WHERE nome_exibicao IS NULL AND logo IS NULL AND logo_tipo IS NULL AND logo_sha256 IS NULL"))
 				.isEqualTo("1");

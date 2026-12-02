@@ -50,7 +50,7 @@ class MigracaoDaV35Test {
 				.isEqualTo(14);
 
 		var s = banco.comoSuperusuario();
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("46");
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("47");
 		assertThat(um(s, "SELECT count(*) FROM numero")).isEqualTo("1");
 		assertThat(um(s, "SELECT count(*) FROM contato_ignorado")).as("nasce vazia: ninguém é ignorado por padrão").isEqualTo("0");
 		assertThat(um(s, "SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid = 'public.contato_ignorado'::regclass")).isEqualTo("t");
