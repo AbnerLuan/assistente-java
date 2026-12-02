@@ -9,7 +9,7 @@ class MascaraDoJidNoLogTest {
 
 	@Test
 	void mascara_o_telefone_e_guarda_o_sufixo() {
-		assertThat(CanalEvolution.mascarado("5542999990001@s.whatsapp.net")).isEqualTo("***0001@s.whatsapp.net");
+		assertThat(CanalEvolution.mascarado("5500000000001@s.whatsapp.net")).isEqualTo("***0001@s.whatsapp.net");
 		assertThat(CanalEvolution.mascarado("120363000000000001@g.us")).isEqualTo("***0001@g.us");
 		assertThat(CanalEvolution.mascarado("12")).isEqualTo("***12");
 	}
