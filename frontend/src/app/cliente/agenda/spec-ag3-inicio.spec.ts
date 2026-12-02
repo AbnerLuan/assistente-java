@@ -62,9 +62,9 @@ describe('Agenda: cartões no Início (CAG3.13)', () => {
     expect(texto(cheio.el.querySelector('[data-cartao="pendentes"] [data-total]'))).toBe('7');
   });
 
-  it('agenda desligada: um cartão só, "A agenda está desligada", com "Configurar" para quem pode', async () => {
+  it('agenda desligada: um cartão só, "A agenda não está ligada", com "Configurar" para quem pode', async () => {
     const t = await abrir({}, hoje({ ativa: false }));
-    expect(texto(t.el.querySelector('[data-agenda-desligada]'))).toContain('A agenda está desligada');
+    expect(texto(t.el.querySelector('[data-agenda-desligada]'))).toContain('A agenda não está ligada');
     expect(t.el.querySelector('[data-cartao]')).toBeNull();
     expect(t.el.querySelector('[data-configurar]')?.getAttribute('href')).toBe('/cliente/agenda/configurar');
     const sem = await abrir({ eu: eu({ agenda: 'editar' }) }, hoje({ ativa: false }));

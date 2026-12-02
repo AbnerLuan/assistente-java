@@ -12,12 +12,12 @@ import { HojeNaAgenda } from './agenda.tipos';
   selector: 'app-agenda-no-inicio',
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['../cliente.css', './calendario.css'],
+  styleUrls: ['../cliente.css', './cal-pendentes.css'],
   template: `
     @if (hoje(); as h) {
       @if (!h.ativa) {
         <section class="otz-card cliente-caixa" aria-labelledby="ag-inicio-desligada" data-agenda-desligada>
-          <h2 class="otz-secao__titulo" id="ag-inicio-desligada">A agenda está desligada</h2>
+          <h2 class="otz-secao__titulo" id="ag-inicio-desligada">A agenda não está ligada</h2>
           <p class="otz-kpi__referencia">A IA não marca horários. O que você marcar continua valendo.</p>
           @if (podeConfigurar()) {
             <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/agenda/configurar" data-configurar>Configurar</a>

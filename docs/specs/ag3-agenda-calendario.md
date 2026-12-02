@@ -79,7 +79,7 @@ desta spec, que o dono pode rever.
 - **DAG3.13 [recomendação] — Início sem mexer na rota do Início.** `GET /api/cliente/inicio` não muda (golden; não depende da agenda). Com o
   item `agenda` no menu, o Início chama `GET /api/cliente/agenda/hoje` e mostra três cartões: "Hoje na agenda" (total, confirmados, sem
   confirmação), "Pendentes de aprovação" (total e até 5, cada um com "Ver") e "Marcados pela IA nos últimos 7 dias". Agenda desligada: um
-  cartão só, "A agenda está desligada", com "Configurar" para quem pode. Definições: **total** = compromissos do dia (fuso da agenda) não
+  cartão só, "A agenda não está ligada", com "Configurar" para quem pode. Definições: **total** = compromissos do dia (fuso da agenda) não
   cancelados; **confirmados** = `confirmado` + `atendido`; **sem confirmação** = `marcado` do dia; **pendentes** = `pendente` com `inicio > agora`
   (qualquer dia); **marcados pela IA** = compromissos com `origem = 'ia'` e `criado_em` nos últimos 7 dias (qualquer situação). Até a AG4, o
   último é 0.
@@ -162,7 +162,7 @@ DTOs (`snake_case`; instantes com o deslocamento do fuso da agenda, DAG3.3):
 
 - **Rota** `cliente/agenda` em `app.routes.ts` (`data: { funcao: 'agenda' }`, título "Agenda"); o item de menu conforme DAG3.2.
 - **Topo**: título "Agenda", "Hoje", setas, data, seletor de visão (Dia/Semana/Lista), filtro de quem atende, botões "Marcar" e "Bloquear"
-  (com `agenda` editar) e "Configurar" (com `pode_configurar`). Agenda desligada: faixa "A agenda está desligada: a IA não marca horários.
+  (com `agenda` editar) e "Configurar" (com `pode_configurar`). Agenda desligada: faixa "A agenda não está ligada: a IA não marca horários.
   O que você marcar aqui continua valendo." (a equipe pode operar mesmo assim).
 - **Marcar** (`dialogo-marcar.ts`): contato (busca ou "Contato novo"), serviço (ou "Compromisso livre"), quem atende ("Qualquer um" quando
   o serviço permite), data e horário (sugestões em botões + "Outro horário"), observação com aviso; ao escolher o horário, a prévia; com

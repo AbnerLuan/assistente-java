@@ -49,7 +49,7 @@ export function desfechoDoAviso(saida: CancelarOut): string {
   imports: [NaoEncontradaPage, GradeDoDia, GradeDaSemana, ListaDaAgenda, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:visibilitychange)': 'aoVoltar()', '(window:focus)': 'aoVoltar()' },
-  styleUrls: ['../cliente.css', './agenda.css', './calendario.css'],
+  styleUrls: ['../cliente.css', './agenda.css', './cal-pagina.css'],
   template: `
     @if (naoEncontrada()) {
       <app-nao-encontrada-page />
@@ -80,7 +80,7 @@ export function desfechoDoAviso(saida: CancelarOut): string {
         @if (!c.agenda.ativa) {
           <p class="otz-mensagem otz-mensagem--alerta" data-agenda-desligada>
             <i class="pi pi-info-circle" aria-hidden="true"></i
-            ><span>A agenda está desligada: a IA não marca horários. O que você marcar aqui continua valendo.</span>
+            ><span>A agenda não está ligada: a IA não marca horários. O que você marcar aqui continua valendo.</span>
           </p>
         }
         @if (visao() !== 'lista') {

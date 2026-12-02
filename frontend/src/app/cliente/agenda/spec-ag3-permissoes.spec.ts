@@ -61,7 +61,7 @@ describe('Agenda: permissões (CAG3.7)', () => {
 
   it('agenda desligada: a faixa avisa que a IA não marca e a equipe continua operando', async () => {
     const t = await abrirAgenda({ calendario: calendario({}, { ativa: false }) });
-    expect(texto(t.el.querySelector('[data-agenda-desligada]'))).toBe('A agenda está desligada: a IA não marca horários. O que você marcar aqui continua valendo.');
+    expect(texto(t.el.querySelector('[data-agenda-desligada]'))).toBe('A agenda não está ligada: a IA não marca horários. O que você marcar aqui continua valendo.');
     expect(t.el.querySelector('[data-marcar]')).toBeTruthy();
     const ligada = await abrirAgenda({});
     expect(ligada.el.querySelector('[data-agenda-desligada]')).toBeNull();
