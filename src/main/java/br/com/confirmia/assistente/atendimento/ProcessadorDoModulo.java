@@ -68,11 +68,13 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 	private final OrigemDaMensagem origem;
 	private final Transcritor transcritor;
 	private final JdbcClient jdbc;
-	private final EntradaDoGrupo grupos;
+	// Injeção por campo: o construtor segue o de antes (o store do ArchUnit guarda a assinatura dele) e a cola da agenda entra sem tocar nele
+	@org.springframework.beans.factory.annotation.Autowired
+	private EntradaDoGrupo grupos;
 
 	ProcessadorDoModulo(ModuloAtendimento modulo, ComandoDoColaborador colaborador, LocksDeConversa locks,
 			RepositorioDeNumeros numeros, Canais canais, EnviosEmDuvida emDuvida, OrigemDaMensagem origem, Transcritor transcritor,
-			JdbcClient jdbc, EntradaDoGrupo grupos) {
+			JdbcClient jdbc) {
 		this.modulo = modulo;
 		this.colaborador = colaborador;
 		this.locks = locks;
@@ -82,7 +84,6 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 		this.origem = origem;
 		this.transcritor = transcritor;
 		this.jdbc = jdbc;
-		this.grupos = grupos;
 	}
 
 	@Override

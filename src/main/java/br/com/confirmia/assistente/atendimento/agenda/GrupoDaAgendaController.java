@@ -28,8 +28,7 @@ import br.com.confirmia.assistente.base.erro.Pydantic;
 import br.com.confirmia.assistente.base.seguranca.ComCorpoJson;
 import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
-import br.com.confirmia.assistente.numeros.NumerosDoPerfil;
-import br.com.confirmia.assistente.numeros.evolution.ClienteEvolution;
+import br.com.confirmia.assistente.numeros.GruposDoNumero;
 import jakarta.servlet.http.HttpServletRequest;
 import tools.jackson.databind.JsonNode;
 
@@ -49,18 +48,16 @@ class GrupoDaAgendaController {
 	private final AvisosDaAgenda avisos;
 	private final TelefonesDoDono telefones;
 	private final GravacaoDaConfig gravacao;
-	private final NumerosDoPerfil doPerfil;
-	private final ClienteEvolution evolution;
+	private final GruposDoNumero gruposDoNumero;
 
 	GrupoDaAgendaController(PortaoDaAgenda portao, ConsultasDaAgenda consultas, AvisosDaAgenda avisos, TelefonesDoDono telefones, GravacaoDaConfig gravacao,
-			NumerosDoPerfil doPerfil, ClienteEvolution evolution) {
+			GruposDoNumero gruposDoNumero) {
 		this.portao = portao;
 		this.consultas = consultas;
 		this.avisos = avisos;
 		this.telefones = telefones;
 		this.gravacao = gravacao;
-		this.doPerfil = doPerfil;
-		this.evolution = evolution;
+		this.gruposDoNumero = gruposDoNumero;
 	}
 
 	/** A validação do modelo da agenda vira o 422 de sempre ({@code loc ["body", campo]}); o advice da agenda só vale para {@code agenda.api}. */
@@ -104,7 +101,7 @@ class GrupoDaAgendaController {
 	@ExigePermissao(funcao = "cliente_config", nivel = "ver")
 	List<Map<String, Object>> grupos(@PathVariable("numero_id") String idBruto) {
 		long numeroId = numeroDaAgenda(idBruto);
-		return evolution.listarGrupos(doPerfil.numeroDoPerfil(numeroId, "listar os grupos").instancia());
+		return gruposDoNumero.listar(numeroId);
 	}
 
 	@PutMapping(BASE + "/numeros/{numero_id}/grupo")

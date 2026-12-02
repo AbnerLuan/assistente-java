@@ -17,8 +17,6 @@ import br.com.confirmia.assistente.agenda.PortaoDaAgenda;
 import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
-import br.com.confirmia.assistente.numeros.banco.Numero;
-import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
 import br.com.confirmia.assistente.webhook.LeituraDoPayload;
 import br.com.confirmia.assistente.webhook.MensagemRecebida;
 import br.com.confirmia.assistente.webhook.OrigemDaMensagem;
@@ -41,18 +39,16 @@ public class EntradaDoGrupo {
 
 	private final PortaoDaAgenda portao;
 	private final ConfigDoAtendimento configs;
-	private final RepositorioDeNumeros numeros;
 	private final OrigemDaMensagem origem;
 	private final RepositorioDeComandos comandos;
 	private final AgendaPeloGrupo agendaPeloGrupo;
 	private final JdbcClient jdbc;
 	private final Clock relogio;
 
-	EntradaDoGrupo(PortaoDaAgenda portao, ConfigDoAtendimento configs, RepositorioDeNumeros numeros, OrigemDaMensagem origem, RepositorioDeComandos comandos,
+	EntradaDoGrupo(PortaoDaAgenda portao, ConfigDoAtendimento configs, OrigemDaMensagem origem, RepositorioDeComandos comandos,
 			AgendaPeloGrupo agendaPeloGrupo, JdbcClient jdbc, Clock relogio) {
 		this.portao = portao;
 		this.configs = configs;
-		this.numeros = numeros;
 		this.origem = origem;
 		this.comandos = comandos;
 		this.agendaPeloGrupo = agendaPeloGrupo;
@@ -86,7 +82,7 @@ public class EntradaDoGrupo {
 		if (m.deMim() || !TIPOS_DE_TEXTO.contains(m.tipo()) || m.waMsgId() == null || m.waMsgId().isEmpty() || ContextoDoCliente.suspenso()) {
 			return;
 		}
-		Numero numero = numeros.achar(m.numeroId()).orElse(null);
+		DoNumero numero = doNumero(m.numeroId());
 		if (numero == null || !numero.ativo()) {
 			return;
 		}
@@ -141,6 +137,15 @@ public class EntradaDoGrupo {
 			texto = LeituraDoPayload.texto(LeituraDoPayload.objeto(quoted.get("extendedTextMessage")).get("text"));
 		}
 		return texto == null || texto.isBlank() ? null : texto.strip();
+	}
+
+	/** O que a porta precisa do número (lido direto: o módulo de números só se usa pela raiz). */
+	private record DoNumero(long id, boolean ativo, @Nullable String telefone, @Nullable String botLid) {
+	}
+
+	private @Nullable DoNumero doNumero(long numeroId) {
+		return jdbc.sql("SELECT id, ativo, telefone, bot_lid FROM numero WHERE id = ?").param(numeroId)
+				.query((rs, i) -> new DoNumero(rs.getLong("id"), rs.getBoolean("ativo"), rs.getString("telefone"), rs.getString("bot_lid"))).optional().orElse(null);
 	}
 
 	private boolean jaEnviadaPeloBot(long numeroId, String waMsgId) {
