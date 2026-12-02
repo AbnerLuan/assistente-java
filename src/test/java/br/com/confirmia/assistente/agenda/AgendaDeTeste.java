@@ -111,7 +111,7 @@ final class AgendaDeTeste {
 		this.transacao = new TransactionTemplate(new DataSourceTransactionManager(fonte));
 		var funcoes = Mockito.mock(FuncoesLiberadas.class);
 		Mockito.when(funcoes.ligada("agenda")).thenReturn(portaoAberto);
-		this.portao = new PortaoDaAgenda(new PropriedadesDaAgenda(portaoAberto, 365), funcoes);
+		this.portao = new PortaoDaAgenda(new PropriedadesDaAgenda(portaoAberto, 365), funcoes, JdbcClient.create(fonte));
 		this.motor = new MotorDeHorariosPadrao(repositorio, portao, transacao, relogioDaInstalacao);
 		this.operacoes = new OperacoesDaAgendaPadrao(repositorio, portao, motor, transacao, relogioDaInstalacao, eventos::add);
 		this.configuracao = new ConfiguracaoDaAgendaPadrao(repositorio, portao, dados, transacao, relogioDaInstalacao, instalacao.getId());

@@ -22,6 +22,10 @@ public class CamadasDaIa {
 	public record RegrasFixas(int versao, String texto) {
 	}
 
+	/** A versão publicada das regras da agenda (AG4, DG4.9). */
+	public record RegrasDaAgenda(int versao, String texto) {
+	}
+
 	/** A versão publicada do modelo de um segmento; {@code baseSecoes}, {@code retomadas} e {@code ajustes} são JSON em texto. */
 	public record ModeloDoSegmento(String segmento, int versao, String nome, String regras, String instrucoes, String baseSecoes, String retomadas,
 			String mensagemTransferencia, String ajustes) {
@@ -38,6 +42,13 @@ public class CamadasDaIa {
 		return jdbc.sql("SELECT r_versao, r_texto FROM equipe.ia_regras_fixas_publicada()")
 				.query((rs, n) -> new RegrasFixas(rs.getInt(1), rs.getString(2))).optional()
 				.orElseThrow(() -> new ErroHttp(500, "regras_fixas_sem_versao"));
+	}
+
+	/** As regras da agenda que valem hoje: a mesma leitura das regras fixas, pela função {@code equipe.ia_regras_da_agenda_publicada}. */
+	public RegrasDaAgenda regrasDaAgendaPublicadas() {
+		return jdbc.sql("SELECT r_versao, r_texto FROM equipe.ia_regras_da_agenda_publicada()")
+				.query((rs, n) -> new RegrasDaAgenda(rs.getInt(1), rs.getString(2))).optional()
+				.orElseThrow(() -> new ErroHttp(500, "regras_da_agenda_sem_versao"));
 	}
 
 	public Optional<ModeloDoSegmento> segmentoPublicado(String segmento) {

@@ -10,7 +10,7 @@ ALTER TABLE agenda_envio ADD COLUMN estado text NOT NULL DEFAULT 'enviada' CHECK
 ALTER TABLE agenda_envio ADD CONSTRAINT agenda_envio_evento_fk FOREIGN KEY (tenant_id, evento_id) REFERENCES agenda_evento(tenant_id, id) ON DELETE CASCADE;
 ALTER TABLE agenda_envio DROP CONSTRAINT agenda_envio_tipo_check;
 ALTER TABLE agenda_envio ADD CONSTRAINT agenda_envio_tipo_check
-  CHECK (tipo IN ('confirmacao', 'lembrete', 'oferta_da_espera', 'aprovado', 'aviso_da_equipe', 'resposta_da_agenda', 'expirado'));
+  CHECK (tipo IN ('confirmacao', 'lembrete', 'oferta_da_espera', 'aprovado', 'aviso_da_equipe', 'resposta_da_agenda', 'expirado', 'efeitos_aplicados'));
 DROP INDEX ux_agenda_envio_compromisso;
 CREATE UNIQUE INDEX ux_agenda_envio_compromisso ON agenda_envio(tenant_id, compromisso_id, tipo, referencia_inicio) WHERE compromisso_id IS NOT NULL AND evento_id IS NULL;
 CREATE UNIQUE INDEX ux_agenda_envio_evento ON agenda_envio(tenant_id, evento_id, tipo) WHERE evento_id IS NOT NULL;

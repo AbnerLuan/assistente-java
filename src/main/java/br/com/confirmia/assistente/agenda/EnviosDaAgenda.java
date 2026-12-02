@@ -1,0 +1,35 @@
+package br.com.confirmia.assistente.agenda;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+import org.jspecify.annotations.Nullable;
+
+/**
+ * A caixa de saída dos efeitos de um evento da agenda (AG4, DG4.7): cada efeito reserva {@code (evento, tipo)} antes de enviar, e só quem reservou envia (garantia 6). Não confere o portão: o
+ * evento já aconteceu; quem decide se o efeito ainda vale é quem chama. O texto do que se envia nunca passa por aqui.
+ */
+public interface EnviosDaAgenda {
+
+	/** Os tipos de envio de {@code agenda_envio}: o aviso à equipe, a mensagem ao contato (aprovado, expirado, resposta da recuperação) e a marca de "efeitos aplicados". */
+	String AVISO_DA_EQUIPE = "aviso_da_equipe";
+	String APROVADO = "aprovado";
+	String EXPIRADO = "expirado";
+	String RESPOSTA_DA_AGENDA = "resposta_da_agenda";
+	String EFEITOS_APLICADOS = "efeitos_aplicados";
+
+	/** Reserva o efeito: o id da reserva se foi esta chamada que reservou; vazio se já estava reservado (outra chamada, ou antes de uma queda: nunca se reenvia). */
+	Optional<Long> reservar(long eventoId, long numeroId, String tipo);
+
+	/** O desfecho da reserva: {@code enviada}, {@code falhou}, {@code incerta} ou {@code pulada}. */
+	void concluir(long reservaId, String estado, @Nullable String waMsgId);
+
+	Optional<EventoDaAgenda> evento(long eventoId);
+
+	/** O último evento gravado do compromisso. */
+	Optional<Long> ultimoEventoDoCompromisso(long compromissoId);
+
+	/** Os eventos de compromisso com conversa, desde {@code desde}, que ainda não têm a marca de efeitos aplicados (a queda entre o commit e o ouvinte). */
+	List<Long> semEfeitosAplicados(Instant desde, int limite);
+}

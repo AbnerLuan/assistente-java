@@ -16,6 +16,8 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.confirmia.assistente.agenda.Agenda;
@@ -23,6 +25,7 @@ import br.com.confirmia.assistente.agenda.Autor;
 import br.com.confirmia.assistente.agenda.Bloqueio;
 import br.com.confirmia.assistente.agenda.Compromisso;
 import br.com.confirmia.assistente.agenda.CompromissoExpirado;
+import br.com.confirmia.assistente.agenda.CompromissoMudou;
 import br.com.confirmia.assistente.agenda.ConsultaDeHorarios;
 import br.com.confirmia.assistente.agenda.ErroDaAgenda;
 import br.com.confirmia.assistente.agenda.ErrosDeValidacao;
@@ -101,6 +104,22 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 		// o impasse de duas operações que se cruzam (remarcações trocando de horário) é horário tomado por outra: o banco desfez esta
 		return sqlState(erro, EXCLUSAO) || sqlState(erro, IMPASSE)
 				|| (erro instanceof ErroDaAgenda e && OCUPADO.equals(e.codigo()) && e.alternativas().isEmpty());
+	}
+
+	/** O {@link CompromissoMudou} sai depois do commit (a AG4 reage a ele fora da transação); sem transação ativa, sai na hora. */
+	private void registrar(long compromissoId, long eventoId, String tipo, Origem origem) {
+		var mudou = new CompromissoMudou(compromissoId, eventoId, tipo, origem);
+		if (TransactionSynchronizationManager.isSynchronizationActive()) {
+			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+				@Override
+				public void afterCommit() {
+					eventos.publishEvent(mudou);
+				}
+			});
+		}
+		else {
+			eventos.publishEvent(mudou);
+		}
 	}
 
 	// --- marcar ---
@@ -212,7 +231,7 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 				fim, situacao, p.origem(),
 				p.encaixe(), p.observacao() == null ? "" : p.observacao(), pendenteAte, p.waMsgId(), p.autor().usuarioId(), agora);
 		gravarOcupacoes(id, escolhidos, p.inicio(), fim, duracaoMin, pausaInicio, pausa, p.encaixe());
-		repositorio.inserirEvento(id, "criado", p.origem(), null, p.inicio(), p.autor().usuarioId(), agora);
+		registrar(id, repositorio.inserirEvento(id, "criado", p.origem(), null, p.inicio(), p.autor().usuarioId(), agora), "criado", p.origem());
 		return repositorio.compromisso(id, false).orElseThrow();
 	}
 
@@ -430,7 +449,8 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 		repositorio.atualizarHorario(compromissoId, novoInicio, novoFim, nova, pendenteAte, agora);
 		// o encaixe vale só para o horário novo: sem pedir de novo, o encaixe antigo não passa para ele (DAG3.5)
 		repositorio.definirEncaixe(compromissoId, encaixe);
-		repositorio.inserirEvento(compromissoId, "remarcado", autor.origem(), c.inicio(), novoInicio, autor.usuarioId(), agora);
+		registrar(compromissoId, repositorio.inserirEvento(compromissoId, "remarcado", autor.origem(), c.inicio(), novoInicio, autor.usuarioId(), agora), "remarcado",
+				autor.origem());
 		return repositorio.compromisso(compromissoId, false).orElseThrow();
 	}
 
@@ -474,7 +494,7 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 				repositorio.apagarOcupacoes(compromissoId);
 			}
 			repositorio.atualizarSituacao(compromissoId, nova, null, agora);
-			repositorio.inserirEvento(compromissoId, evento, autor.origem(), null, null, autor.usuarioId(), agora);
+			registrar(compromissoId, repositorio.inserirEvento(compromissoId, evento, autor.origem(), null, null, autor.usuarioId(), agora), evento, autor.origem());
 			return repositorio.compromisso(compromissoId, false).orElseThrow();
 		}));
 	}
@@ -490,7 +510,7 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 				MaquinaDeEstados.transicao(c.situacao(), Acao.EXPIRAR);
 				repositorio.apagarOcupacoes(id);
 				repositorio.atualizarSituacao(id, Situacao.CANCELADO, null, agora);
-				repositorio.inserirEvento(id, "expirado", Origem.SISTEMA, null, null, null, agora);
+				registrar(id, repositorio.inserirEvento(id, "expirado", Origem.SISTEMA, null, null, null, agora), "expirado", Origem.SISTEMA);
 				saida.add(new CompromissoExpirado(id, c.agendaId()));
 			}
 			return saida;
