@@ -240,8 +240,13 @@ class EnvioDoCompromisso {
 	}
 
 	private void fechar(long reservaId, long numeroId, String desfecho, @Nullable String waMsgId) {
-		envios.concluirDoCompromisso(reservaId, desfecho, waMsgId, null);
-		freios.depoisDoEnvio(numeroId, "enviada".equals(desfecho), relogio.instant());
+		try {
+			envios.concluirDoCompromisso(reservaId, desfecho, waMsgId, null);
+		}
+		finally {
+			// O espaçamento e a pausa por falhas valem mesmo se o banco falhou ao fechar a reserva
+			freios.depoisDoEnvio(numeroId, "enviada".equals(desfecho), relogio.instant());
+		}
 	}
 
 	/** Sob o lock da conversa, antes do POST: o compromisso ainda vale para esta mensagem? O motivo se não vale, nulo se vale. */

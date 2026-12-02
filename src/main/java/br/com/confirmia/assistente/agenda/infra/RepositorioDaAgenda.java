@@ -646,6 +646,34 @@ public class RepositorioDaAgenda {
 				+ "ORDER BY c.inicio, c.id").params(agendaId, ts(de), ts(ate)).query((rs, i) -> compromisso(rs)).list();
 	}
 
+	/** Uma confirmação pulada no fechamento da janela e o motivo. */
+	public record PuladaDaConfirmacao(Compromisso compromisso, String motivo) {
+	}
+
+	/**
+	 * Os compromissos {@code marcado}, ainda por começar depois de {@code inicioApos}, cuja confirmação do início atual foi pulada pelo número com motivo de fechamento da janela
+	 * ({@code teto}, {@code janela}, {@code numero_parado}) em {@code [de, ate)}; pelo início.
+	 */
+	public List<PuladaDaConfirmacao> confirmacoesPuladas(long agendaId, long numeroId, Instant de, Instant ate, Instant inicioApos) {
+		var motivos = new java.util.HashMap<Long, String>();
+		jdbc.sql("SELECT compromisso_id, motivo FROM agenda_envio WHERE numero_id = ? AND tipo = 'confirmacao' AND evento_id IS NULL AND estado = 'pulada' "
+				+ "AND motivo IN ('teto', 'janela', 'numero_parado') AND reservada_em >= ? AND reservada_em < ? AND compromisso_id IS NOT NULL")
+				.params(numeroId, ts(de), ts(ate)).query((rs, i) -> motivos.put(rs.getLong("compromisso_id"), rs.getString("motivo"))).list();
+		if (motivos.isEmpty()) {
+			return List.of();
+		}
+		var params = new ArrayList<Object>();
+		params.add(agendaId);
+		params.add(ts(inicioApos));
+		params.addAll(motivos.keySet());
+		return jdbc.sql("SELECT " + COLUNAS_COMPROMISSO
+				+ " FROM agenda_compromisso c WHERE c.agenda_id = ? AND c.situacao = 'marcado' AND c.inicio > ? AND c.id IN ("
+				+ marcas(motivos.size())
+				+ ") AND EXISTS (SELECT 1 FROM agenda_envio v WHERE v.compromisso_id = c.id AND v.tipo = 'confirmacao' AND v.referencia_inicio = c.inicio "
+				+ "AND v.evento_id IS NULL AND v.estado = 'pulada') ORDER BY c.inicio, c.id").params(params).query((rs, i) -> compromisso(rs)).list().stream()
+				.map(c -> new PuladaDaConfirmacao(c, motivos.get(c.id()))).toList();
+	}
+
 	/** Os {@code marcado} que começam em {@code [de, ate)} e receberam a confirmação do início atual (enviada, que pode ter saído ou que falhou: a equipe precisa saber de quem ficou sem) e não confirmaram (DG5.8), pelo início. */
 	public List<Compromisso> semConfirmacao(long agendaId, Instant de, Instant ate) {
 		return jdbc.sql("SELECT " + COLUNAS_COMPROMISSO

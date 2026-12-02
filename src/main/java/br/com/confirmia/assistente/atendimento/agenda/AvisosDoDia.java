@@ -5,7 +5,6 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
-import java.util.function.BiFunction;
 import java.util.function.Predicate;
 
 import org.slf4j.Logger;
@@ -63,25 +62,26 @@ class AvisosDoDia {
 		enviar(numeroId, hoje, SEM_CONFIRMACAO, texto);
 	}
 
-	/** "Não enviei N confirmações de amanhã (limite diário)": os pulados por teto, uma vez por dia por número. */
-	boolean teto(long numeroId, List<Compromisso> pulados, ZoneId fuso, Instant agora) {
-		return avisoDosPulados(numeroId, pulados, fuso, agora, TextosDaAgenda::limiteDoDia);
-	}
-
-	/** "Não enviei N confirmações de amanhã: a janela de envio fechou": os pulados sem que o teto fosse a causa; ocupa o mesmo aviso do dia que o do teto. */
-	boolean janela(long numeroId, List<Compromisso> pulados, ZoneId fuso, Instant agora) {
-		return avisoDosPulados(numeroId, pulados, fuso, agora, TextosDaAgenda::janelaFechou);
-	}
-
-	/** Falso se o aviso falhou e ficou para a próxima volta: quem chama não dá os compromissos por pulados ainda (a janela fechada impede que saiam). */
-	private boolean avisoDosPulados(long numeroId, List<Compromisso> pulados, ZoneId fuso, Instant agora, BiFunction<Integer, List<String>, String> texto) {
-		if (pulados.isEmpty() || !grupo.podeAvisar(numeroId)) {
-			return true;
+	/**
+	 * O aviso das confirmações de amanhã que não saíram (teto, janela ou número fora do ar): montado a partir das linhas {@code pulada} do dia do fechamento (ontem e hoje) que ainda não
+	 * começaram, e tentado a cada volta até sair, até o fim do dia seguinte ao fechamento ou o início do primeiro compromisso, o que vier antes. Os compromissos já foram pulados (sempre, no
+	 * fechamento): aqui só se avisa. Reserva de outro laço em voo: nada a fazer nesta volta.
+	 */
+	void puladosDoDia(Agenda agenda, long numeroId, ZoneId fuso, Instant agora) {
+		if (!grupo.podeAvisar(numeroId)) {
+			return;
 		}
 		LocalDate hoje = agora.atZone(fuso).toLocalDate();
-		// Só as linhas que o aviso mostra (30) leem o nome do serviço, e antes de reservar o dia
-		var linhas = pulados.stream().limit(TextosDaAgenda.LINHAS_DO_AVISO).map(c -> linha(consultas.compromisso(c.id()), fuso)).toList();
-		return enviar(numeroId, hoje, TETO, texto.apply(pulados.size(), linhas));
+		for (LocalDate dia : List.of(hoje.minusDays(1), hoje)) {
+			var puladas = consultas.confirmacoesPuladas(agenda.idGravado(), numeroId, dia, agora);
+			if (puladas.isEmpty()) {
+				continue;
+			}
+			// Só as linhas que o aviso mostra (30), e antes de reservar o dia: uma falha aqui não gasta o aviso
+			var linhas = puladas.stream().limit(TextosDaAgenda.LINHAS_DO_AVISO).map(p -> linha(p.visto(), fuso)).toList();
+			var motivos = puladas.stream().map(p -> p.motivo()).collect(java.util.stream.Collectors.toSet());
+			enviar(numeroId, dia, TETO, TextosDaAgenda.naoEnviadas(motivos, puladas.size(), linhas));
+		}
 	}
 
 	/**
