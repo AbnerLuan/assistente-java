@@ -492,7 +492,8 @@ public class ConfiguracoesDaIa {
 	}
 
 	private List<Modelo> modelosAceitos() {
-		return provedor.nuvemAtiva() ? modelos.modelos() : ClienteAnthropicModelos.MODELOS_RESERVA;
+		return br.com.confirmia.assistente.painel.ModeloComFerramentaForcada
+				.filtrar(provedor.nuvemAtiva() ? modelos.modelos() : ClienteAnthropicModelos.MODELOS_RESERVA);
 	}
 
 	private static String baseDeExemplo(JsonNode secoes) {

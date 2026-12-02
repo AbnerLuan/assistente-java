@@ -39,6 +39,15 @@ abstract class OpcoesBase extends BaseDePainel {
 		return corpo(r);
 	}
 
+	/** CAF.2: no ATENDIMENTO a reserva sai sem os modelos que recusam ferramenta forçada (Opus 5.5 e Fable 5.1). */
+	protected void confereReservaDoPerfil(JsonNode modelos) {
+		if (!tiposEsperados().equals(List.of("MODULO"))) {
+			confereReserva(modelos);
+			return;
+		}
+		assertThat(ids(modelos)).containsExactly("claude-sonnet-5", "claude-opus-5", "claude-haiku-4-5");
+	}
+
 	protected static void confereReserva(JsonNode modelos) {
 		assertThat(modelos.size()).isEqualTo(RESERVA.size());
 		for (int i = 0; i < RESERVA.size(); i++) {
@@ -162,8 +171,8 @@ abstract class OpcoesBase extends BaseDePainel {
 	@ValueSource(strings = {"500", "403", "nao_json", "vazio", "invalida", "derrubar"})
 	void ca05_3_falha_da_anthropic_devolve_a_reserva_e_nao_fica_em_cache(String modo) {
 		anthropic.falhar(modo);
-		confereReserva(opcoes().get("modelos"));
-		confereReserva(opcoes().get("modelos"));
+		confereReservaDoPerfil(opcoes().get("modelos"));
+		confereReservaDoPerfil(opcoes().get("modelos"));
 		// D10 (b) da spec 18b: como o max_retries=2 do SDK do Python, 500 e erro de conexão (derrubar) têm 3 pedidos por busca
 		// (1 + 2 retentativas); 403, corpo que não é JSON, vazio e inválido não são repetidos: 1 pedido por busca
 		int porBusca = modo.equals("500") || modo.equals("derrubar") ? 3 : 1;
@@ -177,7 +186,7 @@ abstract class OpcoesBase extends BaseDePainel {
 	@Test
 	void ca05_3_lista_vazia_devolve_a_reserva_e_nao_fica_em_cache() {
 		anthropic.modelos();
-		confereReserva(opcoes().get("modelos"));
+		confereReservaDoPerfil(opcoes().get("modelos"));
 		anthropic.modelos(new Modelo("m1", "Um"));
 		assertThat(ids(opcoes().get("modelos"))).containsExactly("m1");
 		// port: test_opcoes_lista_vazia_usa_reserva
@@ -190,7 +199,7 @@ abstract class OpcoesBase extends BaseDePainel {
 		long inicio = System.nanoTime();
 		var o = opcoes();
 		long ms = (System.nanoTime() - inicio) / 1_000_000;
-		confereReserva(o.get("modelos"));
+		confereReservaDoPerfil(o.get("modelos"));
 		assertThat(ms).as("timeout de 10 s").isBetween(9_500L, 14_000L);
 		// a Anthropic volta: a lista nova aparece (a reserva não ficou em cache)
 		anthropic.atrasar(0);
@@ -233,7 +242,7 @@ abstract class OpcoesBase extends BaseDePainel {
 		anthropic.porPagina(2);
 		anthropic.roteiro(AnthropicFalsa.Passo.ok(), AnthropicFalsa.Passo.status(500), AnthropicFalsa.Passo.status(500),
 				AnthropicFalsa.Passo.status(500));
-		confereReserva(opcoes().get("modelos"));
+		confereReservaDoPerfil(opcoes().get("modelos"));
 		assertThat(anthropic.pedidos()).as("página 1 e as 3 tentativas da página 2").hasSize(4);
 		anthropic.roteiro();
 		assertThat(ids(opcoes().get("modelos"))).containsExactly("m1", "m2", "m3");
@@ -245,7 +254,7 @@ abstract class OpcoesBase extends BaseDePainel {
 		var primeira = opcoes();
 		var segunda = opcoes();
 		assertThat(primeira.get("modelos")).isEqualTo(segunda.get("modelos"));
-		confereReserva(segunda.get("modelos"));
+		confereReservaDoPerfil(segunda.get("modelos"));
 	}
 
 	// --- a chave nunca vaza (garantia 5) ---

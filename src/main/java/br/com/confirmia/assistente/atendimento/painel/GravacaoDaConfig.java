@@ -114,7 +114,8 @@ public class GravacaoDaConfig {
 
 	/** Os modelos que o campo ia_modelo aceita. No empresa a Anthropic não é chamada nem para listar: só a lista de reserva. */
 	private Set<String> modelosAceitos() {
-		List<Modelo> lista = provedor.nuvemAtiva() ? modelos.modelos() : ClienteAnthropicModelos.MODELOS_RESERVA;
+		List<Modelo> lista = br.com.confirmia.assistente.painel.ModeloComFerramentaForcada
+				.filtrar(provedor.nuvemAtiva() ? modelos.modelos() : ClienteAnthropicModelos.MODELOS_RESERVA);
 		return lista.stream().map(Modelo::id).collect(Collectors.toSet());
 	}
 
