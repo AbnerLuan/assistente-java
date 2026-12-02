@@ -49,7 +49,7 @@ import { textoDoErro } from './erros-do-calendario';
 
       @if (lista(); as l) {
         @if (!l.ligada) {
-          <p class="otz-kpi__referencia" data-desligada>A lista de espera está desligada. Ligue em Configurar › IA e avisos.</p>
+          <p class="otz-kpi__referencia" data-desligada>A lista de espera não está ligada nesta agenda. Ligue em Configurar › IA e avisos.</p>
         }
         <section class="otz-card" aria-labelledby="esp-indicador">
           <h2 class="otz-secao__titulo" id="esp-indicador">Horários recuperados</h2>
