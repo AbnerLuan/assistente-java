@@ -16,12 +16,14 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
  */
 class AgendaCalendarioEntreClientesTest extends BaseDoCalendario {
 
-	private static final List<String> TABELAS = List.of("agenda_compromisso", "agenda_ocupacao", "agenda_bloqueio", "agenda_evento", "agenda_servico", "agenda_recurso");
+	private static final List<String> TABELAS = List.of("agenda_compromisso", "agenda_ocupacao", "agenda_bloqueio", "agenda_evento", "agenda_servico",
+			"agenda_recurso");
 
 	private String fotografiaDeB() {
 		var sb = new StringBuilder();
 		for (String tabela : TABELAS) {
-			sb.append(comoSuperusuario("SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text), '[]'::jsonb)::text FROM " + tabela + " t WHERE tenant_id = 2"));
+			sb.append(comoSuperusuario(
+					"SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text), '[]'::jsonb)::text FROM " + tabela + " t WHERE tenant_id = 2"));
 		}
 		return sb.toString();
 	}
@@ -30,14 +32,18 @@ class AgendaCalendarioEntreClientesTest extends BaseDoCalendario {
 	void cag3_15_o_cliente_3_nao_le_nem_opera_nada_do_cliente_2_com_os_ids_dele() {
 		long conversaDeB = conversa(JID_ANA, "Ana Souza");
 		long compromissoDeB = marcar("2026-10-16T10:00", "Ana Teste").get("id").asLong();
-		long bloqueioDeB = corpo(post(recepcao, "/bloqueios", "{\"recurso_id\":null,\"dia_inteiro\":true,\"de\":\"2026-10-20\",\"ate\":\"2026-10-20\",\"motivo\":\"B\"}")).get("id").asLong();
+		long bloqueioDeB = corpo(
+				post(recepcao, "/bloqueios", "{\"recurso_id\":null,\"dia_inteiro\":true,\"de\":\"2026-10-20\",\"ate\":\"2026-10-20\",\"motivo\":\"B\"}"))
+				.get("id").asLong();
 
 		criarCliente(3, "Clinica Sintetica C", "ativo");
 		PostgresDeTeste.compartilhado().semearComoDono(3,
 				"INSERT INTO numero (id, instancia, apelido, telefone, status, criado_em) VALUES (301, 'atend-c3-301', 'C', '5500000000301', 'conectado', now())",
-				"INSERT INTO atendimento_config (numero_id, modo, horario_json, fuso, atualizado_em) VALUES (301, 'ia_primeiro', '" + HORARIO + "', 'America/Sao_Paulo', now())");
+				"INSERT INTO atendimento_config (numero_id, modo, horario_json, fuso, atualizado_em) VALUES (301, 'ia_primeiro', '" + HORARIO
+						+ "', 'America/Sao_Paulo', now())");
 		var comandos = new java.util.ArrayList<String>();
-		comandos.add("INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (390, 'resp.c', 'resp.c', 'x', false, now(), now())");
+		comandos.add(
+				"INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (390, 'resp.c', 'resp.c', 'x', false, now(), now())");
 		for (var f : Map.of("agenda", "editar", "cliente_config", "editar", "atendimento_conversas", "editar", "atendimento_envio", "editar").entrySet()) {
 			comandos.add("INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (390, '" + f.getKey() + "', '" + f.getValue() + "')");
 		}
@@ -55,19 +61,26 @@ class AgendaCalendarioEntreClientesTest extends BaseDoCalendario {
 		assertThat(status(get(deC, "/compromissos?conversa_id=" + conversaDeB))).as("conversa de outro cliente").isEqualTo(404);
 		assertThat(status(get(deC, "/horarios?servico_id=" + limpeza + "&data=2026-10-16"))).as("serviço de outro cliente").isEqualTo(404);
 		for (String acao : List.of("mover", "cancelar", "aprovar", "confirmar", "atendido", "falta")) {
-			var corpo = acao.equals("mover") ? "{\"inicio\":\"2026-10-19T10:00\",\"encaixe\":false}" : acao.equals("cancelar") ? "{\"avisar_contato\":true}" : "{}";
+			var corpo = acao.equals("mover") ? "{\"inicio\":\"2026-10-19T10:00\",\"encaixe\":false}" : acao.equals("cancelar") ? "{\"avisar_contato\":true}"
+					: "{}";
 			assertThat(status(post(deC, "/compromissos/" + compromissoDeB + "/" + acao, corpo))).as(acao + " com id de outro cliente").isEqualTo(404);
 		}
 		assertThat(status(pedirFora("DELETE", B + "/bloqueios/" + bloqueioDeB, deC, null))).as("bloqueio de outro cliente").isEqualTo(404);
-		assertThat(status(post(deC, "/compromissos", corpoDeMarcar(limpeza, "2026-10-16T10:00", "Invasor")))).as("serviço de outro cliente ao marcar").isEqualTo(404);
-		var recursoDeB = post(deC, "/compromissos", "{\"servico_id\":null,\"titulo\":\"X\",\"duracao_min\":30,\"inicio\":\"2026-10-16T10:00\",\"recursos\":{\"profissional\":" + carla
-				+ "},\"contato\":{\"nome\":\"Invasor\"},\"observacao\":\"\",\"encaixe\":false}");
+		assertThat(status(post(deC, "/compromissos", corpoDeMarcar(limpeza, "2026-10-16T10:00", "Invasor")))).as("serviço de outro cliente ao marcar")
+				.isEqualTo(404);
+		var recursoDeB = post(deC, "/compromissos",
+				"{\"servico_id\":null,\"titulo\":\"X\",\"duracao_min\":30,\"inicio\":\"2026-10-16T10:00\",\"recursos\":{\"profissional\":" + carla
+						+ "},\"contato\":{\"nome\":\"Invasor\"},\"observacao\":\"\",\"encaixe\":false}");
 		assertThat(status(recursoDeB)).as("recurso de outro cliente").isEqualTo(422);
-		var conversaAlheia = post(deC, "/compromissos", "{\"servico_id\":null,\"titulo\":\"X\",\"duracao_min\":30,\"inicio\":\"2026-10-16T10:00\",\"recursos\":{},\"contato\":{\"conversa_id\":"
-				+ conversaDeB + ",\"nome\":\"Invasor\"},\"observacao\":\"\",\"encaixe\":false}");
+		var conversaAlheia = post(deC, "/compromissos",
+				"{\"servico_id\":null,\"titulo\":\"X\",\"duracao_min\":30,\"inicio\":\"2026-10-16T10:00\",\"recursos\":{},\"contato\":{\"conversa_id\":"
+						+ conversaDeB + ",\"nome\":\"Invasor\"},\"observacao\":\"\",\"encaixe\":false}");
 		assertThat(status(conversaAlheia)).as("conversa de outro cliente ao marcar").isEqualTo(422);
-		assertThat(status(post(deC, "/bloqueios", "{\"recurso_id\":" + carla + ",\"dia_inteiro\":true,\"de\":\"2026-10-20\",\"ate\":\"2026-10-20\",\"motivo\":\"\"}"))).isEqualTo(422);
-		assertThat(status(post(deC, "/bloqueios/previa", "{\"recurso_id\":" + carla + ",\"dia_inteiro\":true,\"de\":\"2026-10-20\",\"ate\":\"2026-10-20\",\"motivo\":\"\"}"))).isEqualTo(422);
+		assertThat(status(
+				post(deC, "/bloqueios", "{\"recurso_id\":" + carla + ",\"dia_inteiro\":true,\"de\":\"2026-10-20\",\"ate\":\"2026-10-20\",\"motivo\":\"\"}")))
+				.isEqualTo(422);
+		assertThat(status(post(deC, "/bloqueios/previa",
+				"{\"recurso_id\":" + carla + ",\"dia_inteiro\":true,\"de\":\"2026-10-20\",\"ate\":\"2026-10-20\",\"motivo\":\"\"}"))).isEqualTo(422);
 		assertThat(evo.chamadas("sendtext")).as("nenhuma mensagem saiu").isEmpty();
 
 		assertThat(fotografiaDeB()).as("nada do cliente 2 mudou").isEqualTo(antes);

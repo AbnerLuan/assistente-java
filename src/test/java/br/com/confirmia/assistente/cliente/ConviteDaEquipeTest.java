@@ -130,7 +130,8 @@ class ConviteDaEquipeTest extends BaseDoPainelDoCliente {
 		long id = usuarioPorLogin("rita@clinica-b.example.com");
 		assertThat(comoSuperusuario("SELECT tenant_id || ':' || ativo || ':' || trocar_senha FROM painel_usuario WHERE id = " + id)).isEqualTo("2:true:true");
 		assertThat(comoSuperusuario("SELECT string_agg(funcao || ':' || nivel, ',' ORDER BY funcao) FROM painel_permissao WHERE usuario_id = " + id))
-				.isEqualTo("agenda:editar,atendimento_bloqueios:ver,atendimento_conversas:editar,atendimento_envio:editar,atendimento_fila:ver,atendimento_indicadores:ver");
+				.isEqualTo(
+						"agenda:editar,atendimento_bloqueios:ver,atendimento_conversas:editar,atendimento_envio:editar,atendimento_fila:ver,atendimento_indicadores:ver");
 
 		assertThat(carteiro.enviados()).hasSize(1);
 		var email = carteiro.ultimo();

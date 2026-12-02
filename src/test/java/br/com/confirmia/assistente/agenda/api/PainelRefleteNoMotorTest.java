@@ -25,7 +25,8 @@ class PainelRefleteNoMotorTest extends BaseDoCalendario {
 		assertThat(status(cancelado)).as(texto(cancelado)).isEqualTo(200);
 		assertThat(livres(DIA)).as("cancelar devolve 16:00").contains("16:00");
 
-		var bloqueio = post(recepcao, "/bloqueios", "{\"recurso_id\":null,\"dia_inteiro\":false,\"de\":\"" + DIA + "\",\"inicio\":\"10:00\",\"fim\":\"12:00\",\"motivo\":\"Reunião\"}");
+		var bloqueio = post(recepcao, "/bloqueios",
+				"{\"recurso_id\":null,\"dia_inteiro\":false,\"de\":\"" + DIA + "\",\"inicio\":\"10:00\",\"fim\":\"12:00\",\"motivo\":\"Reunião\"}");
 		assertThat(status(bloqueio)).as(texto(bloqueio)).isEqualTo(201);
 		assertThat(livres(DIA)).as("bloquear 10:00-12:00 tira as opções do intervalo").doesNotContain("10:00", "10:30", "11:00").contains("09:00", "12:00");
 

@@ -48,8 +48,10 @@ final class CalendarioJson {
 	private static final long GRANDE = Long.MAX_VALUE;
 	static final int DIAS_MAXIMOS_DO_BLOQUEIO = 60;
 
-	private static final Set<String> CAMPOS_DA_MARCACAO = Set.of("servico_id", "titulo", "duracao_min", "inicio", "recursos", "contato", "observacao", "encaixe");
-	private static final Set<String> CAMPOS_DA_PREVIA = Set.of("servico_id", "titulo", "duracao_min", "inicio", "recursos", "contato", "observacao", "encaixe", "compromisso_id");
+	private static final Set<String> CAMPOS_DA_MARCACAO = Set.of("servico_id", "titulo", "duracao_min", "inicio", "recursos", "contato", "observacao",
+			"encaixe");
+	private static final Set<String> CAMPOS_DA_PREVIA = Set.of("servico_id", "titulo", "duracao_min", "inicio", "recursos", "contato", "observacao", "encaixe",
+			"compromisso_id");
 	private static final Set<String> CAMPOS_DO_CONTATO = Set.of("conversa_id", "nome", "telefone");
 	private static final Set<String> CAMPOS_DO_MOVER = Set.of("inicio", "recursos", "encaixe");
 	private static final Set<String> CAMPOS_DO_BLOQUEIO = Set.of("recurso_id", "dia_inteiro", "de", "ate", "inicio", "fim", "motivo");
@@ -261,7 +263,8 @@ final class CalendarioJson {
 	record ContatoIn(@Nullable Long conversaId, @Nullable String nome, @Nullable String telefone) {
 	}
 
-	record MarcacaoIn(@Nullable Long servicoId, @Nullable String titulo, @Nullable Integer duracaoMin, Instant inicio, Map<Tipo, Long> recursos, ContatoIn contato, String observacao,
+	record MarcacaoIn(@Nullable Long servicoId, @Nullable String titulo, @Nullable Integer duracaoMin, Instant inicio, Map<Tipo, Long> recursos,
+			ContatoIn contato, String observacao,
 			boolean encaixe, @Nullable Long compromissoId) {
 	}
 

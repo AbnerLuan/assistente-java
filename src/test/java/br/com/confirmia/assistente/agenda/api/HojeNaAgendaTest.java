@@ -21,14 +21,18 @@ class HojeNaAgendaTest extends BaseDoCalendario {
 
 	private long marcarPelaIa(String inicio) {
 		var ini = LocalDateTime.parse(inicio).atZone(SP).toInstant();
-		return ForaDoContexto.chamar(() -> ContextoDoCliente.executar(new IdDoCliente(2), () -> operacoes.marcar(new PedidoDeMarcacao(agendaId, limpeza, null, ini, null, null,
-				new PedidoDeMarcacao.Contato(null, "Marcado pela IA", null), Origem.IA, false, false, "", null, Autor.ia())))).id();
+		return ForaDoContexto.chamar(
+				() -> ContextoDoCliente.executar(new IdDoCliente(2), () -> operacoes.marcar(new PedidoDeMarcacao(agendaId, limpeza, null, ini, null, null,
+						new PedidoDeMarcacao.Contato(null, "Marcado pela IA", null), Origem.IA, false, false, "", null, Autor.ia()))))
+				.id();
 	}
 
 	private long pendente(String inicio, String nome) {
 		var ini = LocalDateTime.parse(inicio).atZone(SP).toInstant();
-		return ForaDoContexto.chamar(() -> ContextoDoCliente.executar(new IdDoCliente(2), () -> operacoes.marcar(new PedidoDeMarcacao(agendaId, limpeza, null, ini, null, null,
-				new PedidoDeMarcacao.Contato(null, nome, null), Origem.PAINEL, false, true, "", null, new Autor(Origem.PAINEL, 291L))))).id();
+		return ForaDoContexto.chamar(
+				() -> ContextoDoCliente.executar(new IdDoCliente(2), () -> operacoes.marcar(new PedidoDeMarcacao(agendaId, limpeza, null, ini, null, null,
+						new PedidoDeMarcacao.Contato(null, nome, null), Origem.PAINEL, false, true, "", null, new Autor(Origem.PAINEL, 291L)))))
+				.id();
 	}
 
 	@Test

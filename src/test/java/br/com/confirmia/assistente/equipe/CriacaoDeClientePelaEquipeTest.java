@@ -25,9 +25,10 @@ class CriacaoDeClientePelaEquipeTest extends BaseDaConta {
 
 	/** A D13 (com o nível que o catálogo permite: {@code atendimento_fila} só tem {@code ver}). */
 	// A D13 da conta revista pela spec P: D5 (sai a sombra e a configuração técnica, entra cliente_config, P2) e D16 (entra cliente_equipe, P4)
-	private static final Map<String, String> GRADE_DA_D13 = comAgenda(Map.of("numeros", "editar", "atendimento_indicadores", "ver", "atendimento_conversas", "editar",
-			"atendimento_envio", "editar", "atendimento_fila", "ver", "cliente_config", "editar", "atendimento_bloqueios",
-			"editar", "atendimento_exclusao", "editar", "cliente_relatorio", "editar", "cliente_equipe", "editar"));
+	private static final Map<String, String> GRADE_DA_D13 = comAgenda(
+			Map.of("numeros", "editar", "atendimento_indicadores", "ver", "atendimento_conversas", "editar",
+					"atendimento_envio", "editar", "atendimento_fila", "ver", "cliente_config", "editar", "atendimento_bloqueios",
+					"editar", "atendimento_exclusao", "editar", "cliente_relatorio", "editar", "cliente_equipe", "editar"));
 
 	/** A AG3 (DAG3.1) acrescenta a função agenda ao padrão do responsável. */
 	private static Map<String, String> comAgenda(Map<String, String> grade) {

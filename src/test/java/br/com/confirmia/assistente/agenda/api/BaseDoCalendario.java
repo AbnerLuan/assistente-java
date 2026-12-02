@@ -33,7 +33,8 @@ import tools.jackson.databind.JsonNode;
  * segunda a sexta das 09:00 às 18:00, passo de 30 min, uma profissional (Carla) e o serviço "Limpeza de pele" (60 min). Hoje é quinta, 15/10/2026, 14:30 (relógio injetado). Evolution só a falsa
  * no loopback; modelo mockado; dados sintéticos.
  */
-@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste", "assistente.painel-cliente.ativo=true", "assistente.agenda.ativo=true",
+@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste", "assistente.painel-cliente.ativo=true",
+		"assistente.agenda.ativo=true",
 		"assistente.atendimento.provedor=nuvem", "assistente.anthropic-api-key=chave-falsa-curta", "assistente.email.segundo-plano=false"})
 abstract class BaseDoCalendario extends TesteDaEquipe {
 
@@ -73,10 +74,13 @@ abstract class BaseDoCalendario extends TesteDaEquipe {
 		evo.zerar();
 		criarCliente(2, "Clinica Sintetica B", "ativo");
 		PostgresDeTeste.compartilhado().semearComoDono(2,
-				"INSERT INTO numero (id, instancia, apelido, telefone, status, criado_em) VALUES (" + NUMERO + ", '" + INSTANCIA + "', 'Recepcao', '5500000000201', 'conectado', now())",
-				"INSERT INTO atendimento_config (numero_id, modo, horario_json, fuso, atualizado_em) VALUES (" + NUMERO + ", 'ia_primeiro', '" + HORARIO + "', 'America/Sao_Paulo', now())");
+				"INSERT INTO numero (id, instancia, apelido, telefone, status, criado_em) VALUES (" + NUMERO + ", '" + INSTANCIA
+						+ "', 'Recepcao', '5500000000201', 'conectado', now())",
+				"INSERT INTO atendimento_config (numero_id, modo, horario_json, fuso, atualizado_em) VALUES (" + NUMERO + ", 'ia_primeiro', '" + HORARIO
+						+ "', 'America/Sao_Paulo', now())");
 		evo.instancia(INSTANCIA, "open", "5500000000201@s.whatsapp.net");
-		responsavel = usuario(290, "resp.b", Map.of("cliente_config", "editar", "agenda", "editar", "atendimento_conversas", "editar", "atendimento_envio", "editar"));
+		responsavel = usuario(290, "resp.b",
+				Map.of("cliente_config", "editar", "agenda", "editar", "atendimento_conversas", "editar", "atendimento_envio", "editar"));
 		recepcao = usuario(291, "rec.b", Map.of("agenda", "editar", "atendimento_conversas", "editar", "atendimento_envio", "editar"));
 		soVer = usuario(292, "ver.b", Map.of("agenda", "ver", "atendimento_conversas", "ver"));
 		semFuncao = usuario(293, "sem.b", Map.of("atendimento_conversas", "editar", "cliente_config", "editar"));
@@ -88,7 +92,8 @@ abstract class BaseDoCalendario extends TesteDaEquipe {
 		}
 		// abrir a agenda cria a padrão (e aponta o número); a configuração é a da clínica de teste
 		assertThat(status(get(recepcao, ""))).isEqualTo(200);
-		assertThat(status(pedirFora("PUT", B + "/configuracao", responsavel, "{\"expediente\":" + HORARIO + ",\"fuso\":\"America/Sao_Paulo\"}"))).isEqualTo(200);
+		assertThat(status(pedirFora("PUT", B + "/configuracao", responsavel, "{\"expediente\":" + HORARIO + ",\"fuso\":\"America/Sao_Paulo\"}")))
+				.isEqualTo(200);
 		agendaId = Long.parseLong(comoSuperusuario("SELECT id FROM agenda WHERE tenant_id = 2"));
 		carla = Long.parseLong(comoSuperusuario("SELECT id FROM agenda_recurso WHERE tenant_id = 2 ORDER BY id LIMIT 1"));
 		var s = pedirFora("POST", B + "/servicos", responsavel, "{\"nome\":\"Limpeza de pele\",\"duracao_min\":60}");
@@ -114,7 +119,8 @@ abstract class BaseDoCalendario extends TesteDaEquipe {
 
 	String usuario(long id, String login, Map<String, String> funcoes) {
 		var comandos = new ArrayList<String>();
-		comandos.add("INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (" + id + ", '" + login + "', '" + login
+		comandos.add("INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (" + id + ", '" + login + "', '"
+				+ login
 				+ "', 'x', false, now(), now())");
 		funcoes.forEach((f, n) -> comandos.add("INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (" + id + ", '" + f + "', '" + n + "')"));
 		PostgresDeTeste.compartilhado().semearComoDono(2, comandos.toArray(String[]::new));
@@ -132,16 +138,19 @@ abstract class BaseDoCalendario extends TesteDaEquipe {
 	/** Uma conversa individual do número (apontado para a agenda), autorizada, no atendimento. Devolve o id. */
 	long conversa(String jid, String apelido) {
 		PostgresDeTeste.compartilhado().semearComoDono(2,
-				"INSERT INTO conversa (numero_id, jid, apelido, tipo_jid, destino_tipo, destino_id, destino_modulo, autorizada, criada_em) VALUES (" + NUMERO + ", '" + jid + "', "
+				"INSERT INTO conversa (numero_id, jid, apelido, tipo_jid, destino_tipo, destino_id, destino_modulo, autorizada, criada_em) VALUES (" + NUMERO
+						+ ", '" + jid + "', "
 						+ (apelido == null ? "NULL" : "'" + apelido + "'") + ", 'individual', 'MODULO', NULL, 'atendimento', true, now())");
 		long id = Long.parseLong(comoSuperusuario("SELECT id FROM conversa WHERE tenant_id = 2 AND jid = '" + jid + "'"));
-		PostgresDeTeste.compartilhado().semearComoDono(2, "INSERT INTO atendimento_conversa (conversa_id, estado, atualizado_em) VALUES (" + id + ", 'ia', now())");
+		PostgresDeTeste.compartilhado().semearComoDono(2,
+				"INSERT INTO atendimento_conversa (conversa_id, estado, atualizado_em) VALUES (" + id + ", 'ia', now())");
 		return id;
 	}
 
 	/** O corpo de marcar para o serviço de limpeza com a Carla, contato novo. */
 	static String corpoDeMarcar(long servico, String inicio, String nome) {
-		return "{\"servico_id\":" + servico + ",\"inicio\":\"" + inicio + "\",\"recursos\":{},\"contato\":{\"nome\":\"" + nome + "\"},\"observacao\":\"\",\"encaixe\":false}";
+		return "{\"servico_id\":" + servico + ",\"inicio\":\"" + inicio + "\",\"recursos\":{},\"contato\":{\"nome\":\"" + nome
+				+ "\"},\"observacao\":\"\",\"encaixe\":false}";
 	}
 
 	/** Marca pelo painel (como a recepção) e devolve o compromisso. */
@@ -155,7 +164,9 @@ abstract class BaseDoCalendario extends TesteDaEquipe {
 	java.util.List<String> livres(String dia) {
 		var d = java.time.LocalDate.parse(dia);
 		return ForaDoContexto.chamar(() -> ContextoDoCliente.executar(new IdDoCliente(2),
-				() -> motor.horariosLivres(new ConsultaDeHorarios(agendaId, limpeza, d.atStartOfDay(SP).toInstant(), d.plusDays(1).atStartOfDay(SP).toInstant(), null, null, 50)))).stream()
+				() -> motor.horariosLivres(
+						new ConsultaDeHorarios(agendaId, limpeza, d.atStartOfDay(SP).toInstant(), d.plusDays(1).atStartOfDay(SP).toInstant(), null, null, 50))))
+				.stream()
 				.map(Opcao::inicio).map(i -> i.atZone(SP).toLocalTime().toString()).toList();
 	}
 }

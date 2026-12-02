@@ -23,7 +23,8 @@ import com.tngtech.archunit.lang.ConditionEvents;
 class AgendaForaDoCaminhoDoAtendimentoTest {
 
 	private static final String AGENDA = Modulos.RAIZ + ".agenda";
-	private static final Set<String> AUTORIZADAS = Set.of("Retencao", "DadosIniciaisParaAAgenda", "SugestaoDeServicosDaBase", "ContatosParaAAgendaDoAtendimento", "AvisoAoContatoPeloPainel");
+	private static final Set<String> AUTORIZADAS = Set.of("Retencao", "DadosIniciaisParaAAgenda", "SugestaoDeServicosDaBase",
+			"ContatosParaAAgendaDoAtendimento", "AvisoAoContatoPeloPainel");
 
 	@ArchTest
 	static final ArchRule so_a_retencao_e_a_porta_do_atendimento_dependem_da_agenda = noClasses().that().resideInAPackage(Modulos.RAIZ + ".atendimento..")
@@ -35,9 +36,12 @@ class AgendaForaDoCaminhoDoAtendimentoTest {
 			}).should().dependOnClassesThat().resideInAPackage(AGENDA + "..").allowEmptyShould(true);
 
 	@ArchTest
-	static final ArchRule as_duas_autorizadas_so_usam_a_raiz_da_agenda = noClasses().that().resideInAPackage(Modulos.RAIZ + ".atendimento").and().haveSimpleName("Retencao").or()
-			.haveSimpleName("DadosIniciaisParaAAgenda").or().haveSimpleName("SugestaoDeServicosDaBase").or().haveSimpleName("ContatosParaAAgendaDoAtendimento").or()
-			.haveSimpleName("AvisoAoContatoPeloPainel").should().dependOnClassesThat().resideInAnyPackage(AGENDA + ".application..", AGENDA + ".domain..", AGENDA + ".infra..")
+	static final ArchRule as_duas_autorizadas_so_usam_a_raiz_da_agenda = noClasses().that().resideInAPackage(Modulos.RAIZ + ".atendimento").and()
+			.haveSimpleName("Retencao").or()
+			.haveSimpleName("DadosIniciaisParaAAgenda").or().haveSimpleName("SugestaoDeServicosDaBase").or().haveSimpleName("ContatosParaAAgendaDoAtendimento")
+			.or()
+			.haveSimpleName("AvisoAoContatoPeloPainel").should().dependOnClassesThat()
+			.resideInAnyPackage(AGENDA + ".application..", AGENDA + ".domain..", AGENDA + ".infra..")
 			.allowEmptyShould(true);
 
 	@ArchTest

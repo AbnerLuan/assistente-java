@@ -25,13 +25,15 @@ class CatalogoDePermissoesAtendimentoTest extends CatalogoDePermissoesBase {
 		assertThat(f.niveis()).containsExactly("ver", "editar");
 		assertThat(FuncoesDoCliente.tecnica("agenda")).isFalse();
 		assertThat(CatalogoDePermissoes.funcoesDoPerfil("PESSOAL")).doesNotContain("agenda");
-		for (String leitura : List.of("GET " + BASE, "GET " + BASE + "/compromissos", "GET " + BASE + "/bloqueios", "GET " + BASE + "/horarios", "GET " + BASE + "/hoje")) {
+		for (String leitura : List.of("GET " + BASE, "GET " + BASE + "/compromissos", "GET " + BASE + "/bloqueios", "GET " + BASE + "/horarios",
+				"GET " + BASE + "/hoje")) {
 			String[] partes = leitura.split(" ");
 			assertThat(CatalogoDePermissoes.exigencia(partes[0], partes[1])).as(leitura).containsExactly("agenda", "ver");
 		}
 		for (String escrita : List.of("POST " + BASE + "/compromissos/previa", "POST " + BASE + "/compromissos", "POST " + BASE + "/compromissos/{id}/mover",
 				"POST " + BASE + "/compromissos/{id}/cancelar", "POST " + BASE + "/compromissos/{id}/aprovar", "POST " + BASE + "/compromissos/{id}/confirmar",
-				"POST " + BASE + "/compromissos/{id}/atendido", "POST " + BASE + "/compromissos/{id}/falta", "POST " + BASE + "/bloqueios/previa", "POST " + BASE + "/bloqueios",
+				"POST " + BASE + "/compromissos/{id}/atendido", "POST " + BASE + "/compromissos/{id}/falta", "POST " + BASE + "/bloqueios/previa",
+				"POST " + BASE + "/bloqueios",
 				"DELETE " + BASE + "/bloqueios/{id}")) {
 			String[] partes = escrita.split(" ");
 			assertThat(CatalogoDePermissoes.exigencia(partes[0], partes[1])).as(escrita).containsExactly("agenda", "editar");

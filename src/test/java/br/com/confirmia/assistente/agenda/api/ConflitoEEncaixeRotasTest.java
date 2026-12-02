@@ -75,7 +75,8 @@ class ConflitoEEncaixeRotasTest extends BaseDoCalendario {
 		assertThat(corpo(livre).get("encaixe").asBoolean()).isFalse();
 
 		Instant novo = java.time.LocalDateTime.of(2026, 10, 16, 16, 0).atZone(SP).toInstant();
-		assertThatThrownBy(() -> ForaDoContexto.chamar(() -> ContextoDoCliente.executar(new IdDoCliente(2), () -> operacoes.remarcar(id, novo, null, true, Autor.ia()))))
+		assertThatThrownBy(
+				() -> ForaDoContexto.chamar(() -> ContextoDoCliente.executar(new IdDoCliente(2), () -> operacoes.remarcar(id, novo, null, true, Autor.ia()))))
 				.isInstanceOfSatisfying(ErroDaAgenda.class, e -> assertThat(e.codigo()).isEqualTo("encaixe_so_da_equipe"));
 	}
 }

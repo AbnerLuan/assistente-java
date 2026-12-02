@@ -70,7 +70,8 @@ class CompromissosDaAgendaController {
 	private final Permissoes permissoes;
 	private final Clock relogio;
 
-	CompromissosDaAgendaController(PortaoDaAgenda portao, ConsultasDaAgenda consultas, OperacoesDaAgenda operacoes, ContatosParaAAgenda contatos, AvisoAoContatoDaAgenda avisoAoContato,
+	CompromissosDaAgendaController(PortaoDaAgenda portao, ConsultasDaAgenda consultas, OperacoesDaAgenda operacoes, ContatosParaAAgenda contatos,
+			AvisoAoContatoDaAgenda avisoAoContato,
 			Permissoes permissoes, Clock relogio) {
 		this.portao = portao;
 		this.consultas = consultas;
@@ -149,7 +150,8 @@ class CompromissosDaAgendaController {
 
 	private PedidoDeMarcacao pedido(Contexto ctx, CalendarioJson.MarcacaoIn in, PedidoDeMarcacao.Contato contato) {
 		Instant fim = in.servicoId() == null ? in.inicio().plusSeconds(Objects.requireNonNull(in.duracaoMin()) * 60L) : null;
-		return new PedidoDeMarcacao(ctx.agendaId(), in.servicoId(), in.servicoId() == null ? in.titulo() : null, in.inicio(), fim, in.recursos(), contato, Origem.PAINEL, in.encaixe(),
+		return new PedidoDeMarcacao(ctx.agendaId(), in.servicoId(), in.servicoId() == null ? in.titulo() : null, in.inicio(), fim, in.recursos(), contato,
+				Origem.PAINEL, in.encaixe(),
 				false, in.observacao(), null, ctx.autor());
 	}
 
@@ -164,7 +166,8 @@ class CompromissosDaAgendaController {
 		erros.lancarSeHouver();
 		var marcacao = Objects.requireNonNull(in);
 		// A prévia não grava nem lê a conversa: o contato não entra na conta
-		var contato = new PedidoDeMarcacao.Contato(marcacao.contato().conversaId(), marcacao.contato().nome() == null ? "-" : marcacao.contato().nome(), marcacao.contato().telefone());
+		var contato = new PedidoDeMarcacao.Contato(marcacao.contato().conversaId(), marcacao.contato().nome() == null ? "-" : marcacao.contato().nome(),
+				marcacao.contato().telefone());
 		try {
 			return CalendarioJson.previa(consultas.previa(pedido(ctx, marcacao, contato), marcacao.compromissoId()), ctx.fuso());
 		}

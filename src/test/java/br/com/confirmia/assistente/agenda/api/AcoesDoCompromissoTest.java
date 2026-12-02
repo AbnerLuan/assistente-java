@@ -48,8 +48,10 @@ class AcoesDoCompromissoTest extends BaseDoCalendario {
 
 	private long pendente(String inicio) {
 		var ini = LocalDateTime.parse(inicio).atZone(SP).toInstant();
-		return ForaDoContexto.chamar(() -> ContextoDoCliente.executar(new IdDoCliente(2), () -> operacoes.marcar(new PedidoDeMarcacao(agendaId, limpeza, null, ini, null, null,
-				new PedidoDeMarcacao.Contato(null, "Pendente Teste", null), Origem.PAINEL, false, true, "", null, new Autor(Origem.PAINEL, 291L))))).id();
+		return ForaDoContexto.chamar(() -> ContextoDoCliente.executar(new IdDoCliente(2),
+				() -> operacoes.marcar(new PedidoDeMarcacao(agendaId, limpeza, null, ini, null, null,
+						new PedidoDeMarcacao.Contato(null, "Pendente Teste", null), Origem.PAINEL, false, true, "", null, new Autor(Origem.PAINEL, 291L)))))
+				.id();
 	}
 
 	@Test
@@ -90,7 +92,8 @@ class AcoesDoCompromissoTest extends BaseDoCalendario {
 		assertThat(aprovado.get("situacao").asString()).isEqualTo("marcado");
 		assertThat(aprovado.get("pendente_ate").isNull()).isTrue();
 		assertThat(acoes(aprovado)).containsExactly("confirmar", "mover", "cancelar");
-		assertThat(evo.pedidos().stream().filter(p -> p.caminho().startsWith("/message/")).toList()).as("a mensagem de confirmação é da AG4: aqui nada sai").isEmpty();
+		assertThat(evo.pedidos().stream().filter(p -> p.caminho().startsWith("/message/")).toList()).as("a mensagem de confirmação é da AG4: aqui nada sai")
+				.isEmpty();
 	}
 
 	@Test

@@ -30,7 +30,8 @@ class PermissoesDoCalendarioTest extends BaseDoCalendario {
 		assertThat(status(get(soVer, "/horarios?servico_id=" + limpeza + "&data=2026-10-16"))).isEqualTo(200);
 		var bloqueio = post(recepcao, "/bloqueios", "{\"recurso_id\":null,\"dia_inteiro\":true,\"de\":\"2026-10-20\",\"ate\":\"2026-10-20\",\"motivo\":\"\"}");
 		long compromisso = marcar("2026-10-16T10:00", "Ana Teste").get("id").asLong();
-		for (String rota : List.of("/compromissos/previa", "/compromissos", "/compromissos/" + compromisso + "/mover", "/compromissos/" + compromisso + "/cancelar",
+		for (String rota : List.of("/compromissos/previa", "/compromissos", "/compromissos/" + compromisso + "/mover",
+				"/compromissos/" + compromisso + "/cancelar",
 				"/compromissos/" + compromisso + "/aprovar", "/compromissos/" + compromisso + "/confirmar", "/compromissos/" + compromisso + "/atendido",
 				"/compromissos/" + compromisso + "/falta", "/bloqueios/previa", "/bloqueios")) {
 			assertThat(status(post(soVer, rota, "{}"))).as("POST " + rota).isEqualTo(403);

@@ -75,7 +75,8 @@ class TratadorDosErrosDaAgenda {
 				item.put("msg", "esse horário já passou: escolha um horário futuro");
 				yield ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).contentType(MediaType.APPLICATION_JSON).body(Map.of("detail", List.of(item)));
 			}
-			case "horario_ocupado" -> ResponseEntity.status(HttpStatus.CONFLICT).contentType(MediaType.APPLICATION_JSON).body(ConflitoDeHorario.corpo(List.of(), List.of()));
+			case "horario_ocupado" ->
+				ResponseEntity.status(HttpStatus.CONFLICT).contentType(MediaType.APPLICATION_JSON).body(ConflitoDeHorario.corpo(List.of(), List.of()));
 			case "sugestao_limite" -> resposta(HttpStatus.TOO_MANY_REQUESTS, PEDIU_5);
 			case "sugestao_indisponivel" -> resposta(HttpStatus.SERVICE_UNAVAILABLE, SEM_SUGESTAO);
 			default -> throw erro;

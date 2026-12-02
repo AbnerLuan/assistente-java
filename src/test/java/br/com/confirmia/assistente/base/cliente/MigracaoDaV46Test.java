@@ -30,18 +30,25 @@ class MigracaoDaV46Test {
 		banco.semearComoDono(2, "INSERT INTO cliente (id, nome) VALUES (2, 'Cliente Sintetico 2')");
 		banco.semearComoDono(1, usuario(10, "inst.atendente"), permissao(10, "atendimento_conversas", "editar"));
 		banco.semearComoDono(2, usuario(20, "b.recepcao"), permissao(20, "atendimento_conversas", "editar"), permissao(20, "atendimento_envio", "editar"),
-				usuario(21, "b.so.ve"), permissao(21, "atendimento_conversas", "ver"), usuario(22, "b.sem.conversas"), permissao(22, "cliente_config", "editar"),
+				usuario(21, "b.so.ve"), permissao(21, "atendimento_conversas", "ver"), usuario(22, "b.sem.conversas"),
+				permissao(22, "cliente_config", "editar"),
 				usuario(23, "b.ja.tem"), permissao(23, "atendimento_conversas", "editar"), permissao(23, "agenda", "ver"));
 		var s = banco.comoSuperusuario();
 
 		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V46 é nova sobre a V45").isEqualTo(1);
 		assertThat(MigracaoDaV44Test.um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("46");
-		assertThat(MigracaoDaV44Test.um(s, "SELECT nivel FROM painel_permissao WHERE usuario_id = 20 AND funcao = 'agenda'")).as("quem edita conversas ganha agenda editar").isEqualTo("editar");
-		assertThat(MigracaoDaV44Test.um(s, "SELECT count(*) FROM painel_permissao WHERE usuario_id = 21 AND funcao = 'agenda'")).as("quem só vê as conversas não ganha").isEqualTo("0");
-		assertThat(MigracaoDaV44Test.um(s, "SELECT count(*) FROM painel_permissao WHERE usuario_id = 22 AND funcao = 'agenda'")).as("quem não tem conversas não ganha").isEqualTo("0");
-		assertThat(MigracaoDaV44Test.um(s, "SELECT count(*) FROM painel_permissao WHERE usuario_id = 10 AND funcao = 'agenda'")).as("a instalação não muda").isEqualTo("0");
-		assertThat(MigracaoDaV44Test.um(s, "SELECT nivel FROM painel_permissao WHERE usuario_id = 23 AND funcao = 'agenda'")).as("o que já tinha a função não é mexido").isEqualTo("ver");
+		assertThat(MigracaoDaV44Test.um(s, "SELECT nivel FROM painel_permissao WHERE usuario_id = 20 AND funcao = 'agenda'"))
+				.as("quem edita conversas ganha agenda editar").isEqualTo("editar");
+		assertThat(MigracaoDaV44Test.um(s, "SELECT count(*) FROM painel_permissao WHERE usuario_id = 21 AND funcao = 'agenda'"))
+				.as("quem só vê as conversas não ganha").isEqualTo("0");
+		assertThat(MigracaoDaV44Test.um(s, "SELECT count(*) FROM painel_permissao WHERE usuario_id = 22 AND funcao = 'agenda'"))
+				.as("quem não tem conversas não ganha").isEqualTo("0");
+		assertThat(MigracaoDaV44Test.um(s, "SELECT count(*) FROM painel_permissao WHERE usuario_id = 10 AND funcao = 'agenda'")).as("a instalação não muda")
+				.isEqualTo("0");
+		assertThat(MigracaoDaV44Test.um(s, "SELECT nivel FROM painel_permissao WHERE usuario_id = 23 AND funcao = 'agenda'"))
+				.as("o que já tinha a função não é mexido").isEqualTo("ver");
 		assertThat(MigracaoDaV44Test.um(s, "SELECT count(*) FROM painel_permissao WHERE funcao = 'agenda'")).isEqualTo("2");
-		assertThat(MigracaoDaV44Test.um(s, "SELECT count(*) FROM pg_class WHERE relname = 'painel_permissao' AND relforcerowsecurity")).as("o FORCE do RLS voltou").isEqualTo("1");
+		assertThat(MigracaoDaV44Test.um(s, "SELECT count(*) FROM pg_class WHERE relname = 'painel_permissao' AND relforcerowsecurity"))
+				.as("o FORCE do RLS voltou").isEqualTo("1");
 	}
 }

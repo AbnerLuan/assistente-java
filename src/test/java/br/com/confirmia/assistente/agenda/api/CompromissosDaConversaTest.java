@@ -15,7 +15,8 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 class CompromissosDaConversaTest extends BaseDoCalendario {
 
 	private String corpoDaConversa(long conversaId, String inicio) {
-		return "{\"servico_id\":" + limpeza + ",\"inicio\":\"" + inicio + "\",\"recursos\":{},\"contato\":{\"conversa_id\":" + conversaId + ",\"nome\":\"Ana Souza\"},\"observacao\":\"\",\"encaixe\":false}";
+		return "{\"servico_id\":" + limpeza + ",\"inicio\":\"" + inicio + "\",\"recursos\":{},\"contato\":{\"conversa_id\":" + conversaId
+				+ ",\"nome\":\"Ana Souza\"},\"observacao\":\"\",\"encaixe\":false}";
 	}
 
 	private long marcarDaConversa(long conversaId, String inicio) {
@@ -34,7 +35,8 @@ class CompromissosDaConversaTest extends BaseDoCalendario {
 		long cancelado = marcarDaConversa(a, "2026-10-20T10:00");
 		marcarDaConversa(b, "2026-10-16T14:00");
 		var novoComTelefone = post(recepcao, "/compromissos",
-				"{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-10-21T10:00\",\"recursos\":{},\"contato\":{\"nome\":\"Ana Souza\",\"telefone\":\"5542999990001\"},\"observacao\":\"\",\"encaixe\":false}");
+				"{\"servico_id\":" + limpeza
+						+ ",\"inicio\":\"2026-10-21T10:00\",\"recursos\":{},\"contato\":{\"nome\":\"Ana Souza\",\"telefone\":\"5542999990001\"},\"observacao\":\"\",\"encaixe\":false}");
 		assertThat(status(novoComTelefone)).as(texto(novoComTelefone)).isEqualTo(201);
 		assertThat(status(post(recepcao, "/compromissos/" + cancelado + "/cancelar", "{\"avisar_contato\":false}"))).isEqualTo(200);
 

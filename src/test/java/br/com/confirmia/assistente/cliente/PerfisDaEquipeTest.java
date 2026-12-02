@@ -33,7 +33,8 @@ class PerfisDaEquipeTest {
 		assertThat(PerfisDaEquipe.perfilDe(PerfisDaEquipe.grade("recepcao"))).isEqualTo("recepcao");
 		assertThat(PerfisDaEquipe.perfilDe(PerfisDaEquipe.grade("gestao"))).isEqualTo("gestao");
 		assertThat(FuncoesDoCliente.tecnica("agenda")).as("agenda não é função técnica").isFalse();
-		assertThat(new PropriedadesDaConta(java.util.List.of("numeros:editar", "agenda:editar"), java.util.List.of("estetica"), false, "https://app.deuretorno.com.br")
+		assertThat(new PropriedadesDaConta(java.util.List.of("numeros:editar", "agenda:editar"), java.util.List.of("estetica"), false,
+				"https://app.deuretorno.com.br")
 				.grade()).containsEntry("agenda", "editar");
 	}
 

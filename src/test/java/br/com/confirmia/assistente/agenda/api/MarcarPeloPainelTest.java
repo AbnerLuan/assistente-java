@@ -19,16 +19,18 @@ class MarcarPeloPainelTest extends BaseDoCalendario {
 	@Test
 	void cag3_9_contato_da_conversa_grava_a_conversa_o_nome_editavel_e_o_telefone_dela() {
 		long conversa = conversa(JID_ANA, "Ana Souza");
-		var r = post(recepcao, "/compromissos", "{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-10-16T10:00\",\"recursos\":{},\"contato\":{\"conversa_id\":" + conversa
-				+ ",\"nome\":\"Ana S.\",\"telefone\":\"5511000000000\"},\"observacao\":\"\",\"encaixe\":false}");
+		var r = post(recepcao, "/compromissos",
+				"{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-10-16T10:00\",\"recursos\":{},\"contato\":{\"conversa_id\":" + conversa
+						+ ",\"nome\":\"Ana S.\",\"telefone\":\"5511000000000\"},\"observacao\":\"\",\"encaixe\":false}");
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
 		var contato = corpo(r).get("contato");
 		assertThat(contato.get("conversa_id").asLong()).isEqualTo(conversa);
 		assertThat(contato.get("nome").asString()).as("o nome pode ser trocado na tela").isEqualTo("Ana S.");
 		assertThat(contato.get("telefone").asString()).as("o telefone é o da conversa, não o do corpo").isEqualTo("5542999990001");
 		// sem o nome no corpo, vale o da conversa
-		var semNome = post(recepcao, "/compromissos", "{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-10-16T14:00\",\"recursos\":{},\"contato\":{\"conversa_id\":" + conversa
-				+ "},\"observacao\":\"\",\"encaixe\":false}");
+		var semNome = post(recepcao, "/compromissos",
+				"{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-10-16T14:00\",\"recursos\":{},\"contato\":{\"conversa_id\":" + conversa
+						+ "},\"observacao\":\"\",\"encaixe\":false}");
 		assertThat(status(semNome)).as(texto(semNome)).isEqualTo(201);
 		assertThat(corpo(semNome).get("contato").get("nome").asString()).isEqualTo("Ana Souza");
 		assertThat(comoSuperusuario("SELECT count(*) FROM agenda_compromisso WHERE conversa_id = " + conversa + " AND origem = 'painel'")).isEqualTo("2");
@@ -41,8 +43,9 @@ class MarcarPeloPainelTest extends BaseDoCalendario {
 				"INSERT INTO conversa (numero_id, jid, apelido, tipo_jid, destino_tipo, destino_id, destino_modulo, autorizada, criada_em) VALUES (202, '5542999990009@s.whatsapp.net', 'Fora', 'individual', 'MODULO', NULL, 'atendimento', true, now())");
 		long fora = Long.parseLong(comoSuperusuario("SELECT id FROM conversa WHERE tenant_id = 2 AND numero_id = 202"));
 		for (long id : new long[]{fora, 999999}) {
-			var r = post(recepcao, "/compromissos", "{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-10-16T10:00\",\"recursos\":{},\"contato\":{\"conversa_id\":" + id
-					+ ",\"nome\":\"X\"},\"observacao\":\"\",\"encaixe\":false}");
+			var r = post(recepcao, "/compromissos",
+					"{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-10-16T10:00\",\"recursos\":{},\"contato\":{\"conversa_id\":" + id
+							+ ",\"nome\":\"X\"},\"observacao\":\"\",\"encaixe\":false}");
 			assertThat(status(r)).isEqualTo(422);
 			assertThat(corpo(r).get("detail").get(0).get("loc").toString()).isEqualTo("[\"body\",\"contato\",\"conversa_id\"]");
 		}
@@ -51,20 +54,26 @@ class MarcarPeloPainelTest extends BaseDoCalendario {
 
 	@Test
 	void cag3_9_contato_novo_grava_nome_e_telefone_normalizado_sem_conversa() {
-		var r = post(recepcao, "/compromissos", "{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-10-16T10:00\",\"recursos\":{},\"contato\":{\"nome\":\"  Bia Nova  \",\"telefone\":\"(42) 99999-8888\"},"
-				+ "\"observacao\":\"\",\"encaixe\":false}");
+		var r = post(recepcao, "/compromissos",
+				"{\"servico_id\":" + limpeza
+						+ ",\"inicio\":\"2026-10-16T10:00\",\"recursos\":{},\"contato\":{\"nome\":\"  Bia Nova  \",\"telefone\":\"(42) 99999-8888\"},"
+						+ "\"observacao\":\"\",\"encaixe\":false}");
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
 		assertThat(corpo(r).get("contato").get("nome").asString()).isEqualTo("Bia Nova");
 		assertThat(corpo(r).get("contato").get("telefone").asString()).isEqualTo("5542999998888");
 		assertThat(corpo(r).get("contato").get("conversa_id").isNull()).isTrue();
-		var estrangeiro = post(recepcao, "/compromissos", "{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-10-16T14:00\",\"recursos\":{},\"contato\":{\"nome\":\"Cris\",\"telefone\":\"+1 415 555 1234\"},"
-				+ "\"observacao\":\"\",\"encaixe\":false}");
+		var estrangeiro = post(recepcao, "/compromissos",
+				"{\"servico_id\":" + limpeza
+						+ ",\"inicio\":\"2026-10-16T14:00\",\"recursos\":{},\"contato\":{\"nome\":\"Cris\",\"telefone\":\"+1 415 555 1234\"},"
+						+ "\"observacao\":\"\",\"encaixe\":false}");
 		assertThat(corpo(estrangeiro).get("contato").get("telefone").asString()).isEqualTo("14155551234");
-		var curto = post(recepcao, "/compromissos", "{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-10-16T16:00\",\"recursos\":{},\"contato\":{\"nome\":\"Dani\",\"telefone\":\"123\"},"
-				+ "\"observacao\":\"\",\"encaixe\":false}");
+		var curto = post(recepcao, "/compromissos",
+				"{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-10-16T16:00\",\"recursos\":{},\"contato\":{\"nome\":\"Dani\",\"telefone\":\"123\"},"
+						+ "\"observacao\":\"\",\"encaixe\":false}");
 		assertThat(status(curto)).isEqualTo(422);
 		assertThat(corpo(curto).get("detail").get(0).get("loc").toString()).isEqualTo("[\"body\",\"contato\",\"telefone\"]");
-		var semNome = post(recepcao, "/compromissos", "{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-10-16T16:00\",\"recursos\":{},\"contato\":{},\"observacao\":\"\",\"encaixe\":false}");
+		var semNome = post(recepcao, "/compromissos",
+				"{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-10-16T16:00\",\"recursos\":{},\"contato\":{},\"observacao\":\"\",\"encaixe\":false}");
 		assertThat(corpo(semNome).get("detail").get(0).get("loc").toString()).isEqualTo("[\"body\",\"contato\",\"nome\"]");
 	}
 
@@ -78,7 +87,8 @@ class MarcarPeloPainelTest extends BaseDoCalendario {
 		var semRecurso = post(recepcao, "/compromissos", corpoLivre("\"titulo\":\"Reunião\",\"duracao_min\":45,\"recursos\":{},"));
 		assertThat(status(semRecurso)).isEqualTo(422);
 		assertThat(corpo(semRecurso).get("detail").get(0).get("loc").toString()).isEqualTo("[\"body\",\"recursos\"]");
-		var duracaoAlta = post(recepcao, "/compromissos", corpoLivre("\"titulo\":\"Reunião\",\"duracao_min\":481,\"recursos\":{\"profissional\":" + carla + "},"));
+		var duracaoAlta = post(recepcao, "/compromissos",
+				corpoLivre("\"titulo\":\"Reunião\",\"duracao_min\":481,\"recursos\":{\"profissional\":" + carla + "},"));
 		assertThat(corpo(duracaoAlta).get("detail").get(0).get("loc").toString()).isEqualTo("[\"body\",\"duracao_min\"]");
 
 		var ok = post(recepcao, "/compromissos", corpoLivre("\"titulo\":\"Reunião\",\"duracao_min\":45,\"recursos\":{\"profissional\":" + carla + "},"));
@@ -108,13 +118,16 @@ class MarcarPeloPainelTest extends BaseDoCalendario {
 
 	@Test
 	void cag3_9_a_observacao_fica_no_compromisso_ate_300_caracteres_e_a_origem_e_painel() {
-		var r = post(recepcao, "/compromissos", "{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-10-16T10:00\",\"recursos\":{},\"contato\":{\"nome\":\"Ana\"},\"observacao\":\"Prefere sala 2\",\"encaixe\":false}");
+		var r = post(recepcao, "/compromissos", "{\"servico_id\":" + limpeza
+				+ ",\"inicio\":\"2026-10-16T10:00\",\"recursos\":{},\"contato\":{\"nome\":\"Ana\"},\"observacao\":\"Prefere sala 2\",\"encaixe\":false}");
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
 		assertThat(corpo(r).get("observacao").asString()).isEqualTo("Prefere sala 2");
 		assertThat(corpo(r).get("origem").asString()).isEqualTo("painel");
 		assertThat(corpo(r).get("situacao").asString()).isEqualTo("marcado");
-		var longa = post(recepcao, "/compromissos", "{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-10-16T14:00\",\"recursos\":{},\"contato\":{\"nome\":\"Ana\"},\"observacao\":\"" + "a".repeat(301)
-				+ "\",\"encaixe\":false}");
+		var longa = post(recepcao, "/compromissos",
+				"{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-10-16T14:00\",\"recursos\":{},\"contato\":{\"nome\":\"Ana\"},\"observacao\":\""
+						+ "a".repeat(301)
+						+ "\",\"encaixe\":false}");
 		assertThat(status(longa)).isEqualTo(422);
 		assertThat(corpo(longa).get("detail").get(0).get("loc").toString()).isEqualTo("[\"body\",\"observacao\"]");
 		// criado_por é o usuário do painel
@@ -125,8 +138,9 @@ class MarcarPeloPainelTest extends BaseDoCalendario {
 	void cag3_9_servico_ou_recurso_de_fora_da_agenda_e_recusado_e_horario_passado_e_422() {
 		var servicoDeFora = post(recepcao, "/compromissos", corpoDeMarcar(999999, "2026-10-16T10:00", "Ana"));
 		assertThat(status(servicoDeFora)).isEqualTo(404);
-		var recursoDeFora = post(recepcao, "/compromissos", "{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-10-16T10:00\",\"recursos\":{\"profissional\":999999},\"contato\":{\"nome\":\"Ana\"},"
-				+ "\"observacao\":\"\",\"encaixe\":false}");
+		var recursoDeFora = post(recepcao, "/compromissos",
+				"{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-10-16T10:00\",\"recursos\":{\"profissional\":999999},\"contato\":{\"nome\":\"Ana\"},"
+						+ "\"observacao\":\"\",\"encaixe\":false}");
 		assertThat(status(recursoDeFora)).isEqualTo(422);
 		assertThat(corpo(recursoDeFora).get("detail").get(0).get("loc").toString()).isEqualTo("[\"body\",\"recursos\"]");
 		var passado = post(recepcao, "/compromissos", corpoDeMarcar(limpeza, "2026-10-15T10:00", "Ana"));

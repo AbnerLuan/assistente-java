@@ -28,7 +28,9 @@ class FusoNasRotasTest extends BaseDoCalendario {
 		assertThat(c.get("data_local").asString()).isEqualTo("2026-10-16");
 		assertThat(c.get("hora_local").asString()).isEqualTo("08:00");
 		assertThat(c.get("hora_fim_local").asString()).isEqualTo("09:00");
-		assertThat(comoSuperusuario("SELECT to_char(inicio AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI') FROM agenda_compromisso WHERE id = " + c.get("id").asLong())).isEqualTo("2026-10-16T12:00");
+		assertThat(comoSuperusuario(
+				"SELECT to_char(inicio AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI') FROM agenda_compromisso WHERE id = " + c.get("id").asLong()))
+				.isEqualTo("2026-10-16T12:00");
 		// a Lista e o cartão da conversa leem o mesmo
 		var lista = corpo(get(soVer, "/compromissos?de=2026-10-16&ate=2026-10-16"));
 		assertThat(lista).hasSize(1);

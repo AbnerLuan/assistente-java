@@ -134,7 +134,8 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 		return lendo(() -> {
 			Agenda agenda = agendaDoCliente();
 			ZoneId fuso = ZoneId.of(agenda.fuso());
-			return vistos(agenda, repositorio.compromissosDoPeriodo(idDa(agenda), comecoDoDia(de, fuso), comecoDoDia(ate.plusDays(1), fuso), recursoId, comCancelados));
+			return vistos(agenda,
+					repositorio.compromissosDoPeriodo(idDa(agenda), comecoDoDia(de, fuso), comecoDoDia(ate.plusDays(1), fuso), recursoId, comCancelados));
 		});
 	}
 
@@ -305,9 +306,11 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 			int confirmados = (int) doDia.stream().filter(c -> c.situacao() == Situacao.CONFIRMADO || c.situacao() == Situacao.ATENDIDO).count();
 			int semConfirmacao = (int) doDia.stream().filter(c -> c.situacao() == Situacao.MARCADO).count();
 			var pendentes = vistos(agenda, repositorio.pendentesFuturos(idDa(agenda), agora, LIMITE_DOS_PENDENTES)).stream()
-					.map(v -> new ResumoDeHoje.Pendente(v.compromisso().id(), v.compromisso().inicio(), v.compromisso().contatoNome(), v.servicoNome())).toList();
+					.map(v -> new ResumoDeHoje.Pendente(v.compromisso().id(), v.compromisso().inicio(), v.compromisso().contatoNome(), v.servicoNome()))
+					.toList();
 			int pelaIa = (int) repositorio.contarCriadosPelaIa(idDa(agenda), agora.minus(JANELA_DA_IA));
-			return new ResumoDeHoje(hoje, agenda.ativa(), doDia.size(), confirmados, semConfirmacao, (int) repositorio.contarPendentesFuturos(idDa(agenda), agora), pendentes, pelaIa);
+			return new ResumoDeHoje(hoje, agenda.ativa(), doDia.size(), confirmados, semConfirmacao,
+					(int) repositorio.contarPendentesFuturos(idDa(agenda), agora), pendentes, pelaIa);
 		});
 	}
 }

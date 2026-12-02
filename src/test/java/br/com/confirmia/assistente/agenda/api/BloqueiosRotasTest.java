@@ -73,7 +73,8 @@ class BloqueiosRotasTest extends BaseDoCalendario {
 
 	@Test
 	void cag3_12_fim_antes_do_inicio_periodo_acima_de_60_dias_e_recurso_de_fora_sao_422_junto_do_campo() {
-		var fimAntes = post(recepcao, "/bloqueios", "{\"recurso_id\":null,\"dia_inteiro\":false,\"de\":\"2026-10-16\",\"inicio\":\"12:00\",\"fim\":\"10:00\",\"motivo\":\"\"}");
+		var fimAntes = post(recepcao, "/bloqueios",
+				"{\"recurso_id\":null,\"dia_inteiro\":false,\"de\":\"2026-10-16\",\"inicio\":\"12:00\",\"fim\":\"10:00\",\"motivo\":\"\"}");
 		assertThat(status(fimAntes)).isEqualTo(422);
 		assertThat(loc(corpo(fimAntes))).isEqualTo("[\"body\",\"fim\"]");
 		var acima = post(recepcao, "/bloqueios", corpoDeFerias("null", "2026-12-01", "2027-02-05"));
@@ -84,12 +85,14 @@ class BloqueiosRotasTest extends BaseDoCalendario {
 		assertThat(loc(corpo(invertido))).isEqualTo("[\"body\",\"ate\"]");
 		var semAte = post(recepcao, "/bloqueios", "{\"recurso_id\":null,\"dia_inteiro\":true,\"de\":\"2026-12-10\",\"motivo\":\"\"}");
 		assertThat(loc(corpo(semAte))).isEqualTo("[\"body\",\"ate\"]");
-		var horaRuim = post(recepcao, "/bloqueios", "{\"recurso_id\":null,\"dia_inteiro\":false,\"de\":\"2026-10-16\",\"inicio\":\"25:00\",\"fim\":\"26:00\",\"motivo\":\"\"}");
+		var horaRuim = post(recepcao, "/bloqueios",
+				"{\"recurso_id\":null,\"dia_inteiro\":false,\"de\":\"2026-10-16\",\"inicio\":\"25:00\",\"fim\":\"26:00\",\"motivo\":\"\"}");
 		assertThat(status(horaRuim)).isEqualTo(422);
 		var recursoDeFora = post(recepcao, "/bloqueios", corpoDeFerias("999999", "2026-12-01", "2026-12-02"));
 		assertThat(status(recursoDeFora)).isEqualTo(422);
 		assertThat(loc(corpo(recursoDeFora))).isEqualTo("[\"body\",\"recurso_id\"]");
-		var motivoLongo = post(recepcao, "/bloqueios", "{\"recurso_id\":null,\"dia_inteiro\":true,\"de\":\"2026-12-01\",\"ate\":\"2026-12-01\",\"motivo\":\"" + "m".repeat(81) + "\"}");
+		var motivoLongo = post(recepcao, "/bloqueios",
+				"{\"recurso_id\":null,\"dia_inteiro\":true,\"de\":\"2026-12-01\",\"ate\":\"2026-12-01\",\"motivo\":\"" + "m".repeat(81) + "\"}");
 		assertThat(loc(corpo(motivoLongo))).isEqualTo("[\"body\",\"motivo\"]");
 	}
 

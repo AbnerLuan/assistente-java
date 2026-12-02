@@ -51,7 +51,8 @@ class CalendarioDaAgendaController {
 	private final Permissoes permissoes;
 	private final Clock relogio;
 
-	CalendarioDaAgendaController(PortaoDaAgenda portao, ConsultasDaAgenda consultas, ConfiguracaoDaAgenda configuracao, MotorDeHorarios motor, Permissoes permissoes, Clock relogio) {
+	CalendarioDaAgendaController(PortaoDaAgenda portao, ConsultasDaAgenda consultas, ConfiguracaoDaAgenda configuracao, MotorDeHorarios motor,
+			Permissoes permissoes, Clock relogio) {
 		this.portao = portao;
 		this.consultas = consultas;
 		this.configuracao = configuracao;
@@ -125,7 +126,8 @@ class CalendarioDaAgendaController {
 		Agenda agenda = consultas.agenda();
 		ZoneId fuso = ZoneId.of(agenda.fuso());
 		var agora = relogio.instant();
-		return consultas.compromissos(periodo[0], periodo[1], recursoId, Boolean.TRUE.equals(cancelados)).stream().map(c -> CalendarioJson.compromisso(c, fuso, agora)).toList();
+		return consultas.compromissos(periodo[0], periodo[1], recursoId, Boolean.TRUE.equals(cancelados)).stream()
+				.map(c -> CalendarioJson.compromisso(c, fuso, agora)).toList();
 	}
 
 	@GetMapping(BASE + "/bloqueios")
@@ -182,7 +184,8 @@ class CalendarioDaAgendaController {
 		var de = Objects.requireNonNull(data).atStartOfDay(fuso).toInstant();
 		var ate = data.plusDays(1).atStartOfDay(fuso).toInstant();
 		// Um dia só: sem o limite de 2 por dia da oferta ao contato (DAG3.6); as sugestões seguem as regras de oferta
-		var opcoes = motor.horariosLivres(new ConsultaDeHorarios(Objects.requireNonNull(agenda.id()), Objects.requireNonNull(servicoId), de, ate, recursoId, null, SUGESTOES));
+		var opcoes = motor.horariosLivres(
+				new ConsultaDeHorarios(Objects.requireNonNull(agenda.id()), Objects.requireNonNull(servicoId), de, ate, recursoId, null, SUGESTOES));
 		return opcoes.stream().map(o -> CalendarioJson.horario(o, fuso)).toList();
 	}
 

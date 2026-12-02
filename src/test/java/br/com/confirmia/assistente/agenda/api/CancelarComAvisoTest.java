@@ -22,8 +22,9 @@ class CancelarComAvisoTest extends BaseDoCalendario {
 	AvisoAoContatoDaAgenda aviso;
 
 	private long marcarDaConversa(long conversa, String observacao) {
-		var r = post(recepcao, "/compromissos", "{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-10-16T10:00\",\"recursos\":{},\"contato\":{\"conversa_id\":" + conversa
-				+ "},\"observacao\":\"" + observacao + "\",\"encaixe\":false}");
+		var r = post(recepcao, "/compromissos",
+				"{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-10-16T10:00\",\"recursos\":{},\"contato\":{\"conversa_id\":" + conversa
+						+ "},\"observacao\":\"" + observacao + "\",\"encaixe\":false}");
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
 		return corpo(r).get("id").asLong();
 	}
@@ -41,11 +42,14 @@ class CancelarComAvisoTest extends BaseDoCalendario {
 		assertThat(corpo(r).get("aviso").asString()).isEqualTo("enviado");
 		assertThat(corpo(r).get("compromisso").get("situacao").asString()).isEqualTo("cancelado");
 
-		assertThat(textosEnviados()).containsExactly("Olá, Ana Souza! Seu horário de Limpeza de pele sexta, 16/10, às 10:00 foi cancelado. Se quiser marcar outro, é só responder aqui.");
+		assertThat(textosEnviados()).containsExactly(
+				"Olá, Ana Souza! Seu horário de Limpeza de pele sexta, 16/10, às 10:00 foi cancelado. Se quiser marcar outro, é só responder aqui.");
 		assertThat(textosEnviados().getFirst()).doesNotContain("dipirona");
-		assertThat(comoSuperusuario("SELECT count(*) FROM mensagem_enviada WHERE numero_id = " + NUMERO + " AND conversa_id = " + conversa)).as("mensagem_enviada gravada").isEqualTo("1");
+		assertThat(comoSuperusuario("SELECT count(*) FROM mensagem_enviada WHERE numero_id = " + NUMERO + " AND conversa_id = " + conversa))
+				.as("mensagem_enviada gravada").isEqualTo("1");
 		assertThat(comoSuperusuario("SELECT estado FROM atendimento_envio_painel WHERE chave = 'agenda-cancelado-" + id + "'")).isEqualTo("enviado");
-		assertThat(comoSuperusuario("SELECT login FROM atendimento_envio_painel WHERE chave = 'agenda-cancelado-" + id + "'")).as("o usuário do painel é o autor").isEqualTo("rec.b");
+		assertThat(comoSuperusuario("SELECT login FROM atendimento_envio_painel WHERE chave = 'agenda-cancelado-" + id + "'"))
+				.as("o usuário do painel é o autor").isEqualTo("rec.b");
 		assertThat(comoSuperusuario("SELECT count(*) FROM mensagem WHERE conversa_id = " + conversa + " AND papel = 'atendente'")).isEqualTo("1");
 
 		// repetir o pedido não envia de novo (o compromisso já está cancelado: 409) e a mesma chave pela porta devolve o desfecho de antes

@@ -15,10 +15,14 @@ class AgendaDesligadaRotasTest extends BaseDoCalendario {
 
 	/** Método, rota (depois de {@code /api/cliente/agenda}) e corpo de cada uma das 16 rotas do calendário. */
 	static final List<String[]> ROTAS = List.of(new String[]{"GET", "", null}, new String[]{"GET", "/compromissos?de=2026-10-16&ate=2026-10-16", null},
-			new String[]{"GET", "/bloqueios?de=2026-10-16&ate=2026-10-16", null}, new String[]{"GET", "/horarios?servico_id=1&data=2026-10-16", null}, new String[]{"GET", "/hoje", null},
-			new String[]{"POST", "/compromissos/previa", "{}"}, new String[]{"POST", "/compromissos", "{}"}, new String[]{"POST", "/compromissos/1/mover", "{}"},
-			new String[]{"POST", "/compromissos/1/cancelar", "{}"}, new String[]{"POST", "/compromissos/1/aprovar", null}, new String[]{"POST", "/compromissos/1/confirmar", null},
-			new String[]{"POST", "/compromissos/1/atendido", null}, new String[]{"POST", "/compromissos/1/falta", null}, new String[]{"POST", "/bloqueios/previa", "{}"},
+			new String[]{"GET", "/bloqueios?de=2026-10-16&ate=2026-10-16", null}, new String[]{"GET", "/horarios?servico_id=1&data=2026-10-16", null},
+			new String[]{"GET", "/hoje", null},
+			new String[]{"POST", "/compromissos/previa", "{}"}, new String[]{"POST", "/compromissos", "{}"},
+			new String[]{"POST", "/compromissos/1/mover", "{}"},
+			new String[]{"POST", "/compromissos/1/cancelar", "{}"}, new String[]{"POST", "/compromissos/1/aprovar", null},
+			new String[]{"POST", "/compromissos/1/confirmar", null},
+			new String[]{"POST", "/compromissos/1/atendido", null}, new String[]{"POST", "/compromissos/1/falta", null},
+			new String[]{"POST", "/bloqueios/previa", "{}"},
 			new String[]{"POST", "/bloqueios", "{}"}, new String[]{"DELETE", "/bloqueios/1", null});
 
 	@Test
