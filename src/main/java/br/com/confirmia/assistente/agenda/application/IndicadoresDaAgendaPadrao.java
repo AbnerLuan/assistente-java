@@ -77,6 +77,14 @@ public class IndicadoresDaAgendaPadrao implements IndicadoresDaAgenda {
 		}));
 	}
 
+	@Override
+	public List<EnvioDoPeriodo> enviosAtivos(LocalDate de, LocalDate ate) {
+		return Objects.requireNonNull(transacao.execute(status -> {
+			ZoneId fuso = agendas.agendaDoCliente().map(a -> ZoneId.of(a.fuso())).orElse(ZoneId.of("UTC"));
+			return indicadores.enviosAtivos(de.atStartOfDay(fuso).toInstant(), ate.plusDays(1).atStartOfDay(fuso).toInstant());
+		}));
+	}
+
 	private Indicadores daAgenda(Agenda agenda, LocalDate de, LocalDate ate, ForaDoHorario regra, Instant agora) {
 		long id = agenda.idGravado();
 		ZoneId fuso = ZoneId.of(agenda.fuso());

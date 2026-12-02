@@ -124,7 +124,7 @@ public final class CatalogoDePermissoes {
 				rotas(
 						"GET /api/atendimento/indicadores", "GET /api/atendimento/indicadores/sem-resposta",
 						"GET /api/atendimento/indicadores.csv", "GET /api/cliente/inicio", "GET /api/cliente/indicadores", "GET /api/cliente/indicadores.csv",
-						"GET /api/cliente/indicadores/por-atendente"),
+						"GET /api/cliente/indicadores/por-atendente", "GET /api/cliente/indicadores/agenda"),
 				rotas());
 		adicionar(funcoes, "atendimento_conversas", "Conversas do atendimento", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
@@ -185,7 +185,9 @@ public final class CatalogoDePermissoes {
 		adicionar(funcoes, "agenda", "Agenda", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
 						"GET /api/cliente/agenda", "GET /api/cliente/agenda/compromissos", "GET /api/cliente/agenda/bloqueios",
-						"GET /api/cliente/agenda/horarios", "GET /api/cliente/agenda/hoje", "GET /api/cliente/agenda/faltas"),
+						"GET /api/cliente/agenda/horarios", "GET /api/cliente/agenda/hoje", "GET /api/cliente/agenda/faltas",
+						// Spec AG8: a situação da agenda (ficha da equipe) e o uso da IA na agenda (só a sessão de acesso da equipe; para o cliente, 403)
+						"GET /api/cliente/agenda/situacao", "GET /api/cliente/agenda/uso-da-ia"),
 				rotas(
 						"POST /api/cliente/agenda/compromissos/previa", "POST /api/cliente/agenda/compromissos",
 						"POST /api/cliente/agenda/compromissos/{id}/mover", "POST /api/cliente/agenda/compromissos/{id}/cancelar",

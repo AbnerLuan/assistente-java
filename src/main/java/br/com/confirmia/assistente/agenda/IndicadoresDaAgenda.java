@@ -1,6 +1,7 @@
 package br.com.confirmia.assistente.agenda;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
@@ -15,4 +16,11 @@ public interface IndicadoresDaAgenda {
 
 	/** Alguma agenda do cliente tem evento a partir de {@code de} (instante do começo do dia, no fuso de cada agenda) e até {@code ate} inclusive? Para o relatório decidir se mostra o bloco. */
 	boolean temMovimento(LocalDate de, LocalDate ate);
+
+	/** Quantas mensagens ativas da agenda (confirmação, lembrete, oferta, aviso...) foram reservadas no período, por tipo e estado; sem as respostas à mensagem do contato e sem os marcadores de efeito. */
+	List<EnvioDoPeriodo> enviosAtivos(LocalDate de, LocalDate ate);
+
+	/** Um tipo e um estado de envio ativo, e quantos. */
+	record EnvioDoPeriodo(String tipo, String estado, long quantos) {
+	}
 }

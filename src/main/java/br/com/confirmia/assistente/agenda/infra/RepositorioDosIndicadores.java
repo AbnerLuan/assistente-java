@@ -154,4 +154,12 @@ public class RepositorioDosIndicadores {
 		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM agenda_evento e JOIN agenda_compromisso c ON c.id = e.compromisso_id WHERE c.agenda_id = ? AND e.em >= ? AND e.em < ?)")
 				.params(agendaId, ts(de), ts(ate)).query(Boolean.class).single();
 	}
+
+	/** Os envios ativos reservados no período, por tipo e estado (fora a resposta à mensagem do contato e o marcador de efeitos aplicados). */
+	public List<br.com.confirmia.assistente.agenda.IndicadoresDaAgenda.EnvioDoPeriodo> enviosAtivos(Instant de, Instant ate) {
+		return jdbc.sql("SELECT tipo, estado, count(*) AS quantos FROM agenda_envio WHERE reservada_em >= ? AND reservada_em < ? "
+				+ "AND tipo NOT IN ('resposta_da_agenda', 'efeitos_aplicados') GROUP BY tipo, estado ORDER BY tipo, estado").params(ts(de), ts(ate))
+				.query((rs, i) -> new br.com.confirmia.assistente.agenda.IndicadoresDaAgenda.EnvioDoPeriodo(rs.getString("tipo"), rs.getString("estado"), rs.getLong("quantos")))
+				.list();
+	}
 }
