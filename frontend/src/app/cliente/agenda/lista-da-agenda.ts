@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { BloqueioOut, CompromissoOut } from './agenda.tipos';
 import { PedidoDeAcao, ROTULO_DA_ACAO, acoesEmOrdem } from './acoes-do-compromisso';
 import { CartaoDoCompromisso, descricaoDoCompromisso } from './cartao-do-compromisso';
-import { minutosDe, pedacoDoBloqueio, rotuloDoDia, horaDe } from './posicao-na-grade';
+import { minutosDe, pedacoDoBloqueio, pedacoDoCompromisso, rotuloDoDia, horaDe } from './posicao-na-grade';
 
 interface ItemDaLista {
   hora: number;
@@ -60,15 +60,21 @@ interface DiaDaLista {
                     }
                   </div>
                 } @else if (item.bloqueio; as b) {
-                  <button
-                    type="button"
-                    class="cal-bloqueio cal-bloqueio--lista"
-                    [attr.data-bloqueio]="b.id"
-                    [attr.aria-label]="item.textoDoBloqueio + '. Abrir para remover o bloqueio'"
-                    (click)="abrirBloqueio.emit({ bloqueio: b, evento: $event })"
-                  >
-                    <span aria-hidden="true">{{ item.textoDoBloqueio }}</span>
-                  </button>
+                  @if (podeEditar()) {
+                    <button
+                      type="button"
+                      class="cal-bloqueio cal-bloqueio--lista"
+                      [attr.data-bloqueio]="b.id"
+                      [attr.aria-label]="item.textoDoBloqueio + '. Abrir para remover o bloqueio'"
+                      (click)="abrirBloqueio.emit({ bloqueio: b, evento: $event })"
+                    >
+                      <span aria-hidden="true">{{ item.textoDoBloqueio }}</span>
+                    </button>
+                  } @else {
+                    <div class="cal-bloqueio cal-bloqueio--lista" role="img" [attr.data-bloqueio]="b.id" [attr.aria-label]="item.textoDoBloqueio">
+                      <span aria-hidden="true">{{ item.textoDoBloqueio }}</span>
+                    </div>
+                  }
                 }
               </li>
             }
@@ -106,7 +112,9 @@ export class ListaDaAgenda {
     for (const data of this.datas()) {
       const itens: ItemDaLista[] = [];
       for (const c of this.compromissos()) {
-        if (c.data_local === data) itens.push({ hora: minutosDe(c.hora_local), compromisso: c, bloqueio: null, textoDoBloqueio: '' });
+        // Compromisso que cruza a meia-noite também aparece no dia seguinte (a partir de 00:00)
+        const pedaco = pedacoDoCompromisso(c, data);
+        if (pedaco) itens.push({ hora: c.data_local === data ? minutosDe(c.hora_local) : pedaco.inicio, compromisso: c, bloqueio: null, textoDoBloqueio: '' });
       }
       for (const b of this.bloqueios()) {
         const p = pedacoDoBloqueio(b, data);

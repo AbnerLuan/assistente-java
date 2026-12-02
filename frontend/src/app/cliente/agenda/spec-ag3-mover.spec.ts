@@ -26,6 +26,8 @@ describe('Agenda: mover (CAG3.2)', () => {
     const h = t.http.expectOne((r) => r.url === `${BASE}/horarios`);
     expect(h.request.params.get('servico_id')).toBe('10');
     expect(h.request.params.get('recurso_id')).toBe('1');
+    // o próprio compromisso não conta como ocupado nas sugestões
+    expect(h.request.params.get('compromisso_id')).toBe('1');
     expect(h.request.params.get('data')).toBe('2026-12-10');
     h.flush([{ inicio: '2026-12-10T16:00:00-04:00', fim: '2026-12-10T17:00:00-04:00', data_local: '2026-12-10', hora_local: '16:00', recursos: [], texto: 'quinta, 10/12, às 16:00' }]);
     await estabilizar(t.fixture, 3);

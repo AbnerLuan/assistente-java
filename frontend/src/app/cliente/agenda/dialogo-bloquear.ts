@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { CONTEXTO_JANELA, JanelaRef } from '../../atendimento/dialogo/janela-modal';
@@ -130,8 +130,8 @@ export class DialogoBloquear {
   protected readonly erroGeral = signal<string | null>(null);
   private readonly erroDoServidor = signal<string | null>(null);
 
-  protected readonly erroDoPeriodo = computed(() => {
-    if (this.erroDoServidor()) return this.erroDoServidor();
+  // O que a tela confere sozinha; o erro do servidor é outro e some a cada edição (não trava o botão: a pessoa pode tentar de novo)
+  private readonly erroLocal = computed(() => {
     if (this.diaInteiro()) {
       if (!this.de() || !this.ate()) return null;
       const dias = (minutoAbsoluto(this.ate()) - minutoAbsoluto(this.de())) / 1440 + 1;
@@ -143,9 +143,11 @@ export class DialogoBloquear {
     return null;
   });
 
+  protected readonly erroDoPeriodo = computed(() => this.erroDoServidor() ?? this.erroLocal());
+
   // O corpo de bloquear (e da prévia): só existe com o período completo e sem erro
   protected readonly corpo = computed<BloqueioIn | null>(() => {
-    if (this.erroDoPeriodo() && !this.erroDoServidor()) return null;
+    if (this.erroLocal()) return null;
     const base = { recurso_id: this.quem() ? Number(this.quem()) : null, motivo: this.motivo().trim() };
     if (this.diaInteiro()) return this.de() && this.ate() ? { ...base, dia_inteiro: true, de: this.de(), ate: this.ate() } : null;
     return this.de() && this.inicio() && this.fim() ? { ...base, dia_inteiro: false, de: this.de(), inicio: this.inicio(), fim: this.fim() } : null;
@@ -154,13 +156,24 @@ export class DialogoBloquear {
   protected readonly frase = computed(() => frasePrevia(this.quantos()));
 
   constructor() {
+    // Qualquer edição do formulário limpa o erro que o servidor deu antes
+    effect(() => {
+      this.de();
+      this.ate();
+      this.inicio();
+      this.fim();
+      this.quem();
+      this.motivo();
+      this.diaInteiro();
+      untracked(() => this.erroDoServidor.set(null));
+    });
     toObservable(this.corpo)
       .pipe(
         // O motivo não muda a prévia
         distinctUntilChanged((a, b) => JSON.stringify({ ...a, motivo: '' }) === JSON.stringify({ ...b, motivo: '' })),
         switchMap((c) => {
           this.erroDoServidor.set(null);
-          if (!c || this.erroDoPeriodo()) return of(null);
+          if (!c || this.erroLocal()) return of(null);
           return this.servico.previaDoBloqueio(c).pipe(catchError(() => of(null)));
         }),
         takeUntilDestroyed(inject(DestroyRef)),
@@ -174,9 +187,10 @@ export class DialogoBloquear {
 
   protected bloquear(): void {
     const corpo = this.corpo();
-    if (!corpo || this.ocupado() || this.erroDoPeriodo()) return;
+    if (!corpo || this.ocupado() || this.erroLocal()) return;
     this.ocupado.set(true);
     this.erroGeral.set(null);
+    this.erroDoServidor.set(null);
     this.servico.bloquear(corpo).subscribe({
       next: (b) => {
         this.ocupado.set(false);

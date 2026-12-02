@@ -67,8 +67,8 @@ desta spec, que o dono pode rever.
   mensagem padrão sai pela porta `AvisoAoContatoDaAgenda` (raiz da `agenda`), implementada por `atendimento/agenda/AvisoAoContatoPeloPainel`, que
   chama `EnvioPeloPainel#enviarPeloPainel` com a chave `agenda-cancelado-<compromisso_id>`: o mesmo caminho do envio manual (lock da conversa
   e `mensagem_enviada`, garantia 8; idempotente pela chave, garantia 6; usuário do painel como autor). Texto (sem observação, sem nada de
-  saúde): "Olá, {nome}! Seu horário de {serviço ou título} {dia}, às {hora} foi cancelado. Se quiser marcar outro, é só responder aqui." com
-  `{dia}` e `{hora}` do `TextoDaOpcao` (AG1 DA14). A resposta do cancelar traz `aviso: "enviado" | "incerto" | "falhou" | null`; o
+  saúde): "Olá, {nome}! Seu horário de {serviço ou título} ({dia}, às {hora}) foi cancelado. Se quiser marcar outro, é só responder aqui." com
+  `{dia}` e `{hora}` do `TextoDaOpcao` (AG1 DA14); nome gravado só com dígitos (o telefone) vira "Olá!" sem nome. *(Alterado na implementação, decisão do dono em 02/12/2026: parênteses em volta de dia e hora e saudação sem nome; a primeira redação lia mal.)* A resposta do cancelar traz `aviso: "enviado" | "incerto" | "falhou" | null`; o
   cancelamento vale mesmo se o envio falhar, e a tela diz o desfecho. Exige `atendimento_envio` editar além de `agenda` editar; sem ela, a
   caixa não aparece.
 - **DAG3.12 [recomendação] — Bloqueios.** Diálogo "Bloquear": para "a agenda toda" ou para um profissional/sala/aparelho; "Dia inteiro"

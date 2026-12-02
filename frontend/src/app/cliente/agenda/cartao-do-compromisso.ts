@@ -64,7 +64,7 @@ export function descricaoDoCompromisso(c: CompromissoOut): string {
       <span class="cal-cartao__selos" aria-hidden="true">
         <span class="cal-selo" data-origem><i class="pi" [class]="'pi ' + origem().icone"></i>{{ origem().curto }}</span>
         @if (c().situacao !== 'marcado') {
-          <span class="cal-selo" data-selo-situacao><i class="pi" [class]="'pi ' + iconeDaSituacao()"></i>{{ rotuloDaSituacao() }}</span>
+          <span class="cal-selo" data-selo-situacao><i class="pi" [class]="'pi ' + iconeDaSituacao()"></i><span class="cal-selo__texto">{{ rotuloDaSituacao() }}</span></span>
         }
         @if (c().encaixe) {
           <span class="cal-selo" data-encaixe><i class="pi pi-clone"></i>Encaixe</span>

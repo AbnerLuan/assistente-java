@@ -98,13 +98,15 @@ export function desfechoDoAviso(saida: CancelarOut): string {
         }
 
         <div class="cal-navegacao" role="group" aria-label="Navegação do calendário">
-          <button type="button" class="otz-botao otz-botao--secundario cliente-alvo" data-hoje (click)="irPara(c.hoje)">Hoje</button>
-          <button type="button" class="otz-botao otz-botao--secundario cliente-alvo" data-anterior [attr.aria-label]="passoAnterior()" (click)="andar(-1)">
-            <i class="pi pi-chevron-left" aria-hidden="true"></i>
-          </button>
-          <button type="button" class="otz-botao otz-botao--secundario cliente-alvo" data-proximo [attr.aria-label]="passoProximo()" (click)="andar(1)">
-            <i class="pi pi-chevron-right" aria-hidden="true"></i>
-          </button>
+          <div class="cal-navegacao__passos">
+            <button type="button" class="otz-botao otz-botao--secundario otz-botao--icone cliente-alvo" data-anterior [attr.aria-label]="passoAnterior()" (click)="andar(-1)">
+              <i class="pi pi-chevron-left" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="otz-botao otz-botao--secundario cliente-alvo" data-hoje (click)="irPara(c.hoje)">Hoje</button>
+            <button type="button" class="otz-botao otz-botao--secundario otz-botao--icone cliente-alvo" data-proximo [attr.aria-label]="passoProximo()" (click)="andar(1)">
+              <i class="pi pi-chevron-right" aria-hidden="true"></i>
+            </button>
+          </div>
           <div class="otz-campo cal-navegacao__data">
             <label class="otz-sr-only" for="cal-data">Ir para o dia</label>
             <input class="otz-campo__controle" id="cal-data" type="date" data-data [value]="data()" (input)="irPara(valor($event))" />
@@ -158,7 +160,8 @@ export function desfechoDoAviso(saida: CancelarOut): string {
           }
         </div>
 
-        <p class="cal-periodo" aria-live="polite" data-periodo-atual>{{ tituloDoPeriodo() }}</p>
+        <!-- Na Lista de um dia o título do dia já está na lista: o período fica só para quem usa leitor de tela -->
+        <p class="cal-periodo" [class.otz-sr-only]="visao() === 'lista' && periodo() === 'dia'" aria-live="polite" data-periodo-atual>{{ tituloDoPeriodo() }}</p>
         @if (erroDoPeriodo(); as e) {
           <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="periodo">
             <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ e }}</span>
@@ -184,6 +187,21 @@ export function desfechoDoAviso(saida: CancelarOut): string {
           }
           @case ('semana') {
             @if (recursoEfetivo(); as r) {
+              @if (estreita) {
+                <!-- Em tela estreita (menos de 640 px) sete colunas não cabem: a Semana vira a lista agrupada por dia, só de quem está escolhido -->
+                <app-lista-da-agenda
+                  [datas]="datasDaLista()"
+                  [hoje]="c.hoje"
+                  [compromissos]="doRecurso(r)"
+                  [bloqueios]="bloqueiosDoRecurso(r)"
+                  [recursos]="c.recursos"
+                  [podeAbrirConversa]="c.pode_abrir_conversa"
+                  [podeEditar]="podeEditar()"
+                  (abrirCompromisso)="abrirDetalhe($event.compromisso)"
+                  (abrirBloqueio)="abrirBloqueio($event.bloqueio)"
+                  (acao)="fazer($event)"
+                />
+              } @else {
               <app-grade-da-semana
                 [calendario]="c"
                 [inicio]="inicioDaSemana(data())"
@@ -196,6 +214,7 @@ export function desfechoDoAviso(saida: CancelarOut): string {
                 (abrirBloqueio)="abrirBloqueio($event.bloqueio)"
                 (tocarNaCelula)="marcar($event)"
               />
+              }
             } @else {
               <p class="otz-kpi__referencia" data-sem-recurso>Cadastre quem atende para ver a semana.</p>
             }
@@ -251,7 +270,15 @@ export class AgendaPage {
   protected readonly grupo = signal<'profissionais' | 'espacos'>('profissionais');
   protected readonly inicioDaSemana = inicioDaSemana;
 
-  private readonly estreita = typeof window.matchMedia === 'function' && window.matchMedia(LARGURA_DO_CELULAR).matches;
+  protected readonly estreita = typeof window.matchMedia === 'function' && window.matchMedia(LARGURA_DO_CELULAR).matches;
+
+  protected doRecurso(recursoId: number): CompromissoOut[] {
+    return this.compromissos().filter((c) => c.recursos.some((r) => r.id === recursoId));
+  }
+
+  protected bloqueiosDoRecurso(recursoId: number): BloqueioOut[] {
+    return this.bloqueios().filter((b) => b.recurso_id === null || b.recurso_id === recursoId);
+  }
 
   protected readonly podeEditar = computed(() => this.eu.podeEditar('agenda') && this.painel.painel()?.ver_como?.modo !== 'ver');
 
@@ -480,6 +507,8 @@ export class AgendaPage {
   }
 
   protected async abrirBloqueio(b: BloqueioOut): Promise<void> {
+    // Sem editar a agenda o bloqueio só se vê: remover daria 403 depois da pergunta
+    if (!this.podeEditar()) return;
     const ok = await firstValueFrom(
       this.confirmacao.perguntar({
         titulo: 'Remover bloqueio?',

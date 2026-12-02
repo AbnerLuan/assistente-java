@@ -432,6 +432,13 @@ public class RepositorioDaAgenda {
 				.list();
 	}
 
+	/** Os recursos desativados com ocupação que termina em {@code desde} ou depois. */
+	public List<Long> recursosInativosComOcupacaoDesde(long agendaId, Instant desde) {
+		return jdbc.sql(
+				"SELECT DISTINCT r.id FROM agenda_ocupacao o JOIN agenda_recurso r ON r.id = o.recurso_id WHERE r.agenda_id = ? AND NOT r.ativo AND upper(o.periodo) >= ?")
+				.params(agendaId, ts(desde)).query(Long.class).list();
+	}
+
 	/** Os bloqueios que tocam {@code [de, ate)}, por início. */
 	public List<Bloqueio> bloqueiosDoPeriodo(long agendaId, Instant de, Instant ate) {
 		return jdbc

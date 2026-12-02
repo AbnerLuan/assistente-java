@@ -43,9 +43,11 @@ export class AgendaService {
     return this.http.get<BloqueioOut[]>(`${BASE}/bloqueios`, { params: new HttpParams().set('de', de).set('ate', ate) });
   }
 
-  horarios(servicoId: number, data: string, recursoId: number | null): Observable<HorarioSugerido[]> {
+  // recurso_id: quem a equipe escolheu (o motor só oferece com essa pessoa); compromisso_id: em Mover, o próprio compromisso não conta como ocupado
+  horarios(servicoId: number, data: string, recursoId: number | null, compromissoId: number | null = null): Observable<HorarioSugerido[]> {
     let params = new HttpParams().set('servico_id', servicoId).set('data', data);
     if (recursoId !== null) params = params.set('recurso_id', recursoId);
+    if (compromissoId !== null) params = params.set('compromisso_id', compromissoId);
     return this.http.get<HorarioSugerido[]>(`${BASE}/horarios`, { params });
   }
 

@@ -53,7 +53,7 @@ public class MotorDeHorariosPadrao implements MotorDeHorarios {
 			if (!ate.isAfter(de)) {
 				return List.<Opcao>of();
 			}
-			var montado = retratos.montar(agenda, servico, de, ate);
+			var montado = retratos.montar(agenda, servico, de, ate, consulta.ignorarCompromisso(), consulta.recursoFixo());
 			if (montado.faltaRecurso()) {
 				return List.<Opcao>of();
 			}

@@ -139,7 +139,7 @@ export function textoDoConflito(c: ConflitoDaPrevia): string {
       </fieldset>
 
       <div class="agenda-linha">
-        <div class="otz-campo">
+        <div class="otz-campo cal-campo-cheio">
           <label class="otz-campo__rotulo" for="cal-servico">Serviço</label>
           <select class="otz-campo__controle" id="cal-servico" data-campo="servico" (change)="escolherServico($event)">
             <option value="" [selected]="servicoEscolhido() === ''">Escolha o serviço</option>
@@ -200,6 +200,7 @@ export function textoDoConflito(c: ConflitoDaPrevia): string {
         idBase="cal-marcar"
         [servicoId]="servicoId()"
         [recursoId]="recursoId()"
+        [ocultarSugestoes]="alternativas().length > 0"
         [(data)]="data"
         [(hora)]="hora"
       />
@@ -241,7 +242,8 @@ export function textoDoConflito(c: ConflitoDaPrevia): string {
           }
         }
         @if (alternativas().length) {
-          <div class="cal-sugestoes" role="group" aria-label="Outros horários livres" data-alternativas>
+          <p class="otz-campo__rotulo" id="cal-alternativas-rotulo" data-alternativas-rotulo>Horários livres perto</p>
+          <div class="cal-sugestoes" role="group" aria-labelledby="cal-alternativas-rotulo" data-alternativas>
             @for (a of alternativas(); track a.inicio) {
               <button type="button" class="otz-botao otz-botao--secundario cliente-alvo" data-alternativa [attr.aria-label]="a.texto" (click)="usarAlternativa(a)">
                 {{ a.data_local === data() ? a.hora_local : a.texto }}

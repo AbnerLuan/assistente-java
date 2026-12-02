@@ -25,7 +25,7 @@ describe('Agenda: cancelar (CAG3.11)', () => {
     expect(caixa.checked).toBe(true);
     expect(caixa.disabled).toBe(false);
     const previa = texto(d.querySelector('[data-texto-do-aviso]'));
-    expect(previa).toContain('Olá, Ana! Seu horário de Limpeza de pele quinta, 10/12, às 15:00 foi cancelado. Se quiser marcar outro, é só responder aqui.');
+    expect(previa).toContain('Olá, Ana! Seu horário de Limpeza de pele (quinta, 10/12, às 15:00) foi cancelado. Se quiser marcar outro, é só responder aqui.');
     expect(previa).not.toContain('nota interna');
     await clicar(t, '[data-confirmar-cancelamento]', d);
     const post = pedido(t.http, 'POST', '/compromissos/1/cancelar');

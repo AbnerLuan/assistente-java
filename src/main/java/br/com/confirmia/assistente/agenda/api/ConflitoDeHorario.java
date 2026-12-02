@@ -16,7 +16,7 @@ final class ConflitoDeHorario extends RuntimeException {
 		this.corpo = corpo;
 	}
 
-	static Map<String, Object> corpo(List<Map<String, Object>> conflitos, List<Map<String, Object>> alternativas) {
+	static Map<String, Object> corpo(List<?> conflitos, List<?> alternativas) {
 		var m = new LinkedHashMap<String, Object>();
 		m.put("detail", DETALHE);
 		m.put("codigo", "horario_ocupado");

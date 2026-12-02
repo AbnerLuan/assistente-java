@@ -13,8 +13,6 @@ import br.com.confirmia.assistente.atendimento.painel.EnvioPeloPainel;
 import br.com.confirmia.assistente.atendimento.painel.infra.ConsultaDoPainel;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.seguranca.Sessao;
-import br.com.confirmia.assistente.numeros.banco.Numero;
-import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
 
 /**
  * O "avisar o contato" do cancelamento (spec AG3, DAG3.11): o mesmo caminho do envio manual do painel ({@link EnvioPeloPainel}: lock da conversa, {@code mensagem_enviada} gravada antes de soltar,
@@ -28,13 +26,11 @@ class AvisoAoContatoPeloPainel implements AvisoAoContatoDaAgenda {
 	private static final Logger LOG = LoggerFactory.getLogger(AvisoAoContatoPeloPainel.class);
 
 	private final ConsultaDoPainel consulta;
-	private final RepositorioDeNumeros numeros;
 	private final EnvioPeloPainel envio;
 	private final JdbcClient jdbc;
 
-	AvisoAoContatoPeloPainel(ConsultaDoPainel consulta, RepositorioDeNumeros numeros, EnvioPeloPainel envio, JdbcClient jdbc) {
+	AvisoAoContatoPeloPainel(ConsultaDoPainel consulta, EnvioPeloPainel envio, JdbcClient jdbc) {
 		this.consulta = consulta;
-		this.numeros = numeros;
 		this.envio = envio;
 		this.jdbc = jdbc;
 	}
@@ -43,12 +39,11 @@ class AvisoAoContatoPeloPainel implements AvisoAoContatoDaAgenda {
 	public String avisar(long conversaId, String texto, String chave, @Nullable Long usuarioId) {
 		try {
 			ConversaDoModulo conversa = consulta.conversaParaEnvio(conversaId);
-			Numero numero = conversa == null ? null : numeros.achar(conversa.numeroId()).orElse(null);
-			if (conversa == null || numero == null) {
+			if (conversa == null) {
 				return FALHOU;
 			}
-			var resultado = envio.enviarPeloPainel(conversa, numero, texto, chave, usuarioId, login(usuarioId));
-			return "incerto".equals(resultado.estado()) ? INCERTO : ENVIADO;
+			var resultado = envio.enviarPeloPainel(conversa, texto, chave, usuarioId, login(usuarioId));
+			return desfecho(resultado.estado(), chave);
 		}
 		catch (EnvioNaConversa.Recusa recusa) {
 			LOG.warn("aviso do cancelamento não enviado: {}", recusa.codigo());
@@ -58,6 +53,18 @@ class AvisoAoContatoPeloPainel implements AvisoAoContatoDaAgenda {
 			LOG.warn("aviso do cancelamento falhou: {}", falha.getClass().getSimpleName());
 			return FALHOU;
 		}
+	}
+
+	/**
+	 * Só o envio confirmado vira {@code enviado}: o estado da reserva é "enviado" e a Evolution devolveu o {@code key.id}. Um 2xx sem {@code key.id} (corpo que não é JSON, key vazio) o envio do painel
+	 * também grava como enviado, sem a chave da mensagem: aqui isso é {@code incerto}, porque não se sabe se saiu. Qualquer outro estado também é {@code incerto}.
+	 */
+	private String desfecho(String estado, String chave) {
+		if (!"enviado".equals(estado)) {
+			return INCERTO;
+		}
+		String waMsgId = jdbc.sql("SELECT wa_msg_id FROM atendimento_envio_painel WHERE chave = ?").param(chave).query(String.class).optional().orElse(null);
+		return waMsgId == null || waMsgId.isBlank() ? INCERTO : ENVIADO;
 	}
 
 	private String login(@Nullable Long usuarioId) {
