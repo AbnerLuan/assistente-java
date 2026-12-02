@@ -93,12 +93,20 @@ export class ConfiguracoesDaIaService {
     return `${BASE}/regras-fixas`;
   }
 
+  static caminhoDasRegrasDaAgenda(): string {
+    return `${BASE}/regras-da-agenda`;
+  }
+
   static caminhoDoSegmento(segmento: string): string {
     return `${BASE}/segmentos/${encodeURIComponent(segmento)}`;
   }
 
   regras(): Observable<RegrasFixas> {
     return this.http.get<RegrasFixas>(`${BASE}/regras-fixas`);
+  }
+
+  regrasDaAgenda(): Observable<RegrasFixas> {
+    return this.http.get<RegrasFixas>(ConfiguracoesDaIaService.caminhoDasRegrasDaAgenda());
   }
 
   segmentos(): Observable<SegmentoNaLista[]> {

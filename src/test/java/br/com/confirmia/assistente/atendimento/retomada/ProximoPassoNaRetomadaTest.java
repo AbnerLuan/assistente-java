@@ -70,4 +70,20 @@ class ProximoPassoNaRetomadaTest extends BaseDaRetomada {
 		assertThat(jdbc.sql("SELECT count(*) FROM retomada_envio WHERE conversa_id = ?").param(c).query(Long.class).single()).isEqualTo(1);
 		assertThat(jdbc.sql("SELECT count(*) FROM retomada_envio WHERE conversa_id = ?").param(outra).query(Long.class).single()).isZero();
 	}
+
+	/** CAG4.15: o próximo passo que a agenda grava na marcação da IA (referência {@code agenda:<compromisso>}) também segura a retomada; cancelado, ela volta. */
+	@Test
+	void cag4_15_a_marcacao_da_ia_na_agenda_nao_e_retomada_e_o_cancelamento_devolve_a_conversa() {
+		long c = retomavel(CLI);
+		jdbc.sql(
+				"INSERT INTO proximo_passo (conversa_id, numero_id, wa_msg_id, nome, procedimento, preferencia_horario, situacao, inicio, evento_id, criado_em, atualizado_em) "
+						+ "VALUES (?, ?, 'WA-AGENDA-1', 'Maria', 'Corte', 'segunda, 19/10, às 15:00', 'marcado', ?, 'agenda:7', ?, ?)")
+				.params(c, numA, F.format(QUARTA_12H.plusDays(5)), F.format(SEGUNDA_1830.minusMinutes(20)), F.format(SEGUNDA_1830.minusMinutes(20))).update();
+		relogio.definir(QUARTA_12H);
+		assertThat(laco.voltar()).as("com a marcação da agenda").isZero();
+		assertThat(envios()).isEmpty();
+
+		jdbc.sql("UPDATE proximo_passo SET situacao = 'cancelado' WHERE evento_id = 'agenda:7'").update();
+		assertThat(laco.voltar()).as("depois do cancelamento").isEqualTo(1);
+	}
 }

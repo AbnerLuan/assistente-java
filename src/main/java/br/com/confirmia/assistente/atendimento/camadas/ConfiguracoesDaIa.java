@@ -111,11 +111,11 @@ public class ConfiguracoesDaIa {
 	// --- quem pode ---
 
 	/** Quem grava e publica: o dono, ou o membro a quem o dono ligou "pode publicar a IA" (V38, CAI2.5). */
-	boolean administrador(SessaoDaEquipe membro) {
+	public boolean administrador(SessaoDaEquipe membro) {
 		return membro.papel() == PapelDaEquipe.DONO || permissoes.podePublicarIa(membro.membroId());
 	}
 
-	void exigirAdministrador(SessaoDaEquipe membro) {
+	public void exigirAdministrador(SessaoDaEquipe membro) {
 		if (!administrador(membro)) {
 			throw new ErroHttp(403, ADMINISTRADOR);
 		}

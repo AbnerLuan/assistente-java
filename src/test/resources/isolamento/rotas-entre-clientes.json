@@ -990,6 +990,30 @@
   "POST /api/equipe/ia/regras-fixas/versoes/{versao}/voltar": {
    "classe": "equipe"
   },
+  "GET /api/equipe/ia/regras-da-agenda": {
+   "classe": "equipe"
+  },
+  "PUT /api/equipe/ia/regras-da-agenda/rascunho": {
+   "classe": "equipe"
+  },
+  "DELETE /api/equipe/ia/regras-da-agenda/rascunho": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/ia/regras-da-agenda/previa": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/ia/regras-da-agenda/publicar": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/ia/regras-da-agenda/versoes": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/ia/regras-da-agenda/versoes/{versao}": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/ia/regras-da-agenda/versoes/{versao}/voltar": {
+   "classe": "equipe"
+  },
   "GET /api/equipe/ia/segmentos": {
    "classe": "equipe"
   },

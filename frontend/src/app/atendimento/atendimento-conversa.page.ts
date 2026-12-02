@@ -47,6 +47,7 @@ import { apararComoServidor, caracteres } from '../shared/aparar';
 import { BolhaMensagem, ImagemDaBolha } from './bolha/bolha-mensagem';
 import { Confirmacao } from '../shared/confirmacao';
 import { ROTULO_DESCARTE_RESPOSTA, rotuloDoCodigo } from './rotulos-pedido';
+import { descricaoDoEventoDaAgenda } from '../shared/evento-da-agenda';
 
 // Ilustrações do design system, copiadas para public/otz (styles/otz/VERSAO.md)
 const ILUSTRACOES = 'otz/ilustracoes';
@@ -947,6 +948,8 @@ export class AtendimentoConversaPage {
   }
 
   protected descreverEvento(ev: EventoAtendimento): string {
+    const daAgenda = descricaoDoEventoDaAgenda(ev);
+    if (daAgenda) return daAgenda;
     const tipo = TIPOS_DE_EVENTO[ev.tipo] ?? ev.tipo;
     const rotulo = (e: string | null) => (e ? (ROTULO_ESTADO[e as EstadoAtendimento] ?? e) : '?');
     const mudanca = ev.de || ev.para ? `: ${rotulo(ev.de)} → ${rotulo(ev.para)}` : '';

@@ -1,6 +1,9 @@
 package br.com.confirmia.assistente.agenda;
 
+import java.util.Optional;
+
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
@@ -19,10 +22,12 @@ public class PortaoDaAgenda {
 
 	private final PropriedadesDaAgenda propriedades;
 	private final FuncoesLiberadas funcoes;
+	private final JdbcClient jdbc;
 
-	PortaoDaAgenda(PropriedadesDaAgenda propriedades, FuncoesLiberadas funcoes) {
+	PortaoDaAgenda(PropriedadesDaAgenda propriedades, FuncoesLiberadas funcoes, JdbcClient jdbc) {
 		this.propriedades = propriedades;
 		this.funcoes = funcoes;
+		this.jdbc = jdbc;
 	}
 
 	/** A chave geral está ligada (não olha o cliente). */
@@ -40,5 +45,24 @@ public class PortaoDaAgenda {
 		if (!valeParaCliente()) {
 			throw new ErroDaAgenda("agenda_desligada");
 		}
+	}
+
+	/**
+	 * A agenda vale para o número (DG4.2)? Primeiro o portão do cliente (sem ler tabela da agenda se fechado); depois uma leitura só de {@code agenda_numero} e {@code agenda}: vazio se o número
+	 * não aponta, a agenda está inativa ou o {@code modo_ia} é {@code desligada}.
+	 */
+	public Optional<AgendaDoNumero> valeParaNumero(long numeroId) {
+		if (!valeParaCliente()) {
+			return Optional.empty();
+		}
+		return jdbc.sql("SELECT a.id, a.fuso, a.modo_ia, a.ia_altera_ate_horas, a.ofertas, a.sugerir_apos_faltas, a.pendente_validade_min, a.lista_de_espera "
+				+ "FROM agenda_numero an JOIN agenda a ON a.id = an.agenda_id WHERE an.numero_id = ? AND a.ativa AND a.modo_ia <> 'desligada'").param(numeroId)
+				.query((rs, i) -> {
+					int lido = rs.getInt("sugerir_apos_faltas");
+					Integer faltas = rs.wasNull() ? null : lido;
+					return new AgendaDoNumero(rs.getLong("id"), rs.getString("fuso"), rs.getString("modo_ia"), rs.getInt("ia_altera_ate_horas"),
+							rs.getInt("ofertas"),
+							faltas, rs.getInt("pendente_validade_min"), rs.getBoolean("lista_de_espera"));
+				}).optional();
 	}
 }

@@ -117,6 +117,7 @@ class CamadaDaEquipeNoBancoTest {
 		assertThat(tabelas).containsExactly("acesso", "alerta_da_equipe", "assinatura", "atendimento_de_suporte", "ativacao", "cadastro", "codigo",
 				"condicao_comercial",
 				"conta", "dados_cadastrais", "evento_asaas", "evento_da_assinatura", "funcao_do_cliente", "ia_modelo_segmento_versao", "ia_rascunho",
+				"ia_regras_da_agenda_versao",
 				"ia_regras_fixas_versao",
 				"membro", "membro_permissao", "pagamento",
 				"plano",

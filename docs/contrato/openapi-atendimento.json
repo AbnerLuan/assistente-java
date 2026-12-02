@@ -17957,6 +17957,458 @@
     },
     "summary": "Listar Auditoria Do Cliente"
    }
+  },
+  "/api/equipe/ia/regras-da-agenda": {
+   "get": {
+    "description": "As regras da agenda da IA (AG4, DG4.9): a versão publicada, o rascunho e se quem pergunta pode publicar. Só a equipe.",
+    "operationId": "api_equipe_ia_regras_da_agenda_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA"
+   }
+  },
+  "/api/equipe/ia/regras-da-agenda/rascunho": {
+   "put": {
+    "description": "Salva o rascunho (só o administrador; 403 administrador aos demais).",
+    "operationId": "api_equipe_ia_regras_da_agenda_rascunho_put",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "RascunhoDasRegrasDaAgendaIn",
+        "type": "object",
+        "properties": {
+         "texto": {
+          "type": "string",
+          "maxLength": 20000
+         },
+         "base_versao": {
+          "type": "integer"
+         }
+        }
+       }
+      }
+     },
+     "required": true
+    }
+   },
+   "delete": {
+    "description": "Descarta o rascunho (só o administrador).",
+    "operationId": "api_equipe_ia_regras_da_agenda_rascunho_delete",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA"
+   }
+  },
+  "/api/equipe/ia/regras-da-agenda/previa": {
+   "post": {
+    "description": "Um contexto de exemplo montado com o texto da tela; só calcula, nada é gravado.",
+    "operationId": "api_equipe_ia_regras_da_agenda_previa_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "PreviaDasRegrasDaAgendaIn",
+        "type": "object",
+        "properties": {
+         "texto": {
+          "type": "string",
+          "maxLength": 20000
+         }
+        },
+        "required": [
+         "texto"
+        ]
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/ia/regras-da-agenda/publicar": {
+   "post": {
+    "description": "Publica uma versão nova com o motivo; vale na resposta seguinte de quem tem a agenda ligada. Só o administrador. 409 versao_mudou se outra versão saiu depois do rascunho.",
+    "operationId": "api_equipe_ia_regras_da_agenda_publicar_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "404": {
+      "description": "Segmento ou versão inexistente"
+     },
+     "409": {
+      "description": "Versão mudou ou texto pendente"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "PublicarRegrasDaAgendaIn",
+        "type": "object",
+        "properties": {
+         "texto": {
+          "type": "string",
+          "maxLength": 20000
+         },
+         "motivo": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500
+         },
+         "base_versao": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "texto",
+         "motivo"
+        ]
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/ia/regras-da-agenda/versoes": {
+   "get": {
+    "description": "O histórico de versões, da mais nova para a mais antiga.",
+    "operationId": "api_equipe_ia_regras_da_agenda_versoes_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA"
+   }
+  },
+  "/api/equipe/ia/regras-da-agenda/versoes/{versao}": {
+   "get": {
+    "description": "Uma versão com o conteúdo completo.",
+    "operationId": "api_equipe_ia_regras_da_agenda_versoes_versao_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "versao",
+      "required": true,
+      "schema": {
+       "title": "Versao",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "404": {
+      "description": "Segmento ou versão inexistente"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA"
+   }
+  },
+  "/api/equipe/ia/regras-da-agenda/versoes/{versao}/voltar": {
+   "post": {
+    "description": "Publica uma versão nova igual à escolhida (nada se apaga). Só o administrador.",
+    "operationId": "api_equipe_ia_regras_da_agenda_versoes_versao_voltar_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "versao",
+      "required": true,
+      "schema": {
+       "title": "Versao",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "404": {
+      "description": "Segmento ou versão inexistente"
+     },
+     "409": {
+      "description": "Versão mudou ou texto pendente"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "VoltarRegrasDaAgendaIn",
+        "type": "object",
+        "properties": {
+         "motivo": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500
+         }
+        },
+        "required": [
+         "motivo"
+        ]
+       }
+      }
+     },
+     "required": true
+    }
+   }
   }
  }
 }

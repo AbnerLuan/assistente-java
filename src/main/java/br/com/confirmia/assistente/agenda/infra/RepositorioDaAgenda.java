@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 import br.com.confirmia.assistente.agenda.Agenda;
 import br.com.confirmia.assistente.agenda.Bloqueio;
 import br.com.confirmia.assistente.agenda.Compromisso;
+import br.com.confirmia.assistente.agenda.EventoDaAgenda;
 import br.com.confirmia.assistente.agenda.Conflito;
 import br.com.confirmia.assistente.agenda.Origem;
 import br.com.confirmia.assistente.agenda.Recurso;
@@ -389,6 +390,12 @@ public class RepositorioDaAgenda {
 				+ "ORDER BY inicio, id LIMIT ?").params(agendaId, conversaId, ts(agora), limite).query((rs, i) -> compromisso(rs)).list();
 	}
 
+	/** Os compromissos da conversa que viraram falta com início a partir de {@code desde}. */
+	public int faltasDaConversa(long conversaId, Instant desde) {
+		return jdbc.sql("SELECT count(*) FROM agenda_compromisso WHERE conversa_id = ? AND situacao = 'faltou' AND inicio >= ?").params(conversaId, ts(desde))
+				.query(Integer.class).single();
+	}
+
 	/** O nome de cada serviço da agenda (os desativados também: o compromisso antigo segue com o nome). */
 	public java.util.Map<Long, String> nomesDosServicos(long agendaId) {
 		var mapa = new java.util.HashMap<Long, String>();
@@ -527,10 +534,67 @@ public class RepositorioDaAgenda {
 		return jdbc.sql("DELETE FROM agenda_bloqueio WHERE id = ?").param(id).update() > 0;
 	}
 
-	public void inserirEvento(long compromissoId, String tipo, Origem origem, @Nullable Instant de, @Nullable Instant para, @Nullable Long por, Instant agora) {
-		jdbc.sql("INSERT INTO agenda_evento (compromisso_id, tipo, origem, de_inicio, para_inicio, por, em) VALUES (?, ?, ?, ?, ?, ?, ?)")
+	/** Grava o evento e devolve o id dele (o {@link br.com.confirmia.assistente.agenda.CompromissoMudou} leva esse id). */
+	public long inserirEvento(long compromissoId, String tipo, Origem origem, @Nullable Instant de, @Nullable Instant para, @Nullable Long por, Instant agora) {
+		return jdbc.sql("INSERT INTO agenda_evento (compromisso_id, tipo, origem, de_inicio, para_inicio, por, em) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id")
 				.params(Arrays.asList(compromissoId, tipo, origem.valor(), de == null ? null : ts(de), para == null ? null : ts(para), por, ts(agora)))
-				.update();
+				.query(Long.class).single();
+	}
+
+	// --- a caixa de saída dos efeitos (AG4) ---
+
+	/** Reserva {@code (evento, tipo)}: o id se esta chamada reservou, vazio se o índice único já tinha a reserva. */
+	public Optional<Long> reservarEnvio(long eventoId, long numeroId, String tipo, Instant agora) {
+		return jdbc.sql("INSERT INTO agenda_envio (numero_id, compromisso_id, evento_id, tipo, referencia_inicio, reservada_em, estado) "
+				+ "SELECT ?, e.compromisso_id, e.id, ?, c.inicio, ?, 'reservada' FROM agenda_evento e JOIN agenda_compromisso c ON c.id = e.compromisso_id WHERE e.id = ? "
+				+ "ON CONFLICT DO NOTHING RETURNING id").params(numeroId, tipo, ts(agora), eventoId).query(Long.class).optional();
+	}
+
+	public void concluirEnvio(long reservaId, String estado, @Nullable String waMsgId, Instant agora) {
+		jdbc.sql(
+				"UPDATE agenda_envio SET estado = ?, enviada_em = CASE WHEN ? = 'enviada' THEN CAST(? AS timestamptz) ELSE NULL END, wa_msg_id = ? WHERE id = ?")
+				.params(Arrays.asList(estado, estado, ts(agora), waMsgId, reservaId)).update();
+	}
+
+	public Optional<EventoDaAgenda> evento(long eventoId) {
+		var linha = jdbc
+				.sql("SELECT compromisso_id, tipo, origem, " + ms("de_inicio") + " AS de, " + ms("para_inicio") + " AS para FROM agenda_evento WHERE id = ?")
+				.param(eventoId).query((rs, i) -> new Object[]{rs.getLong("compromisso_id"), rs.getString("tipo"), rs.getString("origem"), instante(rs, "de"),
+						instante(rs, "para")})
+				.optional();
+		if (linha.isEmpty()) {
+			return Optional.empty();
+		}
+		Object[] l = linha.get();
+		return compromisso((Long) l[0], false)
+				.map(c -> new EventoDaAgenda(eventoId, c, (String) l[1], Origem.de((String) l[2]), (Instant) l[3], (Instant) l[4]));
+	}
+
+	public Optional<Long> ultimoEventoDoCompromisso(long compromissoId) {
+		return jdbc.sql("SELECT id FROM agenda_evento WHERE compromisso_id = ? ORDER BY id DESC LIMIT 1").param(compromissoId).query(Long.class).optional();
+	}
+
+	public int mensagensAoContatoDesde(long numeroId, Instant desde) {
+		return jdbc.sql(
+				"SELECT count(*) FROM agenda_envio WHERE numero_id = ? AND reservada_em >= ? AND tipo IN ('confirmacao', 'lembrete', 'oferta_da_espera', 'aprovado', "
+						+ "'resposta_da_agenda', 'expirado')")
+				.params(numeroId, ts(desde)).query(Integer.class).single();
+	}
+
+	/** O evento {@code criado} da marcação da conversa com a chave dada, se foi gravado a partir de {@code desde}. */
+	public Optional<Long> eventoDeCriacaoDaMarcacao(long conversaId, String waMsgId, Instant desde) {
+		return jdbc
+				.sql("SELECT max(e.id) FROM agenda_compromisso c JOIN agenda_evento e ON e.compromisso_id = c.id WHERE c.conversa_id = ? AND c.wa_msg_id = ? "
+						+ "AND e.tipo = 'criado' AND e.em >= ?")
+				.params(conversaId, waMsgId, ts(desde)).query(Long.class).optional();
+	}
+
+	public List<Long> eventosSemEfeitos(Instant desde, long depoisDe, int limite) {
+		return jdbc.sql(
+				"SELECT e.id FROM agenda_evento e JOIN agenda_compromisso c ON c.id = e.compromisso_id WHERE e.em >= ? AND e.id > ? AND c.conversa_id IS NOT NULL "
+						+ "AND e.tipo IN ('criado', 'aprovado', 'remarcado', 'cancelado', 'expirado') "
+						+ "AND NOT EXISTS (SELECT 1 FROM agenda_envio v WHERE v.evento_id = e.id AND v.tipo = 'efeitos_aplicados') ORDER BY e.id LIMIT ?")
+				.params(ts(desde), depoisDe, limite).query(Long.class).list();
 	}
 
 	// --- retenção e anonimização ---

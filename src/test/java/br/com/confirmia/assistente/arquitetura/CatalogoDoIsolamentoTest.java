@@ -317,10 +317,10 @@ class CatalogoDoIsolamentoTest {
 						.executeQuery("SELECT string_agg(c.relname, ',' ORDER BY c.relname) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
 								+ "WHERE n.nspname = 'equipe' AND c.relkind IN ('r', 'p')")) {
 			rs.next();
-			// V10 (membro), V11 (acesso), V12 (o modelo comercial) e V14 (ativacao, da C1) V17 (cadastro, codigo e tentativa, da C2), V18 e V19 (resumo_do_cliente e atendimento_de_suporte, do suporte) e V25 (alerta_da_equipe, do suporte) e V27 (registro_de_acesso_do_membro, da J) e V29 (preco_do_plano, condicao_comercial, evento_da_assinatura e evento_asaas, da cobrança) e V34 (ia_regras_fixas_versao, ia_modelo_segmento_versao e ia_rascunho, da I1) e V39 (funcao_do_cliente, da O5): tudo fora de public
+			// V10 (membro), V11 (acesso), V12 (o modelo comercial) e V14 (ativacao, da C1) V17 (cadastro, codigo e tentativa, da C2), V18 e V19 (resumo_do_cliente e atendimento_de_suporte, do suporte) e V25 (alerta_da_equipe, do suporte) e V27 (registro_de_acesso_do_membro, da J) e V29 (preco_do_plano, condicao_comercial, evento_da_assinatura e evento_asaas, da cobrança) e V34 (ia_regras_fixas_versao, ia_modelo_segmento_versao e ia_rascunho, da I1) e V39 (funcao_do_cliente, da O5) e V47 (ia_regras_da_agenda_versao, da AG4): tudo fora de public
 			assertThat(rs.getString(1))
 					.isEqualTo(
-							"acesso,alerta_da_equipe,assinatura,atendimento_de_suporte,ativacao,cadastro,codigo,condicao_comercial,conta,dados_cadastrais,evento_asaas,evento_da_assinatura,funcao_do_cliente,ia_modelo_segmento_versao,ia_rascunho,ia_regras_fixas_versao,membro,membro_permissao,pagamento,plano,preco_do_plano,registro_de_acesso_do_membro,resumo_do_cliente,tentativa");
+							"acesso,alerta_da_equipe,assinatura,atendimento_de_suporte,ativacao,cadastro,codigo,condicao_comercial,conta,dados_cadastrais,evento_asaas,evento_da_assinatura,funcao_do_cliente,ia_modelo_segmento_versao,ia_rascunho,ia_regras_da_agenda_versao,ia_regras_fixas_versao,membro,membro_permissao,pagamento,plano,preco_do_plano,registro_de_acesso_do_membro,resumo_do_cliente,tentativa");
 			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 57 de public").hasSize(57).doesNotContain("membro", "acesso", "conta", "plano",
 					"assinatura", "pagamento", "ativacao", "resumo_do_cliente", "atendimento_de_suporte", "alerta_da_equipe", "registro_de_acesso_do_membro");
 		}

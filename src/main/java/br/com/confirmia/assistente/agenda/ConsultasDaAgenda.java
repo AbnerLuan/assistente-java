@@ -1,7 +1,9 @@
 package br.com.confirmia.assistente.agenda;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
 
@@ -42,4 +44,19 @@ public interface ConsultasDaAgenda {
 
 	/** Os números da agenda no Início. */
 	ResumoDeHoje hoje();
+
+	/** Os serviços ativos da agenda do cliente para o contexto da IA (AG4, DG4.10), por nome. */
+	List<ServicoParaIa> servicosParaIa();
+
+	/** Os dias de {@code de} a {@code ate} (no fuso da agenda) sem expediente nenhum: feriado ou dia da semana sem faixa. */
+	Set<LocalDate> diasSemExpediente(LocalDate de, LocalDate ate);
+
+	/** Quantos compromissos da conversa terminaram em falta com início a partir de {@code desde} (AG4, DG4.13). */
+	int faltasDaConversa(long conversaId, Instant desde);
+
+	/** O texto do horário como a oferta o escreve ("quinta, 12/12, às 15:00, com Carla"), no fuso da agenda; o profissional só entra com mais de um ativo (DA14). */
+	String textoDoHorario(Instant inicio, @Nullable String profissional);
+
+	/** O mesmo, para um compromisso: o profissional dele é o recurso do tipo profissional que o ocupa. */
+	String textoDoCompromisso(Compromisso compromisso);
 }

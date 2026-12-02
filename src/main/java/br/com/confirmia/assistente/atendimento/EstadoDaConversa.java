@@ -428,6 +428,15 @@ public class EstadoDaConversa {
 		return mensagemId;
 	}
 
+	/**
+	 * Mensagem da agenda ao contato (AG4: a aprovação, o vencimento e a resposta da recuperação), sob o lock da conversa: como o envio em massa, não muda o estado nem
+	 * {@code ultimo_humano_em} (a IA continua a conversa). Evento {@code agenda_mensagem} com o tipo da mensagem.
+	 */
+	public long registrarMensagemDaAgenda(ConversaDoModulo conversa, String texto, String waMsgId, String tipo) {
+		return registrarSaidaAutomatica(conversa, texto, waMsgId, "agenda_mensagem", "agenda", mapa("tipo", tipo, "wa_msg_id", vazioViraNulo(waMsgId)), id -> {
+		});
+	}
+
 	/** A mensagem 'atendente' de uma saída automática (envio em massa, retomada) e o evento dela, na mesma transação, sob o lock da conversa. */
 	private long registrarSaidaAutomatica(ConversaDoModulo conversa, String texto, String waMsgId, String tipoDoEvento, String origem,
 			Map<String, Object> dadosDoEvento, LongConsumer dentro) {

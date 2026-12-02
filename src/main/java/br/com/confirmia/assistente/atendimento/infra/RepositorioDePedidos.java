@@ -274,4 +274,9 @@ public class RepositorioDePedidos {
 				.params(agora, limite).query((rs, i) -> new Vencida(rs.getLong("conversa_id"), rs.getLong("numero_id"), rs.getString("jid")))
 				.list();
 	}
+
+	/** O número da conversa (a recuperação da agenda precisa dele para enviar). */
+	public long numeroDaConversa(long conversaId) {
+		return jdbc.sql("SELECT numero_id FROM conversa WHERE id = ?").param(conversaId).query(Long.class).optional().orElse(0L);
+	}
 }

@@ -38,12 +38,14 @@ import br.com.confirmia.assistente.agenda.RecursoEscolhido;
 import br.com.confirmia.assistente.agenda.ResumoDeHoje;
 import br.com.confirmia.assistente.agenda.Servico;
 import br.com.confirmia.assistente.agenda.ServicoComUso;
+import br.com.confirmia.assistente.agenda.ServicoParaIa;
 import br.com.confirmia.assistente.agenda.Situacao;
 import br.com.confirmia.assistente.agenda.Tipo;
 import br.com.confirmia.assistente.agenda.VisaoDaConfiguracao;
 import br.com.confirmia.assistente.agenda.domain.Expediente;
 import br.com.confirmia.assistente.agenda.domain.Intervalo;
 import br.com.confirmia.assistente.agenda.domain.PartesDoServico;
+import br.com.confirmia.assistente.agenda.domain.TextoDaOpcao;
 import br.com.confirmia.assistente.agenda.infra.RepositorioDaAgenda;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
@@ -318,5 +320,61 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 			return new ResumoDeHoje(hoje, agenda.ativa(), doDia.size(), confirmados, semConfirmacao,
 					(int) repositorio.contarPendentesFuturos(idDa(agenda), agora), pendentes, pelaIa);
 		});
+	}
+
+	// --- para a IA (AG4) ---
+
+	@Override
+	public List<ServicoParaIa> servicosParaIa() {
+		return lendo(() -> {
+			long id = idDa(agendaDoCliente());
+			Map<Long, String> profissionais = new java.util.HashMap<>();
+			for (Recurso r : repositorio.recursosDaAgenda(id)) {
+				if (r.ativo() && r.tipo() == Tipo.PROFISSIONAL) {
+					profissionais.put(r.id(), r.nome());
+				}
+			}
+			var saida = new ArrayList<ServicoParaIa>();
+			for (Servico s : repositorio.servicosAtivos(id)) {
+				var ids = s.recursoIds().stream().filter(profissionais::containsKey).toList();
+				var quem = ids.stream().map(profissionais::get).filter(Objects::nonNull).toList();
+				saida.add(new ServicoParaIa(Objects.requireNonNull(s.id()), s.nome(), s.duracaoMin(), s.iaPodeMarcar(), s.notaParaIa(), quem, ids));
+			}
+			return saida;
+		});
+	}
+
+	@Override
+	public Set<LocalDate> diasSemExpediente(LocalDate de, LocalDate ate) {
+		return lendo(() -> {
+			Agenda agenda = agendaDoCliente();
+			var expediente = Expediente.de(agenda.expedienteJson(), ZoneId.of(agenda.fuso()));
+			var sem = new LinkedHashSet<LocalDate>();
+			for (LocalDate dia = de; !dia.isAfter(ate); dia = dia.plusDays(1)) {
+				if (expediente.faixasDoDia(dia).isEmpty()) {
+					sem.add(dia);
+				}
+			}
+			return sem;
+		});
+	}
+
+	@Override
+	public int faltasDaConversa(long conversaId, Instant desde) {
+		return lendo(() -> repositorio.faltasDaConversa(conversaId, desde));
+	}
+
+	@Override
+	public String textoDoHorario(Instant inicio, @Nullable String profissional) {
+		return lendo(() -> {
+			Agenda agenda = agendaDoCliente();
+			return TextoDaOpcao.de(inicio, ZoneId.of(agenda.fuso()), profissional, (int) repositorio.contarProfissionaisAtivos(idDa(agenda)));
+		});
+	}
+
+	@Override
+	public String textoDoCompromisso(Compromisso compromisso) {
+		String profissional = compromisso.recursos().stream().filter(r -> r.tipo() == Tipo.PROFISSIONAL).map(RecursoEscolhido::nome).findFirst().orElse(null);
+		return textoDoHorario(compromisso.inicio(), profissional);
 	}
 }
