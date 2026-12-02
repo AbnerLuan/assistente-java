@@ -116,7 +116,8 @@ class QaCalendarioDaAgendaTest extends BaseDoCalendario {
 		assertThat(status(bloqueioNoBuraco)).as(texto(bloqueioNoBuraco)).isEqualTo(422);
 		assertThat(loc(bloqueioNoBuraco)).isEqualTo("[\"body\",\"inicio\"]");
 		// dia inteiro na virada do horário de verão (23 h) vale: 00:00 do dia até 00:00 do seguinte
-		var diaInteiro = post(recepcao, "/bloqueios", "{\"recurso_id\":null,\"dia_inteiro\":true,\"de\":\"2027-03-14\",\"ate\":\"2027-03-14\",\"motivo\":\"\"}");
+		var diaInteiro = post(recepcao, "/bloqueios",
+				"{\"recurso_id\":null,\"dia_inteiro\":true,\"de\":\"2027-03-14\",\"ate\":\"2027-03-14\",\"motivo\":\"\"}");
 		assertThat(status(diaInteiro)).as(texto(diaInteiro)).isEqualTo(201);
 		assertThat(corpo(diaInteiro).get("inicio").asString()).isEqualTo("2027-03-14T00:00:00-05:00");
 		assertThat(corpo(diaInteiro).get("fim").asString()).isEqualTo("2027-03-15T00:00:00-04:00");
@@ -209,7 +210,8 @@ class QaCalendarioDaAgendaTest extends BaseDoCalendario {
 		assertThat(contagem("agenda_compromisso")).isEqualTo(1);
 		assertThat(situacao(id)).isEqualTo("marcado");
 		var previa = post(recepcao, "/compromissos/previa",
-				"{\"servico_id\":" + limpeza + ",\"inicio\":\"" + SEXTA + "T10:00\",\"recursos\":{},\"contato\":{\"nome\":\"Ana\"},\"observacao\":\"\",\"encaixe\":false,\"compromisso_id\":"
+				"{\"servico_id\":" + limpeza + ",\"inicio\":\"" + SEXTA
+						+ "T10:00\",\"recursos\":{},\"contato\":{\"nome\":\"Ana\"},\"observacao\":\"\",\"encaixe\":false,\"compromisso_id\":"
 						+ id + "}");
 		assertThat(status(previa)).as(texto(previa)).isEqualTo(200);
 		assertThat(corpo(previa).get("conflitos")).as("a prévia de mover ignora o próprio compromisso").isEmpty();
@@ -256,7 +258,8 @@ class QaCalendarioDaAgendaTest extends BaseDoCalendario {
 	void qa_cag3_cancelar_duas_vezes_em_paralelo_cancela_uma_vez_e_o_aviso_sai_uma_so() throws Exception {
 		long conversa = conversa(JID_ANA, "Zoë 🙂 Ünï");
 		long id = corpo(post(recepcao, "/compromissos", "{\"servico_id\":" + limpeza + ",\"inicio\":\"" + SEXTA
-				+ "T10:00\",\"recursos\":{},\"contato\":{\"conversa_id\":" + conversa + "},\"observacao\":\"nota privada\",\"encaixe\":false}")).get("id").asLong();
+				+ "T10:00\",\"recursos\":{},\"contato\":{\"conversa_id\":" + conversa + "},\"observacao\":\"nota privada\",\"encaixe\":false}")).get("id")
+				.asLong();
 		var respostas = emParalelo(4, i -> post(i % 2 == 0 ? recepcao : responsavel, "/compromissos/" + id + "/cancelar", "{\"avisar_contato\":true}"));
 		var codigos = respostas.stream().map(r -> status(r)).toList();
 		assertThat(codigos.stream().filter(c -> c == 200).count()).as(codigos.toString()).isEqualTo(1);
@@ -405,9 +408,11 @@ class QaCalendarioDaAgendaTest extends BaseDoCalendario {
 				assertThat(status(b)).as("bloqueios?" + q + " -> " + texto(b)).isEqualTo(422);
 			}
 		}
-		for (String q : List.of("data=2026-13-01", "data=amanhã", "", "data=2026-10-16&servico_id=abc", "data=2026-10-16&servico_id=0", "data=2026-10-16&servico_id=-1",
+		for (String q : List.of("data=2026-13-01", "data=amanhã", "", "data=2026-10-16&servico_id=abc", "data=2026-10-16&servico_id=0",
+				"data=2026-10-16&servico_id=-1",
 				"servico_id=" + 1 + "&data=2026-10-16&recurso_id=x")) {
-			var r = get(soVer, "/horarios" + (q.isEmpty() ? "" : "?" + q) + (q.contains("servico_id") ? "" : (q.isEmpty() ? "?" : "&") + "servico_id=" + limpeza));
+			var r = get(soVer,
+					"/horarios" + (q.isEmpty() ? "" : "?" + q) + (q.contains("servico_id") ? "" : (q.isEmpty() ? "?" : "&") + "servico_id=" + limpeza));
 			erro4xx(r, "horarios " + q);
 		}
 		assertThat(status(get(soVer, "/horarios?servico_id=999999&data=" + SEXTA))).as("serviço que não existe").isEqualTo(404);
@@ -464,8 +469,8 @@ class QaCalendarioDaAgendaTest extends BaseDoCalendario {
 	@Test
 	void qa_cag3_telefone_do_contato_novo_vira_so_digitos_ou_422() {
 		int i = 0;
-		var validos = new String[][] { { "+55 (42) 99999-0001", "5542999990001" }, { "(42) 99999-0001", "5542999990001" }, { "42 9999-0001", "554299990001" },
-				{ "+1 202 555 0143", "12025550143" }, { "12345678", "12345678" }, { "", null } };
+		var validos = new String[][]{{"+55 (42) 99999-0001", "5542999990001"}, {"(42) 99999-0001", "5542999990001"}, {"42 9999-0001", "554299990001"},
+				{"+1 202 555 0143", "12025550143"}, {"12345678", "12345678"}, {"", null}};
 		for (String[] caso : validos) {
 			var r = marcarComContato(i++, "{\"nome\":\"Ana\",\"telefone\":\"" + caso[0] + "\"}");
 			assertThat(status(r)).as(caso[0] + " -> " + texto(r)).isEqualTo(201);
@@ -476,7 +481,8 @@ class QaCalendarioDaAgendaTest extends BaseDoCalendario {
 				assertThat(corpo(r).get("contato").get("telefone").asString()).isEqualTo(caso[1]);
 			}
 		}
-		for (String ruim : List.of("abc", "1234567", "0001", "+++", "1".repeat(21), "1".repeat(41), "\\u0661\\u0662\\u0663\\u0664\\u0665\\u0666\\u0667\\u0668\\u0669\\u0660",
+		for (String ruim : List.of("abc", "1234567", "0001", "+++", "1".repeat(21), "1".repeat(41),
+				"\\u0661\\u0662\\u0663\\u0664\\u0665\\u0666\\u0667\\u0668\\u0669\\u0660",
 				"\\uff14\\uff12\\uff19\\uff19\\uff19\\uff19\\uff10\\uff10\\uff10\\uff11", "\\ud83d\\udcde\\ud83d\\udcde")) {
 			var r = marcarComContato(i++, "{\"nome\":\"Ana\",\"telefone\":\"" + ruim + "\"}");
 			assertThat(status(r)).as(ruim + " -> " + texto(r)).isEqualTo(422);
@@ -504,14 +510,17 @@ class QaCalendarioDaAgendaTest extends BaseDoCalendario {
 			assertThat(status(r)).as("nome [" + ruim + "] -> " + texto(r)).isBetween(400, 422);
 		}
 		for (String ruim : List.of("obs\\u0000nula", "a".repeat(301))) {
-			var r = post(recepcao, "/compromissos", "{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-12-07T10:00\",\"recursos\":{},\"contato\":{\"nome\":\"Ana\"},\"observacao\":\""
-					+ ruim + "\",\"encaixe\":false}");
+			var r = post(recepcao, "/compromissos",
+					"{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-12-07T10:00\",\"recursos\":{},\"contato\":{\"nome\":\"Ana\"},\"observacao\":\""
+							+ ruim + "\",\"encaixe\":false}");
 			assertThat(status(r)).as("observacao -> " + texto(r)).isBetween(400, 422);
 		}
-		var livre = post(recepcao, "/compromissos", "{\"servico_id\":null,\"titulo\":\"Reunião\\u0000\",\"duracao_min\":30,\"inicio\":\"2026-12-08T10:00\",\"recursos\":{\"profissional\":"
-				+ carla + "},\"contato\":{\"nome\":\"Ana\"},\"observacao\":\"\",\"encaixe\":false}");
+		var livre = post(recepcao, "/compromissos",
+				"{\"servico_id\":null,\"titulo\":\"Reunião\\u0000\",\"duracao_min\":30,\"inicio\":\"2026-12-08T10:00\",\"recursos\":{\"profissional\":"
+						+ carla + "},\"contato\":{\"nome\":\"Ana\"},\"observacao\":\"\",\"encaixe\":false}");
 		assertThat(status(livre)).as(texto(livre)).isBetween(400, 422);
-		var bloqueio = post(recepcao, "/bloqueios", "{\"recurso_id\":null,\"dia_inteiro\":true,\"de\":\"2026-12-09\",\"ate\":\"2026-12-09\",\"motivo\":\"x\\u0000y\"}");
+		var bloqueio = post(recepcao, "/bloqueios",
+				"{\"recurso_id\":null,\"dia_inteiro\":true,\"de\":\"2026-12-09\",\"ate\":\"2026-12-09\",\"motivo\":\"x\\u0000y\"}");
 		assertThat(status(bloqueio)).as(texto(bloqueio)).isBetween(400, 422);
 	}
 
@@ -557,24 +566,29 @@ class QaCalendarioDaAgendaTest extends BaseDoCalendario {
 		long id = marcar(SEXTA + "T10:00", "Ana Teste").get("id").asLong();
 		var corpos = new ArrayList<String>();
 		corpos.add(null);
-		corpos.addAll(List.of("", " ", "{", "}", "[]", "null", "\"x\"", "123", "true", "{}", "{\"a\":1}", "{\"inicio\":null}", "{\"inicio\":123}", "{\"inicio\":[]}",
-				"{\"inicio\":\"" + SEXTA + "T10:00\",\"recursos\":[]}", "{\"inicio\":\"" + SEXTA + "T10:00\",\"recursos\":\"x\"}",
-				"{\"inicio\":\"" + SEXTA + "T10:00\",\"encaixe\":\"sim\"}", "{\"avisar_contato\":\"sim\"}", "{\"avisar_contato\":null}", "{\"avisar_contato\":1}",
-				"{\"dia_inteiro\":\"x\"}", "\u0000", "{\"inicio\":\"" + SEXTA + "T10:00\"", "{'inicio':'x'}", "{\"servico_id\":{}}", "{\"servico_id\":[],\"inicio\":1}",
-				"{\"servico_id\":" + limpeza + ",\"inicio\":\"" + SEXTA + "T10:00\",\"recursos\":{\"profissional\":\"abc\"},\"contato\":null}",
-				"{\"servico_id\":" + limpeza + ",\"inicio\":\"" + SEXTA + "T10:00\",\"recursos\":{\"profissional\":-1},\"contato\":{\"nome\":\"A\"}}",
-				"{\"servico_id\":" + limpeza + ",\"inicio\":\"" + SEXTA + "T10:00\",\"recursos\":{\"dragao\":1},\"contato\":{\"nome\":\"A\"}}",
-				"{\"servico_id\":" + limpeza + ",\"inicio\":\"" + SEXTA + "T10:00\",\"recursos\":{},\"contato\":[]}",
-				"{\"servico_id\":" + limpeza + ",\"inicio\":\"" + SEXTA + "T10:00\",\"recursos\":{},\"contato\":{\"nome\":\"A\"},\"extra\":1}",
-				"{\"servico_id\":null,\"titulo\":\"X\",\"duracao_min\":0,\"inicio\":\"" + SEXTA + "T10:00\",\"contato\":{\"nome\":\"A\"}}",
-				"{\"servico_id\":null,\"titulo\":\"X\",\"duracao_min\":-5,\"inicio\":\"" + SEXTA + "T10:00\",\"contato\":{\"nome\":\"A\"}}",
-				"{\"servico_id\":null,\"titulo\":\"X\",\"duracao_min\":99999999999999999999,\"inicio\":\"" + SEXTA + "T10:00\",\"contato\":{\"nome\":\"A\"}}",
-				"{\"servico_id\":null,\"titulo\":\"X\",\"duracao_min\":1e9,\"inicio\":\"" + SEXTA + "T10:00\",\"contato\":{\"nome\":\"A\"}}",
-				"{\"servico_id\":99999999999999999999,\"inicio\":\"" + SEXTA + "T10:00\",\"contato\":{\"nome\":\"A\"}}",
-				"{\"servico_id\":0,\"inicio\":\"" + SEXTA + "T10:00\",\"contato\":{\"nome\":\"A\"}}",
-				"{\"servico_id\":" + limpeza + ",\"inicio\":\"9999-12-31T10:00\",\"contato\":{\"nome\":\"A\"}}"));
-		var rotas = new ArrayList<String>(List.of("/compromissos", "/compromissos/previa", "/compromissos/" + id + "/mover", "/compromissos/" + id + "/cancelar",
-				"/bloqueios", "/bloqueios/previa"));
+		corpos.addAll(
+				List.of("", " ", "{", "}", "[]", "null", "\"x\"", "123", "true", "{}", "{\"a\":1}", "{\"inicio\":null}", "{\"inicio\":123}", "{\"inicio\":[]}",
+						"{\"inicio\":\"" + SEXTA + "T10:00\",\"recursos\":[]}", "{\"inicio\":\"" + SEXTA + "T10:00\",\"recursos\":\"x\"}",
+						"{\"inicio\":\"" + SEXTA + "T10:00\",\"encaixe\":\"sim\"}", "{\"avisar_contato\":\"sim\"}", "{\"avisar_contato\":null}",
+						"{\"avisar_contato\":1}",
+						"{\"dia_inteiro\":\"x\"}", "\u0000", "{\"inicio\":\"" + SEXTA + "T10:00\"", "{'inicio':'x'}", "{\"servico_id\":{}}",
+						"{\"servico_id\":[],\"inicio\":1}",
+						"{\"servico_id\":" + limpeza + ",\"inicio\":\"" + SEXTA + "T10:00\",\"recursos\":{\"profissional\":\"abc\"},\"contato\":null}",
+						"{\"servico_id\":" + limpeza + ",\"inicio\":\"" + SEXTA + "T10:00\",\"recursos\":{\"profissional\":-1},\"contato\":{\"nome\":\"A\"}}",
+						"{\"servico_id\":" + limpeza + ",\"inicio\":\"" + SEXTA + "T10:00\",\"recursos\":{\"dragao\":1},\"contato\":{\"nome\":\"A\"}}",
+						"{\"servico_id\":" + limpeza + ",\"inicio\":\"" + SEXTA + "T10:00\",\"recursos\":{},\"contato\":[]}",
+						"{\"servico_id\":" + limpeza + ",\"inicio\":\"" + SEXTA + "T10:00\",\"recursos\":{},\"contato\":{\"nome\":\"A\"},\"extra\":1}",
+						"{\"servico_id\":null,\"titulo\":\"X\",\"duracao_min\":0,\"inicio\":\"" + SEXTA + "T10:00\",\"contato\":{\"nome\":\"A\"}}",
+						"{\"servico_id\":null,\"titulo\":\"X\",\"duracao_min\":-5,\"inicio\":\"" + SEXTA + "T10:00\",\"contato\":{\"nome\":\"A\"}}",
+						"{\"servico_id\":null,\"titulo\":\"X\",\"duracao_min\":99999999999999999999,\"inicio\":\"" + SEXTA
+								+ "T10:00\",\"contato\":{\"nome\":\"A\"}}",
+						"{\"servico_id\":null,\"titulo\":\"X\",\"duracao_min\":1e9,\"inicio\":\"" + SEXTA + "T10:00\",\"contato\":{\"nome\":\"A\"}}",
+						"{\"servico_id\":99999999999999999999,\"inicio\":\"" + SEXTA + "T10:00\",\"contato\":{\"nome\":\"A\"}}",
+						"{\"servico_id\":0,\"inicio\":\"" + SEXTA + "T10:00\",\"contato\":{\"nome\":\"A\"}}",
+						"{\"servico_id\":" + limpeza + ",\"inicio\":\"9999-12-31T10:00\",\"contato\":{\"nome\":\"A\"}}"));
+		var rotas = new ArrayList<String>(
+				List.of("/compromissos", "/compromissos/previa", "/compromissos/" + id + "/mover", "/compromissos/" + id + "/cancelar",
+						"/bloqueios", "/bloqueios/previa"));
 		for (String rota : rotas) {
 			for (String corpo : corpos) {
 				var r = post(recepcao, rota, corpo);
@@ -586,7 +600,7 @@ class QaCalendarioDaAgendaTest extends BaseDoCalendario {
 		}
 		// as ações sem corpo aceitam qualquer coisa sem 5xx
 		for (String acao : List.of("aprovar", "confirmar", "atendido", "falta")) {
-			for (String corpo : new String[] { null, "{", "[]", "lixo" }) {
+			for (String corpo : new String[]{null, "{", "[]", "lixo"}) {
 				assertThat(status(post(recepcao, "/compromissos/" + id + "/" + acao, corpo))).as(acao + " <- " + corpo).isLessThan(500);
 			}
 		}
