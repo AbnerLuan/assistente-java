@@ -28,6 +28,8 @@ public class RetencaoDaAgendaPadrao implements RetencaoDaAgenda {
 
 	private static final Logger log = LoggerFactory.getLogger(RetencaoDaAgendaPadrao.class);
 
+	private static final Duration PRAZO_DAS_VAGAS = Duration.ofDays(30);
+
 	private final RepositorioDaAgenda repositorio;
 	private final TransactionTemplate transacao;
 	private final PropriedadesDaAgenda propriedades;
@@ -47,6 +49,8 @@ public class RetencaoDaAgendaPadrao implements RetencaoDaAgenda {
 			c.put("bloqueios", repositorio.apagarBloqueiosAte(limite));
 			c.put("esperas", repositorio.apagarEsperasEncerradasAte(limite));
 			c.put("envios", repositorio.apagarEnviosSemCompromissoAte(limite));
+			// AG6, DG6.11: a fila de vagas processadas guarda 30 dias, não o prazo da agenda
+			c.put("vagas", repositorio.apagarVagasProcessadasAte(agora.minus(PRAZO_DAS_VAGAS)));
 			return c;
 		}));
 		if (contagens.values().stream().anyMatch(n -> n > 0)) {

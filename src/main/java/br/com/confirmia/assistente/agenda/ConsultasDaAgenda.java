@@ -78,6 +78,12 @@ public interface ConsultasDaAgenda {
 	/** Quantas faltas cada conversa teve com início a partir de {@code desde} (os últimos 12 meses no cartão do compromisso, AG5 DG5.12); só as que têm alguma. */
 	java.util.Map<Long, Integer> faltasPorConversa(java.util.Collection<Long> conversaIds, Instant desde);
 
+	/**
+	 * Quantos horários a lista de espera recuperou no período (AG6, DG6.10; datas no fuso da agenda, inclusivas): os compromissos que nasceram de uma oferta, foram aprovados (marcados) no
+	 * período e ainda valem (marcado, confirmado, atendido ou faltou). Os que expiraram ou foram cancelados antes de marcar não contam.
+	 */
+	int recuperadosPelaEspera(LocalDate de, LocalDate ate);
+
 	/** O texto do horário como a oferta o escreve ("quinta, 12/12, às 15:00, com Carla"), no fuso da agenda; o profissional só entra com mais de um ativo (DA14). */
 	String textoDoHorario(Instant inicio, @Nullable String profissional);
 

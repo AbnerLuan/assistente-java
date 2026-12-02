@@ -48,6 +48,7 @@ import br.com.confirmia.assistente.agenda.domain.Intervalo;
 import br.com.confirmia.assistente.agenda.domain.PartesDoServico;
 import br.com.confirmia.assistente.agenda.domain.TextoDaOpcao;
 import br.com.confirmia.assistente.agenda.infra.RepositorioDaAgenda;
+import br.com.confirmia.assistente.agenda.infra.RepositorioDaEspera;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /** As leituras da agenda (AG2 e AG3). O portão fecha antes de qualquer tabela da agenda ser lida; cada leitura é uma transação só. */
@@ -64,9 +65,11 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 	private final Clock relogio;
 	private final TransactionTemplate transacao;
 	private final RetratosDaAgenda retratos;
+	private final RepositorioDaEspera espera;
 
 	public ConsultasDaAgendaPadrao(RepositorioDaAgenda repositorio, PortaoDaAgenda portao, Clock relogio, TransactionTemplate transacao,
-			RetratosDaAgenda retratos) {
+			RetratosDaAgenda retratos, RepositorioDaEspera espera) {
+		this.espera = espera;
 		this.transacao = transacao;
 		this.repositorio = repositorio;
 		this.portao = portao;
@@ -368,6 +371,14 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 	@Override
 	public Map<Long, Integer> faltasPorConversa(java.util.Collection<Long> conversaIds, Instant desde) {
 		return lendo(() -> repositorio.faltasPorConversa(conversaIds, desde));
+	}
+
+	@Override
+	public int recuperadosPelaEspera(LocalDate de, LocalDate ate) {
+		return lendo(() -> {
+			ZoneId fuso = ZoneId.of(agendaDoCliente().fuso());
+			return espera.recuperadosPelaEspera(comecoDoDia(de, fuso), comecoDoDia(ate.plusDays(1), fuso));
+		});
 	}
 
 	@Override
