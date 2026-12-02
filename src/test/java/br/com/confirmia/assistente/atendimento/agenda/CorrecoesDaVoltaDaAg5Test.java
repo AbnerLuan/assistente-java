@@ -86,7 +86,8 @@ class CorrecoesDaVoltaDaAg5Test extends BaseDaConfirmacao {
 	}
 
 	private EnvioDoCompromisso envioCom(EnvioNaConversa envioDaConversa, EstadoDaConversa estadoDaConversa) {
-		return new EnvioDoCompromisso(consultas, enviosDaAgenda, operacoesDaAgenda, envioDaConversa, estadoDaConversa, conversas, elegibilidade, freios, portao, dados,
+		return new EnvioDoCompromisso(consultas, enviosDaAgenda, operacoesDaAgenda, envioDaConversa, estadoDaConversa, conversas, elegibilidade, freios, portao,
+				dados,
 				(Clock) relogio);
 	}
 
@@ -206,20 +207,21 @@ class CorrecoesDaVoltaDaAg5Test extends BaseDaConfirmacao {
 	// --- achado 3: a conversa em número parado ou fora da agenda ---
 
 	@Test
-	void qa_ag5_achado3_conversa_de_numero_parado_resolve_sem_numero_e_o_compromisso_fica_pulado_pelo_numero_de_pe() {
+	void qa_ag5_achado3_conversa_de_numero_parado_e_temporario_o_alvo_segue_sendo_ele_e_nada_e_gravado() {
 		semearAg("INSERT INTO agenda_numero (numero_id, agenda_id) VALUES (" + numB + ", 1)");
 		long conversaDaA = conversaDe(CLI, "Ana");
 		long c = compromisso("Ana", null, conversaDaA, sexta(10, 0), "marcado");
 		pararONumero(numA);
 		var lista = List.of(numA, numB);
-		assertThat(conversas.resolver(lido(c), lista).alvo()).isNull();
-		assertThat(conversas.resolver(lido(c), lista).motivo()).isEqualTo(ConversaParaOEnvio.SEM_NUMERO);
-		assertThat(conversas.numeroDe(lido(c), lista)).as("o compromisso não fica sem dono: o primeiro número de pé").isEqualTo(numB);
+		// C2 (terceira volta): número parado ou desconectado é temporário; a conversa continua sendo do A e o B não a recebe
+		assertThat(conversas.resolver(lido(c), lista).alvo().numeroId()).isEqualTo(numA);
+		assertThat(conversas.numeroDe(lido(c), lista)).as("a conversa não é entregue a outro número enquanto o dela existir").isEqualTo(numA);
 		assertThat(laco.voltarEmCadaCliente()).isZero();
-		assertThat(estadoDoEnvio(c, "confirmacao")).isEqualTo("pulada");
-		assertThat(motivoDoEnvio(c, "confirmacao")).isEqualTo("sem_numero");
-		assertThat(((Number) linhasDeEnvio(c, "confirmacao").getFirst().get("numero_id")).longValue()).isEqualTo(numB);
+		assertThat(linhasDeEnvio(c, "confirmacao")).as("nada é gravado enquanto o número está parado").isEmpty();
 		assertThat(envios()).as("nunca pelo número B para a conversa do A").isEmpty();
+		religarONumero(numA);
+		assertThat(passarEVoltar(200)).as("ao religar, sai pelo número da conversa").isEqualTo(1);
+		assertThat(estadoDoEnvio(c, "confirmacao")).isEqualTo("enviada");
 	}
 
 	@Test
@@ -328,7 +330,8 @@ class CorrecoesDaVoltaDaAg5Test extends BaseDaConfirmacao {
 	// --- achado 7: wa_msg_id do aviso ao grupo ---
 
 	private long eventoDe(long compromissoId) {
-		return jdbc.sql("INSERT INTO agenda_evento (compromisso_id, tipo, origem, em) VALUES (?, 'criado', 'ia', now()) RETURNING id").param(compromissoId).query(Long.class)
+		return jdbc.sql("INSERT INTO agenda_evento (compromisso_id, tipo, origem, em) VALUES (?, 'criado', 'ia', now()) RETURNING id").param(compromissoId)
+				.query(Long.class)
 				.single();
 	}
 
@@ -347,7 +350,8 @@ class CorrecoesDaVoltaDaAg5Test extends BaseDaConfirmacao {
 		assertThat(linhas.getFirst().get("estado")).isEqualTo("enviada");
 		assertThat((String) linhas.getFirst().get("wa_msg_id")).as("o wa_msg_id do POST fica na reserva").isNotBlank();
 		assertThat(grupo.avisar(evento, numA, "Marcado pela IA: Corte")).isEqualTo(MensagemAoContatoDaAgenda.PULADA);
-		assertThat(grupo.avisar(evento, numA, "outro texto qualquer")).as("o texto não muda a chave: um aviso por evento").isEqualTo(MensagemAoContatoDaAgenda.PULADA);
+		assertThat(grupo.avisar(evento, numA, "outro texto qualquer")).as("o texto não muda a chave: um aviso por evento")
+				.isEqualTo(MensagemAoContatoDaAgenda.PULADA);
 		assertThat(enviadasAo(GRUPO_INTERNO)).hasSize(1);
 		assertThat(linhasDoAviso(evento, "aviso_da_equipe")).hasSize(1);
 		// o aviso do limite do mesmo evento é outra chave
@@ -402,14 +406,16 @@ class CorrecoesDaVoltaDaAg5Test extends BaseDaConfirmacao {
 		assertThat(linhas.getFirst().get("wa_msg_id")).isNull();
 		assertThat(linhas.getFirst().get("estado")).isEqualTo(desfecho);
 		evo.curar("sendtext");
-		assertThat(grupo.avisar(evento2, numA, "Marcado pela IA: outro")).as("a reserva já existe: nunca se reenvia").isEqualTo(MensagemAoContatoDaAgenda.PULADA);
+		assertThat(grupo.avisar(evento2, numA, "Marcado pela IA: outro")).as("a reserva já existe: nunca se reenvia")
+				.isEqualTo(MensagemAoContatoDaAgenda.PULADA);
 	}
 
 	// --- achado 14: falha em registrarMensagemDaAgenda depois do POST ---
 
 	private EstadoDaConversa estadoQueQuebra() {
 		var quebrado = mock(EstadoDaConversa.class);
-		doThrow(new IllegalStateException("TEXTO-SECRETO-QA " + CLI + " Confirmando seu horario")).when(quebrado).registrarMensagemDaAgenda(any(), anyString(), any(),
+		doThrow(new IllegalStateException("TEXTO-SECRETO-QA " + CLI + " Confirmando seu horario")).when(quebrado).registrarMensagemDaAgenda(any(), anyString(),
+				any(),
 				anyString());
 		return quebrado;
 	}

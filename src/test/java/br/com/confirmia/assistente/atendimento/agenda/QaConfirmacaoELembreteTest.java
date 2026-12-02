@@ -300,7 +300,8 @@ class QaConfirmacaoELembreteTest extends BaseDaConfirmacao {
 		relogio.definir(LocalDateTime.of(2026, 10, 15, 20, 0, 0));
 		assertThat(laco.voltarEmCadaCliente()).isZero();
 		assertThat(estadoDoEnvio(c2, "confirmacao")).isEqualTo("pulada");
-		assertThat(motivoDoEnvio(c2, "confirmacao")).as("DG5.4: o que não coube até as 20:00 fica pulado com o motivo teto").isEqualTo("teto");
+		assertThat(motivoDoEnvio(c2, "confirmacao")).as("sem o teto atingido, o que não coube até as 20:00 fica pulado com o motivo janela")
+				.isEqualTo("janela");
 		assertThat(enviadasAo(CLI2)).isEmpty();
 	}
 
@@ -362,7 +363,8 @@ class QaConfirmacaoELembreteTest extends BaseDaConfirmacao {
 		relogioEm(mao, 2026, 10, 15, 20, 0, 0);
 		assertThat(laco.voltarEmCadaCliente()).isZero();
 		assertThat(estadoDoEnvio(c1, "confirmacao")).isEqualTo("enviada");
-		assertThat(motivoDoEnvio(c2, "confirmacao")).as("DG5.4: o que não coube até as 20:00 fica pulado com o motivo teto").isEqualTo("teto");
+		assertThat(motivoDoEnvio(c2, "confirmacao")).as("sem o teto atingido, o que não coube até as 20:00 fica pulado com o motivo janela")
+				.isEqualTo("janela");
 	}
 
 	@Test
