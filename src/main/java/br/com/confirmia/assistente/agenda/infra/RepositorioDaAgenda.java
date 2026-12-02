@@ -704,7 +704,7 @@ public class RepositorioDaAgenda {
 				+ marcas(motivos.size())
 				+ ") AND EXISTS (SELECT 1 FROM agenda_envio v WHERE v.compromisso_id = c.id AND v.tipo = 'confirmacao' AND v.referencia_inicio = c.inicio "
 				+ "AND v.evento_id IS NULL AND v.estado = 'pulada') ORDER BY c.inicio, c.id").params(params).query((rs, i) -> compromisso(rs)).list().stream()
-				.map(c -> new PuladaDaConfirmacao(c, motivos.get(c.id()))).toList();
+				.map(c -> new PuladaDaConfirmacao(c, motivos.getOrDefault(c.id(), ""))).toList();
 	}
 
 	/** Os {@code marcado} que começam em {@code [de, ate)} e receberam a confirmação do início atual (enviada, que pode ter saído ou que falhou: a equipe precisa saber de quem ficou sem) e não confirmaram (DG5.8), pelo início. */

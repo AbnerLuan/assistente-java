@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -128,7 +129,7 @@ public class ConfiguracaoDaAgendaPadrao implements ConfiguracaoDaAgenda {
 	}
 
 	/** Valida com a janela de envio configurada (a hora do aviso só é conferida se mudou em relação à agenda gravada, quando há). */
-	private Agenda validarComAJanela(Agenda agenda, Agenda gravada) {
+	private Agenda validarComAJanela(Agenda agenda, @Nullable Agenda gravada) {
 		return ValidacaoDaAgenda.validar(agenda, gravada, inicioDaJanela(), fimDaJanela());
 	}
 
