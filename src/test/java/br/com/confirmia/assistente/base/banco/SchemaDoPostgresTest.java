@@ -163,6 +163,8 @@ class SchemaDoPostgresTest {
 				"agenda_espera.id", "agenda_envio.id"));
 		// V49 (AG6): a fila de vagas
 		esperadas.add("agenda_vaga.id");
+		// V50 (AG7): o registro dos comandos do grupo e os telefones do dono
+		esperadas.addAll(List.of("agenda_comando.id", "agenda_aviso_telefone.id"));
 		assertThat(identidades).isEqualTo(esperadas);
 	}
 
@@ -232,7 +234,7 @@ class SchemaDoPostgresTest {
 				}
 			}
 			// as 30 do schema v17 (sem schema_migracao), parceiro e cliente (V4), o histórico do Flyway, que também é do dono, as 2 da F3b (V8), as 3 da V13 (retomada), o aceite da C1 (V14), a da V16 (próximo passo), a identidade do usuário da V17 (C2) e a da V20 (painel do cliente), o formulário de ativação (V22) e o valor médio da V26 (R3) e o aviso jurídico e o registro de acesso (V27, J) e os contatos ignorados (V35, G3)
-			assertThat(tabelas).isEqualTo(66);
+			assertThat(tabelas).isEqualTo(68);
 			assertThat(donos).containsExactly(PostgresDeTeste.DONO);
 			try (var rs = s.executeQuery("SELECT rolname, rolbypassrls, rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname IN ('"
 					+ PostgresDeTeste.APP + "', '" + PostgresDeTeste.DONO + "')")) {

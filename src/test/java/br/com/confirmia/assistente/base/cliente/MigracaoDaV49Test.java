@@ -26,8 +26,8 @@ class MigracaoDaV49Test {
 		assertThat(um(s, "SELECT count(*) FROM information_schema.tables WHERE table_name = 'agenda_vaga'")).isEqualTo("0");
 		assertThat(um(s, "SELECT count(*) FROM equipe.ia_regras_da_agenda_versao")).isEqualTo("2");
 
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V49 é nova sobre a V48").isEqualTo(1);
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("49");
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V49 e a V50 são novas sobre a V48").isEqualTo(2);
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("50");
 		assertThat(um(s, "SELECT count(*) FROM pg_class WHERE relname = 'agenda_vaga' AND relrowsecurity AND relforcerowsecurity")).as("RLS ligada e forçada").isEqualTo("1");
 		assertThat(um(s, "SELECT count(*) FROM pg_policies WHERE tablename = 'agenda_vaga' AND policyname = 'isolamento_por_cliente'")).isEqualTo("1");
 		assertThat(um(s, "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'agenda_vaga'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%motivo%'"))

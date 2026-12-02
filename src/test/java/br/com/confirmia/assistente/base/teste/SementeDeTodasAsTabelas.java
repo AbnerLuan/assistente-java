@@ -159,6 +159,11 @@ public final class SementeDeTodasAsTabelas {
 				a -> "INSERT INTO agenda_vaga (agenda_id, recurso_ids, periodo, motivo, criada_em) VALUES (" + a.pai()
 						+ ", '{}', tstzrange('2026-12-11T10:00:00Z'::timestamptz + interval '" + a.v() + " day', '2026-12-11T11:00:00Z'::timestamptz + interval '" + a.v()
 						+ " day'), 'cancelado', now())");
+		// V50 (AG7): o registro dos comandos do grupo (o wa_msg_id desloca pelo v) e os telefones do dono (o telefone desloca pelo v)
+		modelo("agenda_comando", true,
+				a -> "INSERT INTO agenda_comando (numero_id, grupo_jid, wa_msg_id, criado_em) VALUES (" + a.pai() + ", '1203630@g.us', 'cmd-" + a.v() + "', now())");
+		modelo("agenda_aviso_telefone", true,
+				a -> "INSERT INTO agenda_aviso_telefone (agenda_id, telefone, criado_em) VALUES (" + a.pai() + ", '551199990" + (100 + a.v()) + "', now())");
 	}
 
 	private SementeDeTodasAsTabelas() {
@@ -183,7 +188,7 @@ public final class SementeDeTodasAsTabelas {
 	private static final java.util.Set<String> DA_V13 = java.util.Set.of("retomada_config", "retomada_envio", "contato_sem_retomada", "proximo_passo",
 			"identidade_do_usuario", "memoria_numero", "memoria_contato", "memoria_fato", "conversa_leitura", "agenda", "agenda_numero", "agenda_recurso",
 			"agenda_servico", "agenda_servico_recurso", "agenda_compromisso", "agenda_ocupacao", "agenda_bloqueio", "agenda_evento", "agenda_espera",
-			"agenda_envio", "agenda_envio_numero", "agenda_aviso_do_dia", "agenda_vaga");
+			"agenda_envio", "agenda_envio_numero", "agenda_aviso_do_dia", "agenda_vaga", "agenda_comando", "agenda_aviso_telefone");
 
 	/** As tabelas que existem até a V10 (todas menos as da V13 em diante). */
 	public static List<String> tabelasAteAV10() {
