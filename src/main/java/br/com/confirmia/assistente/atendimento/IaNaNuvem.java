@@ -1,5 +1,6 @@
 package br.com.confirmia.assistente.atendimento;
 
+import br.com.confirmia.assistente.painel.ModeloComFerramentaForcada;
 import java.io.IOException;
 import java.net.SocketTimeoutException;
 import java.time.Duration;
@@ -48,6 +49,8 @@ import tools.jackson.databind.json.JsonMapper;
 public class IaNaNuvem {
 
 	private static final Logger log = LoggerFactory.getLogger(IaNaNuvem.class);
+	/** Ids de modelo recusado já avisados no log: o aviso sai uma vez por id, não a cada mensagem. */
+	private static final java.util.Set<String> MODELOS_JA_AVISADOS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	public static final String MODELO_PADRAO = "claude-sonnet-5";
@@ -305,8 +308,9 @@ public class IaNaNuvem {
 	public static Map<String, Object> parametros(Map<String, Object> pedido, ConfigDoAtendimento.Config config, List<Map<String, Object>> system) {
 		var p = new LinkedHashMap<String, Object>();
 		String efetivo = ouModelo(config);
-		if (!efetivo.equals(config.iaModelo()) && config.iaModelo() != null && !config.iaModelo().isEmpty()) {
-			// O id é do catálogo da Anthropic (sem segredo); o pedido forçaria decidir e daria 400
+		if (!efetivo.equals(config.iaModelo()) && config.iaModelo() != null && !config.iaModelo().isEmpty()
+				&& MODELOS_JA_AVISADOS.add(config.iaModelo())) {
+			// Uma vez por id (não a cada pedido). O id é do catálogo da Anthropic (sem segredo); o pedido forçaria decidir e daria 400
 			log.warn("Modelo {} não aceita ferramenta forçada: usando {}", config.iaModelo(), efetivo);
 		}
 		p.put("model", efetivo);
@@ -329,7 +333,7 @@ public class IaNaNuvem {
 		if (gravado == null || gravado.isEmpty()) {
 			return MODELO_PADRAO;
 		}
-		if (!br.com.confirmia.assistente.painel.ModeloComFerramentaForcada.aceita(gravado)) {
+		if (!ModeloComFerramentaForcada.aceita(gravado)) {
 			return MODELO_PADRAO;
 		}
 		return gravado;

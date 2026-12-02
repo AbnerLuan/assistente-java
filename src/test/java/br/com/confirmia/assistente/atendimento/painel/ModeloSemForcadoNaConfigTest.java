@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import br.com.confirmia.assistente.painel.AnthropicFalsa;
 
-/** CAF3.1 e CAF2.2 sem a nuvem (lista de reserva): os modelos sem ferramenta forçada dão 422 e a Anthropic não é chamada. */
+/** CAF3.1 sem a nuvem (lista de reserva): os modelos sem ferramenta forçada dão 422 e a Anthropic não é chamada. */
 class ModeloSemForcadoNaConfigTest extends BaseDoPainelDoAtendimento {
 
 	@Test

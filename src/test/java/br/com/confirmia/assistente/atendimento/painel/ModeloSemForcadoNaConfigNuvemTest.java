@@ -37,6 +37,8 @@ class ModeloSemForcadoNaConfigNuvemTest extends BaseDoPainelDoAtendimento {
 
 	@AfterEach
 	void restaurar() {
+		ReflectionTestUtils.setField(clienteDeModelos, "cache", null);
+		falsa.modelos();
 		ReflectionTestUtils.setField(clienteDeModelos, "url", urlOriginal);
 	}
 

@@ -382,14 +382,14 @@ describe('Spec 12: seção "IA na nuvem" (provedor nuvem)', () => {
     f.destroy();
   });
 
-  it('modelo: select com o padrão e a lista de /api/opcoes; o atual fora da lista aparece', async () => {
+  it('modelo: select com o padrão e a lista de /api/opcoes; o atual fora da lista aparece como indisponível', async () => {
     const f = await abrir(nuvem({ ia_modelo: 'claude-antigo-1' }));
     const opcoes = Array.from(
       el(f).querySelectorAll<HTMLOptionElement>('#config-ia_modelo option'),
     ).map((o) => [o.value, texto(o)]);
     expect(opcoes).toEqual([
       ['', 'Modelo padrão'],
-      ['claude-antigo-1', 'claude-antigo-1'],
+      ['claude-antigo-1', 'claude-antigo-1 (indisponível)'],
       ['claude-sonnet-5', 'Claude Sonnet 5'],
       ['claude-haiku-4-5', 'Claude Haiku 4.5'],
     ]);

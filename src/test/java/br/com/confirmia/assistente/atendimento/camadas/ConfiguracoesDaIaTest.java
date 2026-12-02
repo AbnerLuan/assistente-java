@@ -27,6 +27,7 @@ class ConfiguracoesDaIaTest extends BaseDaConta {
 	private static final String REGRAS = "/api/equipe/ia/regras-fixas";
 	private static final String ESTETICA = "/api/equipe/ia/segmentos/estetica";
 	private static final String AJUSTES = "/api/equipe/ia/ajustes-padrao";
+	private static final String SEGMENTO_AJUSTES = "ajustes_padrao";
 
 	/** O token de um membro de papel {@code equipe} (não administrador), criado na camada. */
 	private String tokenDoMembroComum() {
@@ -326,5 +327,40 @@ class ConfiguracoesDaIaTest extends BaseDaConta {
 		assertThat(status(admin("PUT", AJUSTES, "ajustes", Map.of("agrupamento_s", 10), "motivo", ""))).isEqualTo(422);
 		assertThat(status(admin("PUT", AJUSTES, "motivo", "sem ajustes"))).isEqualTo(422);
 		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.ia_modelo_segmento_versao WHERE segmento = 'ajustes_padrao'")).isZero();
+	}
+
+	// --- fix-modelos-sem-forcado ---
+
+	@Test
+	void caf2_2_a_lista_de_modelos_dos_ajustes_vem_sem_os_que_recusam_ferramenta_forcada() {
+		var ids = new java.util.ArrayList<String>();
+		ok(obter(AJUSTES, tokenDaEquipe())).path("modelos").forEach(m -> ids.add(m.path("id").asString()));
+		assertThat(ids).isNotEmpty().contains("claude-sonnet-5").doesNotContain("claude-opus-5-5", "claude-fable-5-1", "claude-sonnet-5-5");
+	}
+
+	@Test
+	void caf3_2_ajustes_com_modelo_recusado_ja_publicado_republicam_sem_mudar_o_modelo_mas_trocar_para_outro_recusado_da_422() {
+		publicacao.publicarSegmento(SEGMENTO_AJUSTES, new br.com.confirmia.assistente.base.equipe.ia.PublicacaoDasCamadas.ModeloParaPublicar(
+				"Ajustes padrão", "r", "", "[]", "[]", "", "{\"ia_modelo\":\"claude-opus-5-5\",\"limite_diario_usd\":1.0}"), "antes da mudança", 1L, null);
+		assertThat(status(admin("PUT", AJUSTES, "ajustes", Map.of("ia_modelo", "claude-opus-5-5", "limite_diario_usd", 2.5), "motivo", "só o limite")))
+				.as("o painel reenvia o modelo já publicado").isEqualTo(200);
+		assertThat(status(admin("PUT", AJUSTES, "ajustes", Map.of("ia_modelo", "claude-fable-5-1", "limite_diario_usd", 2.5), "motivo", "troca")))
+				.as("outro recusado é novo").isEqualTo(422);
+		assertThat(status(admin("PUT", AJUSTES, "ajustes", Map.of("ia_modelo", "claude-sonnet-5", "limite_diario_usd", 2.5), "motivo", "padrão")))
+				.isEqualTo(200);
+		assertThat(status(admin("PUT", AJUSTES, "ajustes", Map.of("ia_modelo", "claude-opus-5-5"), "motivo", "volta ao recusado")))
+				.as("já não é o publicado").isEqualTo(422);
+	}
+
+	@Test
+	void caf3_2_segmento_com_modelo_recusado_ja_publicado_republica_sem_mudar_o_modelo_mas_trocar_para_outro_recusado_da_422() {
+		publicacao.publicarSegmento("estetica", new br.com.confirmia.assistente.base.equipe.ia.PublicacaoDasCamadas.ModeloParaPublicar("Estética", "r",
+				"i", "[]", "[]", "m", "{\"ia_modelo\":\"claude-opus-5-5\",\"limite_diario_usd\":1.0}"), "antes da mudança", 1L, 1);
+		var mesmo = modelo("Regra nova");
+		mesmo.put("ajustes", Map.of("ia_modelo", "claude-opus-5-5", "limite_diario_usd", 2.5));
+		assertThat(status(publicarModelo(mesmo, "só o limite", null))).isEqualTo(200);
+		var outro = modelo("Regra nova 2");
+		outro.put("ajustes", Map.of("ia_modelo", "claude-fable-5-1"));
+		assertThat(status(publicarModelo(outro, "troca", null))).isEqualTo(422);
 	}
 }

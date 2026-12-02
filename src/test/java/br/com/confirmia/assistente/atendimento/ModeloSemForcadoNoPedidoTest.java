@@ -31,6 +31,15 @@ class ModeloSemForcadoNoPedidoTest {
 	}
 
 	@Test
+	void caf4_1_o_aviso_sai_uma_vez_por_id_de_modelo() {
+		try (var log = new LogDeTeste()) {
+			IaNaNuvem.parametros(PEDIDO, config("claude-mythos-5-1-20990101"));
+			IaNaNuvem.parametros(PEDIDO, config("claude-mythos-5-1-20990101"));
+			assertThat(log.quantos("WARNING", "claude-mythos-5-1-20990101")).isEqualTo(1);
+		}
+	}
+
+	@Test
 	void caf4_1_todos_os_recusados_caem_no_padrao() {
 		for (String id : new String[]{"claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-1", "claude-fable-5-2", "claude-mythos-5-1",
 				"claude-mythos-5-2"}) {

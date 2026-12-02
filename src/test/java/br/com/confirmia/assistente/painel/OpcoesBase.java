@@ -113,6 +113,15 @@ abstract class OpcoesBase extends BaseDePainel {
 		assertThat(ids(modelos)).containsExactly("claude-novo", "m2", "m3", "claude-uni-🎉");
 	}
 
+	/** CAF2.1 pela lista da API: no ATENDIMENTO sai o modelo sem ferramenta forçada; no PESSOAL os dois ficam. */
+	@Test
+	void caf2_1_modelos_da_api_no_atendimento_sem_os_recusados_e_no_pessoal_inteiros() {
+		anthropic.modelos(new Modelo("claude-opus-5-5-20260101", "Opus 5.5"), new Modelo("claude-opus-5", "Opus 5"));
+		var esperado = tiposEsperados().equals(List.of("MODULO")) ? List.of("claude-opus-5")
+				: List.of("claude-opus-5-5-20260101", "claude-opus-5");
+		assertThat(ids(opcoes().get("modelos"))).isEqualTo(esperado);
+	}
+
 	@Test
 	void ca05_3_o_pedido_e_um_get_v1_models_com_a_chave_no_cabecalho_e_nunca_na_url() {
 		anthropic.modelos(new Modelo("m1", "Um"));

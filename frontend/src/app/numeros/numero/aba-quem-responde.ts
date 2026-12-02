@@ -307,7 +307,10 @@ export class AbaQuemResponde extends AbaConfig {
   protected readonly opcoesDeModelo = computed(() => {
     const lista = this.modelos();
     const atual = this.ctx.config()?.ia_modelo;
-    return atual && !lista.some((m) => m.id === atual) ? [{ id: atual, nome: atual }, ...lista] : lista;
+    if (!atual || lista.some((m) => m.id === atual)) return lista;
+    // Fora da lista já carregada o modelo não é oferecido (o servidor usa o padrão se ele não aceita ferramenta forçada)
+    const nome = lista.length ? `${atual} (indisponível)` : atual;
+    return [{ id: atual, nome }, ...lista];
   });
 
   protected disponivel(m: ModoAtendimento): boolean {

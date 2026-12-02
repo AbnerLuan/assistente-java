@@ -32,8 +32,7 @@ class OpcoesController {
 	@GetMapping("/api/opcoes")
 	@ExigePermissao(funcao = CatalogoDePermissoes.LIVRE)
 	OpcoesSaida opcoes() {
-		return new OpcoesSaida(
-				perfil.atendimento() ? br.com.confirmia.assistente.painel.ModeloComFerramentaForcada.filtrar(modelos.modelos()) : modelos.modelos(),
-				ferramentas.nomes(), perfil.atendimento() ? TIPOS_ATENDIMENTO : TIPOS_PESSOAL);
+		return new OpcoesSaida(perfil.atendimento() ? ModeloComFerramentaForcada.filtrar(modelos.modelos()) : modelos.modelos(), ferramentas.nomes(),
+				perfil.atendimento() ? TIPOS_ATENDIMENTO : TIPOS_PESSOAL);
 	}
 }

@@ -1,5 +1,6 @@
 package br.com.confirmia.assistente.atendimento.camadas;
 
+import br.com.confirmia.assistente.painel.ModeloComFerramentaForcada;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -372,6 +373,11 @@ public class ConfiguracoesDaIa {
 	 * ({@code estrito}) exige tudo e usa as regras de sempre (retomadas, ajustes).
 	 */
 	ObjectNode modelo(JsonNode corpo, boolean estrito) {
+		return modelo(corpo, estrito, null);
+	}
+
+	/** O mesmo; {@code modeloJaPublicado} é o {@code ia_modelo} da versão em vigor, que a conferência estrita aceita se vier igual (sem mudança). */
+	private ObjectNode modelo(JsonNode corpo, boolean estrito, @Nullable String modeloJaPublicado) {
 		var saida = JSON.createObjectNode();
 		String nome = texto(corpo, "nome", MAX_NOME);
 		String regras = texto(corpo, "regras", MAX_TEXTO);
@@ -394,7 +400,7 @@ public class ConfiguracoesDaIa {
 		saida.put("mensagem_transferencia", mensagem == null ? "" : mensagem.strip());
 		saida.set("base_secoes", secoes(corpo.get("base_secoes"), estrito));
 		saida.set("retomadas", retomadas(corpo.get("retomadas"), estrito));
-		saida.set("ajustes", ajustes(corpo.get("ajustes"), estrito));
+		saida.set("ajustes", ajustes(corpo.get("ajustes"), estrito, modeloJaPublicado));
 		return saida;
 	}
 
@@ -449,7 +455,7 @@ public class ConfiguracoesDaIa {
 	}
 
 	/** Os ajustes (do modelo ou os padrão): só as chaves conhecidas, cada uma no limite que a configuração do número já aplica. */
-	private ObjectNode ajustes(@Nullable JsonNode no, boolean estrito) {
+	private ObjectNode ajustes(@Nullable JsonNode no, boolean estrito, @Nullable String modeloJaPublicado) {
 		var saida = JSON.createObjectNode();
 		if (no == null || no.isNull()) {
 			return saida;
@@ -468,7 +474,9 @@ public class ConfiguracoesDaIa {
 					if (!valor.isString() || valor.asString().isBlank() || valor.asString().length() > 100) {
 						throw new ErroHttp(422, "ajuste_invalido");
 					}
-					if (estrito && modelosAceitos().stream().noneMatch(m -> m.id().equals(valor.asString()))) {
+					// Um modelo que já estava publicado segue valendo na republicação (o painel reenvia tudo); um recusado novo dá 422
+					if (estrito && !valor.asString().equals(modeloJaPublicado)
+							&& modelosAceitos().stream().noneMatch(m -> m.id().equals(valor.asString()))) {
 						throw new ErroHttp(422, "modelo de IA desconhecido: escolha um da lista");
 					}
 					saida.put(chave, valor.asString());
@@ -492,7 +500,7 @@ public class ConfiguracoesDaIa {
 	}
 
 	private List<Modelo> modelosAceitos() {
-		return br.com.confirmia.assistente.painel.ModeloComFerramentaForcada
+		return ModeloComFerramentaForcada
 				.filtrar(provedor.nuvemAtiva() ? modelos.modelos() : ClienteAnthropicModelos.MODELOS_RESERVA);
 	}
 
@@ -555,7 +563,7 @@ public class ConfiguracoesDaIa {
 		exigirAdministrador(membro);
 		segmentoValido(segmento);
 		String motivo = exigirMotivo(texto(corpo, "motivo", 500));
-		ObjectNode modelo = modelo(corpo, true);
+		ObjectNode modelo = modelo(corpo, true, modeloPublicadoDe(segmento));
 		return resultadoDaPublicacao(
 				publicarModelo(membro, segmento, modelo, motivo, verdadeiro(corpo, "confirmar_texto_pendente"), inteiroOuNulo(corpo, "base_versao")));
 	}
@@ -587,6 +595,11 @@ public class ConfiguracoesDaIa {
 	}
 
 	// --- ajustes padrão ---
+
+	private @Nullable String modeloPublicadoDe(String segmento) {
+		return edicao.ultimaDoSegmento(segmento).map(v -> json(v.ajustes()).path("ia_modelo")).filter(JsonNode::isString)
+				.map(JsonNode::asString).orElse(null);
+	}
 
 	private ObjectNode valoresEfetivos(@Nullable VersaoDoModelo publicada) {
 		var valores = JSON.createObjectNode();
@@ -645,7 +658,7 @@ public class ConfiguracoesDaIa {
 		if (enviados == null || !enviados.isObject()) {
 			throw new ErroHttp(422, "ajustes_obrigatorio");
 		}
-		ObjectNode validos = ajustes(enviados, true);
+		ObjectNode validos = ajustes(enviados, true, modeloPublicadoDe(SEGMENTO_DOS_AJUSTES));
 		publicacao.publicarSegmento(SEGMENTO_DOS_AJUSTES,
 				new ModeloParaPublicar("Ajustes padrão", "Esta linha só guarda os ajustes padrão da IA; não é um segmento.", "", "[]",
 						"[]", "", validos.toString()),
