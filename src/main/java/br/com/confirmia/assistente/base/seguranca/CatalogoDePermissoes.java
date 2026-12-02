@@ -185,7 +185,7 @@ public final class CatalogoDePermissoes {
 		adicionar(funcoes, "agenda", "Agenda", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
 						"GET /api/cliente/agenda", "GET /api/cliente/agenda/compromissos", "GET /api/cliente/agenda/bloqueios",
-						"GET /api/cliente/agenda/horarios", "GET /api/cliente/agenda/hoje"),
+						"GET /api/cliente/agenda/horarios", "GET /api/cliente/agenda/hoje", "GET /api/cliente/agenda/faltas"),
 				rotas(
 						"POST /api/cliente/agenda/compromissos/previa", "POST /api/cliente/agenda/compromissos",
 						"POST /api/cliente/agenda/compromissos/{id}/mover", "POST /api/cliente/agenda/compromissos/{id}/cancelar",

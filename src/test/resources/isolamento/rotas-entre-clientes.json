@@ -557,6 +557,9 @@
   "GET /api/cliente/agenda/hoje": {
    "classe": "global"
   },
+  "GET /api/cliente/agenda/faltas": {
+   "classe": "global"
+  },
   "POST /api/cliente/agenda/compromissos/previa": {
    "classe": "escrita"
   },
