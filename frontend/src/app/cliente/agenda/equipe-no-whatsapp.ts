@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { mensagemErro } from '../../shared/erro';
 import { NumerosService } from '../../numeros/numeros.service';
 import { SeletorDeNumero } from '../seletor-de-numero';
+import { mascararTelefone } from '../mascara-do-telefone';
 
 const BASE = '/api/cliente/agenda';
 
@@ -27,6 +28,8 @@ export const AVISOS: { chave: string; rotulo: string }[] = [
   { chave: 'resumo', rotulo: 'Resumo da manhã' },
   { chave: 'sem_confirmacao', rotulo: 'Quem ainda não confirmou' },
 ];
+export const GRUPO_FORA_DA_LISTA = 'Esse grupo não está entre os grupos deste número. Escolha outro.';
+export const GRUPOS_INDISPONIVEIS = 'Não foi possível ler os grupos: o número está desconectado ou fora do ar.';
 export const HORA_VALIDA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 @Component({
@@ -35,22 +38,36 @@ export const HORA_VALIDA = /^([01]\d|2[0-3]):[0-5]\d$/;
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../cliente.css', './agenda.css'],
   template: `
-    <section class="otz-card" aria-labelledby="ag-equipe" data-equipe-whatsapp>
-      <h2 class="otz-secao__titulo" id="ag-equipe">A equipe pelo WhatsApp</h2>
+    <div data-equipe-whatsapp>
       <p class="otz-kpi__referencia">
         No grupo da equipe, escreva "agenda" no começo da mensagem para consultar e alterar a agenda. Os avisos de transferência também vão para esse grupo.
+        As mudanças desta seção são salvas na hora.
       </p>
+
       <fieldset class="agenda-campos" [disabled]="!editavel()">
         <app-seletor-de-numero [numeros]="numeros.lista()" [valor]="numeroId()" idDoCampo="ag-equipe-numero" (escolher)="escolher($event)" />
+        <p class="otz-kpi__referencia" data-passo-a-passo>
+          @if (!carregandoGrupos() && !grupos().length && !erroGrupo()) {
+            <strong>Este número ainda não participa de nenhum grupo.</strong>
+          }
+          Crie um grupo com o número do negócio e quem cuida da agenda, depois escolha aqui.
+        </p>
         <div class="otz-campo">
           <label class="otz-campo__rotulo" for="ag-equipe-grupo">Grupo da equipe</label>
-          <select class="otz-campo__controle" id="ag-equipe-grupo" data-grupo (change)="gravarGrupo(valorDe($event))">
+          <select class="otz-campo__controle" id="ag-equipe-grupo" data-grupo [attr.aria-describedby]="erroGrupo() ? 'ag-equipe-grupo-erro' : null"
+                  [attr.aria-invalid]="erroGrupo() ? 'true' : null" (change)="gravarGrupo($event)">
             <option value="" [selected]="!grupo()">Nenhum</option>
             @for (g of grupos(); track g.jid) {
-              <option [value]="g.jid" [selected]="grupo() === g.jid">{{ g.nome || g.jid }}</option>
+              <option [value]="g.jid" [selected]="grupo() === g.jid">{{ g.nome || 'Grupo sem nome' }}</option>
             }
           </select>
         </div>
+        @if (erroGrupo(); as mensagem) {
+          <div class="otz-mensagem otz-mensagem--erro" role="alert" id="ag-equipe-grupo-erro" data-erro="grupo"><i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ mensagem }}</span></div>
+        }
+        @if (salvoGrupo()) {
+          <div class="otz-mensagem otz-mensagem--sucesso" role="status" data-salvo="grupo"><i class="pi pi-check-circle" aria-hidden="true"></i><span>Salvo.</span></div>
+        }
       </fieldset>
 
       <h3 class="otz-secao__titulo">Avisos</h3>
@@ -65,9 +82,16 @@ export const HORA_VALIDA = /^([01]\d|2[0-3]):[0-5]\d$/;
         </div>
         <div class="otz-campo">
           <label class="otz-campo__rotulo" for="ag-resumo-hora">Hora do resumo da manhã</label>
-          <input class="otz-campo__controle" type="time" id="ag-resumo-hora" data-resumo-hora [value]="resumoHora()" (input)="resumoHora.set(valorDe($event))" />
+          <input class="otz-campo__controle" type="time" id="ag-resumo-hora" data-resumo-hora [value]="resumoHora()" [attr.aria-describedby]="erroAvisos() ? 'ag-resumo-hora-erro' : null"
+                 [attr.aria-invalid]="erroAvisos() ? 'true' : null" (input)="resumoHora.set(valorDe($event))" />
         </div>
+        @if (erroAvisos(); as mensagem) {
+          <div class="otz-mensagem otz-mensagem--erro" role="alert" id="ag-resumo-hora-erro" data-erro="avisos"><i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ mensagem }}</span></div>
+        }
         <button type="button" class="otz-botao cliente-alvo" data-salvar-avisos [disabled]="salvando()" (click)="salvarAvisos()">Salvar avisos</button>
+        @if (salvoAvisos()) {
+          <div class="otz-mensagem otz-mensagem--sucesso" role="status" data-salvo="avisos"><i class="pi pi-check-circle" aria-hidden="true"></i><span>Salvo.</span></div>
+        }
       </fieldset>
 
       <h3 class="otz-secao__titulo">Telefones do dono</h3>
@@ -75,7 +99,7 @@ export const HORA_VALIDA = /^([01]\d|2[0-3]):[0-5]\d$/;
       <ul class="agenda-lista" data-telefones>
         @for (t of telefones(); track t.id) {
           <li>
-            <span>{{ t.telefone }}</span>
+            <span>{{ formatar(t.telefone) }}</span>
             <button type="button" class="otz-botao otz-botao--secundario cliente-alvo" [attr.data-remover]="t.id" [disabled]="!editavel()" (click)="remover(t.id)">Remover</button>
           </li>
         }
@@ -84,19 +108,19 @@ export const HORA_VALIDA = /^([01]\d|2[0-3]):[0-5]\d$/;
         <fieldset class="agenda-campos" [disabled]="!editavel()">
           <div class="otz-campo">
             <label class="otz-campo__rotulo" for="ag-telefone">Novo telefone (com DDD)</label>
-            <input class="otz-campo__controle" id="ag-telefone" data-telefone inputmode="tel" [value]="novoTelefone()" (input)="novoTelefone.set(valorDe($event))" />
+            <input class="otz-campo__controle" id="ag-telefone" data-telefone inputmode="tel" [value]="novoTelefone()" [attr.aria-describedby]="erroTelefones() ? 'ag-telefone-erro' : null"
+                   (input)="novoTelefone.set(valorDe($event))" />
           </div>
           <button type="button" class="otz-botao cliente-alvo" data-adicionar [disabled]="salvando() || !novoTelefone().trim()" (click)="adicionar()">Adicionar</button>
         </fieldset>
       }
-
-      @if (erro(); as mensagem) {
-        <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="equipe"><i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ mensagem }}</span></div>
+      @if (erroTelefones(); as mensagem) {
+        <div class="otz-mensagem otz-mensagem--erro" role="alert" id="ag-telefone-erro" data-erro="telefones"><i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ mensagem }}</span></div>
       }
-      @if (salvo()) {
-        <div class="otz-mensagem otz-mensagem--sucesso" role="status" data-salvo><i class="pi pi-check-circle" aria-hidden="true"></i><span>Salvo.</span></div>
+      @if (salvoTelefones()) {
+        <div class="otz-mensagem otz-mensagem--sucesso" role="status" data-salvo="telefones"><i class="pi pi-check-circle" aria-hidden="true"></i><span>Salvo.</span></div>
       }
-    </section>
+    </div>
   `,
 })
 export class EquipeNoWhatsapp implements OnInit {
@@ -113,13 +137,19 @@ export class EquipeNoWhatsapp implements OnInit {
   });
   protected readonly grupos = signal<GrupoDoNumero[]>([]);
   protected readonly grupo = signal<string | null>(null);
+  protected readonly carregandoGrupos = signal(true);
   protected readonly avisos = signal<Record<string, boolean>>({});
   protected readonly resumoHora = signal('07:30');
   protected readonly telefones = signal<{ id: number; telefone: string }[]>([]);
   protected readonly novoTelefone = signal('');
   protected readonly salvando = signal(false);
-  protected readonly erro = signal<string | null>(null);
-  protected readonly salvo = signal(false);
+  protected readonly erroGrupo = signal<string | null>(null);
+  protected readonly erroAvisos = signal<string | null>(null);
+  protected readonly erroTelefones = signal<string | null>(null);
+  protected readonly salvoGrupo = signal(false);
+  protected readonly salvoAvisos = signal(false);
+  protected readonly salvoTelefones = signal(false);
+  private cargaDosGrupos = 0;
 
   ngOnInit(): void {
     if (!this.numeros.lista().length) this.numeros.carregar();
@@ -139,6 +169,12 @@ export class EquipeNoWhatsapp implements OnInit {
     return (evento.target as HTMLInputElement).value;
   }
 
+  // O telefone guardado vem com o 55 na frente; a tela mostra como o resto do painel: (42) 99999-8888.
+  protected formatar(telefone: string): string {
+    const d = telefone.replace(/\D/g, '');
+    return d.startsWith('55') && (d.length === 12 || d.length === 13) ? mascararTelefone(d.slice(2)) : telefone;
+  }
+
   protected escolher(id: number | null): void {
     this.escolhido.set(id);
     void this.carregarGrupos();
@@ -148,7 +184,7 @@ export class EquipeNoWhatsapp implements OnInit {
     try {
       this.aplicar(await firstValueFrom(this.http.get<AvisosDaAgendaOut>(`${BASE}/avisos`)));
     } catch (e) {
-      this.erro.set(mensagemErro(e, 'Não foi possível carregar os avisos.'));
+      this.erroAvisos.set(mensagemDoCampo(e, 'Não foi possível carregar os avisos.'));
     }
   }
 
@@ -161,35 +197,69 @@ export class EquipeNoWhatsapp implements OnInit {
   private async carregarGrupos(): Promise<void> {
     const id = this.numeroId();
     if (id === null) return;
+    // Trocar de número começa do zero: nada do número anterior fica na tela, e a resposta de uma carga antiga é descartada.
+    const carga = ++this.cargaDosGrupos;
+    this.grupos.set([]);
+    this.grupo.set(null);
+    this.erroGrupo.set(null);
+    this.salvoGrupo.set(false);
+    this.carregandoGrupos.set(true);
     try {
-      this.grupos.set(await firstValueFrom(this.http.get<GrupoDoNumero[]>(`${BASE}/numeros/${id}/grupos`)));
-      this.grupo.set((await firstValueFrom(this.http.get<{ grupo_interno_jid: string | null }>(`/api/cliente/atendimento/${id}`))).grupo_interno_jid);
+      const lista = await firstValueFrom(this.http.get<GrupoDoNumero[]>(`${BASE}/numeros/${id}/grupos`));
+      if (carga !== this.cargaDosGrupos) return;
+      this.grupos.set(lista);
+      const atual = await firstValueFrom(this.http.get<{ grupo_jid: string | null }>(`${BASE}/numeros/${id}/grupo`));
+      if (carga !== this.cargaDosGrupos) return;
+      this.grupo.set(atual.grupo_jid);
     } catch (e) {
-      this.erro.set(mensagemErro(e, 'Não foi possível carregar os grupos.'));
+      if (carga !== this.cargaDosGrupos) return;
+      this.erroGrupo.set(e instanceof HttpErrorResponse && e.status === 502 ? GRUPOS_INDISPONIVEIS : mensagemDoCampo(e, 'Não foi possível carregar os grupos.'));
+    } finally {
+      if (carga === this.cargaDosGrupos) this.carregandoGrupos.set(false);
     }
   }
 
-  protected async gravarGrupo(jid: string): Promise<void> {
+  protected async gravarGrupo(evento: Event): Promise<void> {
+    const select = evento.target as HTMLSelectElement;
+    const jid = select.value;
     const id = this.numeroId();
     if (id === null) return;
-    await this.agir(async () => {
+    this.erroGrupo.set(null);
+    this.salvoGrupo.set(false);
+    this.salvando.set(true);
+    try {
       await firstValueFrom(this.http.put(`${BASE}/numeros/${id}/grupo`, { grupo_jid: jid || null }));
       this.grupo.set(jid || null);
-    });
+      this.salvoGrupo.set(true);
+    } catch (e) {
+      // O select volta ao que está salvo: a tela nunca mostra uma escolha que o servidor recusou.
+      select.value = this.grupo() ?? '';
+      this.erroGrupo.set(e instanceof HttpErrorResponse && e.status === 422 ? GRUPO_FORA_DA_LISTA : mensagemDoCampo(e, 'Não foi possível salvar. Tente de novo.'));
+    } finally {
+      this.salvando.set(false);
+    }
   }
 
   protected async salvarAvisos(): Promise<void> {
+    this.erroAvisos.set(null);
+    this.salvoAvisos.set(false);
     if (!HORA_VALIDA.test(this.resumoHora())) {
-      this.erro.set('Informe a hora do resumo no formato 07:30.');
+      this.erroAvisos.set('Informe a hora do resumo no formato 07:30.');
       return;
     }
-    await this.agir(async () => {
+    this.salvando.set(true);
+    try {
       this.aplicar(await firstValueFrom(this.http.put<AvisosDaAgendaOut>(`${BASE}/avisos`, { avisos: this.avisos(), resumo_hora: this.resumoHora() })));
-    });
+      this.salvoAvisos.set(true);
+    } catch (e) {
+      this.erroAvisos.set(mensagemDoCampo(e, 'Não foi possível salvar. Tente de novo.'));
+    } finally {
+      this.salvando.set(false);
+    }
   }
 
   protected async adicionar(): Promise<void> {
-    await this.agir(async () => {
+    await this.agirNosTelefones(async () => {
       await firstValueFrom(this.http.post(`${BASE}/avisos/telefones`, { telefone: this.novoTelefone().trim() }));
       this.novoTelefone.set('');
       await this.carregarAvisos();
@@ -197,23 +267,38 @@ export class EquipeNoWhatsapp implements OnInit {
   }
 
   protected async remover(id: number): Promise<void> {
-    await this.agir(async () => {
+    await this.agirNosTelefones(async () => {
       await firstValueFrom(this.http.delete(`${BASE}/avisos/telefones/${id}`));
       await this.carregarAvisos();
     });
   }
 
-  private async agir(acao: () => Promise<void>): Promise<void> {
-    this.erro.set(null);
-    this.salvo.set(false);
+  private async agirNosTelefones(acao: () => Promise<void>): Promise<void> {
+    this.erroTelefones.set(null);
+    this.salvoTelefones.set(false);
     this.salvando.set(true);
     try {
       await acao();
-      this.salvo.set(true);
+      this.salvoTelefones.set(true);
     } catch (e) {
-      this.erro.set(mensagemErro(e, 'Não foi possível salvar. Tente de novo.'));
+      this.erroTelefones.set(mensagemDoCampo(e, 'Não foi possível salvar. Tente de novo.'));
     } finally {
       this.salvando.set(false);
     }
   }
+}
+
+// O 422 de campo sai só com a mensagem (o nome interno do campo, como "resumo_hora", não diz nada à pessoa); o resto segue o texto padrão do painel.
+export function mensagemDoCampo(erro: unknown, padrao: string): string {
+  if (erro instanceof HttpErrorResponse && erro.status === 422) {
+    const detalhe = (erro.error as { detail?: unknown } | null)?.detail;
+    if (Array.isArray(detalhe)) {
+      const textos = detalhe
+        .map((i) => (i && typeof i === 'object' ? (i as { msg?: unknown }).msg : i))
+        .filter((m): m is string => typeof m === 'string' && m.trim() !== '')
+        .map((m) => m.charAt(0).toUpperCase() + m.slice(1));
+      if (textos.length) return textos.join(' ');
+    }
+  }
+  return mensagemErro(erro, padrao);
 }

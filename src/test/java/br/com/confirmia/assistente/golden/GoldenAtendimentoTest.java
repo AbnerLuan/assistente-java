@@ -147,6 +147,7 @@ class GoldenAtendimentoTest extends GoldenBase {
 		l.add(new Erro("POST " + ag + "/desligar", "404", "POST", ag + "/desligar", null));
 		// Spec AG7: o grupo da equipe, os avisos e os telefones do dono também respondem 404 com a agenda desligada
 		l.add(new Erro("GET " + ag + "/numeros/{numero_id}/grupos", "404", "GET", ag + "/numeros/1/grupos", null));
+		l.add(new Erro("GET " + ag + "/numeros/{numero_id}/grupo", "404", "GET", ag + "/numeros/1/grupo", null));
 		l.add(new Erro("PUT " + ag + "/numeros/{numero_id}/grupo", "404", "PUT", ag + "/numeros/1/grupo", "{\"grupo_jid\":null}"));
 		l.add(new Erro("GET " + ag + "/avisos", "404", "GET", ag + "/avisos", null));
 		l.add(new Erro("PUT " + ag + "/avisos", "404", "PUT", ag + "/avisos", "{}"));

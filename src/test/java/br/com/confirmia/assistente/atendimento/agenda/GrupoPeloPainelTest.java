@@ -125,4 +125,44 @@ class GrupoPeloPainelTest extends TesteDaEquipe {
 		assertThat(comoSuperusuario("SELECT count(*) FROM contato_ignorado WHERE numero_id = 201 AND criado_por = 'agenda'")).isEqualTo("2");
 		assertThat(status(pedir("DELETE", responsavel, "/avisos/telefones/" + id, null))).isEqualTo(404);
 	}
+
+	@Test
+	void smoke_o_grupo_salvo_volta_pela_rota_do_grupo_e_so_o_proprio_numero_da_agenda_responde() {
+		assertThat(corpo(pedir("GET", responsavel, "/numeros/201/grupo", null)).get("grupo_jid").isNull()).isTrue();
+		assertThat(status(pedir("PUT", responsavel, "/numeros/201/grupo", "{\"grupo_jid\":\"" + GRUPO + "\"}"))).isEqualTo(200);
+		var lido = corpo(pedir("GET", soVer, "/numeros/201/grupo", null));
+		assertThat(lido.get("grupo_jid").asString()).isEqualTo(GRUPO);
+		assertThat(lido.get("numero_id").asLong()).isEqualTo(201);
+		assertThat(status(pedir("GET", responsavel, "/numeros/202/grupo", null))).as("número de fora da agenda").isEqualTo(404);
+		assertThat(status(pedir("GET", recepcao, "/numeros/201/grupo", null))).isEqualTo(403);
+	}
+
+	@Test
+	void smoke_falha_da_evolution_ao_listar_os_grupos_e_502_e_nunca_500() {
+		when(evolution.listarGrupos(anyString())).thenThrow(new br.com.confirmia.assistente.numeros.evolution.ErroEvolution());
+		var r = pedir("GET", responsavel, "/numeros/201/grupos", null);
+		assertThat(status(r)).as(texto(r)).isEqualTo(502);
+		assertThat(texto(r)).doesNotContain("atend-c2-201");
+	}
+
+	@Test
+	void smoke_grupo_sem_nome_vai_com_o_nome_vazio_e_nunca_com_o_jid() {
+		when(evolution.listarGrupos(anyString())).thenReturn(List.of(Map.of("jid", GRUPO, "nome", GRUPO), Map.of("jid", "120363000000000888@g.us", "nome", "Equipe")));
+		var lista = corpo(pedir("GET", responsavel, "/numeros/201/grupos", null));
+		assertThat(lista.get(0).get("nome").asString()).isEmpty();
+		assertThat(lista.get(1).get("nome").asString()).isEqualTo("Equipe");
+	}
+
+	@Test
+	void smoke_a_hora_do_resumo_precisa_estar_na_janela_de_envio_da_agenda() {
+		for (String boa : List.of("06:00", "07:30", "19:59")) {
+			assertThat(status(pedir("PUT", responsavel, "/avisos", "{\"resumo_hora\":\"" + boa + "\"}"))).as(boa).isEqualTo(200);
+		}
+		for (String ruim : List.of("05:59", "20:00", "23:30", "00:10")) {
+			var r = pedir("PUT", responsavel, "/avisos", "{\"resumo_hora\":\"" + ruim + "\"}");
+			assertThat(status(r)).as(ruim).isEqualTo(422);
+			assertThat(texto(r)).contains("resumo_hora").contains("08:00").contains("20:00");
+		}
+		assertThat(corpo(pedir("GET", responsavel, "/avisos", null)).get("resumo_hora").asString()).isEqualTo("19:59");
+	}
 }

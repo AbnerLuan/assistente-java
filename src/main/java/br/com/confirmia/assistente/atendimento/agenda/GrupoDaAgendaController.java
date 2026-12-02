@@ -19,6 +19,7 @@ import br.com.confirmia.assistente.agenda.ConsultasDaAgenda;
 import br.com.confirmia.assistente.agenda.ErroDaAgenda;
 import br.com.confirmia.assistente.agenda.ErrosDeValidacao;
 import br.com.confirmia.assistente.agenda.PortaoDaAgenda;
+import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
 import br.com.confirmia.assistente.atendimento.ContatosIgnorados;
 import br.com.confirmia.assistente.atendimento.painel.GravacaoDaConfig;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
@@ -28,7 +29,10 @@ import br.com.confirmia.assistente.base.erro.Pydantic;
 import br.com.confirmia.assistente.base.seguranca.ComCorpoJson;
 import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
+import br.com.confirmia.assistente.numeros.Falha502;
 import br.com.confirmia.assistente.numeros.GruposDoNumero;
+import br.com.confirmia.assistente.numeros.GruposIndisponiveis;
+import br.com.confirmia.assistente.numeros.NumerosDoPerfil;
 import jakarta.servlet.http.HttpServletRequest;
 import tools.jackson.databind.JsonNode;
 
@@ -49,9 +53,13 @@ class GrupoDaAgendaController {
 	private final TelefonesDoDono telefones;
 	private final GravacaoDaConfig gravacao;
 	private final GruposDoNumero gruposDoNumero;
+	private final ConfigDoAtendimento configs;
+	private final FreiosDaAgenda freios;
 
 	GrupoDaAgendaController(PortaoDaAgenda portao, ConsultasDaAgenda consultas, AvisosDaAgenda avisos, TelefonesDoDono telefones, GravacaoDaConfig gravacao,
-			GruposDoNumero gruposDoNumero) {
+			GruposDoNumero gruposDoNumero, ConfigDoAtendimento configs, FreiosDaAgenda freios) {
+		this.configs = configs;
+		this.freios = freios;
 		this.portao = portao;
 		this.consultas = consultas;
 		this.avisos = avisos;
@@ -66,6 +74,12 @@ class GrupoDaAgendaController {
 		var itens = new java.util.ArrayList<Map<String, Object>>();
 		erro.campos().forEach((campo, mensagem) -> itens.add(Map.of("loc", List.of("body", campo), "msg", mensagem)));
 		return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).contentType(MediaType.APPLICATION_JSON).body(Map.of("detail", itens));
+	}
+
+	/** A Evolution fora do ar ou o número desconectado ao listar os grupos: 502 como no painel dos números (nunca 500). */
+	@org.springframework.web.bind.annotation.ExceptionHandler(GruposIndisponiveis.class)
+	ResponseEntity<Falha502> falhaDaEvolution(GruposIndisponiveis erro) {
+		return NumerosDoPerfil.resposta502(erro.codigo());
 	}
 
 	private static ErroHttp naoEncontrado() {
@@ -102,6 +116,18 @@ class GrupoDaAgendaController {
 	List<Map<String, Object>> grupos(@PathVariable("numero_id") String idBruto) {
 		long numeroId = numeroDaAgenda(idBruto);
 		return gruposDoNumero.listar(numeroId);
+	}
+
+	/** O grupo da equipe gravado hoje no número ({@code null} se não há), para a tela mostrar a escolha ao reabrir. */
+	@GetMapping(BASE + "/numeros/{numero_id}/grupo")
+	@SoNoAtendimento
+	@ExigePermissao(funcao = "cliente_config", nivel = "ver")
+	Map<String, Object> grupoDoNumero(@PathVariable("numero_id") String idBruto) {
+		long numeroId = numeroDaAgenda(idBruto);
+		var saida = new LinkedHashMap<String, Object>();
+		saida.put("numero_id", numeroId);
+		saida.put("grupo_jid", configs.config(numeroId).grupoInternoJid());
+		return saida;
 	}
 
 	@PutMapping(BASE + "/numeros/{numero_id}/grupo")
@@ -184,8 +210,28 @@ class GrupoDaAgendaController {
 			hora = Pydantic.texto(erros, Pydantic.loc("body", "resumo_hora"), corpo.get("resumo_hora"), true, 1, 5, null);
 		}
 		erros.lancarSeHouver();
+		conferirJanelaDoResumo(hora);
 		avisos.salvar(ligados, hora);
 		return visao();
+	}
+
+	/**
+	 * O resumo sai da hora configurada até 2 h depois, e só dentro da janela de envio da agenda (a mesma dos avisos do dia da AG5): uma hora cujo prazo acaba antes de a janela abrir, ou que cai depois de ela
+	 * fechar, nunca enviaria. A hora do padrão (07:30) vale: o resumo sai quando a janela abre.
+	 */
+	private void conferirJanelaDoResumo(@org.jspecify.annotations.Nullable String hora) {
+		// Formato inválido é recusado por quem grava, com a mensagem de formato
+		if (hora == null || !hora.matches("([01][0-9]|2[0-3]):[0-5][0-9]")) {
+			return;
+		}
+		java.time.LocalTime h = java.time.LocalTime.parse(hora);
+		java.time.LocalTime menor = freios.abre().minusHours(2);
+		java.time.LocalTime fecha = freios.fecha();
+		if (h.isBefore(menor) || !h.isBefore(fecha)) {
+			var formato = java.time.format.DateTimeFormatter.ofPattern("HH:mm");
+			throw new ErrosDeValidacao(Map.of("resumo_hora", "Escolha uma hora entre " + menor.format(formato) + " e " + fecha.minusMinutes(1).format(formato)
+					+ ": os avisos só saem das " + freios.abre().format(formato) + " às " + fecha.format(formato)));
+		}
 	}
 
 	@PostMapping(BASE + "/avisos/telefones")
