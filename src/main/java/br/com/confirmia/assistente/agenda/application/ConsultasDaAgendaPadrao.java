@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.util.Map;
 
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.confirmia.assistente.agenda.Agenda;
 import br.com.confirmia.assistente.agenda.ConsultasDaAgenda;
@@ -23,8 +24,10 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 	private final RepositorioDaAgenda repositorio;
 	private final PortaoDaAgenda portao;
 	private final Clock relogio;
+	private final TransactionTemplate transacao;
 
-	public ConsultasDaAgendaPadrao(RepositorioDaAgenda repositorio, PortaoDaAgenda portao, Clock relogio) {
+	public ConsultasDaAgendaPadrao(RepositorioDaAgenda repositorio, PortaoDaAgenda portao, Clock relogio, TransactionTemplate transacao) {
+		this.transacao = transacao;
 		this.repositorio = repositorio;
 		this.portao = portao;
 		this.relogio = relogio;
@@ -33,6 +36,11 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 	@Override
 	public VisaoDaConfiguracao configuracao() {
 		portao.exigir();
+		// Uma transação só: a leitura inteira numa conexão e num retrato (o mapa de serviços consulta os recursos de cada um)
+		return java.util.Objects.requireNonNull(transacao.execute(status -> ler()));
+	}
+
+	private VisaoDaConfiguracao ler() {
 		Agenda agenda = repositorio.agendaDoCliente().orElseThrow(() -> new ErroDaAgenda("nao_encontrado"));
 		long id = agenda.id();
 		var agora = relogio.instant();

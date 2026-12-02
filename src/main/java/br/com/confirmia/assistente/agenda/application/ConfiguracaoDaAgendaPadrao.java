@@ -119,6 +119,11 @@ public class ConfiguracaoDaAgendaPadrao implements ConfiguracaoDaAgenda {
 				return new Recurso(repositorio.inserirRecurso(valido), valido.agendaId(), valido.tipo(), valido.nome(), valido.expedienteJson(), valido.ordem(), valido.ativo());
 			}
 			var atual = repositorio.recurso(valido.id()).filter(r -> r.agendaId() == valido.agendaId()).orElseThrow(() -> new ErroDaAgenda("nao_encontrado"));
+			// DAG2.9: sem profissional ativo nenhum serviço é oferecido (DA9), então o último não sai
+			if (atual.tipo() == Tipo.PROFISSIONAL && atual.ativo() && !(valido.tipo() == Tipo.PROFISSIONAL && valido.ativo())
+					&& repositorio.contarProfissionaisAtivos(valido.agendaId()) <= 1) {
+				throw new ErrosDeValidacao(java.util.Map.of("ativo", "A agenda precisa de pelo menos uma pessoa que atende."));
+			}
 			repositorio.atualizarRecurso(valido);
 			return new Recurso(atual.id(), valido.agendaId(), valido.tipo(), valido.nome(), valido.expedienteJson(), valido.ordem(), valido.ativo());
 		}));
