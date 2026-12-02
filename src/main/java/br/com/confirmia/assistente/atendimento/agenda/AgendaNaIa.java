@@ -37,9 +37,11 @@ public class AgendaNaIa {
 	private final LacoDeFerramentas laco;
 	private final JdbcClient jdbc;
 	private final Clock relogio;
+	private final ChaveDoPedido chaves;
 
 	AgendaNaIa(PortaoDaAgenda portao, ConsultasDaAgenda consultas, BlocoDaAgenda bloco, RegrasDaAgenda regras, LacoDeFerramentas laco, JdbcClient jdbc,
-			Clock relogio) {
+			Clock relogio, ChaveDoPedido chaves) {
+		this.chaves = chaves;
 		this.portao = portao;
 		this.consultas = consultas;
 		this.bloco = bloco;
@@ -64,7 +66,7 @@ public class AgendaNaIa {
 			boolean sugere = "sugere".equals(agenda.modoIa()) || faltoso(agenda, conversaId);
 			var publicadas = regras.publicadas();
 			String texto = bloco.montar(agenda, sugere, conversaId);
-			return Optional.of(new SessaoDaAgenda(agenda, conversaId, numeroId, jid, pedidoId, sombra, sugere, chave(pedidoId), texto, publicadas.texto(),
+			return Optional.of(new SessaoDaAgenda(agenda, conversaId, numeroId, jid, pedidoId, sombra, sugere, chaves.porPedidoId(pedidoId), texto, publicadas.texto(),
 					publicadas.versao()));
 		}
 		catch (RuntimeException falha) {
@@ -81,24 +83,6 @@ public class AgendaNaIa {
 		}
 		var desde = relogio.instant().atZone(ZoneId.of(agenda.fuso())).minusMonths(12).toInstant();
 		return consultas.faltasDaConversa(conversaId, desde) >= limite;
-	}
-
-	/** A chave de idempotência do pedido (DG4.6): o {@code wa_msg_id} da última mensagem do contato; sem ele, {@code mensagem:<id>}; sem mensagem, {@code pedido:<id>}. */
-	private String chave(String pedidoId) {
-		record Linha(long id, Long ultima) {
-		}
-		Linha pedido = jdbc.sql("SELECT id, ultima_msg_cliente_id FROM atendimento_pedido WHERE pedido_id = ?").param(pedidoId)
-				.query((rs, i) -> new Linha(rs.getLong("id"), rs.getObject("ultima_msg_cliente_id") == null ? null : rs.getLong("ultima_msg_cliente_id")))
-				.optional()
-				.orElse(null);
-		if (pedido == null) {
-			return "pedido:" + pedidoId;
-		}
-		if (pedido.ultima() == null) {
-			return "pedido:" + pedido.id();
-		}
-		String wa = jdbc.sql("SELECT wa_msg_id FROM mensagem WHERE id = ?").param(pedido.ultima()).query(String.class).optional().orElse(null);
-		return wa != null && !wa.isEmpty() ? wa : "mensagem:" + pedido.ultima();
 	}
 
 	/** O pedido com a agenda: as regras da agenda logo depois das regras fixas, as ferramentas depois de {@code decidir} e o {@code tool_choice} {@code any} (DG4.3). */

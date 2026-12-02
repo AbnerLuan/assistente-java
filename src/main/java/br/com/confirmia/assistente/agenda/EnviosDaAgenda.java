@@ -30,6 +30,12 @@ public interface EnviosDaAgenda {
 	/** O último evento gravado do compromisso. */
 	Optional<Long> ultimoEventoDoCompromisso(long compromissoId);
 
+	/** O último evento do compromisso da conversa criado pela mensagem {@code waMsgId} (a marcação da IA que a recuperação procura quando o {@code agenda_json} não chegou a ser gravado). */
+	Optional<Long> ultimoEventoDaMarcacao(long conversaId, String waMsgId);
+
+	/** Quantas mensagens ao contato o número já reservou desde {@code desde} (o teto por número e dia, D11); não conta o aviso à equipe nem a marca de efeitos. */
+	int mensagensAoContatoDesde(long numeroId, Instant desde);
+
 	/** Os eventos de compromisso com conversa, desde {@code desde}, que ainda não têm a marca de efeitos aplicados (a queda entre o commit e o ouvinte). */
 	List<Long> semEfeitosAplicados(Instant desde, int limite);
 }

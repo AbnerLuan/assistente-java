@@ -567,6 +567,11 @@ public class RepositorioDaAgenda {
 		return jdbc.sql("SELECT id FROM agenda_evento WHERE compromisso_id = ? ORDER BY id DESC LIMIT 1").param(compromissoId).query(Long.class).optional();
 	}
 
+	public int mensagensAoContatoDesde(long numeroId, Instant desde) {
+		return jdbc.sql("SELECT count(*) FROM agenda_envio WHERE numero_id = ? AND reservada_em >= ? AND tipo IN ('confirmacao', 'lembrete', 'oferta_da_espera', 'aprovado', "
+				+ "'resposta_da_agenda', 'expirado')").params(numeroId, ts(desde)).query(Integer.class).single();
+	}
+
 	public List<Long> eventosSemEfeitos(Instant desde, int limite) {
 		return jdbc.sql("SELECT e.id FROM agenda_evento e JOIN agenda_compromisso c ON c.id = e.compromisso_id WHERE e.em >= ? AND c.conversa_id IS NOT NULL "
 				+ "AND e.tipo IN ('criado', 'aprovado', 'remarcado', 'cancelado', 'expirado') "

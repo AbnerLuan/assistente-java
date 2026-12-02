@@ -66,6 +66,13 @@ public class RecuperacaoNaSubida {
 	}
 
 	private ProximosPassos proximosPassos;
+	private br.com.confirmia.assistente.atendimento.agenda.RecuperacaoDaAgenda agenda;
+
+	/** Por método (não pelo construtor): a agenda (AG4) é de uma fatia e o construtor segue o de sempre. */
+	@org.springframework.beans.factory.annotation.Autowired
+	void agenda(br.com.confirmia.assistente.atendimento.agenda.RecuperacaoDaAgenda agenda) {
+		this.agenda = agenda;
+	}
 
 	/** Por método (não pelo construtor): o resumo do pré-agendamento (VP) é de uma fatia e o construtor segue o de sempre. */
 	@org.springframework.beans.factory.annotation.Autowired
@@ -127,11 +134,13 @@ public class RecuperacaoNaSubida {
 		String recente = minutosAntes(momento, RECUPERAR_ATE_MIN);
 		List<RepositorioDePedidos.Pendente> pendentes = pedidos.respondidosSemEnvio();
 		for (RepositorioDePedidos.Pendente p : pendentes) {
+			// AG4, DG4.12: o pedido que já escreveu na agenda não volta à IA; o contato recebe a mensagem padrão do efeito, uma vez (fora da transação)
+			boolean daAgenda = agenda != null && agenda.recuperar(p.id(), p.conversaId(), p.numeroId());
 			boolean refeito = estado.emTransacao(() -> {
 				pedidos.descartarComoInterrompido(p.id());
 				EstadoDaConversa.LinhaDeEstado atual = estado.linha(p.conversaId());
 				// Spec O, O3: contato da lista "Não é cliente" não ganha pedido novo (a IA não responde a ele)
-				if (refazer && p.concluidoEm().compareTo(recente) >= 0 && atual != null && "ia".equals(atual.estado())
+				if (refazer && !daAgenda && p.concluidoEm().compareTo(recente) >= 0 && atual != null && "ia".equals(atual.estado())
 						&& !ignorados.ignoradaDaConversa(p.conversaId()) && pedidos.ultimaEDoCliente(p.conversaId())) {
 					pedidos.reagendar(p.conversaId(), momento);
 					return true;
@@ -268,6 +277,10 @@ public class RecuperacaoNaSubida {
 		memoria.avisosDaSubida(recuperarTransferencias());
 		for (RepositorioDePedidos.Aberto p : abertos) {
 			boolean reagendar = !"real".equals(p.modo()) || (!quedaLonga && p.iniciadoEm().compareTo(abertoRecente) >= 0);
+			// AG4, DG4.12: o pedido que já escreveu na agenda não volta à IA; o contato recebe a mensagem padrão do efeito, uma vez
+			if (reagendar && "real".equals(p.modo()) && agenda != null && agenda.recuperar(p.id(), p.conversaId(), pedidos.numeroDaConversa(p.conversaId()))) {
+				reagendar = false;
+			}
 			if (!reagendar) {
 				naoRefeitos++;
 				log.info("Atendimento: pedido {} em aberto desde {} (bot fora do ar): interrompido, não refeito", p.id(), p.iniciadoEm());
