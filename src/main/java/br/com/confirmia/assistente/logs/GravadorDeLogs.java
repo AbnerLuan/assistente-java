@@ -46,6 +46,10 @@ public class GravadorDeLogs extends AppenderBase<ILoggingEvent> {
 	public static final Duration PRAZO_LOGS_NO_DESLIGAMENTO = Duration.ofSeconds(5);
 
 	private static final String PACOTE_DA_APLICACAO = "br.com.confirmia.assistente";
+	private static final String PACOTE_DA_AGENDA = PACOTE_DA_APLICACAO + ".agenda";
+	private static final String PACOTE_DA_AGENDA_NO_ATENDIMENTO = PACOTE_DA_APLICACAO + ".atendimento.agenda";
+	/** A origem dos logs da agenda (spec AG8, DG8.7). */
+	public static final String ORIGEM_DA_AGENDA = "agenda";
 	private static final DateTimeFormatter MILISSEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSS");
 	private static final String AVISO_DO_TETO = "teto diário de logs atingido (" + TETO_DIARIO
 			+ " registros); o resto do dia só vai para o console";
@@ -111,8 +115,7 @@ public class GravadorDeLogs extends AppenderBase<ILoggingEvent> {
 			String detalhe = evento.getThrowableProxy() == null ? null : ThrowableProxyUtil.asString(evento.getThrowableProxy());
 			String criadoEm = LocalDateTime.now(relogio).format(MILISSEGUNDOS);
 			if (admitir(criadoEm)) {
-				String origem = origemCrua.equals(PACOTE_DA_APLICACAO) || origemCrua.startsWith(PACOTE_DA_APLICACAO + ".")
-						? "assistente" : origemCrua;
+				String origem = origemDoLogger(origemCrua);
 				enfileirar(new Item(criadoEm, nivel(evento), semSurrogate(origem), preparar(mensagem, MAX_MENSAGEM),
 						detalhe == null || detalhe.isEmpty() ? null : preparar(detalhe, MAX_TRACEBACK), clienteDoLog()));
 			}
@@ -120,6 +123,18 @@ public class GravadorDeLogs extends AppenderBase<ILoggingEvent> {
 		catch (RuntimeException erro) {
 			erroParaStderr("falha ao enfileirar o log", erro);
 		}
+	}
+
+	/**
+	 * A origem gravada para o logger: o código da agenda (o módulo {@code agenda} e o {@code atendimento.agenda}: laços, ferramentas, controllers) é a origem {@code agenda}, o filtro da
+	 * ficha do cliente (spec AG8, DG8.7); o resto da aplicação é {@code assistente}; o que vem de fora (bibliotecas) mantém o nome.
+	 */
+	static String origemDoLogger(String logger) {
+		if (logger.equals(PACOTE_DA_AGENDA) || logger.startsWith(PACOTE_DA_AGENDA + ".") || logger.equals(PACOTE_DA_AGENDA_NO_ATENDIMENTO)
+				|| logger.startsWith(PACOTE_DA_AGENDA_NO_ATENDIMENTO + ".")) {
+			return ORIGEM_DA_AGENDA;
+		}
+		return logger.equals(PACOTE_DA_APLICACAO) || logger.startsWith(PACOTE_DA_APLICACAO + ".") ? "assistente" : logger;
 	}
 
 	/** O cliente ligado na thread de quem logou (o contexto da F2), ou nulo (sistema). Nunca falha: o appender não pode derrubar quem loga. */
