@@ -23,8 +23,8 @@ class RegrasDaAgendaDaEquipeTest extends BaseDaConta {
 
 	@org.junit.jupiter.api.BeforeEach
 	@org.junit.jupiter.api.AfterEach
-	void voltarAV1() {
-		escalarNaCamada(Long.class, "WITH d AS (DELETE FROM equipe.ia_regras_da_agenda_versao WHERE versao > 1 RETURNING 1) SELECT count(*) FROM d");
+	void voltarAV2() {
+		escalarNaCamada(Long.class, "WITH d AS (DELETE FROM equipe.ia_regras_da_agenda_versao WHERE versao > 2 RETURNING 1) SELECT count(*) FROM d");
 		escalarNaCamada(Long.class, "WITH d AS (DELETE FROM equipe.ia_rascunho WHERE camada = 'regras_da_agenda' RETURNING 1) SELECT count(*) FROM d");
 	}
 
@@ -45,33 +45,33 @@ class RegrasDaAgendaDaEquipeTest extends BaseDaConta {
 	}
 
 	@Test
-	void a_equipe_le_a_v1_da_migracao_e_o_dono_edita_previa_publica_e_volta() {
+	void a_equipe_le_a_v2_da_migracao_e_o_dono_edita_previa_publica_e_volta() {
 		var lida = ok(dono("GET", BASE));
-		assertThat(lida.path("publicada").path("versao").asInt()).isEqualTo(1);
+		assertThat(lida.path("publicada").path("versao").asInt()).isEqualTo(2);
 		assertThat(lida.path("publicada").path("texto").asString()).startsWith("- Só ofereça horários devolvidos por agenda_horarios")
 				.endsWith("- Termine sempre com decidir.");
 		assertThat(lida.path("rascunho").isNull()).isTrue();
 		assertThat(lida.path("pode_publicar").asBoolean()).isTrue();
 
-		assertThat(ok(dono("PUT", BASE + "/rascunho", "texto", "- rascunho da agenda", "base_versao", 1)).path("rascunho").path("texto").asString())
+		assertThat(ok(dono("PUT", BASE + "/rascunho", "texto", "- rascunho da agenda", "base_versao", 2)).path("rascunho").path("texto").asString())
 				.isEqualTo("- rascunho da agenda");
 		var previa = ok(dono("POST", BASE + "/previa", "texto", "- texto da prévia")).path("system");
 		assertThat(previa.get(0).path("text").asString()).startsWith("Você é o atendimento automático");
 		assertThat(previa.get(1).path("text").asString()).isEqualTo("<regras_da_agenda>\n- texto da prévia\n</regras_da_agenda>");
 		assertThat(previa.get(1).has("cache_control")).isFalse();
-		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.ia_regras_da_agenda_versao")).as("a prévia não grava").isEqualTo(1L);
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.ia_regras_da_agenda_versao")).as("a prévia não grava").isEqualTo(2L);
 
 		assertThat(status(dono("POST", BASE + "/publicar", "texto", "- nova"))).as("sem motivo").isEqualTo(422);
-		assertThat(ok(dono("POST", BASE + "/publicar", "texto", "- regra v2", "motivo", "ajuste de teste", "base_versao", 1)).path("versao").asInt())
-				.isEqualTo(2);
-		assertThat(status(dono("POST", BASE + "/publicar", "texto", "- outra", "motivo", "base velha", "base_versao", 1))).as("outra versão saiu")
+		assertThat(ok(dono("POST", BASE + "/publicar", "texto", "- regra v2", "motivo", "ajuste de teste", "base_versao", 2)).path("versao").asInt())
+				.isEqualTo(3);
+		assertThat(status(dono("POST", BASE + "/publicar", "texto", "- outra", "motivo", "base velha", "base_versao", 2))).as("outra versão saiu")
 				.isEqualTo(409);
 		assertThat(ok(dono("GET", BASE)).path("rascunho").isNull()).as("publicar apaga o rascunho").isTrue();
-		assertThat(ok(dono("POST", BASE + "/versoes/1/voltar", "motivo", "a 2 piorou")).path("versao").asInt()).isEqualTo(3);
+		assertThat(ok(dono("POST", BASE + "/versoes/1/voltar", "motivo", "a 3 piorou")).path("versao").asInt()).isEqualTo(4);
 		var historico = ok(dono("GET", BASE + "/versoes"));
-		assertThat(historico.get(0).path("versao").asInt()).isEqualTo(3);
+		assertThat(historico.get(0).path("versao").asInt()).isEqualTo(4);
 		assertThat(historico.get(0).has("texto")).isFalse();
-		assertThat(ok(dono("GET", BASE + "/versoes/3")).path("texto").asString()).startsWith("- Só ofereça horários");
+		assertThat(ok(dono("GET", BASE + "/versoes/4")).path("texto").asString()).startsWith("- Só ofereça horários");
 		assertThat(status(dono("GET", BASE + "/versoes/99"))).isEqualTo(404);
 		assertThat(status(dono("DELETE", BASE + "/rascunho"))).isIn(200, 204);
 		assertThat(status(dono("PUT", BASE + "/rascunho", "texto", 5))).isEqualTo(422);
@@ -88,6 +88,6 @@ class RegrasDaAgendaDaEquipeTest extends BaseDaConta {
 		}
 		assertThat(status(enviar("DELETE", BASE + "/rascunho", tokenDaJu, (String) null))).isEqualTo(403);
 		assertThat(status(enviar("POST", BASE + "/previa", tokenDaJu, json("texto", "X")))).as("a prévia só calcula").isEqualTo(200);
-		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.ia_regras_da_agenda_versao")).isEqualTo(1L);
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.ia_regras_da_agenda_versao")).isEqualTo(2L);
 	}
 }

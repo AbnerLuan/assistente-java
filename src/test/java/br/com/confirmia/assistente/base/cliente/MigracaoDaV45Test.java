@@ -26,8 +26,8 @@ class MigracaoDaV45Test {
 				.isEqualTo("0");
 		assertThatThrownBy(() -> banco.semearComoDono(1, USO.formatted("agenda_sugestao"))).as("antes da V45 o tipo não existe").isNotNull();
 
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V45, a V46 e a V47 são novas sobre a V44").isEqualTo(3);
-		assertThat(MigracaoDaV44Test.um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("47");
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V45, a V46, a V47 e a V48 são novas sobre a V44").isEqualTo(4);
+		assertThat(MigracaoDaV44Test.um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("48");
 		assertThat(MigracaoDaV44Test.um(s, "SELECT count(*) FROM agenda WHERE id = 1 AND ligada_em IS NULL"))
 				.as("a agenda desligada de antes fica com ligada_em nula")
 				.isEqualTo("1");
