@@ -2,7 +2,6 @@ package br.com.confirmia.assistente.painel;
 
 import java.util.List;
 
-
 /**
  * Regra única de "o modelo aceita ferramenta forçada" (spec fix-modelos-sem-forcado). Pela documentação da Anthropic
  * (Forcing tool use), Sonnet 5.5, Opus 5.5, Fable 5.1/5.2 e Mythos 5.1/5.2 devolvem HTTP 400 para {@code tool_choice}
