@@ -125,8 +125,18 @@ public class ResumoDaManha {
 			return 0;
 		}
 		List<Long> ids = consultas.numerosDaAgenda(agenda.idGravado()).stream().sorted().toList();
-		String[] texto = {null};
-		java.util.function.Supplier<String> montado = () -> texto[0] == null ? (texto[0] = montar(agenda, hoje, fuso)) : texto[0];
+		// O texto é montado só se algum destino vai mesmo reservar, e uma vez só
+		var montado = new java.util.function.Supplier<String>() {
+			private @org.jspecify.annotations.Nullable String pronto;
+
+			@Override
+			public String get() {
+				if (pronto == null) {
+					pronto = montar(agenda, hoje, fuso);
+				}
+				return pronto;
+			}
+		};
 		int enviados = 0;
 		// Uma vez por grupo e dia (não por número): a chave é o menor id dos números do grupo, esteja ele de pé ou não; quem envia é o menor de pé
 		var porGrupo = new LinkedHashMap<String, List<Long>>();

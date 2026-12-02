@@ -67,7 +67,7 @@ class RepositorioDeComandos {
 
 	/** A resposta saiu; {@code perguntaWaMsgId} é o id dela quando era uma pergunta (a equipe a cita para responder, DG7.5). */
 	void respostaEnviada(long id, @Nullable String perguntaWaMsgId) {
-		jdbc.sql("UPDATE agenda_comando SET resposta = 'enviada', pergunta_wa_msg_id = ? WHERE id = ?").params(perguntaWaMsgId, id).update();
+		jdbc.sql("UPDATE agenda_comando SET resposta = 'enviada', pergunta_wa_msg_id = ? WHERE id = ?").params(java.util.Arrays.asList(perguntaWaMsgId, id)).update();
 	}
 
 	void concluir(long id, String desfecho, int voltas, double custoUsd, Instant agora) {

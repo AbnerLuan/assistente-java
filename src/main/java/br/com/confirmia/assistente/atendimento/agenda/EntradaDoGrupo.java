@@ -36,6 +36,7 @@ public class EntradaDoGrupo {
 	private static final Set<String> TIPOS_DE_TEXTO = Set.of("conversation", "extendedTextMessage");
 	private static final Pattern ACENTOS = Pattern.compile("\\p{M}+");
 	private static final String PALAVRA = "agenda";
+	private static final JsonNode VAZIO = tools.jackson.databind.json.JsonMapper.builder().build().createObjectNode();
 
 	private final PortaoDaAgenda portao;
 	private final ConfigDoAtendimento configs;
@@ -105,7 +106,7 @@ public class EntradaDoGrupo {
 		}
 		// Daqui em diante a mensagem é um comando: as conferências de origem e de dono do grupo
 		if (jaEnviadaPeloBot(numero.id(), m.waMsgId()) || origem.deOutroNumeroDoBot(m.waMsgId(), m.key())
-				|| origem.ecoDeEnvioEmCurso(numero.id(), numero.telefone(), numero.botLid(), m.jid(), m.data())) {
+				|| origem.ecoDeEnvioEmCurso(numero.id(), numero.telefone() == null ? "" : numero.telefone(), numero.botLid() == null ? "" : numero.botLid(), m.jid(), m.data())) {
 			log.debug("Agenda pelo grupo: mensagem do próprio bot ignorada (número {})", numero.id());
 			return;
 		}
@@ -127,7 +128,7 @@ public class EntradaDoGrupo {
 			}
 		}
 		JsonNode doData = data.get("contextInfo");
-		return doData != null && doData.isObject() ? doData : LeituraDoPayload.objeto(null);
+		return doData != null && doData.isObject() ? doData : LeituraDoPayload.objeto(VAZIO);
 	}
 
 	/** O texto da mensagem citada (a nossa pergunta, que vem no próprio payload; nada é guardado). */

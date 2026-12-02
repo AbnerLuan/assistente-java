@@ -171,11 +171,11 @@ public class AgendaPeloGrupo {
 		}
 		catch (TimeoutException | IOException | RuntimeException falha) {
 			log.warn("Agenda pelo grupo: falha do modelo no número {} ({})", p.numeroId(), falha.getClass().getSimpleName());
-			return new Desfecho("erro", TextosDoGrupo.FALHA, false, estado.voltas, estado.custo);
+			return new Desfecho("erro", TextosDoGrupo.FALHA, false, estado.voltas, estado.custo.sum());
 		}
 		catch (Exception outra) {
 			log.warn("Agenda pelo grupo: falha no número {} ({})", p.numeroId(), outra.getClass().getSimpleName());
-			return new Desfecho("erro", TextosDoGrupo.FALHA, false, estado.voltas, estado.custo);
+			return new Desfecho("erro", TextosDoGrupo.FALHA, false, estado.voltas, estado.custo.sum());
 		}
 	}
 
@@ -183,7 +183,7 @@ public class AgendaPeloGrupo {
 	private static final class Andamento {
 
 		volatile int voltas;
-		volatile double custo;
+		final java.util.concurrent.atomic.DoubleAdder custo = new java.util.concurrent.atomic.DoubleAdder();
 	}
 
 	private Desfecho rodar(Pedido p, String modelo, FerramentasDoGrupo.Contexto contexto, ClienteAnthropic.Cancelavel cancelavel, Andamento estado) throws IOException {
@@ -215,15 +215,15 @@ public class AgendaPeloGrupo {
 			corpo.put("thinking", Map.of("type", "disabled"));
 			JsonNode resposta = cliente.criar(JSON.valueToTree(corpo), cancelavel);
 			estado.voltas = volta;
-			estado.custo += custo(modelo, resposta);
+			estado.custo.add(custo(modelo, resposta));
 			uso.registrarSemConversa(modelo, TIPO_DE_USO, resposta.path("usage"), p.grupoJid());
 			JsonNode chamada = umaFerramenta(resposta);
 			if (chamada == null) {
-				return new Desfecho("fora_do_contrato", TextosDoGrupo.FALHA, false, volta, estado.custo);
+				return new Desfecho("fora_do_contrato", TextosDoGrupo.FALHA, false, volta, estado.custo.sum());
 			}
 			String nome = chamada.get("name").asString();
 			if (FerramentasDoGrupo.RESPONDER.equals(nome)) {
-				return fechar(chamada.get("input"), escritas, recusas, listagem, certas, erradas, volta, estado.custo);
+				return fechar(chamada.get("input"), escritas, recusas, listagem, certas, erradas, volta, estado.custo.sum());
 			}
 			// Ação em lote ou não pedida exige a confirmação da equipe: uma escrita por pedido; a seguinte volta como confirmacao_necessaria, sem executar
 			boolean escrita = FerramentasDoGrupo.ESCRITAS.contains(nome);
@@ -256,7 +256,7 @@ public class AgendaPeloGrupo {
 			}
 			mensagens.add(Map.of("role", "user", "content", List.of(bloco)));
 		}
-		return new Desfecho("fora_do_contrato", TextosDoGrupo.FALHA, false, MAX_VOLTAS, estado.custo);
+		return new Desfecho("fora_do_contrato", TextosDoGrupo.FALHA, false, MAX_VOLTAS, estado.custo.sum());
 	}
 
 	/** O {@code responder} conferido (texto de 1 a 600, pergunta booleana) e a resposta final: o que o servidor fez, mais o texto do modelo quando é pergunta ou quando nada foi feito. */

@@ -526,7 +526,7 @@ class FerramentasDoGrupo {
 		}
 		CompromissoVisto antes = doCompromisso(c, id);
 		Compromisso depois = operacoes.remarcar(id, novo, recurso(recurso), false, Autor.grupo());
-		return escreveu(c, "🔁 Remarcado:", depois, antes.servicoNome(), fuso);
+		return escreveu("🔁 Remarcado:", depois, antes.servicoNome(), fuso);
 	}
 
 	private Resultado cancelar(Contexto c, JsonNode entrada) {
@@ -534,7 +534,7 @@ class FerramentasDoGrupo {
 		ZoneId fuso = ZoneId.of(c.agenda().fuso());
 		CompromissoVisto antes = doCompromisso(c, LeituraDaEntrada.inteiro(entrada, "compromisso_id"));
 		Compromisso depois = operacoes.cancelar(antes.compromisso().id(), Autor.grupo());
-		return escreveu(c, "❌ Cancelado:", depois, antes.servicoNome(), fuso);
+		return escreveu("❌ Cancelado:", depois, antes.servicoNome(), fuso);
 	}
 
 	private Resultado aprovar(Contexto c, JsonNode entrada) {
@@ -542,7 +542,7 @@ class FerramentasDoGrupo {
 		ZoneId fuso = ZoneId.of(c.agenda().fuso());
 		CompromissoVisto antes = doCompromisso(c, LeituraDaEntrada.inteiro(entrada, "compromisso_id"));
 		Compromisso depois = operacoes.aprovar(antes.compromisso().id(), Autor.grupo());
-		return escreveu(c, "👍 Aprovado:", depois, antes.servicoNome(), fuso);
+		return escreveu("👍 Aprovado:", depois, antes.servicoNome(), fuso);
 	}
 
 	private Resultado situacao(Contexto c, JsonNode entrada) {
@@ -556,10 +556,10 @@ class FerramentasDoGrupo {
 		CompromissoVisto antes = doCompromisso(c, id);
 		boolean faltou = "faltou".equals(qual);
 		Compromisso depois = faltou ? operacoes.marcarFalta(id, Autor.grupo()) : operacoes.marcarAtendido(id, Autor.grupo());
-		return escreveu(c, faltou ? "🚫 Faltou:" : "✔️ Atendido:", depois, antes.servicoNome(), fuso);
+		return escreveu(faltou ? "🚫 Faltou:" : "✔️ Atendido:", depois, antes.servicoNome(), fuso);
 	}
 
-	private Resultado escreveu(Contexto c, String marca, Compromisso depois, @Nullable String servico, ZoneId fuso) {
+	private Resultado escreveu(String marca, Compromisso depois, @Nullable String servico, ZoneId fuso) {
 		var saida = new LinkedHashMap<String, Object>();
 		saida.put("ok", true);
 		saida.put("compromisso_id", depois.id());
