@@ -168,21 +168,25 @@ public class LacoDaConfirmacao implements SmartLifecycle {
 		if (vez == null) {
 			return 0;
 		}
-		int enviadas = 0;
+		var feito = EnvioDoCompromisso.Vez.NENHUMA;
 		if (!freios.tetoAtingido(agora, fuso, numeroId)) {
-			enviadas = lembretes(ctx, numeroId, doNumero, agora) || confirmacoes(ctx, numeroId, doNumero, agora) ? 1 : 0;
+			feito = lembretes(ctx, numeroId, doNumero, agora);
+			if (feito == EnvioDoCompromisso.Vez.NENHUMA) {
+				feito = confirmacoes(ctx, numeroId, doNumero, agora);
+			}
 		}
-		if (enviadas == 0) {
+		if (feito == EnvioDoCompromisso.Vez.NENHUMA) {
 			freios.devolverAVez(numeroId, vez);
 		}
-		return enviadas;
+		// Só o envio de verdade conta: número fora do ar ou Evolution fora gastam a vez sem enviar
+		return feito == EnvioDoCompromisso.Vez.ENVIOU ? 1 : 0;
 	}
 
 	/** O lembrete: sai em {@code inicio − lembrete_min_antes}, dentro da janela (antes das 08:00 sai às 08:00 se ainda faltar mais de 30 min); mais de 30 min atrasado, fica pulado (DG5.5). */
-	private boolean lembretes(EnvioDoCompromisso.Contexto ctx, long numeroId, Predicate<Compromisso> doNumero, Instant agora) {
+	private EnvioDoCompromisso.Vez lembretes(EnvioDoCompromisso.Contexto ctx, long numeroId, Predicate<Compromisso> doNumero, Instant agora) {
 		Integer minutos = ctx.agenda().lembreteMinAntes();
 		if (minutos == null) {
-			return false;
+			return EnvioDoCompromisso.Vez.NENHUMA;
 		}
 		for (Compromisso c : consultas.paraLembrar(ctx.agenda().idGravado(), agora, agora.plus(Duration.ofMinutes(minutos)))) {
 			if (!doNumero.test(c)) {
@@ -195,11 +199,14 @@ public class LacoDaConfirmacao implements SmartLifecycle {
 			else if (!efetivo.isAfter(agora) && agora.isAfter(efetivo.plus(TOLERANCIA_DO_LEMBRETE))) {
 				envioDoCompromisso.pular(c, numeroId, EnviosDaAgenda.LEMBRETE, ATRASADO);
 			}
-			else if (!efetivo.isAfter(agora) && envioDoCompromisso.tentar(c, EnviosDaAgenda.LEMBRETE, numeroId, ctx)) {
-				return true;
+			else if (!efetivo.isAfter(agora)) {
+				var feito = envioDoCompromisso.tentarComVez(c, EnviosDaAgenda.LEMBRETE, numeroId, ctx);
+				if (feito != EnvioDoCompromisso.Vez.NENHUMA) {
+					return feito;
+				}
 			}
 		}
-		return false;
+		return EnvioDoCompromisso.Vez.NENHUMA;
 	}
 
 	/** Quando sai o lembrete: a hora dele, ou as 08:00 do dia se cairia antes; nulo se não cabe na janela (depois do fim, ou às 08:00 faltaria menos de 30 min). */
@@ -215,18 +222,21 @@ public class LacoDaConfirmacao implements SmartLifecycle {
 	}
 
 	/** A confirmação da véspera: de {@code confirmacao_hora} até o fim da janela, para quem começa amanhã, o de início mais cedo primeiro (DG5.4). */
-	private boolean confirmacoes(EnvioDoCompromisso.Contexto ctx, long numeroId, Predicate<Compromisso> doNumero, Instant agora) {
+	private EnvioDoCompromisso.Vez confirmacoes(EnvioDoCompromisso.Contexto ctx, long numeroId, Predicate<Compromisso> doNumero, Instant agora) {
 		Agenda agenda = ctx.agenda();
 		if (!agenda.confirmacaoAtiva() || agora.atZone(ctx.fuso()).toLocalTime().isBefore(LocalTime.parse(agenda.confirmacaoHora()))) {
-			return false;
+			return EnvioDoCompromisso.Vez.NENHUMA;
 		}
 		LocalDate amanha = agora.atZone(ctx.fuso()).toLocalDate().plusDays(1);
 		for (Compromisso c : consultas.paraConfirmar(agenda.idGravado(), amanha)) {
-			if (doNumero.test(c) && envioDoCompromisso.tentar(c, EnviosDaAgenda.CONFIRMACAO, numeroId, ctx)) {
-				return true;
+			if (doNumero.test(c)) {
+				var feito = envioDoCompromisso.tentarComVez(c, EnviosDaAgenda.CONFIRMACAO, numeroId, ctx);
+				if (feito != EnvioDoCompromisso.Vez.NENHUMA) {
+					return feito;
+				}
 			}
 		}
-		return false;
+		return EnvioDoCompromisso.Vez.NENHUMA;
 	}
 
 	/** Fechou a janela: a confirmação de amanhã que não saiu fica {@code pulada} (teto ou janela) e, por teto, a equipe é avisada uma vez (DG5.4 e DG5.8). */

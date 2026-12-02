@@ -99,17 +99,26 @@ class EnvioDoCompromisso {
 
 	/** True se a tentativa consumiu a vez do número na volta (reservada, com qualquer desfecho, ou o número saiu do ar); false se nada saiu e a volta segue para o próximo. */
 	boolean tentar(Compromisso c, String tipo, long numeroDaVolta, Contexto ctx) {
+		return tentarComVez(c, tipo, numeroDaVolta, ctx) != Vez.NENHUMA;
+	}
+
+	/** O que a tentativa fez com a vez do número: nada, gastou sem enviar (número fora do ar, Evolution fora) ou enviou de verdade (reservou e foi ao POST, com qualquer desfecho). */
+	enum Vez {
+		NENHUMA, GASTA, ENVIOU
+	}
+
+	Vez tentarComVez(Compromisso c, String tipo, long numeroDaVolta, Contexto ctx) {
 		var resolvido = conversas.resolver(c, ctx.numeros());
 		var alvo = resolvido.alvo();
 		if (alvo == null) {
 			pular(c, numeroDaVolta, tipo, motivoOu(resolvido.motivo()));
-			return false;
+			return Vez.NENHUMA;
 		}
 		Optional<String> impedido = alvo.conversaId() != null && alvo.jid() != null ? contato.motivoDaConversa(alvo.numeroId(), alvo.conversaId(), alvo.jid())
 				: contato.motivoDoContato(alvo.numeroId(), motivoOu(alvo.telefone()));
 		if (impedido.isPresent()) {
 			pular(c, alvo.numeroId(), tipo, impedido.get());
-			return false;
+			return Vez.NENHUMA;
 		}
 		var garantida = conversas.garantirConversa(alvo, c);
 		var com = garantida.alvo();
@@ -118,15 +127,15 @@ class EnvioDoCompromisso {
 			if (ConversaParaOEnvio.EVOLUTION_FORA.equals(motivo)) {
 				// Nada foi reservado: a próxima volta tenta de novo; a falha conta no ritmo do número
 				freios.depoisDoEnvio(alvo.numeroId(), false, relogio.instant());
-				return true;
+				return Vez.GASTA;
 			}
 			pular(c, alvo.numeroId(), tipo, motivo);
-			return false;
+			return Vez.NENHUMA;
 		}
 		return enviar(c, tipo, com.numeroId(), com.conversaId(), com.jid(), ctx);
 	}
 
-	private boolean enviar(Compromisso c, String tipo, long numeroId, long conversaId, String jid, Contexto ctx) {
+	private Vez enviar(Compromisso c, String tipo, long numeroId, long conversaId, String jid, Contexto ctx) {
 		String texto = texto(c, tipo, ctx);
 		var reservaId = new AtomicLong();
 		Runnable reservar = () -> {
@@ -159,19 +168,19 @@ class EnvioDoCompromisso {
 			resultado = envio.enviarNaConversa(conversaId, texto, registrar, ESPERA_DO_LOCK, reservar);
 		}
 		catch (NaoReservada naoReservada) {
-			return false;
+			return Vez.NENHUMA;
 		}
 		catch (EnvioNaConversa.Recusa recusa) {
 			// Nada foi reservado nem enviado. Conversa ocupada: tenta de novo na próxima volta. Número indisponível: encerra a volta. O resto (conversa não autorizada...) não muda sozinho: pulada, com o motivo
 			log.info("Agenda: {} do compromisso {} não enviada ({})", tipo, c.id(), recusa.codigo());
 			if ("conversa_ocupada".equals(recusa.codigo())) {
-				return false;
+				return Vez.NENHUMA;
 			}
 			if ("numero_indisponivel".equals(recusa.codigo())) {
-				return true;
+				return Vez.GASTA;
 			}
 			pular(c, numeroId, tipo, recusa.codigo());
-			return false;
+			return Vez.NENHUMA;
 		}
 		catch (CancellationException interrompida) {
 			// O desligamento no meio do envio: pode ter saído, então a reserva vira incerta antes de subir a interrupção
@@ -187,10 +196,10 @@ class EnvioDoCompromisso {
 			// Depois da reserva não se sabe se saiu: incerta (nunca reenviada), conta no ritmo do número
 			log.error("Agenda: falha no envio {} do compromisso {} depois da reserva; fica incerta ({})", tipo, c.id(), erro.getClass().getSimpleName());
 			fechar(reservaId.get(), numeroId, "incerta", null);
-			return true;
+			return Vez.ENVIOU;
 		}
 		fechar(reservaId.get(), numeroId, resultado.ok() ? "enviada" : resultado.incerto() ? "incerta" : "falhou", resultado.ok() ? resultado.waMsgId() : null);
-		return true;
+		return Vez.ENVIOU;
 	}
 
 	private void fechar(long reservaId, long numeroId, String desfecho, @Nullable String waMsgId) {

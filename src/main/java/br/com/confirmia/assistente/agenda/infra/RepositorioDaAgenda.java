@@ -755,11 +755,14 @@ public class RepositorioDaAgenda {
 
 	/** O desfecho de um envio do número: o próximo envio só depois de {@code proximo}; falha soma, sucesso zera, e {@code pausaApos} falhas seguidas pausam até {@code pausadoAte}. */
 	public void registrarDesfechoDoNumero(long numeroId, boolean ok, Instant proximo, int pausaApos, Instant pausadoAte) {
-		jdbc.sql("INSERT INTO agenda_envio_numero (numero_id, proximo_envio_em, falhas_seguidas) VALUES (?, ?, ?) "
+		// Sem linha prévia a mesma regra vale: uma falha com limite de 1 já pausa (e zera a conta)
+		boolean pausaJa = !ok && pausaApos <= 1;
+		jdbc.sql("INSERT INTO agenda_envio_numero (numero_id, proximo_envio_em, falhas_seguidas, pausado_ate) VALUES (?, ?, ?, ?) "
 				+ "ON CONFLICT(tenant_id, numero_id) DO UPDATE SET proximo_envio_em = EXCLUDED.proximo_envio_em, "
 				+ "falhas_seguidas = CASE WHEN ? OR agenda_envio_numero.falhas_seguidas + 1 >= ? THEN 0 ELSE agenda_envio_numero.falhas_seguidas + 1 END, "
 				+ "pausado_ate = CASE WHEN ? THEN NULL WHEN agenda_envio_numero.falhas_seguidas + 1 >= ? THEN CAST(? AS timestamptz) ELSE agenda_envio_numero.pausado_ate END")
-				.params(numeroId, ts(proximo), ok ? 0 : 1, ok, pausaApos, ok, pausaApos, ts(pausadoAte)).update();
+				.params(java.util.Arrays.asList(numeroId, ts(proximo), ok || pausaJa ? 0 : 1, pausaJa ? ts(pausadoAte) : null, ok, pausaApos, ok, pausaApos,
+						ts(pausadoAte))).update();
 	}
 
 	/** Reserva o aviso do dia ({@code sem_confirmacao}, {@code teto}): verdadeiro se foi esta chamada, falso se o dia já tinha o aviso deste tipo para o número. */

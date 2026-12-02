@@ -77,8 +77,9 @@ class ElegibilidadeDoContato {
 
 	/** O mesmo que {@link ContatosIgnorados#chaveSql}: sem o sufixo de pessoa e com o celular brasileiro sem o nono dígito. */
 	static String chave(String contato) {
-		String sem = contato.replaceFirst("@s\\.whatsapp\\.net$", "");
-		return sem.replaceFirst("^(55[0-9]{2})9([0-9]{8})$", "$1$2");
+		// \z (fim absoluto), como o $ do PostgreSQL: o $ do Java também casa antes de um \n final
+		String sem = contato.replaceFirst("@s\\.whatsapp\\.net\\z", "");
+		return sem.replaceFirst("^(55[0-9]{2})9([0-9]{8})\\z", "$1$2");
 	}
 
 	/** Os jids que a chave pode ter sido gravada como: com e sem o nono dígito, com o sufixo de pessoa e sem ele. */
