@@ -431,7 +431,7 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 		if (profissional == null) {
 			return null;
 		}
-		return lendo(() -> repositorio.contarProfissionaisAtivos(compromisso.agendaId()) > 1 ? profissional : null);
+		return lendo(() -> repositorio.contarProfissionaisAtivos(compromisso.agendaId()) > 1 ? java.util.Optional.of(profissional) : java.util.Optional.<String>empty()).orElse(null);
 	}
 
 	@Override

@@ -39,6 +39,11 @@ public abstract class BaseDaConfirmacao extends BaseDaAgendaNaIa {
 		return LocalDateTime.of(2026, 10, dia, hora, minuto).atZone(SP).toInstant();
 	}
 
+	/** O relógio na sexta 16/10 à hora local de São Paulo. */
+	protected void sextaAs(int hora, int minuto) {
+		relogio.definir(LocalDateTime.of(2026, 10, 16, hora, minuto));
+	}
+
 	private static OffsetDateTime ts(Instant i) {
 		return OffsetDateTime.ofInstant(i, ZoneOffset.UTC);
 	}
