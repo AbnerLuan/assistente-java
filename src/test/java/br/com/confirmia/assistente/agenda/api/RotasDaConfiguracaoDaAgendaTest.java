@@ -433,9 +433,11 @@ class RotasDaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 			assertThat(status(r)).as(ruim[1]).isEqualTo(422);
 			assertThat(texto(r)).contains(ruim[0]).contains(ruim[2]);
 		}
-		var ok = put(responsavel, "/configuracao", "{\"texto_confirmacao\":\"  Oi {nome}! {servico} {dia}, {hora}, com {profissional} ({negocio}).  \",\"aviso_sem_confirmacao_hora\":\"09:10\"}");
+		var ok = put(responsavel, "/configuracao",
+				"{\"texto_confirmacao\":\"  Oi {nome}! {servico} {dia}, {hora}, com {profissional} ({negocio}).  \",\"aviso_sem_confirmacao_hora\":\"09:10\"}");
 		assertThat(status(ok)).as(texto(ok)).isEqualTo(200);
-		assertThat(corpo(ok).get("agenda").get("texto_confirmacao").asString()).isEqualTo("Oi {nome}! {servico} {dia}, {hora}, com {profissional} ({negocio}).");
+		assertThat(corpo(ok).get("agenda").get("texto_confirmacao").asString())
+				.isEqualTo("Oi {nome}! {servico} {dia}, {hora}, com {profissional} ({negocio}).");
 		assertThat(corpo(ok).get("agenda").get("aviso_sem_confirmacao_hora").asString()).isEqualTo("09:10");
 		var hora = put(responsavel, "/configuracao", "{\"aviso_sem_confirmacao_hora\":\"25:00\"}");
 		assertThat(status(hora)).isEqualTo(422);

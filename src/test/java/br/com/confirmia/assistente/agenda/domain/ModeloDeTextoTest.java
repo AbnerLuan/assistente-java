@@ -32,6 +32,7 @@ class ModeloDeTextoTest {
 	@Test
 	void montar_troca_as_chaves_e_arruma_o_espaco_da_chave_vazia() {
 		var valores = Map.of("nome", "Ana", "servico", "Corte", "dia", "amanhã, quinta, 12/12", "hora", "15:00", "profissional", "", "negocio", "Studio");
-		assertThat(ModeloDeTexto.montar("Oi, {nome}! {servico} {dia}, às {hora} {profissional}. {negocio}", valores)).isEqualTo("Oi, Ana! Corte amanhã, quinta, 12/12, às 15:00. Studio");
+		assertThat(ModeloDeTexto.montar("Oi, {nome}! {servico} {dia}, às {hora} {profissional}. {negocio}", valores))
+				.isEqualTo("Oi, Ana! Corte amanhã, quinta, 12/12, às 15:00. Studio");
 	}
 }

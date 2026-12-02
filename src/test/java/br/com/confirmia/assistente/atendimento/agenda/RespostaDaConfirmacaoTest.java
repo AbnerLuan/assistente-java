@@ -15,8 +15,9 @@ import br.com.confirmia.assistente.agenda.PedidoDeMarcacao;
 class RespostaDaConfirmacaoTest extends BaseDaConfirmacao {
 
 	private long marcado(long conversa) {
-		var c = operacoesDaAgenda.marcar(new PedidoDeMarcacao(1, 1L, null, sexta(10, 0), null, null, new PedidoDeMarcacao.Contato(conversa, "Ana", null), Origem.PAINEL, false,
-				false, "", null, Autor.painel(7)));
+		var c = operacoesDaAgenda
+				.marcar(new PedidoDeMarcacao(1, 1L, null, sexta(10, 0), null, null, new PedidoDeMarcacao.Contato(conversa, "Ana", null), Origem.PAINEL, false,
+						false, "", null, Autor.painel(7)));
 		// criado há cinco dias (o evento só aceita inclusão: o dono o ajusta)
 		semearAg("UPDATE agenda_evento SET em = em - interval '5 days' WHERE compromisso_id = " + c.id());
 		semearAg("UPDATE agenda_compromisso SET criado_em = criado_em - interval '5 days' WHERE id = " + c.id());
@@ -33,7 +34,8 @@ class RespostaDaConfirmacaoTest extends BaseDaConfirmacao {
 		roteiro(ferramenta("agenda_confirmar", Map.of("compromisso_id", c)), responder("Confirmado! Até amanhã."));
 		cicloCom("sim");
 		assertThat(jdbc.sql("SELECT situacao FROM agenda_compromisso WHERE id = ?").param(c).query(String.class).single()).isEqualTo("confirmado");
-		assertThat(jdbc.sql("SELECT origem FROM agenda_evento WHERE compromisso_id = ? AND tipo = 'confirmado'").param(c).query(String.class).single()).isEqualTo("ia");
+		assertThat(jdbc.sql("SELECT origem FROM agenda_evento WHERE compromisso_id = ? AND tipo = 'confirmado'").param(c).query(String.class).single())
+				.isEqualTo("ia");
 		assertThat(chamadas().getFirst().usuario()).contains("(confirmação pedida em 15/10)");
 		assertThat(enviadasAo(CLI)).last().isEqualTo("Confirmado! Até amanhã.");
 	}
@@ -46,9 +48,11 @@ class RespostaDaConfirmacaoTest extends BaseDaConfirmacao {
 		assertThat(laco.voltarEmCadaCliente()).isEqualTo(1);
 
 		roteiro(ferramenta("agenda_horarios", Map.of("servico_id", 1, "a_partir_de", "2026-10-16")),
-				ferramenta("agenda_remarcar", Map.of("compromisso_id", c, "novo_inicio", "2026-10-16T15:00:00-03:00")), responder("Remarcado para sexta, 16/10, às 15:00."));
+				ferramenta("agenda_remarcar", Map.of("compromisso_id", c, "novo_inicio", "2026-10-16T15:00:00-03:00")),
+				responder("Remarcado para sexta, 16/10, às 15:00."));
 		cicloCom("não posso, tem sexta à tarde?");
-		assertThat(jdbc.sql("SELECT inicio FROM agenda_compromisso WHERE id = ?").param(c).query(java.sql.Timestamp.class).single().toInstant()).isEqualTo(sexta(15, 0));
+		assertThat(jdbc.sql("SELECT inicio FROM agenda_compromisso WHERE id = ?").param(c).query(java.sql.Timestamp.class).single().toInstant())
+				.isEqualTo(sexta(15, 0));
 		for (int i = 0; i < 4; i++) {
 			passarEVoltar(200);
 		}

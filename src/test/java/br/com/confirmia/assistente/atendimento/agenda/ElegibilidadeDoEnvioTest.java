@@ -31,7 +31,8 @@ class ElegibilidadeDoEnvioTest extends BaseDaConfirmacao {
 		long c = compromisso("Sem", null, semInteresse, sexta(11, 0), "marcado");
 		long d = compromisso("Nina", null, null, sexta(12, 0), "marcado");
 		semearAg("INSERT INTO bloqueio_contato (numero_id, jid, motivo, criado_em) VALUES (" + numA + ", '" + CLI + "', 'teste', now())");
-		semearAg("INSERT INTO contato_ignorado (numero_id, contato, criado_em, criado_por) VALUES (" + numA + ", '" + CLI2.replace(SUFIXO, "") + "', now(), 'teste')");
+		semearAg("INSERT INTO contato_ignorado (numero_id, contato, criado_em, criado_por) VALUES (" + numA + ", '" + CLI2.replace(SUFIXO, "")
+				+ "', now(), 'teste')");
 		semearAg("INSERT INTO contato_sem_retomada (numero_id, jid, origem, criado_em) VALUES (" + numA + ", '" + CLI3 + "', 'palavra', now())");
 
 		for (int i = 0; i < 6; i++) {

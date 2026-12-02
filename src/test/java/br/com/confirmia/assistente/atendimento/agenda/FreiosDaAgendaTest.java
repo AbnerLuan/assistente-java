@@ -40,7 +40,8 @@ class FreiosDaAgendaTest extends BaseDaConfirmacao {
 			long folga = Duration.between(enviadasEm.get(i - 1), enviadasEm.get(i)).toSeconds();
 			assertThat(folga).as("espaço entre a %dª e a %dª", i, i + 1).isBetween(45L, 240L);
 		}
-		assertThat(jdbc.sql("SELECT count(*) FROM agenda_envio WHERE tipo = 'confirmacao' AND estado = 'pulada' AND motivo = 'teto'").query(Long.class).single())
+		assertThat(
+				jdbc.sql("SELECT count(*) FROM agenda_envio WHERE tipo = 'confirmacao' AND estado = 'pulada' AND motivo = 'teto'").query(Long.class).single())
 				.isEqualTo(60);
 		var grupo = enviadasAo(GRUPO_INTERNO);
 		assertThat(grupo).as("o aviso do limite sai uma vez").hasSize(1);
@@ -57,7 +58,8 @@ class FreiosDaAgendaTest extends BaseDaConfirmacao {
 		long c = compromisso("Ana", null, conversa, sexta(10, 0), "marcado");
 		long outra = conversaDe(CLI2, "Beto");
 		semearAg("INSERT INTO retomada_envio (conversa_id, inicio_da_sequencia, tentativa, estado, reservada_em, enviada_em) VALUES (" + outra + ", '"
-				+ relogio.instant().minus(Duration.ofDays(1)) + "', 1, 'enviada', '" + relogio.instant().minusSeconds(20) + "', '" + relogio.instant().minusSeconds(20) + "')");
+				+ relogio.instant().minus(Duration.ofDays(1)) + "', 1, 'enviada', '" + relogio.instant().minusSeconds(20) + "', '"
+				+ relogio.instant().minusSeconds(20) + "')");
 
 		assertThat(laco.voltarEmCadaCliente()).as("20 s depois da retomada: espera").isZero();
 		assertThat(enviadasAo(CLI)).isEmpty();
