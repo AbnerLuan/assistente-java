@@ -70,6 +70,10 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 		this.retratos = new RetratosDaAgenda(repositorio);
 	}
 
+	private static long idDa(Agenda agenda) {
+		return Objects.requireNonNull(agenda.id());
+	}
+
 	private static ErroDaAgenda naoEncontrado() {
 		return new ErroDaAgenda("nao_encontrado");
 	}
@@ -87,7 +91,7 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 
 	private VisaoDaConfiguracao ler() {
 		Agenda agenda = agendaDoCliente();
-		long id = agenda.id();
+		long id = idDa(agenda);
 		var agora = relogio.instant();
 		Map<Long, Long> porRecurso = repositorio.futurosPorRecurso(id, agora);
 		Map<Long, Long> porServico = repositorio.futurosPorServico(id, agora);
@@ -108,7 +112,7 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 	// --- compromissos e bloqueios ---
 
 	private List<CompromissoVisto> vistos(Agenda agenda, List<Compromisso> compromissos) {
-		Map<Long, String> nomes = repositorio.nomesDosServicos(agenda.id());
+		Map<Long, String> nomes = repositorio.nomesDosServicos(idDa(agenda));
 		return compromissos.stream().map(c -> new CompromissoVisto(c, c.servicoId() == null ? null : nomes.get(c.servicoId()))).toList();
 	}
 
@@ -116,7 +120,7 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 	public CompromissoVisto compromisso(long id) {
 		return lendo(() -> {
 			Agenda agenda = agendaDoCliente();
-			Compromisso c = repositorio.compromisso(id, false).filter(x -> x.agendaId() == agenda.id()).orElseThrow(ConsultasDaAgendaPadrao::naoEncontrado);
+			Compromisso c = repositorio.compromisso(id, false).filter(x -> x.agendaId() == idDa(agenda)).orElseThrow(ConsultasDaAgendaPadrao::naoEncontrado);
 			return vistos(agenda, List.of(c)).getFirst();
 		});
 	}
@@ -130,23 +134,23 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 		return lendo(() -> {
 			Agenda agenda = agendaDoCliente();
 			ZoneId fuso = ZoneId.of(agenda.fuso());
-			return vistos(agenda, repositorio.compromissosDoPeriodo(agenda.id(), comecoDoDia(de, fuso), comecoDoDia(ate.plusDays(1), fuso), recursoId, comCancelados));
+			return vistos(agenda, repositorio.compromissosDoPeriodo(idDa(agenda), comecoDoDia(de, fuso), comecoDoDia(ate.plusDays(1), fuso), recursoId, comCancelados));
 		});
 	}
 
 	@Override
 	public boolean conversaDaAgenda(long conversaId) {
-		return lendo(() -> repositorio.conversaDeNumeroDaAgenda(agendaDoCliente().id(), conversaId));
+		return lendo(() -> repositorio.conversaDeNumeroDaAgenda(idDa(agendaDoCliente()), conversaId));
 	}
 
 	@Override
 	public List<CompromissoVisto> compromissosDaConversa(long conversaId) {
 		return lendo(() -> {
 			Agenda agenda = agendaDoCliente();
-			if (!repositorio.conversaDeNumeroDaAgenda(agenda.id(), conversaId)) {
+			if (!repositorio.conversaDeNumeroDaAgenda(idDa(agenda), conversaId)) {
 				throw naoEncontrado();
 			}
-			return vistos(agenda, repositorio.compromissosFuturosDaConversa(agenda.id(), conversaId, relogio.instant(), LIMITE_DA_CONVERSA));
+			return vistos(agenda, repositorio.compromissosFuturosDaConversa(idDa(agenda), conversaId, relogio.instant(), LIMITE_DA_CONVERSA));
 		});
 	}
 
@@ -155,7 +159,7 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 		return lendo(() -> {
 			Agenda agenda = agendaDoCliente();
 			ZoneId fuso = ZoneId.of(agenda.fuso());
-			return repositorio.bloqueiosDoPeriodo(agenda.id(), comecoDoDia(de, fuso), comecoDoDia(ate.plusDays(1), fuso));
+			return repositorio.bloqueiosDoPeriodo(idDa(agenda), comecoDoDia(de, fuso), comecoDoDia(ate.plusDays(1), fuso));
 		});
 	}
 
@@ -166,7 +170,7 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 			if (!pedido.fim().isAfter(pedido.inicio())) {
 				return List.<CompromissoVisto>of();
 			}
-			var afetados = repositorio.compromissosDoPeriodo(agenda.id(), pedido.inicio(), pedido.fim(), pedido.recursoId(), false);
+			var afetados = repositorio.compromissosDoPeriodo(idDa(agenda), pedido.inicio(), pedido.fim(), pedido.recursoId(), false);
 			return vistos(agenda, afetados);
 		});
 	}
@@ -185,7 +189,9 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 			throw new ErroDaAgenda("no_passado");
 		}
 		if (movido != null) {
-			repositorio.compromisso(movido, false).filter(c -> c.agendaId() == agenda.id()).orElseThrow(ConsultasDaAgendaPadrao::naoEncontrado);
+			if (repositorio.compromisso(movido, false).filter(c -> c.agendaId() == idDa(agenda)).isEmpty()) {
+				throw naoEncontrado();
+			}
 		}
 		Instant fim;
 		List<RecursoEscolhido> recursos;
@@ -208,11 +214,11 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 				if (r.tipo() != e.getKey()) {
 					throw new ErroDaAgenda("recurso_invalido");
 				}
-				recursos.add(new RecursoEscolhido(r.id(), r.tipo(), r.nome()));
+				recursos.add(new RecursoEscolhido(Objects.requireNonNull(r.id()), r.tipo(), r.nome()));
 			}
 		}
 		else {
-			servico = repositorio.servico(agenda.id(), p.servicoId()).filter(Servico::ativo).orElseThrow(ConsultasDaAgendaPadrao::naoEncontrado);
+			servico = repositorio.servico(idDa(agenda), p.servicoId()).filter(Servico::ativo).orElseThrow(ConsultasDaAgendaPadrao::naoEncontrado);
 			fim = p.inicio().plusSeconds(servico.duracaoMin() * 60L);
 			recursos = escolherRecursos(agenda, servico, p, fim, movido);
 		}
@@ -235,7 +241,7 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 
 	private Recurso recursoDaAgenda(Agenda agenda, long recursoId) {
 		Recurso r = repositorio.recurso(recursoId).orElseThrow(() -> new ErroDaAgenda("recurso_invalido"));
-		if (r.agendaId() != agenda.id() || !r.ativo()) {
+		if (r.agendaId() != idDa(agenda) || !r.ativo()) {
 			throw new ErroDaAgenda("recurso_invalido");
 		}
 		return r;
@@ -251,7 +257,7 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 		if (p.recursos() != null) {
 			for (var e : p.recursos().entrySet()) {
 				Recurso r = recursoDaAgenda(agenda, e.getValue());
-				if (r.tipo() != e.getKey() || montado.retrato().recursos().stream().noneMatch(rec -> rec.id() == r.id())) {
+				if (r.tipo() != e.getKey() || montado.retrato().recursos().stream().noneMatch(rec -> Objects.equals(rec.id(), r.id()))) {
 					throw new ErroDaAgenda("recurso_invalido");
 				}
 				fixos.put(r.tipo(), r.id());
@@ -269,7 +275,7 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 		if (!Expediente.de(agenda.expedienteJson(), fuso).cabe(total)) {
 			avisos.add(Aviso.FORA_DO_EXPEDIENTE);
 		}
-		for (var b : repositorio.bloqueios(agenda.id(), total.inicio(), total.fim())) {
+		for (var b : repositorio.bloqueios(idDa(agenda), total.inicio(), total.fim())) {
 			if (b.recursoId() == null || recursoIds.contains(b.recursoId())) {
 				avisos.add(Aviso.EM_BLOQUEIO);
 			}
@@ -295,13 +301,13 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 			Instant de = comecoDoDia(hoje, fuso);
 			Instant ate = comecoDoDia(hoje.plusDays(1), fuso);
 			// "do dia" = começa hoje no fuso da agenda
-			var doDia = repositorio.compromissosDoPeriodo(agenda.id(), de, ate, null, false).stream().filter(c -> !c.inicio().isBefore(de)).toList();
+			var doDia = repositorio.compromissosDoPeriodo(idDa(agenda), de, ate, null, false).stream().filter(c -> !c.inicio().isBefore(de)).toList();
 			int confirmados = (int) doDia.stream().filter(c -> c.situacao() == Situacao.CONFIRMADO || c.situacao() == Situacao.ATENDIDO).count();
 			int semConfirmacao = (int) doDia.stream().filter(c -> c.situacao() == Situacao.MARCADO).count();
-			var pendentes = vistos(agenda, repositorio.pendentesFuturos(agenda.id(), agora, LIMITE_DOS_PENDENTES)).stream()
+			var pendentes = vistos(agenda, repositorio.pendentesFuturos(idDa(agenda), agora, LIMITE_DOS_PENDENTES)).stream()
 					.map(v -> new ResumoDeHoje.Pendente(v.compromisso().id(), v.compromisso().inicio(), v.compromisso().contatoNome(), v.servicoNome())).toList();
-			int pelaIa = (int) repositorio.contarCriadosPelaIa(agenda.id(), agora.minus(JANELA_DA_IA));
-			return new ResumoDeHoje(hoje, agenda.ativa(), doDia.size(), confirmados, semConfirmacao, (int) repositorio.contarPendentesFuturos(agenda.id(), agora), pendentes, pelaIa);
+			int pelaIa = (int) repositorio.contarCriadosPelaIa(idDa(agenda), agora.minus(JANELA_DA_IA));
+			return new ResumoDeHoje(hoje, agenda.ativa(), doDia.size(), confirmados, semConfirmacao, (int) repositorio.contarPendentesFuturos(idDa(agenda), agora), pendentes, pelaIa);
 		});
 	}
 }

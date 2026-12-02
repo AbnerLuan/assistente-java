@@ -292,8 +292,8 @@ class CompromissosDaAgendaController {
 		Long id = Pydantic.inteiroDoCaminho(erros, "id", idBruto, 1, MAIOR_ID);
 		erros.lancarSeHouver();
 		long compromissoId = Objects.requireNonNull(id);
-		acao.apply(compromissoId, ctx.autor());
-		return saida(ctx, compromissoId);
+		Compromisso mudado = acao.apply(compromissoId, ctx.autor());
+		return saida(ctx, mudado.id());
 	}
 
 	@PostMapping(BASE + "/compromissos/{id}/aprovar")

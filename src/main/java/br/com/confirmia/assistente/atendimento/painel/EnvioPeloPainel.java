@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.function.Function;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -134,7 +135,7 @@ public class EnvioPeloPainel {
 	 * A reserva da chave (idempotência, at-most-once) em volta de {@link EnvioNaConversa#enviarNaConversa}. {@code texto} e {@code chave} já
 	 * validados. {@code usuarioId} é nulo para o dono, que aparece como {@code login} {@code master}.
 	 */
-	public ResultadoPainel enviarPeloPainel(ConversaDoModulo conversa, Numero numero, String texto, String chave, Long usuarioId,
+	public ResultadoPainel enviarPeloPainel(ConversaDoModulo conversa, Numero numero, String texto, String chave, @Nullable Long usuarioId,
 			String login) {
 		String sha = sha256(texto);
 		// Chave que já tem desfecho não precisa do lock (duplo clique, F5, rede que caiu)
@@ -153,7 +154,7 @@ public class EnvioPeloPainel {
 			limiteDoMinuto(numero.id());
 			jdbc.sql("INSERT INTO atendimento_envio_painel (chave, conversa_id, numero_id, texto_sha256, usuario_id, login, "
 					+ "estado, criado_em) VALUES (?, ?, ?, ?, ?, ?, 'enviando', ?) ON CONFLICT(tenant_id, chave) DO NOTHING")
-					.params(chave, conversa.id(), numero.id(), sha, usuarioId, login, agora()).update();
+					.params(java.util.Arrays.asList(chave, conversa.id(), numero.id(), sha, usuarioId, login, agora())).update();
 		});
 
 		Function<String, Long> registrar = waMsgId -> {

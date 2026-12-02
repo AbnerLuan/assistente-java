@@ -46,4 +46,18 @@ class MaquinaDeEstadosTest {
 		assertThat(MaquinaDeEstados.exigeInicioPassado(Situacao.FALTOU, Acao.ATENDIDO)).isFalse();
 		assertThat(MaquinaDeEstados.exigeInicioPassado(Situacao.MARCADO, Acao.CANCELAR)).isFalse();
 	}
+
+	/** CAG3.10 (unidade): as ações da tela, com o nome da rota, saem da mesma tabela das transições; atendido e falta só com o início passado. */
+	@Test
+	void cag3_10_acoes_da_tela_por_situacao_e_pelo_inicio() {
+		assertThat(MaquinaDeEstados.acoesDaTela(Situacao.PENDENTE, false)).containsExactly("aprovar", "mover", "cancelar");
+		assertThat(MaquinaDeEstados.acoesDaTela(Situacao.PENDENTE, true)).containsExactly("aprovar", "mover", "cancelar");
+		assertThat(MaquinaDeEstados.acoesDaTela(Situacao.MARCADO, false)).containsExactly("confirmar", "mover", "cancelar");
+		assertThat(MaquinaDeEstados.acoesDaTela(Situacao.MARCADO, true)).containsExactly("confirmar", "mover", "cancelar", "atendido", "falta");
+		assertThat(MaquinaDeEstados.acoesDaTela(Situacao.CONFIRMADO, false)).containsExactly("mover", "cancelar");
+		assertThat(MaquinaDeEstados.acoesDaTela(Situacao.CONFIRMADO, true)).containsExactly("mover", "cancelar", "atendido", "falta");
+		assertThat(MaquinaDeEstados.acoesDaTela(Situacao.ATENDIDO, true)).containsExactly("falta");
+		assertThat(MaquinaDeEstados.acoesDaTela(Situacao.FALTOU, true)).containsExactly("atendido");
+		assertThat(MaquinaDeEstados.acoesDaTela(Situacao.CANCELADO, true)).isEmpty();
+	}
 }
