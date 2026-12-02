@@ -78,6 +78,7 @@ const ACOES: Record<string, string> = {
 const FUNCOES_DO_CLIENTE: Record<string, string> = {
   envio_em_massa: 'Envio em massa',
   numeros_whatsapp: 'Números de WhatsApp',
+  agenda: 'Agenda',
 };
 
 type FraseDoCliente = (cliente: string, alvo: Record<string, unknown>) => string;

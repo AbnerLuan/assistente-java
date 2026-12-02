@@ -134,6 +134,17 @@ class GoldenAtendimentoTest extends GoldenBase {
 		l.add(new Erro("POST " + A + "/sugestoes/{pedido_id}/avaliacao", "422", "POST", A + "/sugestoes/1/avaliacao", "{}"));
 		l.add(new Erro("POST " + A + "/sugestoes/{pedido_id}/avaliacao", "404", "POST", A + "/sugestoes/" + INEX + "/avaliacao",
 				"{\"avaliacao\":\"boa\"}"));
+		// Spec AG2: com a chave assistente.agenda.ativo desligada (o padrão) e a função agenda desligada, as nove rotas de configurar a agenda respondem 404 antes de ler qualquer tabela dela
+		String ag = "/api/cliente/agenda";
+		l.add(new Erro("GET " + ag + "/configuracao", "404", "GET", ag + "/configuracao", null));
+		l.add(new Erro("PUT " + ag + "/configuracao", "404", "PUT", ag + "/configuracao", "{}"));
+		l.add(new Erro("POST " + ag + "/recursos", "404", "POST", ag + "/recursos", "{\"tipo\":\"profissional\",\"nome\":\"Carla\"}"));
+		l.add(new Erro("PUT " + ag + "/recursos/{id}", "404", "PUT", ag + "/recursos/1", "{}"));
+		l.add(new Erro("POST " + ag + "/servicos", "404", "POST", ag + "/servicos", "{\"nome\":\"Corte\",\"duracao_min\":30}"));
+		l.add(new Erro("PUT " + ag + "/servicos/{id}", "404", "PUT", ag + "/servicos/1", "{}"));
+		l.add(new Erro("POST " + ag + "/servicos/sugestao", "404", "POST", ag + "/servicos/sugestao", null));
+		l.add(new Erro("POST " + ag + "/ligar", "404", "POST", ag + "/ligar", null));
+		l.add(new Erro("POST " + ag + "/desligar", "404", "POST", ag + "/desligar", null));
 		l.add(new Erro("POST /gateway/retorno", "sem-gateway", "POST", "/gateway/retorno", "{}"));
 		l.add(new Erro("POST /gateway/retorno/", "404", "POST", "/gateway/retorno/", "{}"));
 		return l;

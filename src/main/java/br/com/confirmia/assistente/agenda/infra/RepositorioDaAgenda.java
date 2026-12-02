@@ -13,6 +13,7 @@ import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.agenda.Agenda;
 import br.com.confirmia.assistente.agenda.Bloqueio;
@@ -25,11 +26,14 @@ import br.com.confirmia.assistente.agenda.Situacao;
 import br.com.confirmia.assistente.agenda.Tipo;
 import br.com.confirmia.assistente.agenda.domain.CandidatosDeInicio.Ocupado;
 import br.com.confirmia.assistente.agenda.domain.Intervalo;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * Todo o SQL da agenda (JdbcClient). O cliente vem da conexão (RLS e DEFAULT da coluna): nenhum SQL daqui cita o cliente. Instantes entram como OffsetDateTime UTC e saem como milissegundos
  * desde a época (a borda do banco devolve data como texto no fuso da instalação, e aqui o fuso não pode importar).
  */
+@Component
+@NoPerfilAtendimento
 public class RepositorioDaAgenda {
 
 	private static final String MS = "(extract(epoch from %s) * 1000)::bigint";
@@ -125,6 +129,21 @@ public class RepositorioDaAgenda {
 		jdbc.sql("UPDATE agenda SET ativa = ?, atualizado_em = ? WHERE id = ?").params(ativa, ts(agora), agendaId).update();
 	}
 
+	/** A agenda do cliente nas rotas de configurar (DAG2.3): a criada pelo padrão; sem ela, a de menor id. */
+	public Optional<Agenda> agendaDoCliente() {
+		return jdbc.sql("SELECT " + COLUNAS_AGENDA + " FROM agenda ORDER BY criada_pelo_padrao DESC, id LIMIT 1").query((rs, i) -> agenda(rs)).optional();
+	}
+
+	public Optional<Instant> ligadaEm(long agendaId) {
+		return jdbc.sql("SELECT " + ms("ligada_em") + " AS ligada FROM agenda WHERE id = ? AND ligada_em IS NOT NULL").param(agendaId)
+				.query((rs, i) -> Instant.ofEpochMilli(rs.getLong("ligada"))).optional();
+	}
+
+	/** Grava a primeira ativação e nunca a limpa (DAG2.6). */
+	public void marcarLigada(long agendaId, Instant agora) {
+		jdbc.sql("UPDATE agenda SET ligada_em = COALESCE(ligada_em, ?) WHERE id = ?").params(ts(agora), agendaId).update();
+	}
+
 	public long contarAgendas() {
 		return jdbc.sql("SELECT count(*) FROM agenda").query(Long.class).single();
 	}
@@ -191,6 +210,29 @@ public class RepositorioDaAgenda {
 
 	public List<Servico> servicosAtivos(long agendaId) {
 		return jdbc.sql("SELECT " + COLUNAS_SERVICO + " FROM agenda_servico WHERE agenda_id = ? AND ativo ORDER BY id").param(agendaId).query((rs, i) -> servico(rs)).list();
+	}
+
+	/** Todos os serviços da agenda, os desativados também (a tela da configuração). */
+	public List<Servico> servicosDaAgenda(long agendaId) {
+		return jdbc.sql("SELECT " + COLUNAS_SERVICO + " FROM agenda_servico WHERE agenda_id = ? ORDER BY id").param(agendaId).query((rs, i) -> servico(rs)).list();
+	}
+
+	/** Compromissos futuros em aberto (pendente, marcado ou confirmado) por serviço. */
+	public java.util.Map<Long, Long> futurosPorServico(long agendaId, Instant agora) {
+		var mapa = new java.util.HashMap<Long, Long>();
+		jdbc.sql("SELECT servico_id, count(*) AS n FROM agenda_compromisso WHERE agenda_id = ? AND servico_id IS NOT NULL AND inicio > ? "
+				+ "AND situacao IN ('pendente', 'marcado', 'confirmado') GROUP BY servico_id").params(agendaId, ts(agora))
+				.query((rs, i) -> mapa.put(rs.getLong("servico_id"), rs.getLong("n"))).list();
+		return mapa;
+	}
+
+	/** Compromissos futuros em aberto (pendente, marcado ou confirmado) por recurso ocupado. */
+	public java.util.Map<Long, Long> futurosPorRecurso(long agendaId, Instant agora) {
+		var mapa = new java.util.HashMap<Long, Long>();
+		jdbc.sql("SELECT o.recurso_id, count(DISTINCT c.id) AS n FROM agenda_ocupacao o JOIN agenda_compromisso c ON c.id = o.compromisso_id WHERE c.agenda_id = ? "
+				+ "AND c.inicio > ? AND c.situacao IN ('pendente', 'marcado', 'confirmado') GROUP BY o.recurso_id").params(agendaId, ts(agora))
+				.query((rs, i) -> mapa.put(rs.getLong("recurso_id"), rs.getLong("n"))).list();
+		return mapa;
 	}
 
 	public List<Long> recursoIdsDoServico(long servicoId) {
@@ -262,6 +304,14 @@ public class RepositorioDaAgenda {
 	public void atualizarSituacao(long compromissoId, Situacao situacao, @Nullable Instant pendenteAte, Instant agora) {
 		jdbc.sql("UPDATE agenda_compromisso SET situacao = ?, pendente_ate = ?, atualizado_em = ? WHERE id = ?")
 				.params(Arrays.asList(situacao.valor(), pendenteAte == null ? null : ts(pendenteAte), ts(agora), compromissoId)).update();
+	}
+
+	public boolean conversaExiste(long conversaId) {
+		return jdbc.sql("SELECT count(*) FROM conversa WHERE id = ?").param(conversaId).query(Long.class).single() > 0;
+	}
+
+	public void definirEncaixe(long compromissoId, boolean encaixe) {
+		jdbc.sql("UPDATE agenda_compromisso SET encaixe = ? WHERE id = ?").params(encaixe, compromissoId).update();
 	}
 
 	public void atualizarHorario(long compromissoId, Instant inicio, Instant fim, Situacao situacao, @Nullable Instant pendenteAte, Instant agora) {

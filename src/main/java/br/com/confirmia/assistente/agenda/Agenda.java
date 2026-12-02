@@ -17,4 +17,9 @@ public record Agenda(@Nullable Long id, String nome, String fuso, String expedie
 		return new Agenda(novoId, nome, fuso, expedienteJson, ativa, modoIa, antecedenciaMin, horizonteDias, passoMin, ofertas, maxFuturosPorContato, iaAlteraAteHoras,
 				distribuicao, sugerirAposFaltas, pendenteValidadeMin, confirmacaoAtiva, confirmacaoHora, lembreteMinAntes, listaDeEspera, textoConfirmacao, textoLembrete);
 	}
+
+	public Agenda comAtiva(boolean novaAtiva) {
+		return new Agenda(id, nome, fuso, expedienteJson, novaAtiva, modoIa, antecedenciaMin, horizonteDias, passoMin, ofertas, maxFuturosPorContato, iaAlteraAteHoras, distribuicao,
+				sugerirAposFaltas, pendenteValidadeMin, confirmacaoAtiva, confirmacaoHora, lembreteMinAntes, listaDeEspera, textoConfirmacao, textoLembrete);
+	}
 }

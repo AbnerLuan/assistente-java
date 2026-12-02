@@ -81,7 +81,9 @@
   min-width: 0;
   max-width: 100%;
   padding: var(--otz-space-sm);
-  border: var(--otz-border-width-thin) solid var(--otz-color-border-subtle);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-border-subtle);
   border-radius: var(--otz-radius-card);
 }
 
@@ -123,8 +125,10 @@
   flex: none;
   width: var(--otz-space-lg);
   height: var(--otz-space-lg);
-  border-radius: 50%;
-  border: var(--otz-border-width-thin) solid var(--otz-color-border-control);
+  border-radius: var(--otz-radius-pill);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-border-control);
   font: var(--otz-typography-label);
 }
 

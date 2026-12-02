@@ -67,7 +67,27 @@ public class RegistroDeUso {
 		}
 	}
 
-	private static long cabe(BigInteger n) {
+	/** O custo de uma chamada que não é de conversa nenhuma (spec AG2, DAG2.12): {@code conversa_id} nulo e {@code jid} "-". Nunca lança, como {@link #registrar}. */
+	public void registrarSemConversa(String modelo, String tipo, JsonNode usage) {
+		try {
+			ContagensDeUso n = ContagensDeUso.de(usage);
+			double custo = precos.custoUsd(modelo, usage);
+			jdbc.sql("INSERT INTO uso (conversa_id, jid, agente_id, modelo, tipo, tokens_entrada, tokens_cache_lido, tokens_cache_gravado, tokens_saida, buscas_web, custo_usd, criado_em) "
+					+ "VALUES (NULL, '-', NULL, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS timestamptz))")
+					.params(java.util.Arrays.<Object>asList(modelo, tipo, cabe(n.tokensEntrada()), cabe(n.tokensCacheLido()), cabe(n.tokensCacheGravado()), cabe(n.tokensSaida()),
+							cabe(n.buscasWeb()), custo, agora()))
+					.update();
+		}
+		catch (Exception falha) {
+			log.error("Falha ao registrar o custo da chamada ({}, {})", tipo, modelo, falha);
+		}
+	}
+
+	private String agora() {
+		return LocalDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS).format(SEGUNDOS);
+	}
+
+	static long cabe(BigInteger n) {
 		if (n.compareTo(MAIOR_INTEIRO_DO_SQLITE) > 0) {
 			throw new ArithmeticException("Python int too large to convert to SQLite INTEGER");
 		}

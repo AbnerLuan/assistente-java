@@ -135,7 +135,7 @@ código, vale o código** (marcado **[código]**); **[recomendação]** é escol
 
 ## Escopo
 
-1. **Migração V44** (`V44__agenda.sql`): `btree_gist` e as dez tabelas do Modelo (abaixo), com CHECKs, índices, RLS e privilégios;
+1. **Migração V44** (`V44__agenda.sql`): `btree_gist` e as onze tabelas do Modelo (abaixo), com CHECKs, índices, RLS e privilégios;
    `Dockerfile` (`LABEL br.com.confirmia.flyway="44"`); elo `44) echo 43 ;;` em `versao_compativel_com` de
    `deploy/vps/atualizar-java.sh` (a V44 só acrescenta: extensão e tabelas novas; a imagem anterior ignora) e o comentário da tabela de
    compatibilidade; `deploy/tests/test_flyway_no_rollback.py` (o caso "banco além do último elo" passa para 45); nota no
@@ -256,7 +256,7 @@ Alterados:
   `atendimento/DadosIniciaisParaAAgenda.java` (novo, implementa a porta).
 - `src/main/resources/application.properties` (`assistente.agenda.ativo`).
 - Testes de catálogo: `base/teste/SementeDeTodasAsTabelas.java`, `base/cliente/IsolamentoNoBancoTest.java` (`agenda_evento` em
-  `SO_INCLUSAO`; `agenda_numero` em `UMA_POR_PAI`), `logs/BancoDeTesteTest.java` (as dez tabelas); os testes de Acessos do cliente que
+  `SO_INCLUSAO`; `agenda_numero` em `UMA_POR_PAI`), `logs/BancoDeTesteTest.java` (as onze tabelas); os testes de Acessos do cliente que
   listam o catálogo (`isolamento/AcessosDoClienteTest.java`, `frontend/src/app/equipe/acessos-do-cliente/spec-o5-acessos-do-cliente.spec.ts`
   se conferirem a lista exata).
 - Nenhuma rota, nenhum arquivo de `docs/contrato/` (DA1).
@@ -284,7 +284,7 @@ Os dez do pedido (CAG1.1 a CAG1.10), com o cenário fechado, e os que faltavam p
 - **CAG1.6** Cancelar apaga as ocupações na mesma transação e o horário volta à oferta na consulta seguinte; remarcar troca as ocupações
   na mesma transação: em nenhum momento observável os dois horários estão ocupados nem nenhum (leitura concorrente durante a remarcação
   vê o velho ou o novo), e remarcar para horário ocupado mantém o original intacto.
-- **CAG1.7** Um cliente não lê nem grava agenda de outro: em cada uma das dez tabelas novas, a conexão da aplicação como o cliente B não
+- **CAG1.7** Um cliente não lê nem grava agenda de outro: em cada uma das onze tabelas novas, a conexão da aplicação como o cliente B não
   vê as linhas de A, não as altera e não insere linha com `tenant_id` de A; FK composta recusa apontar compromisso de B para conversa,
   número, serviço ou recurso de A; e as operações e o motor chamados no cliente B com ids de A devolvem `nao_encontrado`.
 - **CAG1.8** Dada a agenda em `America/Manaus` com a instalação (`assistente.fuso`, sessão do banco) em `America/Sao_Paulo` e o relógio em
@@ -323,7 +323,7 @@ Os dez do pedido (CAG1.1 a CAG1.10), com o cenário fechado, e os que faltavam p
   conversa com o telefone do titular (com e sem o nono dígito) na agenda do número têm `contato_nome = '(apagado)'`, telefone nulo,
   observação vazia e `conversa_id` nulo, com horário, serviço, situação, ocupações e eventos intactos; compromissos de outro número ou
   outro telefone não mudam; a resposta da rota é idêntica à de hoje.
-- **CAG1.19** A V44 sobe sobre a V43 sem mexer no que existe: cria `btree_gist` como o dono (não superusuário), as dez tabelas com RLS
+- **CAG1.19** A V44 sobe sobre a V43 sem mexer no que existe: cria `btree_gist` como o dono (não superusuário), as onze tabelas com RLS
   ligada e forçada e a política `isolamento_por_cliente`, os privilégios da aplicação (sem UPDATE/DELETE em `agenda_evento`), a restrição
   de exclusão e as FKs (apagar conversa anula `conversa_id`; apagar número tira o `agenda_numero`; apagar compromisso leva ocupações,
   eventos e envios); a imagem anterior sobe sobre o banco na 44 (elo 44 → 43).
@@ -406,5 +406,5 @@ sem rede. Concorrência fora do contexto do Spring (o contexto de teste segura u
    podem passar do limite em 1; a AG4 marca sob o lock da conversa, garantia 8, o que fecha o caso).
 4. **Extração do `HorarioSemanal`** (DA8): mexe em classe do atendimento; mitigado por commit só de mover, mensagens conferidas pelos
    testes atuais do 422 e do horário.
-5. **Tamanho da migração:** dez tabelas de uma vez (decisão do pedido, para não espalhar o schema); o que a AG5–AG7 descobrir de
+5. **Tamanho da migração:** onze tabelas de uma vez (decisão do pedido, para não espalhar o schema); o que a AG5–AG7 descobrir de
    diferente entra por migração própria, sem reescrever a V44.
