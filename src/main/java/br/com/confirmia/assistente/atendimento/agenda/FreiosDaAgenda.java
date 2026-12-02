@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.agenda.EnviosDaAgenda;
@@ -15,6 +15,7 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
  * resposta a quem pediu não espera).
  */
 @Component
+@EnableConfigurationProperties(PropriedadesDosEnviosDaAgenda.class)
 @NoPerfilAtendimento
 class FreiosDaAgenda {
 
@@ -24,9 +25,9 @@ class FreiosDaAgenda {
 	private final EnviosDaAgenda envios;
 	private final int tetoPorNumeroDia;
 
-	FreiosDaAgenda(EnviosDaAgenda envios, @Value("${assistente.agenda.envios.teto-por-numero-dia:40}") int tetoPorNumeroDia) {
+	FreiosDaAgenda(EnviosDaAgenda envios, PropriedadesDosEnviosDaAgenda propriedades) {
 		this.envios = envios;
-		this.tetoPorNumeroDia = tetoPorNumeroDia;
+		this.tetoPorNumeroDia = propriedades.tetoPorNumeroDia();
 	}
 
 	/** Dentro da janela? Fora dela a mensagem espera: o varredor a manda quando abrir (às 08:00). */

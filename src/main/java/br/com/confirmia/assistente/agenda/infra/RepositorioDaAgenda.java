@@ -581,11 +581,20 @@ public class RepositorioDaAgenda {
 				.params(numeroId, ts(desde)).query(Integer.class).single();
 	}
 
-	public List<Long> eventosSemEfeitos(Instant desde, int limite) {
-		return jdbc.sql("SELECT e.id FROM agenda_evento e JOIN agenda_compromisso c ON c.id = e.compromisso_id WHERE e.em >= ? AND c.conversa_id IS NOT NULL "
-				+ "AND e.tipo IN ('criado', 'aprovado', 'remarcado', 'cancelado', 'expirado') "
-				+ "AND NOT EXISTS (SELECT 1 FROM agenda_envio v WHERE v.evento_id = e.id AND v.tipo = 'efeitos_aplicados') ORDER BY e.id LIMIT ?")
-				.params(ts(desde), limite).query(Long.class).list();
+	/** O evento {@code criado} da marcação da conversa com a chave dada, se foi gravado a partir de {@code desde}. */
+	public Optional<Long> eventoDeCriacaoDaMarcacao(long conversaId, String waMsgId, Instant desde) {
+		return jdbc
+				.sql("SELECT max(e.id) FROM agenda_compromisso c JOIN agenda_evento e ON e.compromisso_id = c.id WHERE c.conversa_id = ? AND c.wa_msg_id = ? "
+						+ "AND e.tipo = 'criado' AND e.em >= ?")
+				.params(conversaId, waMsgId, ts(desde)).query(Long.class).optional();
+	}
+
+	public List<Long> eventosSemEfeitos(Instant desde, long depoisDe, int limite) {
+		return jdbc.sql(
+				"SELECT e.id FROM agenda_evento e JOIN agenda_compromisso c ON c.id = e.compromisso_id WHERE e.em >= ? AND e.id > ? AND c.conversa_id IS NOT NULL "
+						+ "AND e.tipo IN ('criado', 'aprovado', 'remarcado', 'cancelado', 'expirado') "
+						+ "AND NOT EXISTS (SELECT 1 FROM agenda_envio v WHERE v.evento_id = e.id AND v.tipo = 'efeitos_aplicados') ORDER BY e.id LIMIT ?")
+				.params(ts(desde), depoisDe, limite).query(Long.class).list();
 	}
 
 	// --- retenção e anonimização ---

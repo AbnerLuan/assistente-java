@@ -67,9 +67,13 @@ class QaIaMarcandoTest extends BaseDaAgendaNaIa {
 
 	private long compromissoDe(long conversaId, String inicioUtc) {
 		long id = jdbc.sql("SELECT nextval(pg_get_serial_sequence('agenda_compromisso','id'))").query(Long.class).single();
-		semearAg("INSERT INTO agenda_compromisso (id, agenda_id, servico_id, conversa_id, contato_nome, inicio, fim, situacao, origem, criado_em, atualizado_em) VALUES (" + id
-				+ ", 1, 1, " + conversaId + ", 'Alheia', '" + inicioUtc + "', ('" + inicioUtc + "'::timestamptz + interval '1 hour'), 'marcado', 'ia', now(), now())",
-				"INSERT INTO agenda_ocupacao (compromisso_id, recurso_id, periodo) VALUES (" + id + ", 1, tstzrange('" + inicioUtc + "'::timestamptz, '" + inicioUtc
+		semearAg(
+				"INSERT INTO agenda_compromisso (id, agenda_id, servico_id, conversa_id, contato_nome, inicio, fim, situacao, origem, criado_em, atualizado_em) VALUES ("
+						+ id
+						+ ", 1, 1, " + conversaId + ", 'Alheia', '" + inicioUtc + "', ('" + inicioUtc
+						+ "'::timestamptz + interval '1 hour'), 'marcado', 'ia', now(), now())",
+				"INSERT INTO agenda_ocupacao (compromisso_id, recurso_id, periodo) VALUES (" + id + ", 1, tstzrange('" + inicioUtc + "'::timestamptz, '"
+						+ inicioUtc
 						+ "'::timestamptz + interval '1 hour', '[)'))");
 		return id;
 	}
@@ -105,10 +109,13 @@ class QaIaMarcandoTest extends BaseDaAgendaNaIa {
 		var s = sessao(c, "qa-1");
 		String emoji121 = "😀".repeat(121);
 		List<String> marcar = List.of("null", "[]", "\"texto\"", "42", "{}", "{\"servico_id\":0,\"inicio\":\"" + SEGUNDA_15H + "\",\"nome\":\"A\"}",
-				"{\"servico_id\":-1,\"inicio\":\"" + SEGUNDA_15H + "\",\"nome\":\"A\"}", "{\"servico_id\":1.5,\"inicio\":\"" + SEGUNDA_15H + "\",\"nome\":\"A\"}",
+				"{\"servico_id\":-1,\"inicio\":\"" + SEGUNDA_15H + "\",\"nome\":\"A\"}",
+				"{\"servico_id\":1.5,\"inicio\":\"" + SEGUNDA_15H + "\",\"nome\":\"A\"}",
 				"{\"servico_id\":99999999999999999999999,\"inicio\":\"" + SEGUNDA_15H + "\",\"nome\":\"A\"}",
-				"{\"servico_id\":null,\"inicio\":\"" + SEGUNDA_15H + "\",\"nome\":\"A\"}", "{\"servico_id\":true,\"inicio\":\"" + SEGUNDA_15H + "\",\"nome\":\"A\"}",
-				"{\"servico_id\":1,\"inicio\":\"2026-10-19T15:00:00\",\"nome\":\"A\"}", "{\"servico_id\":1,\"inicio\":\"2026-13-45T25:61:00-03:00\",\"nome\":\"A\"}",
+				"{\"servico_id\":null,\"inicio\":\"" + SEGUNDA_15H + "\",\"nome\":\"A\"}",
+				"{\"servico_id\":true,\"inicio\":\"" + SEGUNDA_15H + "\",\"nome\":\"A\"}",
+				"{\"servico_id\":1,\"inicio\":\"2026-10-19T15:00:00\",\"nome\":\"A\"}",
+				"{\"servico_id\":1,\"inicio\":\"2026-13-45T25:61:00-03:00\",\"nome\":\"A\"}",
 				"{\"servico_id\":1,\"inicio\":12345,\"nome\":\"A\"}", "{\"servico_id\":1,\"inicio\":\"" + SEGUNDA_15H + "\",\"nome\":null}",
 				"{\"servico_id\":1,\"inicio\":\"" + SEGUNDA_15H + "\",\"nome\":42}", "{\"servico_id\":1,\"inicio\":\"" + SEGUNDA_15H + "\",\"nome\":\"   \"}",
 				"{\"servico_id\":1,\"inicio\":\"" + SEGUNDA_15H + "\",\"nome\":\"" + emoji121 + "\"}",
@@ -190,7 +197,8 @@ class QaIaMarcandoTest extends BaseDaAgendaNaIa {
 
 	@Test
 	void qa_cag4_horarios_no_passado_fora_do_expediente_sem_expediente_e_bloqueado_sao_recusados() {
-		semearAg("INSERT INTO agenda_bloqueio (agenda_id, recurso_id, periodo, motivo, origem, criado_em) VALUES (1, NULL, tstzrange('2026-10-21T13:00:00Z', '2026-10-21T15:00:00Z', '[)'), 'curso', 'painel', now())");
+		semearAg(
+				"INSERT INTO agenda_bloqueio (agenda_id, recurso_id, periodo, motivo, origem, criado_em) VALUES (1, NULL, tstzrange('2026-10-21T13:00:00Z', '2026-10-21T15:00:00Z', '[)'), 'curso', 'painel', now())");
 		var s = sessao(conversa(CLI), "qa-5");
 		// "agora" = sexta 16/10 14:30 SP
 		assertThat(rodar(s, "agenda_marcar", marcarJson("2026-10-16T10:00:00-03:00", "Ana"))).containsEntry("erro", "no_passado");
@@ -234,7 +242,8 @@ class QaIaMarcandoTest extends BaseDaAgendaNaIa {
 		assertThat(passado).containsEntry("ok", true);
 		@SuppressWarnings("unchecked")
 		var opcoes = (List<Map<String, Object>>) passado.get("opcoes");
-		assertThat(opcoes).isNotEmpty().allSatisfy(o -> assertThat(java.time.OffsetDateTime.parse((String) o.get("inicio")).toInstant()).isAfter(Instant.parse("2026-10-16T17:30:00Z")));
+		assertThat(opcoes).isNotEmpty().allSatisfy(
+				o -> assertThat(java.time.OffsetDateTime.parse((String) o.get("inicio")).toInstant()).isAfter(Instant.parse("2026-10-16T17:30:00Z")));
 		var longe = rodar(s, "agenda_horarios", "{\"servico_id\":1,\"a_partir_de\":\"9999-12-31\"}");
 		assertThat(longe).as("sem estourar").containsKey("ok").doesNotContainKey("erro");
 		assertThat((List<?>) longe.get("opcoes")).isEmpty();
@@ -331,7 +340,9 @@ class QaIaMarcandoTest extends BaseDaAgendaNaIa {
 		assertThat(tool(chamadas().get(1).json())).contains("\"ok\":true");
 		assertThat(chamadas().get(2).json().path("messages").get(4).path("content").get(0).path("content").asString()).contains("uma_marcacao_por_vez");
 		assertThat(pedidos().getLast().get("erro")).isEqualTo("fora_do_contrato");
-		assertThat(enviadasAo(CLI)).isEmpty();
+		esperarAte(() -> !enviadasAo(CLI).isEmpty(), 15);
+		assertThat(enviadasAo(CLI)).as("erro depois de uma escrita real: o contato recebe a mensagem padrão do efeito")
+				.containsExactly("Marcado: segunda, 19/10, às 10:00.");
 	}
 
 	@Test
@@ -350,7 +361,8 @@ class QaIaMarcandoTest extends BaseDaAgendaNaIa {
 		assertThat(c.get(3).json().path("messages").get(6).path("content").get(0).path("content").asString()).contains("nao_encontrado");
 		assertThat(jdbc.sql("SELECT situacao FROM agenda_compromisso WHERE id = ?").param(alheio).query(String.class).single()).isEqualTo("marcado");
 		assertThat(contarDaAgenda("agenda_evento")).isEqualTo(ev);
-		assertThat(c.getFirst().usuario()).as("o bloco não mostra o compromisso alheio").doesNotContain("compromisso id=\"" + alheio + "\"").doesNotContain("Alheia");
+		assertThat(c.getFirst().usuario()).as("o bloco não mostra o compromisso alheio").doesNotContain("compromisso id=\"" + alheio + "\"")
+				.doesNotContain("Alheia");
 	}
 
 	// --- 7. idempotência e concorrência ---
@@ -453,13 +465,14 @@ class QaIaMarcandoTest extends BaseDaAgendaNaIa {
 		assertThat(contarDaAgenda("agenda_compromisso")).as("o que a ferramenta gravou ok fica").isEqualTo(1);
 		esperarAte(() -> !enviadasAo(GRUPO_INTERNO).isEmpty(), 15);
 		assertThat(enviadasAo(GRUPO_INTERNO)).hasSize(1);
-		assertThat(enviadasAo(CLI)).as("nenhuma resposta pela metade").isEmpty();
+		esperarAte(() -> !enviadasAo(CLI).isEmpty(), 15);
+		assertThat(enviadasAo(CLI)).as("o contato recebe a mensagem padrão do efeito, uma vez").containsExactly("Marcado: segunda, 19/10, às 15:00.");
 		assertThat(travado(numA, CLI)).isFalse();
 		// o contato escreve de novo: a mesma marcação não duplica (chave diferente: mensagem nova) e o pedido novo roda
 		PonteDasFalsas.nuvemZerar();
 		roteiro(responder("Posso ajudar em algo mais?"));
 		cicloCom("alô?");
-		assertThat(enviadasAo(CLI)).containsExactly("Posso ajudar em algo mais?");
+		assertThat(enviadasAo(CLI)).containsExactly("Marcado: segunda, 19/10, às 15:00.", "Posso ajudar em algo mais?");
 	}
 
 	// --- 9. Evolution fora do ar e varredor ---

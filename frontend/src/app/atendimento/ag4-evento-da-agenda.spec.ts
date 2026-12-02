@@ -31,7 +31,7 @@ function evento(id: number, acao: string, origem: string): EventoAtendimento {
 
 describe('AG4 evento da agenda na linha do tempo', () => {
   it('descreve cada ação com quem fez e o horário, e ignora o que não é da agenda', () => {
-    expect(descricaoDoEventoDaAgenda(evento(1, 'criado', 'ia'))).toMatch(/^📅 Marcado pela IA · 19\/10 às \d\d:\d\d$/);
+    expect(descricaoDoEventoDaAgenda(evento(1, 'criado', 'ia'))).toBe('📅 Marcado pela IA · 19/10/2026 15:00');
     expect(descricaoDoEventoDaAgenda(evento(2, 'aprovado', 'painel'))).toContain('Aprovado pela equipe');
     expect(descricaoDoEventoDaAgenda(evento(3, 'remarcado', 'ia'))).toContain('Remarcado pela IA');
     expect(descricaoDoEventoDaAgenda(evento(4, 'cancelado', 'ia'))).toContain('Cancelado pela IA');

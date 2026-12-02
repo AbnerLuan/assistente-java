@@ -1,3 +1,4 @@
+import { dataHoraSp } from './formatos-da-equipe';
 // O evento "agenda" da linha do tempo da conversa (AG4, DG4.17): o backend grava só a ação, o horário e os ids; o texto sai daqui.
 // Nada do contato aparece (o evento não leva nome nem mensagem).
 export interface EventoDaAgendaMinimo {
@@ -22,13 +23,11 @@ const QUEM: Record<string, string> = {
   sistema: 'pelo sistema',
 };
 
+// O horário no fuso de São Paulo (o do painel), como as outras telas: "19/10/2026 15:00".
 function quando(inicio: unknown): string {
   if (typeof inicio !== 'string') return '';
-  const d = new Date(inicio);
-  if (Number.isNaN(d.getTime())) return '';
-  const dia = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  return ` · ${dia} às ${hora}`;
+  const texto = dataHoraSp(inicio);
+  return texto === '—' ? '' : ` · ${texto}`;
 }
 
 // Null se o evento não é da agenda.

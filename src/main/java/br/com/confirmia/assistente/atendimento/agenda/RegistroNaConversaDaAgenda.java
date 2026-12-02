@@ -34,15 +34,14 @@ class RegistroNaConversaDaAgenda {
 		return OffsetDateTime.ofInstant(i, ZoneOffset.UTC);
 	}
 
-	/** A marcação da IA vira a linha de próximo passo (uma por mensagem do contato). */
-	void gravarMarcacao(long conversaId, long numeroId, String chave, String nome, String procedimento, String texto, boolean pendente, Instant inicio,
-			long compromissoId) {
+	/** A marcação da IA vira a linha de próximo passo, com chave própria ({@code agenda:<compromisso>}): a linha que o {@code decidir} grava na mesma mensagem do contato (chave {@code wa_msg_id}) coexiste com esta. */
+	void gravarMarcacao(long conversaId, long numeroId, String nome, String procedimento, String texto, String situacao, Instant inicio, long compromissoId) {
 		OffsetDateTime agora = ts(relogio.instant());
 		jdbc.sql(
 				"INSERT INTO proximo_passo (conversa_id, numero_id, wa_msg_id, nome, procedimento, preferencia_horario, situacao, inicio, evento_id, criado_em, atualizado_em) "
 						+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING")
-				.params(conversaId, numeroId, chave, nome, procedimento, texto, pendente ? "pre_agendado" : "marcado", ts(inicio), "agenda:" + compromissoId,
-						agora, agora)
+				.params(conversaId, numeroId, "agenda:" + compromissoId, nome, procedimento, texto, situacao, ts(inicio), "agenda:" + compromissoId, agora,
+						agora)
 				.update();
 	}
 

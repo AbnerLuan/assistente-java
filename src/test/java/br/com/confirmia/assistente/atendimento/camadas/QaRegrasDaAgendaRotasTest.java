@@ -55,10 +55,12 @@ class QaRegrasDaAgendaRotasTest extends BaseDaConta {
 
 	@Test
 	void qa_cag4_16_corpo_vazio_nulo_array_texto_vazio_e_so_espacos_dao_422_e_nada_grava() {
-		for (String corpo : new String[]{"", "null", "[]", "\"x\"", "{}", "{\"texto\":\"\"}", "{\"texto\":\"   \\n \"}", "{\"texto\":null}", "{\"texto\":[\"a\"]}", "{not json"}) {
+		for (String corpo : new String[]{"", "null", "[]", "\"x\"", "{}", "{\"texto\":\"\"}", "{\"texto\":\"   \\n \"}", "{\"texto\":null}",
+				"{\"texto\":[\"a\"]}", "{not json"}) {
 			for (String rota : new String[]{"/publicar", "/rascunho"}) {
 				// o rascunho aceita texto vazio (é só o que a tela guarda); a forma errada do corpo ele recusa como o publicar
-				boolean vazioDeRascunho = rota.equals("/rascunho") && (corpo.equals("{}") || corpo.startsWith("{\"texto\":\"") || corpo.equals("{\"texto\":null}"));
+				boolean vazioDeRascunho = rota.equals("/rascunho")
+						&& (corpo.equals("{}") || corpo.startsWith("{\"texto\":\"") || corpo.equals("{\"texto\":null}"));
 				if (vazioDeRascunho) {
 					continue;
 				}

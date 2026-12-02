@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -41,6 +42,7 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 public class EfeitosDaAgenda {
 
 	private static final Logger log = LoggerFactory.getLogger(EfeitosDaAgenda.class);
+	private static final int PAGINA_DO_VARREDOR = 100;
 	private static final ExecutorService EXECUTOR = Executors.newVirtualThreadPerTaskExecutor();
 
 	private final PortaoDaAgenda portao;
@@ -128,15 +130,17 @@ public class EfeitosDaAgenda {
 		String nome = c.contatoNome();
 		boolean pelaIa = ev.origem() == Origem.IA;
 		boolean pendente = c.situacao() == Situacao.PENDENTE || c.pendenteAte() != null;
+		// Os efeitos que mudam estado (próximo passo, mensagem ao contato, transferência) só valem se o compromisso ainda está onde o evento o deixou: os eventos podem chegar fora de ordem
+		// (threads) e o varredor reaplica o adiado depois de a situação ter mudado. O que já não vale só ganha a marca.
+		Situacao situacao = c.situacao();
+		boolean ativo = situacao != Situacao.CANCELADO;
 		boolean completo = true;
 		switch (ev.tipo()) {
 			case "criado" -> {
 				if (pelaIa) {
 					grupo.avisar(eventoId, conversa.numeroId(),
 							pendente ? TextosDaAgenda.avisoAguardando(servico, texto, nome) : TextosDaAgenda.avisoMarcado(servico, texto, nome));
-					if (c.waMsgId() != null) {
-						registro.gravarMarcacao(conversaId, conversa.numeroId(), c.waMsgId(), nome, servico, texto, pendente, c.inicio(), c.id());
-					}
+					registro.gravarMarcacao(conversaId, conversa.numeroId(), nome, servico, texto, situacaoDoPasso(c), c.inicio(), c.id());
 				}
 			}
 			case "remarcado" -> {
@@ -144,26 +148,34 @@ public class EfeitosDaAgenda {
 					grupo.avisar(eventoId, conversa.numeroId(),
 							TextosDaAgenda.avisoRemarcado(servico, consultas.textoDoHorario(ev.deInicio(), profissional(c)), texto, nome));
 				}
-				registro.atualizar(c.id(), c.situacao() == Situacao.PENDENTE ? "pre_agendado" : "marcado", c.inicio(), texto);
+				if (ativo) {
+					registro.atualizar(c.id(), situacaoDoPasso(c), c.inicio(), texto);
+				}
 			}
 			case "cancelado" -> {
 				if (pelaIa) {
 					grupo.avisar(eventoId, conversa.numeroId(), TextosDaAgenda.avisoCancelado(servico, texto, nome));
 				}
-				registro.atualizar(c.id(), "cancelado", null, null);
+				if (!ativo) {
+					registro.atualizar(c.id(), "cancelado", null, null);
+				}
 			}
 			case "aprovado" -> {
-				registro.atualizar(c.id(), "marcado", null, null);
-				completo = aoContato(eventoId, conversa, conversaId, EnviosDaAgenda.APROVADO, TextosDaAgenda.confirmado(servico, texto), servico, texto, nome,
-						false);
+				if (situacao == Situacao.MARCADO || situacao == Situacao.CONFIRMADO) {
+					registro.atualizar(c.id(), "marcado", null, null);
+					completo = aoContato(eventoId, conversa, conversaId, EnviosDaAgenda.APROVADO, TextosDaAgenda.confirmado(servico, texto), servico, texto,
+							nome,
+							false);
+				}
 			}
 			case "expirado" -> {
-				registro.atualizar(c.id(), "pre_agendado", null, null);
-				if (c.origem() == Origem.IA) {
-					grupo.avisar(eventoId, conversa.numeroId(), TextosDaAgenda.avisoVenceu(servico, texto, nome));
-					completo = aoContato(eventoId, conversa, conversaId, EnviosDaAgenda.EXPIRADO, configs.config(conversa.numeroId()).mensagemTransferencia(),
-							servico, texto, nome,
-							true);
+				if (!ativo) {
+					registro.atualizar(c.id(), "pre_agendado", null, null);
+					if (c.origem() == Origem.IA) {
+						grupo.avisar(eventoId, conversa.numeroId(), TextosDaAgenda.avisoVenceu(servico, texto, nome));
+						completo = aoContato(eventoId, conversa, conversaId, EnviosDaAgenda.EXPIRADO,
+								configs.config(conversa.numeroId()).mensagemTransferencia(), servico, texto, nome, true);
+					}
 				}
 			}
 			default -> {
@@ -174,6 +186,15 @@ public class EfeitosDaAgenda {
 			envios.reservar(eventoId, conversa.numeroId(), EnviosDaAgenda.EFEITOS_APLICADOS).ifPresent(id -> envios.concluir(id, "enviada", null));
 		}
 		return completo;
+	}
+
+	/** A situação do próximo passo para o compromisso como está agora. */
+	private static String situacaoDoPasso(Compromisso c) {
+		return switch (c.situacao()) {
+			case CANCELADO -> "cancelado";
+			case PENDENTE -> "pre_agendado";
+			default -> "marcado";
+		};
 	}
 
 	/** O profissional do compromisso (o recurso do tipo profissional), para o texto do horário. */
@@ -189,17 +210,18 @@ public class EfeitosDaAgenda {
 			boolean transferir) {
 		ZoneId fuso = ZoneId.of(consultas.agenda().fuso());
 		Instant agora = relogio.instant();
-		if (!freios.dentroDaJanela(agora, fuso)) {
-			return false;
-		}
+		// DG4.14: no vencimento a conversa passa para a equipe na hora (a equipe precisa saber); só a mensagem do número ao contato espera a janela
 		// A transferência só acontece a partir de "ia": repetir (varredor) acha a conversa já passada por este motivo e segue para a mensagem, que a reserva garante uma vez
 		boolean transferida = !transferir
 				|| locks.comLock(conversa.numeroId(), conversa.jid(), () -> estado.transferir(conversaId, "pre_agendamento", "sistema"))
 				|| jdbc.sql(
 						"SELECT count(*) FROM atendimento_conversa WHERE conversa_id = ? AND estado = 'humano' AND motivo_transferencia = 'pre_agendamento'")
 						.param(conversaId).query(Long.class).single() > 0;
+		if (!freios.dentroDaJanela(agora, fuso)) {
+			return false;
+		}
 		if (freios.tetoAtingido(agora, fuso, conversa.numeroId())) {
-			grupo.avisar(eventoId, conversa.numeroId(),
+			grupo.avisar(eventoId, conversa.numeroId(), EnviosDaAgenda.AVISO_DO_LIMITE,
 					"⚠️ Limite diário de mensagens da agenda: não avisei " + nome + " (" + servico + " · " + horario + "). Avise pelo celular.");
 			return true;
 		}
@@ -213,11 +235,19 @@ public class EfeitosDaAgenda {
 	public int varrer() {
 		int completos = 0;
 		Instant desde = relogio.instant().minus(Duration.ofHours(24));
-		for (long eventoId : envios.semEfeitosAplicados(desde, 100)) {
-			if (aplicar(eventoId)) {
-				completos++;
+		// Em páginas, por id: o que espera a janela (ou nunca completa) não segura os eventos novos atrás dele
+		long depoisDe = 0;
+		while (true) {
+			List<Long> pagina = envios.semEfeitosAplicados(desde, depoisDe, PAGINA_DO_VARREDOR);
+			for (long eventoId : pagina) {
+				if (aplicar(eventoId)) {
+					completos++;
+				}
+				depoisDe = eventoId;
+			}
+			if (pagina.size() < PAGINA_DO_VARREDOR) {
+				return completos;
 			}
 		}
-		return completos;
 	}
 }

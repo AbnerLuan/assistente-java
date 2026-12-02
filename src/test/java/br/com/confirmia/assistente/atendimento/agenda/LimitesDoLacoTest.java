@@ -30,7 +30,10 @@ class LimitesDoLacoTest extends BaseDaAgendaNaIa {
 		cicloCom("quero cortar");
 		assertThat(erroDoPedido()).isEqualTo("fora_do_contrato");
 		assertThat(chamadas()).as("quatro ferramentas executadas e a quinta recusada").hasSize(5);
-		assertThat(enviadasAo(CLI)).isEmpty();
+		esperarAte(() -> !enviadasAo(CLI).isEmpty() && !enviadasAo(GRUPO_INTERNO).isEmpty(), 15);
+		assertThat(enviadasAo(CLI)).as("o contato recebe a mensagem padrão do que foi gravado").containsExactly("Marcado: segunda, 19/10, às 15:00.");
+		assertThat(enviadasAo(GRUPO_INTERNO)).as("e a equipe, o aviso da marcação")
+				.containsExactly("📅 Marcado pela IA: Corte · segunda, 19/10, às 15:00 · Ana");
 		assertThat(contarDaAgenda("agenda_compromisso")).as("a marcação que a ferramenta já tinha devolvido ok fica").isEqualTo(1);
 		esperarAte(() -> contarDaAgenda("agenda_envio") >= 1, 15);
 		assertThat(pedidos().getLast().get("agenda_json").toString()).contains("\"voltas\":5").contains("\"acao\":\"marcar\"");

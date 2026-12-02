@@ -71,8 +71,9 @@ class EfeitosDaAgendaTest extends BaseDaAgendaNaIa {
 		assertThat(operacoesDaAgenda.expirarVencidos()).isEqualTo(1);
 		esperarAte(() -> enviadasAo(GRUPO_INTERNO).size() >= 3, 15);
 		assertThat(enviadasAo(GRUPO_INTERNO)).last().isEqualTo("⌛ Venceu sem aprovação: Corte · terça, 20/10, às 10:00 · Ana");
-		assertThat(enviadasAo(CLI)).as("fora da janela o contato espera").hasSize(3);
-		assertThat(estadoDe(numA, CLI)).isEqualTo("ia");
+		assertThat(enviadasAo(CLI)).as("fora da janela a mensagem ao contato espera").hasSize(3);
+		esperarAte(() -> "humano".equals(estadoDe(numA, CLI)), 15);
+		assertThat(estadoDe(numA, CLI)).as("mas a conversa passa para a equipe na hora (DG4.14)").isEqualTo("humano");
 		assertThat(jdbc.sql("SELECT situacao FROM proximo_passo WHERE evento_id = ?").param("agenda:" + segundo).query(String.class).single())
 				.isEqualTo("pre_agendado");
 

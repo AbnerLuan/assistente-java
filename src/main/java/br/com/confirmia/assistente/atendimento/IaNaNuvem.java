@@ -419,6 +419,7 @@ public class IaNaNuvem {
 		Resultado resultado;
 		VersoesDaIa versoes = VersoesDaIa.NENHUMA;
 		var cancelavel = new ClienteAnthropic.Cancelavel();
+		SessaoDaAgenda sessaoDaAgenda = null;
 		try {
 			ContextoDaIa montado = contexto.montar(config);
 			versoes = montado.versoes();
@@ -433,13 +434,14 @@ public class IaNaNuvem {
 			if (daAgenda.isPresent()) {
 				// AG4: com a agenda valendo, o laço de ferramentas; cada chamada ao modelo grava a linha de uso dela (o custo aconteceu)
 				SessaoDaAgenda sessao = daAgenda.get();
+				sessaoDaAgenda = sessao;
 				parametros.put("messages", montarMensagens(pedido, sessao.bloco()));
 				agenda.preparar(parametros, sessao);
-				String jid = sessao.jid();
 				VersoesDaIa usadas = versoes;
 				resposta = PrazoTotal.executar(prazoTotal, () -> agenda.laco(sessao, parametros, modelo, c -> {
 					JsonNode r = cliente.criar(c, cancelavel);
-					uso.registrar(conversaId, jid, null, modelo, tipo, r.get("usage"), usadas);
+					// o jid é lido a cada chamada: a retenção ou a anonimização pode ter mudado a conversa no meio do laço
+					uso.registrar(conversaId, jidDaConversa(conversaId), null, modelo, tipo, r.get("usage"), usadas);
 					return r;
 				}), cancelavel::cancelar);
 				usage = resposta.get("usage");
@@ -480,6 +482,10 @@ public class IaNaNuvem {
 		}
 		catch (Exception erro) {
 			resultado = interno(pedidoId, erro);
+		}
+		// AG4: se o pedido terminou em erro depois de uma escrita real na agenda, o contato recebe a mensagem padrão do efeito (a recuperação faria o mesmo na subida)
+		if (sessaoDaAgenda != null && resultado.erro() != null) {
+			agenda.avisarSeEscreveu(sessaoDaAgenda);
 		}
 		int duracao = (int) Math.rint((monotonico.nanos() - inicio) / 1e6);
 		resultado = resultado.comDuracao(duracao);

@@ -52,9 +52,8 @@ public class EnviosDaAgendaPadrao implements EnviosDaAgenda {
 	}
 
 	@Override
-	public Optional<Long> ultimoEventoDaMarcacao(long conversaId, String waMsgId) {
-		return Objects.requireNonNull(transacao
-				.execute(status -> repositorio.compromissoPorMensagem(conversaId, waMsgId).flatMap(c -> repositorio.ultimoEventoDoCompromisso(c.id()))));
+	public Optional<Long> ultimoEventoDaMarcacao(long conversaId, String waMsgId, Instant desde) {
+		return repositorio.eventoDeCriacaoDaMarcacao(conversaId, waMsgId, desde);
 	}
 
 	@Override
@@ -63,7 +62,7 @@ public class EnviosDaAgendaPadrao implements EnviosDaAgenda {
 	}
 
 	@Override
-	public List<Long> semEfeitosAplicados(Instant desde, int limite) {
-		return repositorio.eventosSemEfeitos(desde, limite);
+	public List<Long> semEfeitosAplicados(Instant desde, long depoisDe, int limite) {
+		return repositorio.eventosSemEfeitos(desde, depoisDe, limite);
 	}
 }

@@ -7,7 +7,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
@@ -23,6 +23,7 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
  * {@link #voltarEmCadaCliente}). A thread nunca morre por exceção; o desligamento a interrompe e espera até 5 s.
  */
 @Component
+@EnableConfigurationProperties(PropriedadesDasTarefasDoAtendimento.class)
 @NoPerfilAtendimento
 public class LacoDosEfeitosDaAgenda implements SmartLifecycle {
 
@@ -37,11 +38,11 @@ public class LacoDosEfeitosDaAgenda implements SmartLifecycle {
 	private volatile @Nullable Thread laco;
 
 	LacoDosEfeitosDaAgenda(PercursoDosClientes percurso, PortaoDaAgenda portao, EfeitosDaAgenda efeitos,
-			@Value("${assistente.atendimento.tarefas-de-fundo:true}") boolean tarefasDeFundo) {
+			PropriedadesDasTarefasDoAtendimento tarefas) {
 		this.percurso = percurso;
 		this.portao = portao;
 		this.efeitos = efeitos;
-		this.tarefasDeFundo = tarefasDeFundo;
+		this.tarefasDeFundo = tarefas.tarefasDeFundo();
 	}
 
 	/** Uma volta: os efeitos pendentes de cada cliente ativo com a agenda ligada; devolve quantos eventos completou. */

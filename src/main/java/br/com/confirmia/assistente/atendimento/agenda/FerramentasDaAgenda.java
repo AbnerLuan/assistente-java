@@ -308,8 +308,17 @@ public class FerramentasDaAgenda {
 				throw new ArgumentoInvalido();
 			}
 		}
-		if (consultas.servicosParaIa().stream().noneMatch(sv -> sv.id() == servicoId && sv.iaPodeMarcar())) {
-			return Resultado.erro(consultas.servicosParaIa().stream().anyMatch(sv -> sv.id() == servicoId) ? "servico_nao_marcavel_pela_ia" : "nao_encontrado");
+		var servicos = consultas.servicosParaIa();
+		var servico = servicos.stream().filter(sv -> sv.id() == servicoId).findFirst().orElse(null);
+		if (servico == null) {
+			return Resultado.erro("nao_encontrado");
+		}
+		if (!servico.iaPodeMarcar()) {
+			return Resultado.erro("servico_nao_marcavel_pela_ia");
+		}
+		// O profissional preferido tem de existir, estar ativo e atender o serviço (como o agenda_marcar confere): nunca horário de quem não é dele
+		if (recurso != null && !servico.profissionalIds().contains(recurso)) {
+			return Resultado.erro("recurso_invalido");
 		}
 		List<Opcao> livres = motor.horariosLivres(consulta(s, servicoId, de, recurso, periodo));
 		var saida = new LinkedHashMap<String, Object>();

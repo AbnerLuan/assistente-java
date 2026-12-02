@@ -82,5 +82,6 @@ class IaMarcandoTest extends BaseDaAgendaNaIa {
 		String resultado = chamadas.getLast().json().path("messages").get(2).path("content").get(0).path("content").asString();
 		assertThat(resultado).contains("\"erro\":\"horario_ocupado\"").contains("alternativas");
 		assertThat(contarDaAgenda("agenda_compromisso")).as("só o do outro").isEqualTo(1);
+		assertThat(enviadasAo(outro)).as("a resposta não confirma nada").noneMatch(t -> t.startsWith("Marcado"));
 	}
 }

@@ -46,7 +46,7 @@ public class RecuperacaoDaAgenda {
 	}
 
 	/** True se o pedido tem efeito de escrita na agenda (então não se refaz à IA); a mensagem padrão sai agora, uma vez. Nunca lança. */
-	public boolean recuperar(long pedidoDbId, long conversaId, long numeroId) {
+	public boolean recuperar(long pedidoDbId, long conversaId, long numeroId, java.util.function.BooleanSupplier podeEnviar) {
 		try {
 			if (!portao.valeParaCliente()) {
 				return false;
@@ -56,20 +56,45 @@ public class RecuperacaoDaAgenda {
 				return false;
 			}
 			EventoDaAgenda ev = envios.evento(eventoId).orElse(null);
-			String texto = ev == null ? null : texto(ev);
-			if (texto == null) {
+			if (ev == null || texto(ev) == null) {
 				return false;
 			}
-			String jid = jdbc.sql("SELECT jid FROM conversa WHERE id = ?").param(conversaId).query(String.class).optional().orElse(null);
-			if (jid == null) {
+			// As conferências da subida (estado, lista "Não é cliente", mensagem nova): se não passam, o pedido não é refeito e nada é enviado
+			if (!podeEnviar.getAsBoolean()) {
 				return true;
 			}
-			contato.enviar(eventoId, numeroId, conversaId, jid, EnviosDaAgenda.RESPOSTA_DA_AGENDA, texto);
+			String jid = jdbc.sql("SELECT jid FROM conversa WHERE id = ?").param(conversaId).query(String.class).optional().orElse(null);
+			if (jid != null) {
+				avisar(eventoId, numeroId, conversaId, jid);
+			}
 			return true;
 		}
 		catch (RuntimeException falha) {
 			log.error("Agenda: recuperação do pedido {} falhou ({})", pedidoDbId, falha.getClass().getSimpleName());
 			return false;
+		}
+	}
+
+	/** A última escrita real do laço (marcar, remarcar ou cancelar) vira a mensagem padrão ao contato; sem escrita real, nada. */
+	void avisarUltimaEscrita(SessaoDaAgenda sessao) {
+		var efeitos = sessao.efeitos();
+		for (int i = efeitos.size() - 1; i >= 0; i--) {
+			var e = efeitos.get(i);
+			Object acao = e.get("acao");
+			if (Boolean.TRUE.equals(e.get("simulado")) || !(e.get("evento_id") instanceof Number evento)
+					|| !("marcar".equals(acao) || "remarcar".equals(acao) || "cancelar".equals(acao))) {
+				continue;
+			}
+			avisar(evento.longValue(), sessao.numeroId(), sessao.conversaId(), sessao.jid());
+			return;
+		}
+	}
+
+	private void avisar(long eventoId, long numeroId, long conversaId, String jid) {
+		EventoDaAgenda ev = envios.evento(eventoId).orElse(null);
+		String texto = ev == null ? null : texto(ev);
+		if (texto != null) {
+			contato.enviar(eventoId, numeroId, conversaId, jid, EnviosDaAgenda.RESPOSTA_DA_AGENDA, texto);
 		}
 	}
 
@@ -87,7 +112,10 @@ public class RecuperacaoDaAgenda {
 				}
 			}
 		}
-		return envios.ultimoEventoDaMarcacao(conversaId, chaves.porId(pedidoDbId)).orElse(null);
+		var inicio = jdbc.sql("SELECT iniciado_em FROM atendimento_pedido WHERE id = ?").param(pedidoDbId).query(java.time.OffsetDateTime.class).optional()
+				.orElse(null);
+		// Só a marcação gravada depois do início deste pedido é dele: a de outro pedido (a mesma chave, numa retomada) não gera "Marcado" de novo
+		return inicio == null ? null : envios.ultimoEventoDaMarcacao(conversaId, chaves.porId(pedidoDbId), inicio.toInstant()).orElse(null);
 	}
 
 	/** A mensagem padrão do efeito (DG4.12), com o compromisso como está. */

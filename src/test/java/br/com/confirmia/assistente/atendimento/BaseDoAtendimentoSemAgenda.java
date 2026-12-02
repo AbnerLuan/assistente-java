@@ -112,6 +112,7 @@ abstract class BaseDoAtendimentoSemAgenda extends BaseDaNuvem {
 		assertThat(Oraculo12b.JSON.writeValueAsString(pedidos.getFirst().json())).as("o pedido à IA é o do golden")
 				.isEqualTo(Oraculo12b.JSON.writeValueAsString(caso.get("parametros")));
 		assertThat(pedidos.getFirst().texto()).doesNotContain("agenda");
+		assertThat(pedidos().getFirst().get("agenda_json")).as("CAG4.1: agenda_json nulo").isNull();
 		assertThat(leituras()).as("nenhuma tabela agenda_* foi lida").isEqualTo(antes);
 
 		// controle: a mesma medição enxerga uma leitura

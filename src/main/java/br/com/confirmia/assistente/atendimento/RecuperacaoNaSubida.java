@@ -135,7 +135,8 @@ public class RecuperacaoNaSubida {
 		List<RepositorioDePedidos.Pendente> pendentes = pedidos.respondidosSemEnvio();
 		for (RepositorioDePedidos.Pendente p : pendentes) {
 			// AG4, DG4.12: o pedido que já escreveu na agenda não volta à IA; o contato recebe a mensagem padrão do efeito, uma vez (fora da transação)
-			boolean daAgenda = agenda != null && agenda.recuperar(p.id(), p.conversaId(), p.numeroId());
+			boolean daAgenda = agenda != null && agenda.recuperar(p.id(), p.conversaId(), p.numeroId(),
+					() -> podeAvisarDaAgenda(p.conversaId(), p.numeroId(), p.ultimaMsgClienteId()));
 			boolean refeito = estado.emTransacao(() -> {
 				pedidos.descartarComoInterrompido(p.id());
 				EstadoDaConversa.LinhaDeEstado atual = estado.linha(p.conversaId());
@@ -266,6 +267,13 @@ public class RecuperacaoNaSubida {
 		return total.get();
 	}
 
+	/** As mesmas conferências da recuperação do envio: IA ainda no comando, contato fora da lista "Não é cliente", ninguém escreveu depois (AG4, DG4.12). */
+	private boolean podeAvisarDaAgenda(long conversaId, long numeroId, @Nullable Long ultimaMsgClienteId) {
+		EstadoDaConversa.LinhaDeEstado atual = estado.linha(conversaId);
+		return atual != null && "ia".equals(atual.estado()) && !ignorados.ignoradaDaConversa(conversaId)
+				&& conferencia.motivoDoDescarte(conversaId, numeroId, ultimaMsgClienteId, 0) == null;
+	}
+
 	/** A recuperação de um cliente (no contexto dele), com o "vivo em" que o processo deixou. */
 	private int recuperarDoCliente(String momento, @Nullable String vivoEm) {
 		List<RepositorioDePedidos.Aberto> abertos = pedidos.emAberto();
@@ -278,7 +286,9 @@ public class RecuperacaoNaSubida {
 		for (RepositorioDePedidos.Aberto p : abertos) {
 			boolean reagendar = !"real".equals(p.modo()) || (!quedaLonga && p.iniciadoEm().compareTo(abertoRecente) >= 0);
 			// AG4, DG4.12: o pedido que já escreveu na agenda não volta à IA (nem depois de queda longa); o contato recebe a mensagem padrão do efeito, uma vez
-			if ("real".equals(p.modo()) && agenda != null && agenda.recuperar(p.id(), p.conversaId(), pedidos.numeroDaConversa(p.conversaId()))) {
+			if ("real".equals(p.modo()) && agenda != null && agenda.recuperar(p.id(), p.conversaId(), pedidos.numeroDaConversa(p.conversaId()),
+					() -> podeAvisarDaAgenda(p.conversaId(), pedidos.numeroDaConversa(p.conversaId()),
+							pedidos.ultimaDoPedido(p.id()).map(u -> u.id()).orElse(null)))) {
 				reagendar = false;
 			}
 			if (!reagendar) {

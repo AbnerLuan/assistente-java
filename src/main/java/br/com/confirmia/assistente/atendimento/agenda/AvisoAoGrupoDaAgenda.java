@@ -41,6 +41,11 @@ class AvisoAoGrupoDaAgenda {
 
 	/** O desfecho: {@code enviada}, {@code falhou}, {@code incerta}, {@code pulada} (já reservado) ou {@link #SEM_GRUPO}. */
 	String avisar(long eventoId, long numeroId, String texto) {
+		return avisar(eventoId, numeroId, EnviosDaAgenda.AVISO_DA_EQUIPE, texto);
+	}
+
+	/** O mesmo, com o tipo da reserva: o aviso de limite do dia não pode colidir com o aviso do evento. */
+	String avisar(long eventoId, long numeroId, String tipo, String texto) {
 		String grupo = configs.config(numeroId).grupoInternoJid();
 		if (grupo == null || grupo.isEmpty()) {
 			return SEM_GRUPO;
@@ -48,7 +53,7 @@ class AvisoAoGrupoDaAgenda {
 		if (numeros.parado(numeroId)) {
 			return SEM_GRUPO;
 		}
-		var reserva = envios.reservar(eventoId, numeroId, EnviosDaAgenda.AVISO_DA_EQUIPE);
+		var reserva = envios.reservar(eventoId, numeroId, tipo);
 		if (reserva.isEmpty()) {
 			return MensagemAoContatoDaAgenda.PULADA;
 		}

@@ -39,9 +39,11 @@ public class AgendaNaIa {
 	private final JdbcClient jdbc;
 	private final Clock relogio;
 	private final ChaveDoPedido chaves;
+	private final RecuperacaoDaAgenda recuperacao;
 
 	AgendaNaIa(PortaoDaAgenda portao, ConsultasDaAgenda consultas, BlocoDaAgenda bloco, RegrasDaAgenda regras, LacoDeFerramentas laco, JdbcClient jdbc,
-			Clock relogio, ChaveDoPedido chaves) {
+			Clock relogio, ChaveDoPedido chaves, RecuperacaoDaAgenda recuperacao) {
+		this.recuperacao = recuperacao;
 		this.chaves = chaves;
 		this.portao = portao;
 		this.consultas = consultas;
@@ -103,6 +105,19 @@ public class AgendaNaIa {
 		escolha.put("type", "any");
 		escolha.put("disable_parallel_tool_use", true);
 		parametros.put("tool_choice", escolha);
+	}
+
+	/**
+	 * Depois de um pedido que terminou em erro: se o laço já gravou na agenda (marcar, remarcar ou cancelar de verdade), o contato recebe a mensagem padrão do efeito, uma vez (a mesma
+	 * reserva da recuperação). Nunca lança.
+	 */
+	public void avisarSeEscreveu(SessaoDaAgenda sessao) {
+		try {
+			recuperacao.avisarUltimaEscrita(sessao);
+		}
+		catch (RuntimeException falha) {
+			log.error("Agenda na IA: aviso depois do erro não saiu ({})", falha.getClass().getSimpleName());
+		}
 	}
 
 	/** Roda as voltas até a resposta final; {@code chamada} faz uma chamada ao modelo (e grava o uso dela). */

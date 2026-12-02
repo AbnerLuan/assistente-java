@@ -38,15 +38,32 @@ class AgendaForaDoCaminhoDoAtendimentoTest {
 				}
 			}).should().dependOnClassesThat().resideInAPackage(AGENDA + "..").allowEmptyShould(true);
 
+	/** A cola (o pacote inteiro) e as classes da raiz do atendimento que a lista autoriza. Predicado explícito: sem precedência de {@code and}/{@code or} do ArchUnit. */
+	private static final com.tngtech.archunit.base.DescribedPredicate<JavaClass> FALAM_COM_A_AGENDA = new com.tngtech.archunit.base.DescribedPredicate<>(
+			"são a cola da agenda ou as autorizadas da raiz do atendimento") {
+		@Override
+		public boolean test(JavaClass classe) {
+			String simples = classe.getName().substring(classe.getName().lastIndexOf('.') + 1).split("[$]")[0];
+			return classe.getPackageName().equals(COLA) || classe.getPackageName().equals(Modulos.RAIZ + ".atendimento") && AUTORIZADAS.contains(simples);
+		}
+	};
+
+	static ArchRule soUsamARaizDaAgenda() {
+		return noClasses().that(FALAM_COM_A_AGENDA).should().dependOnClassesThat()
+				.resideInAnyPackage(AGENDA + ".application..", AGENDA + ".domain..", AGENDA + ".infra..", AGENDA + ".api..").allowEmptyShould(true);
+	}
+
 	@ArchTest
-	static final ArchRule as_autorizadas_so_usam_a_raiz_da_agenda = noClasses().that().resideInAPackage(COLA).or()
-			.resideInAPackage(Modulos.RAIZ + ".atendimento").and()
-			.haveSimpleName("Retencao").or()
-			.haveSimpleName("DadosIniciaisParaAAgenda").or().haveSimpleName("SugestaoDeServicosDaBase").or().haveSimpleName("ContatosParaAAgendaDoAtendimento")
-			.or()
-			.haveSimpleName("AvisoAoContatoPeloPainel").should().dependOnClassesThat()
-			.resideInAnyPackage(AGENDA + ".application..", AGENDA + ".domain..", AGENDA + ".infra..")
-			.allowEmptyShould(true);
+	static final ArchRule as_autorizadas_e_a_cola_so_usam_a_raiz_da_agenda = soUsamARaizDaAgenda();
+
+	/** Prova que a regra quebra: uma classe de fixture no pacote da cola que importa a infraestrutura da agenda é reprovada, e a da raiz autorizada também. */
+	@org.junit.jupiter.api.Test
+	void a_regra_reprova_quem_na_cola_importa_a_infra_da_agenda() {
+		var classes = new com.tngtech.archunit.core.importer.ClassFileImporter().importClasses(
+				br.com.confirmia.assistente.atendimento.agenda.FixturaQueImportaAInfraDaAgenda.class);
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> soUsamARaizDaAgenda().check(classes)).isInstanceOf(AssertionError.class)
+				.hasMessageContaining("RepositorioDaAgenda");
+	}
 
 	@ArchTest
 	static final ArchRule a_agenda_nao_depende_do_atendimento_so_de_base_e_da_raiz_de_numeros = classes().that().resideInAPackage(AGENDA + "..")

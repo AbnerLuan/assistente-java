@@ -30,7 +30,7 @@ public final class SessaoDaAgenda {
 	private final String bloco;
 	private final String regras;
 	private final int regrasVersao;
-	private final List<Map<String, Object>> efeitos = new ArrayList<>();
+	private final List<Map<String, Object>> efeitos = new java.util.concurrent.CopyOnWriteArrayList<>();
 	private int chamadasDeFerramenta;
 	private int voltas;
 	private double custoUsd;
