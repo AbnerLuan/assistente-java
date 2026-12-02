@@ -30,7 +30,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import br.com.confirmia.assistente.agenda.ErroDaAgenda;
 import br.com.confirmia.assistente.agenda.PortaoDaAgenda;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
-import br.com.confirmia.assistente.custos.RegistroDeUso;
+import br.com.confirmia.assistente.custos.ReservaDeUso;
 import br.com.confirmia.assistente.custos.TabelaDePrecos;
 import br.com.confirmia.assistente.ia.ClienteAnthropic;
 import tools.jackson.databind.JsonNode;
@@ -47,7 +47,7 @@ class SugestaoDeServicosDaBaseTest {
 
 	private javax.sql.DataSource fonte;
 	private JdbcClient jdbc;
-	private RegistroDeUso uso;
+	private ReservaDeUso uso;
 	private ClienteAnthropic modelo;
 	private SugestaoDeServicosDaBase sugestao;
 	private final AtomicInteger chamadas = new AtomicInteger();
@@ -65,13 +65,13 @@ class SugestaoDeServicosDaBaseTest {
 		fonte = banco.comoAppDoCliente(1);
 		jdbc = JdbcClient.create(fonte);
 		var transacao = new TransactionTemplate(new DataSourceTransactionManager(fonte));
-		uso = new RegistroDeUso(jdbc, Clock.fixed(Instant.parse("2026-12-01T13:00:00Z"), ZoneId.of("America/Sao_Paulo")), new TabelaDePrecos(), transacao);
+		uso = new ReservaDeUso(jdbc, Clock.fixed(Instant.parse("2026-12-01T13:00:00Z"), ZoneId.of("America/Sao_Paulo")), new TabelaDePrecos(), transacao);
 		modelo = mock(ClienteAnthropic.class);
 		responder("Limpeza de pele", " Design de sobrancelha ", "limpeza de PELE", "Massagem", "x".repeat(81), "");
 		sugestao = nova(Duration.ofSeconds(20), uso);
 	}
 
-	private SugestaoDeServicosDaBase nova(Duration prazo, RegistroDeUso registro) {
+	private SugestaoDeServicosDaBase nova(Duration prazo, ReservaDeUso registro) {
 		return new SugestaoDeServicosDaBase(mock(PortaoDaAgenda.class), jdbc, modelo, registro, "claude-haiku-4-5", prazo);
 	}
 
@@ -191,7 +191,7 @@ class SugestaoDeServicosDaBaseTest {
 	@Test
 	void cag2_14_sem_conseguir_reservar_a_vaga_recusa_sem_chamar_o_modelo() throws Exception {
 		var quebrado = spy(uso);
-		doThrow(new IllegalStateException("banco fora")).when(quebrado).reservarSemConversa(any(), any(), org.mockito.ArgumentMatchers.anyInt());
+		doThrow(new IllegalStateException("banco fora")).when(quebrado).reservar(any(), any(), org.mockito.ArgumentMatchers.anyInt());
 		var recusada = nova(Duration.ofSeconds(20), quebrado);
 		assertThat(org.assertj.core.api.Assertions.catchThrowableOfType(ErroDaAgenda.class, recusada::sugerir).codigo()).isEqualTo("sugestao_indisponivel");
 		assertThat(chamadas.get()).isZero();

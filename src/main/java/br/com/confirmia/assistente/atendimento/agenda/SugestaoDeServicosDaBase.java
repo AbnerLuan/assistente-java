@@ -28,7 +28,7 @@ import br.com.confirmia.assistente.agenda.SugestaoDeServicos;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.texto.SecoesDaBase;
 import br.com.confirmia.assistente.base.texto.SecoesDaBase.Secao;
-import br.com.confirmia.assistente.custos.RegistroDeUso;
+import br.com.confirmia.assistente.custos.ReservaDeUso;
 import br.com.confirmia.assistente.ia.ClienteAnthropic;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -59,11 +59,11 @@ public class SugestaoDeServicosDaBase implements SugestaoDeServicos {
 	private final PortaoDaAgenda portao;
 	private final JdbcClient jdbc;
 	private final ClienteAnthropic cliente;
-	private final RegistroDeUso uso;
+	private final ReservaDeUso uso;
 	private final String modelo;
 	private final Duration prazo;
 
-	SugestaoDeServicosDaBase(PortaoDaAgenda portao, JdbcClient jdbc, @Qualifier("clienteDaNuvem") ClienteAnthropic cliente, RegistroDeUso uso,
+	SugestaoDeServicosDaBase(PortaoDaAgenda portao, JdbcClient jdbc, @Qualifier("clienteDaNuvem") ClienteAnthropic cliente, ReservaDeUso uso,
 			@Value("${assistente.memoria-do-contato.modelo:claude-haiku-4-5}") String modelo,
 			@Value("${assistente.agenda.sugestao.prazo:20s}") Duration prazo) {
 		this.portao = portao;
@@ -84,7 +84,7 @@ public class SugestaoDeServicosDaBase implements SugestaoDeServicos {
 		// A vaga é reservada antes da chamada (atômica, por cliente): toda tentativa conta, e se a reserva não grava a sugestão é recusada sem chamar o modelo
 		java.util.OptionalLong reserva;
 		try {
-			reserva = uso.reservarSemConversa(modelo, TIPO_DE_USO, LIMITE_POR_HORA);
+			reserva = uso.reservar(modelo, TIPO_DE_USO, LIMITE_POR_HORA);
 		}
 		catch (RuntimeException semReserva) {
 			log.warn("Sugestão de serviços da agenda: não foi possível reservar a vaga", semReserva);
@@ -94,7 +94,7 @@ public class SugestaoDeServicosDaBase implements SugestaoDeServicos {
 			throw new ErroDaAgenda("sugestao_limite");
 		}
 		JsonNode resposta = chamar(secao);
-		uso.completarReserva(reserva.getAsLong(), modelo, resposta.path("usage"));
+		uso.completar(reserva.getAsLong(), modelo, resposta.path("usage"));
 		return new ResultadoDaSugestao(limpar(resposta), null);
 	}
 

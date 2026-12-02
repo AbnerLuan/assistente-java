@@ -11,7 +11,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.agenda.PortaoDaAgenda;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.ia.RespostaDaIaPorNumero;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
@@ -80,11 +79,11 @@ public class PainelDoCliente {
 	private final RegistroDeAceites aceites;
 	private final FuncoesLiberadas liberadas;
 	private final RespostaDaIaPorNumero leitor;
-	private final PortaoDaAgenda portaoDaAgenda;
+	private final org.springframework.beans.factory.ObjectProvider<br.com.confirmia.assistente.base.cliente.ItemDoMenuDoCliente> itensDoMenu;
 
 	PainelDoCliente(PainelDoClienteProperties propriedades, Permissoes permissoes, RepositorioDoPainel repositorio, RegistroDeAceites aceites,
-			FuncoesLiberadas liberadas, RespostaDaIaPorNumero leitor, PortaoDaAgenda portaoDaAgenda, @Value("${assistente.relatorios.ativo:false}") boolean relatorios) {
-		this.portaoDaAgenda = portaoDaAgenda;
+			FuncoesLiberadas liberadas, RespostaDaIaPorNumero leitor, org.springframework.beans.factory.ObjectProvider<br.com.confirmia.assistente.base.cliente.ItemDoMenuDoCliente> itensDoMenu, @Value("${assistente.relatorios.ativo:false}") boolean relatorios) {
+		this.itensDoMenu = itensDoMenu;
 		this.liberadas = liberadas;
 		this.leitor = leitor;
 		this.propriedades = propriedades;
@@ -155,10 +154,8 @@ public class PainelDoCliente {
 		if (funcoes.containsKey("numeros")) {
 			menu.add("whatsapp");
 		}
-		// AG2 (DAG2.17): a configuração da agenda, com o portão aberto (chave geral e função extra) e só a quem edita cliente_config; sem o portão o menu é o de sempre
-		if (portaoDaAgenda.valeParaCliente() && "editar".equals(funcoes.get("cliente_config"))) {
-			menu.add("agenda-configurar");
-		}
+		// AG2 (DAG2.17): itens que outros módulos acrescentam (a configuração da agenda, com o portão aberto); sem eles o menu é o de sempre
+		itensDoMenu.orderedStream().forEach(item -> item.item(funcoes).ifPresent(menu::add));
 		if (relatorios && funcoes.containsKey("cliente_relatorio")) {
 			menu.add("relatorios");
 		}

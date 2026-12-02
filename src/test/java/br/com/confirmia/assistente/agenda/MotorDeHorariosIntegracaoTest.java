@@ -106,7 +106,8 @@ class MotorDeHorariosIntegracaoTest {
 	@Test
 	void recurso_inativo_do_tipo_exigido_nao_oferece_nada() {
 		var t = AgendaDeTeste.nova();
-		t.configuracao.salvarRecurso(new Recurso(t.carlaId, t.agendaId, Tipo.PROFISSIONAL, "Carla", null, 0, false));
+		// A AG2 não deixa desativar o último profissional pela configuração (DAG2.9): o estado vem direto do repositório
+		t.repositorio.atualizarRecurso(new Recurso(t.carlaId, t.agendaId, Tipo.PROFISSIONAL, "Carla", null, 0, false));
 		assertThat(dia(t, t.corteId, "2026-10-13")).isEmpty();
 	}
 

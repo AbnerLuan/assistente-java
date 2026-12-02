@@ -30,7 +30,8 @@ class CorrecoesDoCodeReviewTest {
 	void remarcar_livre_com_recurso_que_deixou_de_ser_ativo_e_recurso_invalido() {
 		var t = AgendaDeTeste.nova();
 		var reuniao = t.operacoes.marcar(livre(t, "17:00", false, ""));
-		t.configuracao.salvarRecurso(new Recurso(t.carlaId, t.agendaId, Tipo.PROFISSIONAL, "Carla", null, 0, false));
+		// A AG2 não deixa desativar o último profissional pela configuração (DAG2.9): o estado vem direto do repositório
+		t.repositorio.atualizarRecurso(new Recurso(t.carlaId, t.agendaId, Tipo.PROFISSIONAL, "Carla", null, 0, false));
 		assertThat(AgendaDeTeste.erro(() -> t.operacoes.remarcar(reuniao.id(), terca("16:00"), null, Autor.painel(7))).codigo()).isEqualTo("recurso_invalido");
 		assertThat(t.repositorio.compromisso(reuniao.id(), false).orElseThrow().inicio()).isEqualTo(terca("17:00"));
 	}
