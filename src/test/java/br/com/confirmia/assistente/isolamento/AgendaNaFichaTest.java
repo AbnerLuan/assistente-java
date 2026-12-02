@@ -34,6 +34,14 @@ class AgendaNaFichaTest extends TesteDaEquipe {
 	}
 
 	@Test
+	void cag8_3_membro_da_equipe_sem_acesso_aberto_recebe_403_nas_tres_rotas() {
+		for (String rota : new String[]{"/api/cliente/agenda/situacao", "/api/cliente/agenda/uso-da-ia", "/api/cliente/indicadores/agenda"}) {
+			var r = obterFora(rota, tokenDoDonoDaEquipe());
+			assertThat(status(r)).as(rota + " " + texto(r)).isEqualTo(403);
+		}
+	}
+
+	@Test
 	void cag8_3_pelo_acesso_a_situacao_responde_e_a_abertura_e_o_encerramento_ficam_na_auditoria_do_cliente() {
 		String acesso = tokenDaResposta(abrirAcesso(tokenDoDonoDaEquipe(), B, "ver", "olhar a agenda"));
 

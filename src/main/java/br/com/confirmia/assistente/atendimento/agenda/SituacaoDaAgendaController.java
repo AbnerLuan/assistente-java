@@ -3,6 +3,7 @@ package br.com.confirmia.assistente.atendimento.agenda;
 import java.util.List;
 
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.confirmia.assistente.agenda.Agenda;
@@ -12,7 +13,9 @@ import br.com.confirmia.assistente.agenda.PortaoDaAgenda;
 import br.com.confirmia.assistente.agenda.Tipo;
 import br.com.confirmia.assistente.agenda.VisaoDaConfiguracao;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
+import br.com.confirmia.assistente.base.seguranca.Sessao;
 import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
 
 /**
@@ -35,7 +38,11 @@ class SituacaoDaAgendaController {
 	@GetMapping("/api/cliente/agenda/situacao")
 	@SoNoAtendimento
 	@ExigePermissao(funcao = "agenda", nivel = "ver")
-	SituacaoDaAgenda situacao() {
+	SituacaoDaAgenda situacao(@RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
+		// Só a ficha da equipe lê o retrato: o membro sem acesso aberto e o usuário do cliente recebem 403 (como o uso da IA)
+		if (sessao.equipe() == null || !sessao.equipe().comAcesso()) {
+			throw new ErroHttp(403, "master");
+		}
 		if (!portao.valeParaCliente()) {
 			return SituacaoDaAgenda.desligada();
 		}

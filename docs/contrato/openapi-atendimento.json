@@ -6667,7 +6667,7 @@
   },
   "/api/cliente/agenda/situacao": {
    "get": {
-    "description": "A situacao da agenda do cliente para a ficha da equipe (spec AG8): ligada, agenda ativa, modo da IA, servicos, recursos por tipo, numeros apontados, grupo, confirmacao, lembrete, lista de espera e avisos ao dono. Com a funcao desligada responde ligada falso (nao 404). Funcao agenda (ver).",
+    "description": "A situacao da agenda do cliente para a ficha da equipe (spec AG8): ligada, agenda ativa, modo da IA, servicos, recursos por tipo, numeros apontados, grupo, confirmacao, lembrete, lista de espera e avisos ao dono. Com a funcao desligada responde ligada falso (nao 404). So na sessao de acesso da equipe a um cliente; sem acesso aberto, 403. Funcao agenda (ver).",
     "operationId": "situacao_da_agenda_api_cliente_agenda_situacao_get",
     "parameters": [
      {
