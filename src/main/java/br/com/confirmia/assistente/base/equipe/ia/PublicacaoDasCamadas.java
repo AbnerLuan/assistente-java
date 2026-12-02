@@ -66,6 +66,21 @@ public class PublicacaoDasCamadas {
 		});
 	}
 
+	/** Publica o texto como a próxima versão das regras da agenda (AG4, DG4.9); mesma regra da base: atômico, 409 {@code versao_mudou}, apaga o rascunho. */
+	public int publicarRegrasDaAgenda(@Nullable String texto, @Nullable String motivo, long membroId, @Nullable Integer baseVersao) {
+		String limpo = exigir(texto, "texto");
+		String porque = exigir(motivo, "motivo");
+		return naCamada(() -> {
+			int nova = jdbc.sql("INSERT INTO equipe.ia_regras_da_agenda_versao (versao, texto, publicado_em, publicado_por, motivo) "
+					+ "SELECT coalesce(max(versao), 0) + 1, ?, ?, ?, ? FROM equipe.ia_regras_da_agenda_versao "
+					+ "HAVING (?::int IS NULL OR coalesce(max(versao), 0) = ?::int) RETURNING versao")
+					.params(java.util.Arrays.<@Nullable Object>asList(limpo, OffsetDateTime.now(relogio), membroId, porque, baseVersao, baseVersao))
+					.query(Integer.class).optional().orElseThrow(() -> new ErroHttp(409, "versao_mudou"));
+			jdbc.sql("DELETE FROM equipe.ia_rascunho WHERE camada = 'regras_da_agenda'").update();
+			return nova;
+		});
+	}
+
 	/** O que um segmento publica de cada vez: o modelo inteiro (a versão nova repete o que não mudou). */
 	public record ModeloParaPublicar(@Nullable String nome, @Nullable String regras, @Nullable String instrucoes, @Nullable String baseSecoes,
 			@Nullable String retomadas, @Nullable String mensagemTransferencia, @Nullable String ajustes) {

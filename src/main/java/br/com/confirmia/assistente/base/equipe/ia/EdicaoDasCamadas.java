@@ -24,6 +24,7 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 public class EdicaoDasCamadas {
 
 	public static final String CAMADA_REGRAS_FIXAS = "regras_fixas";
+	public static final String CAMADA_REGRAS_DA_AGENDA = "regras_da_agenda";
 
 	/** Uma versão das regras fixas; {@code texto} vem vazio na lista do histórico. */
 	public record VersaoDasRegras(int versao, String texto, int tamanho, String publicadoEm, @Nullable String publicadoPor, String motivo) {
@@ -89,6 +90,25 @@ public class EdicaoDasCamadas {
 	public Optional<VersaoDasRegras> ultimaDasRegras() {
 		return ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql("SELECT versao, texto, length(texto) AS tamanho, " + iso("publicado_em") + " AS em, "
 				+ quem("publicado_por") + " AS quem, motivo FROM equipe.ia_regras_fixas_versao ORDER BY versao DESC LIMIT 1").query(REGRAS).optional());
+	}
+
+	// --- regras da agenda (AG4, DG4.9): o mesmo desenho das regras fixas, outra tabela ---
+
+	private static final String DA_AGENDA = " FROM equipe.ia_regras_da_agenda_versao";
+
+	public List<VersaoDasRegras> historicoDasRegrasDaAgenda() {
+		return ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql("SELECT versao, '' AS texto, length(texto) AS tamanho, " + iso("publicado_em") + " AS em, "
+				+ quem("publicado_por") + " AS quem, motivo" + DA_AGENDA + " ORDER BY versao DESC").query(REGRAS).list());
+	}
+
+	public Optional<VersaoDasRegras> versaoDasRegrasDaAgenda(int versao) {
+		return ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql("SELECT versao, texto, length(texto) AS tamanho, " + iso("publicado_em") + " AS em, "
+				+ quem("publicado_por") + " AS quem, motivo" + DA_AGENDA + " WHERE versao = ?").param(versao).query(REGRAS).optional());
+	}
+
+	public Optional<VersaoDasRegras> ultimaDasRegrasDaAgenda() {
+		return ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql("SELECT versao, texto, length(texto) AS tamanho, " + iso("publicado_em") + " AS em, "
+				+ quem("publicado_por") + " AS quem, motivo" + DA_AGENDA + " ORDER BY versao DESC LIMIT 1").query(REGRAS).optional());
 	}
 
 	// --- modelos de segmento ---

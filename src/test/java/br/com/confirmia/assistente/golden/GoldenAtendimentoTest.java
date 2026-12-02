@@ -297,6 +297,17 @@ class GoldenAtendimentoTest extends GoldenBase {
 			m.put(rota,
 					"rota nova da I2 (Configurações › IA), só da equipe, sem comportamento do Python para comparar, com versões e datas geradas: coberta por ConfiguracoesDaIaTest");
 		}
+		for (String rota : new String[]{
+				"GET /api/equipe/ia/regras-da-agenda",
+				"PUT /api/equipe/ia/regras-da-agenda/rascunho",
+				"DELETE /api/equipe/ia/regras-da-agenda/rascunho",
+				"POST /api/equipe/ia/regras-da-agenda/previa",
+				"POST /api/equipe/ia/regras-da-agenda/publicar",
+				"GET /api/equipe/ia/regras-da-agenda/versoes",
+				"GET /api/equipe/ia/regras-da-agenda/versoes/{versao}",
+				"POST /api/equipe/ia/regras-da-agenda/versoes/{versao}/voltar"}) {
+			m.put(rota, "rota nova da AG4 (aba Regras da agenda), só da equipe, no molde das regras fixas, com versões e datas geradas: coberta por RegrasDaAgendaDaEquipeTest");
+		}
 		for (String rota : new String[]{"GET /api/equipe/membros", "PUT /api/equipe/membros/{id}/publicar-ia"}) {
 			m.put(rota,
 					"rota nova da I2 (CAI2.5: quem da equipe pode publicar a IA), só do dono, sem comportamento do Python para comparar, com ids e datas gerados: coberta por QuemPublicaAIaTest");
