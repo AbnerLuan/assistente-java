@@ -70,6 +70,8 @@ class FerramentasDoGrupo {
 	/** A ordem é fixa (o prefixo do cache do modelo). {@code responder} fecha a lista. */
 	static final List<String> NOMES = List.of(DO_DIA, CONTATOS, HORARIOS, MARCAR, REMARCAR, CANCELAR, APROVAR, BLOQUEAR, SITUACAO, RESPONDER);
 
+	/** As que escrevem na agenda: uma por pedido (o lote pede a confirmação da equipe). */
+	static final Set<String> ESCRITAS = Set.of(MARCAR, REMARCAR, CANCELAR, APROVAR, BLOQUEAR, SITUACAO);
 	private static final Duration BUSCA = Duration.ofDays(90);
 	private static final int MAXIMO_DO_DIA = 60;
 	private static final int MAXIMO_DE_CONTATOS = 5;
@@ -256,7 +258,7 @@ class FerramentasDoGrupo {
 				var m = new LinkedHashMap<String, Object>();
 				m.put("compromisso_id", k.compromissoId());
 				m.put("horario", TextosDoGrupo.periodo(k.inicio(), k.fim(), fuso));
-				m.put("nome", k.contatoNome());
+				m.put("nome_do_contato", nomeSeguro(k.contatoNome()));
 				m.put("servico", k.servicoNome());
 				m.put("recurso", k.recursoNome());
 				conflitos.add(m);
@@ -269,7 +271,7 @@ class FerramentasDoGrupo {
 		}
 		if ("horario_ocupado".equals(codigo) && !erro.conflitos().isEmpty()) {
 			var k = erro.conflitos().getFirst();
-			String linha = "⚠️ Horário ocupado (" + k.contatoNome() + " · " + TextosDoGrupo.periodo(k.inicio(), k.fim(), ZoneId.of(c.agenda().fuso()))
+			String linha = "⚠️ Horário ocupado (" + nomeSeguro(k.contatoNome()) + " · " + TextosDoGrupo.periodo(k.inicio(), k.fim(), ZoneId.of(c.agenda().fuso()))
 					+ "). Para encaixar, use o painel.";
 			return Resultado.comLinha(saida, linha, Resultado.Linha.RECUSA);
 		}
@@ -312,7 +314,7 @@ class FerramentasDoGrupo {
 
 	private String linhaDe(String marca, Compromisso c, @Nullable String servico, ZoneId fuso) {
 		String titulo = servico == null || servico.isBlank() ? c.titulo() : servico;
-		return marca + " " + TextosDoGrupo.compromisso(c.contatoNome(), c.inicio(), fuso, titulo, profissional(c));
+		return marca + " " + TextosDoGrupo.compromisso(nomeSeguro(c.contatoNome()), c.inicio(), fuso, titulo, profissional(c));
 	}
 
 	// --- agenda_do_dia ---
@@ -332,7 +334,7 @@ class FerramentasDoGrupo {
 				var m = new LinkedHashMap<String, Object>();
 				m.put("compromisso_id", k.id());
 				m.put("hora", TextosDoGrupo.horario(k.inicio(), fuso).substring(10));
-				m.put("nome", k.contatoNome());
+				m.put("nome_do_contato", nomeSeguro(k.contatoNome()));
 				m.put("servico", v.servicoNome() == null ? k.titulo() : v.servicoNome());
 				m.put("quem_atende", quemAtende(k));
 				m.put("situacao", k.situacao().valor());
@@ -343,7 +345,7 @@ class FerramentasDoGrupo {
 			String quem = quemAtende(k);
 			String hora = TextosDoGrupo.horario(k.inicio(), fuso).substring(10);
 			String sufixo = k.situacao() == Situacao.PENDENTE ? " (pendente)" : k.situacao() == Situacao.CONFIRMADO ? " ✓" : "";
-			linhas.add(hora + " " + k.contatoNome() + (servico.isBlank() ? "" : " · " + servico) + (quem.isEmpty() ? "" : " · " + quem) + sufixo);
+			linhas.add(hora + " " + nomeSeguro(k.contatoNome()) + (servico.isBlank() ? "" : " · " + servico) + (quem.isEmpty() ? "" : " · " + quem) + sufixo);
 		}
 		var saida = new LinkedHashMap<String, Object>();
 		saida.put("ok", true);
@@ -352,6 +354,15 @@ class FerramentasDoGrupo {
 	}
 
 	// --- agenda_contatos ---
+
+	/** Nome vindo de contato é dado não confiável: sem controle nem quebra de linha, até 60 caracteres. Vai ao modelo só como valor de campo JSON, nunca em texto livre. */
+	static String nomeSeguro(@Nullable String nome) {
+		if (nome == null) {
+			return "";
+		}
+		String limpo = nome.replaceAll("[\\p{Cntrl}\\p{Zl}\\p{Zp}\\p{Cf}]+", " ").replaceAll(" +", " ").strip();
+		return limpo.codePointCount(0, limpo.length()) <= 60 ? limpo : limpo.substring(0, limpo.offsetByCodePoints(0, 60));
+	}
 
 	private static String chave(String texto) {
 		return ACENTOS.matcher(Normalizer.normalize(texto, Normalizer.Form.NFD)).replaceAll("").toLowerCase(Locale.ROOT);
@@ -377,7 +388,7 @@ class FerramentasDoGrupo {
 			}
 			var m = new LinkedHashMap<String, Object>();
 			m.put("conversa_id", Long.parseLong(l[0]));
-			m.put("nome", l[1] == null ? "" : l[1]);
+			m.put("nome_do_contato", nomeSeguro(l[1]));
 			m.put("telefone", telefone == null ? "" : "…" + telefone.substring(Math.max(0, telefone.length() - 4)));
 			achados.add(m);
 			if (achados.size() == MAXIMO_DE_CONTATOS) {

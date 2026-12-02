@@ -188,6 +188,7 @@ public class AgendaPeloGrupo {
 		String listagem = null;
 		int certas = 0;
 		int erradas = 0;
+		int escritasFeitas = 0;
 		for (int volta = 1; volta <= MAX_VOLTAS; volta++) {
 			var corpo = new LinkedHashMap<String, Object>();
 			corpo.put("model", modelo);
@@ -218,7 +219,12 @@ public class AgendaPeloGrupo {
 			if (FerramentasDoGrupo.RESPONDER.equals(nome)) {
 				return fechar(chamada.get("input"), escritas, recusas, listagem, certas, erradas, volta, estado.custo);
 			}
-			var resultado = ferramentas.executar(contexto, nome, chamada.get("input"));
+			// Ação em lote ou não pedida exige a confirmação da equipe: uma escrita por pedido; a seguinte volta como confirmacao_necessaria, sem executar
+			boolean escrita = FerramentasDoGrupo.ESCRITAS.contains(nome);
+			var resultado = escrita && escritasFeitas >= 1 ? FerramentasDoGrupo.Resultado.erro("confirmacao_necessaria") : ferramentas.executar(contexto, nome, chamada.get("input"));
+			if (escrita && !resultado.deuErro()) {
+				escritasFeitas++;
+			}
 			if (resultado.deuErro()) {
 				erradas++;
 			}
