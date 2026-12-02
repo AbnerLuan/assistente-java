@@ -35,6 +35,16 @@ public class NumerosDoPerfil {
 		return repositorio.achar(id).orElseThrow(() -> new ErroHttp(404, "Número não encontrado"));
 	}
 
+	/** O número, se existir (a raiz do módulo, para quem não pode tocar o banco dele). */
+	public java.util.Optional<Numero> achar(long id) {
+		return repositorio.achar(id);
+	}
+
+	/** O número ainda existe? */
+	public boolean existe(long id) {
+		return repositorio.achar(id).isPresent();
+	}
+
 	/** Como numeroExistente, mas 409 se a instância for do outro perfil: nada que toque a Evolution roda sobre ela. */
 	public Numero numeroDoPerfil(long id, String acao) {
 		Numero numero = numeroExistente(id);
