@@ -554,7 +554,7 @@ class QaIaMarcandoTest extends BaseDaAgendaNaIa {
 		ligar("ia_primeiro");
 		roteiro(ferramenta("agenda_horarios", Map.of("servico_id", 1)), responder("Tenho segunda às 09:00."));
 		cicloCom("quero cortar");
-		assertThat(chamadas().getFirst().json().path("tools")).hasSize(6);
+		assertThat(chamadas().getFirst().json().path("tools")).hasSize(7);
 		assertThat(pedidos().getLast().get("agenda_json")).isNotNull();
 
 		for (String desliga : List.of("UPDATE agenda SET ativa = false WHERE id = 1", "UPDATE agenda SET ativa = true, modo_ia = 'desligada' WHERE id = 1",

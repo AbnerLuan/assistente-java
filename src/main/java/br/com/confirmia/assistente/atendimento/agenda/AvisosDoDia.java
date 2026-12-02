@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.agenda.Agenda;
+import br.com.confirmia.assistente.agenda.AvisosDaAgenda;
 import br.com.confirmia.assistente.agenda.Compromisso;
 import br.com.confirmia.assistente.agenda.CompromissoVisto;
 import br.com.confirmia.assistente.agenda.ConsultasDaAgenda;
@@ -34,11 +35,15 @@ class AvisosDoDia {
 	private final ConsultasDaAgenda consultas;
 	private final EnviosDaAgenda envios;
 	private final AvisoAoGrupoDaAgenda grupo;
+	private final AvisosDaAgenda avisos;
+	private final AvisosAoDono dono;
 
-	AvisosDoDia(ConsultasDaAgenda consultas, EnviosDaAgenda envios, AvisoAoGrupoDaAgenda grupo) {
+	AvisosDoDia(ConsultasDaAgenda consultas, EnviosDaAgenda envios, AvisoAoGrupoDaAgenda grupo, AvisosDaAgenda avisos, AvisosAoDono dono) {
 		this.consultas = consultas;
 		this.envios = envios;
 		this.grupo = grupo;
+		this.avisos = avisos;
+		this.dono = dono;
 	}
 
 	private String linha(CompromissoVisto v, ZoneId fuso) {
@@ -48,31 +53,72 @@ class AvisosDoDia {
 
 	/** "Ainda sem confirmação hoje" (a partir da hora da agenda): quem recebeu a confirmação do horário e não confirmou; dia sem ninguém pendente não gera aviso. */
 	void semConfirmacao(Agenda agenda, long numeroId, Predicate<Compromisso> doNumero, ZoneId fuso, Instant agora) {
+		if (!avisos.ligado("sem_confirmacao")) {
+			return;
+		}
 		LocalTime hora = LocalTime.parse(agenda.avisoSemConfirmacaoHora());
 		if (agora.atZone(fuso).toLocalTime().isBefore(hora)) {
 			return;
 		}
 		LocalDate hoje = agora.atZone(fuso).toLocalDate();
-		List<CompromissoVisto> pendentes = consultas.semConfirmacao(agenda.idGravado(), hoje).stream().filter(v -> doNumero.test(v.compromisso())).toList();
-		if (pendentes.isEmpty() || !grupo.podeAvisar(numeroId) || !envios.reservarAvisoDoDia(numeroId, hoje, SEM_CONFIRMACAO)) {
+		List<CompromissoVisto> todos = consultas.semConfirmacao(agenda.idGravado(), hoje);
+		// O dono recebe a agenda inteira (uma vez por dia e telefone), com ou sem grupo (AG7, DG7.10)
+		if (!todos.isEmpty()) {
+			String textoDoDono = TextosDaAgenda.semConfirmacaoHoje(todos.stream().map(v -> linha(v, fuso)).toList());
+			dono.avisarDoDia(hoje, SEM_CONFIRMACAO, () -> textoDoDono);
+		}
+		List<CompromissoVisto> pendentes = todos.stream().filter(v -> doNumero.test(v.compromisso())).toList();
+		if (pendentes.isEmpty() || !grupo.podeAvisar(numeroId)) {
 			return;
 		}
-		String desfecho = grupo.avisarODia(numeroId, TextosDaAgenda.semConfirmacaoHoje(pendentes.stream().map(v -> linha(v, fuso)).toList()));
-		log.info("Agenda: aviso 'sem confirmação' do número {}: {}", numeroId, desfecho);
+		// O texto é montado antes de reservar o dia: uma falha aqui não gasta o aviso
+		String texto = TextosDaAgenda.semConfirmacaoHoje(pendentes.stream().map(v -> linha(v, fuso)).toList());
+		enviar(numeroId, hoje, SEM_CONFIRMACAO, texto);
 	}
 
-	/** "Não enviei N confirmações de amanhã (limite diário)": os pulados por teto, uma vez por dia por número. */
-	void teto(long numeroId, List<Compromisso> pulados, ZoneId fuso, Instant agora) {
-		if (pulados.isEmpty() || !grupo.podeAvisar(numeroId)) {
+	/**
+	 * O aviso das confirmações de amanhã que não saíram (teto, janela ou número fora do ar): montado a partir das linhas {@code pulada} do dia do fechamento (ontem e hoje) que ainda não
+	 * começaram, e tentado a cada volta até sair, até o fim do dia seguinte ao fechamento ou o início do primeiro compromisso, o que vier antes. Os compromissos já foram pulados (sempre, no
+	 * fechamento): aqui só se avisa. Reserva de outro laço em voo: nada a fazer nesta volta.
+	 */
+	void puladosDoDia(Agenda agenda, long numeroId, ZoneId fuso, Instant agora) {
+		if (!grupo.podeAvisar(numeroId)) {
 			return;
 		}
 		LocalDate hoje = agora.atZone(fuso).toLocalDate();
-		if (!envios.reservarAvisoDoDia(numeroId, hoje, TETO)) {
-			return;
+		for (LocalDate dia : List.of(hoje.minusDays(1), hoje)) {
+			var puladas = consultas.confirmacoesPuladas(agenda.idGravado(), numeroId, dia, agora);
+			if (puladas.isEmpty()) {
+				continue;
+			}
+			// Só as linhas que o aviso mostra (30), e antes de reservar o dia: uma falha aqui não gasta o aviso
+			var linhas = puladas.stream().limit(TextosDaAgenda.LINHAS_DO_AVISO).map(p -> linha(p.visto(), fuso)).toList();
+			var motivos = puladas.stream().map(p -> p.motivo()).collect(java.util.stream.Collectors.toSet());
+			enviar(numeroId, dia, TETO, TextosDaAgenda.naoEnviadas(motivos, puladas.size(), linhas));
 		}
-		// Só as linhas que o aviso mostra (30) leem o nome do serviço
-		var linhas = pulados.stream().limit(TextosDaAgenda.LINHAS_DO_AVISO).map(c -> linha(consultas.compromisso(c.id()), fuso)).toList();
-		String desfecho = grupo.avisarODia(numeroId, TextosDaAgenda.limiteDoDia(pulados.size(), linhas));
-		log.info("Agenda: aviso do limite diário do número {}: {}", numeroId, desfecho);
+	}
+
+	/**
+	 * Reserva o aviso do dia e o envia. Se o envio não saiu (falhou, sem grupo, exceção), a reserva é solta e a próxima volta tenta de novo; {@code incerta} fica reservado (pode ter saído:
+	 * nunca se reenvia).
+	 */
+	private boolean enviar(long numeroId, LocalDate dia, String tipo, String texto) {
+		if (!envios.reservarAvisoDoDia(numeroId, dia, tipo)) {
+			return true;
+		}
+		String desfecho;
+		try {
+			desfecho = grupo.avisarODia(numeroId, texto);
+		}
+		catch (RuntimeException falha) {
+			envios.liberarAvisoDoDia(numeroId, dia, tipo);
+			throw falha;
+		}
+		boolean naoSaiu = "falhou".equals(desfecho) || AvisoAoGrupoDaAgenda.SEM_GRUPO.equals(desfecho);
+		if (naoSaiu) {
+			envios.liberarAvisoDoDia(numeroId, dia, tipo);
+		}
+		log.info("Agenda: aviso '{}' do número {}: {}", tipo, numeroId, desfecho);
+		return !"falhou".equals(desfecho);
 	}
 }

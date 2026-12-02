@@ -69,6 +69,12 @@ public interface ConsultasDaAgenda {
 	/** Os compromissos {@code marcado} do {@code dia} que receberam a confirmação do início atual e não confirmaram, com o nome do serviço (AG5, DG5.8), pelo início. */
 	List<CompromissoVisto> semConfirmacao(long agendaId, LocalDate dia);
 
+	/**
+	 * As confirmações do número que ficaram {@code pulada} no fechamento da janela do {@code dia} (no fuso da agenda), de compromissos {@code marcado} que ainda começam depois de
+	 * {@code inicioApos}, com o nome do serviço e o motivo (AG5, DG5.8): a base do aviso à equipe, pelo início.
+	 */
+	List<ConfirmacaoPulada> confirmacoesPuladas(long agendaId, long numeroId, LocalDate dia, Instant inicioApos);
+
 	/** Quando a confirmação do início atual de cada compromisso foi pedida; só os que foram (o bloco {@code <agenda>} da IA, AG5 DG5.9). */
 	java.util.Map<Long, Instant> confirmacoesPedidas(java.util.Collection<Long> compromissoIds);
 
@@ -77,6 +83,12 @@ public interface ConsultasDaAgenda {
 
 	/** Quantas faltas cada conversa teve com início a partir de {@code desde} (os últimos 12 meses no cartão do compromisso, AG5 DG5.12); só as que têm alguma. */
 	java.util.Map<Long, Integer> faltasPorConversa(java.util.Collection<Long> conversaIds, Instant desde);
+
+	/**
+	 * Quantos horários a lista de espera recuperou no período (AG6, DG6.10; datas no fuso da agenda, inclusivas): os compromissos que nasceram de uma oferta, foram aprovados (marcados) no
+	 * período e ainda valem (marcado, confirmado, atendido ou faltou). Os que expiraram ou foram cancelados antes de marcar não contam.
+	 */
+	int recuperadosPelaEspera(LocalDate de, LocalDate ate);
 
 	/** O texto do horário como a oferta o escreve ("quinta, 12/12, às 15:00, com Carla"), no fuso da agenda; o profissional só entra com mais de um ativo (DA14). */
 	String textoDoHorario(Instant inicio, @Nullable String profissional);
@@ -87,4 +99,10 @@ public interface ConsultasDaAgenda {
 
 	/** O mesmo, para um compromisso: o profissional dele é o recurso do tipo profissional que o ocupa. */
 	String textoDoCompromisso(Compromisso compromisso);
+
+	/**
+	 * Os vãos livres do dia (no fuso da agenda) de cada profissional ativo (AG7, DG7.9): dentro do expediente dele (o da agenda, se ele não tem o seu), sem compromisso (pendente, marcado ou confirmado) nem bloqueio, de
+	 * pelo menos a menor duração de serviço ativo (30 min sem serviço) e a partir de agora; por início e, no empate, pelo nome. Dia sem expediente: vazio.
+	 */
+	List<VaoLivre> vaosLivres(LocalDate dia);
 }

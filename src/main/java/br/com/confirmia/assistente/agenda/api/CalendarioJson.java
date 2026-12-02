@@ -303,13 +303,18 @@ final class CalendarioJson {
 	}
 
 	/** Só dígitos: com "+" vale o número como veio; sem ele, 10 ou 11 dígitos (DDD e número) levam o 55 do Brasil. De 8 a 20 dígitos. */
-	private static @Nullable String telefoneEmDigitos(Erros erros, String bruto) {
+	static @Nullable String telefoneEmDigitos(Erros erros, String bruto) {
+		return telefoneEmDigitos(erros, bruto, loc("contato", "telefone"));
+	}
+
+	/** Como {@link #telefoneEmDigitos(Erros, String)}, com o {@code loc} do erro de quem chama (a lista de espera tem o telefone no corpo, não em {@code contato}). */
+	static @Nullable String telefoneEmDigitos(Erros erros, String bruto, List<Object> onde) {
 		String digitos = bruto.replaceAll("[^0-9]", "");
 		if (!bruto.startsWith("+") && (digitos.length() == 10 || digitos.length() == 11)) {
 			digitos = "55" + digitos;
 		}
 		if (digitos.length() < 8 || digitos.length() > 20) {
-			erros.adicionar(loc("contato", "telefone"), "informe de 8 a 20 dígitos, ou deixe em branco");
+			erros.adicionar(onde, "informe de 8 a 20 dígitos, ou deixe em branco");
 			return null;
 		}
 		return digitos;

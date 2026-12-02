@@ -35,6 +35,13 @@ public record Agenda(@Nullable Long id, String nome, String fuso, String expedie
 				textoLembrete, avisoSemConfirmacaoHora);
 	}
 
+	public Agenda comAvisoSemConfirmacaoHora(String hora) {
+		return new Agenda(id, nome, fuso, expedienteJson, ativa, modoIa, antecedenciaMin, horizonteDias, passoMin, ofertas, maxFuturosPorContato,
+				iaAlteraAteHoras,
+				distribuicao, sugerirAposFaltas, pendenteValidadeMin, confirmacaoAtiva, confirmacaoHora, lembreteMinAntes, listaDeEspera, textoConfirmacao,
+				textoLembrete, hora);
+	}
+
 	public Agenda comAtiva(boolean novaAtiva) {
 		return new Agenda(id, nome, fuso, expedienteJson, novaAtiva, modoIa, antecedenciaMin, horizonteDias, passoMin, ofertas, maxFuturosPorContato,
 				iaAlteraAteHoras, distribuicao,

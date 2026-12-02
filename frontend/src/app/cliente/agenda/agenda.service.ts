@@ -8,7 +8,10 @@ import {
   CalendarioDaAgenda,
   CancelarOut,
   CompromissoOut,
+  EntradaDaEspera,
+  EntradaIn,
   HojeNaAgenda,
+  ListaDeEsperaOut,
   RelatorioDeFaltas,
   HorarioSugerido,
   MarcacaoIn,
@@ -60,6 +63,19 @@ export class AgendaService {
   // Spec AG5: o relatório de faltas do período (datas AAAA-MM-DD no fuso da agenda, inclusivas, até 366 dias)
   faltas(de: string, ate: string): Observable<RelatorioDeFaltas> {
     return this.http.get<RelatorioDeFaltas>(`${BASE}/faltas`, { params: new HttpParams().set('de', de).set('ate', ate) });
+  }
+
+  // Spec AG6: a lista de espera (entradas ativas e ofertadas e o indicador de horários recuperados)
+  espera(): Observable<ListaDeEsperaOut> {
+    return this.http.get<ListaDeEsperaOut>(`${BASE}/espera`);
+  }
+
+  incluirNaEspera(corpo: EntradaIn): Observable<EntradaDaEspera> {
+    return this.http.post<EntradaDaEspera>(`${BASE}/espera`, corpo);
+  }
+
+  tirarDaEspera(id: number): Observable<void> {
+    return this.http.delete<void>(`${BASE}/espera/${id}`);
   }
 
   hoje(): Observable<HojeNaAgenda> {

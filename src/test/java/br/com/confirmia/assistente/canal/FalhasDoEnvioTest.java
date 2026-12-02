@@ -35,7 +35,7 @@ class FalhasDoEnvioTest extends BaseComEvolution {
 		assertThat(envio.recusado()).as("recusado").isEqualTo(recusado);
 		assertThat(envio.incerto()).as("incerto").isEqualTo(incerto);
 		assertThat(envio).isEqualTo(new Envio(false, null));
-		assertThat(log.tem("ERROR", "Falha ao enviar mensagem pela Evolution (instância " + principal() + ") para " + DESTINO))
+		assertThat(log.tem("ERROR", "Falha ao enviar mensagem pela Evolution (instância " + principal() + ") para " + CanalEvolution.mascarado(DESTINO)))
 				.as(log.tudo()).isTrue();
 		assertThat(enviadasRegistradas(idPrincipal)).isEmpty();
 		assertThat(emDuvida.quantos()).as("envios em dúvida").isEqualTo(incerto ? 1 : 0);
@@ -79,7 +79,7 @@ class FalhasDoEnvioTest extends BaseComEvolution {
 		assertThat(envio.incerto()).isTrue();
 		assertThat(envio.recusado()).isFalse();
 		assertThat(segundos).as("desiste em 15 s, antes dos 20 s da falsa").isBetween(14.0, 19.5);
-		assertThat(log.tem("ERROR", "Falha ao enviar mensagem pela Evolution (instância " + principal() + ") para " + DESTINO))
+		assertThat(log.tem("ERROR", "Falha ao enviar mensagem pela Evolution (instância " + principal() + ") para " + CanalEvolution.mascarado(DESTINO)))
 				.isTrue();
 		assertThat(emDuvida.quantos()).isEqualTo(1);
 		assertThat(enviadasRegistradas(idPrincipal)).isEmpty();

@@ -422,12 +422,12 @@ class RotasDaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 	@Test
 	void cag5_9_modelo_invalido_da_422_no_campo_e_o_valido_e_gravado_aparado() {
 		configuracao();
-		String[][] ruins = {{"texto_confirmacao", "Oi {nome}, às {hora}", "o texto precisa ter {dia} e {hora}"},
-				{"texto_lembrete", "Oi {dia}", "o texto precisa ter {dia} e {hora}"},
-				{"texto_confirmacao", "Oi {dia} {hora} {cpf}", "a chave {cpf} não existe"},
-				{"texto_lembrete", "Oi {dia} {hora} {nome", "tem uma chave { sem fechar"},
-				{"texto_lembrete", "Oi {dia} {hora} nome}", "tem uma chave } sem abrir"},
-				{"texto_confirmacao", "{dia} {hora} " + "a".repeat(290), "informe de 1 a 300 caracteres"}};
+		String[][] ruins = {{"texto_confirmacao", "Oi {nome}, às {hora}", "O texto precisa ter {dia} e {hora}"},
+				{"texto_lembrete", "Oi {dia}", "O texto precisa ter {dia} e {hora}"},
+				{"texto_confirmacao", "Oi {dia} {hora} {cpf}", "A chave {cpf} não existe"},
+				{"texto_lembrete", "Oi {dia} {hora} {nome", "Tem uma chave { sem fechar"},
+				{"texto_lembrete", "Oi {dia} {hora} nome}", "Tem uma chave } sem abrir"},
+				{"texto_confirmacao", "{dia} {hora} " + "a".repeat(290), "Informe de 1 a 300 caracteres"}};
 		for (String[] ruim : ruins) {
 			var r = put(responsavel, "/configuracao", "{\"" + ruim[0] + "\":\"" + ruim[1] + "\"}");
 			assertThat(status(r)).as(ruim[1]).isEqualTo(422);

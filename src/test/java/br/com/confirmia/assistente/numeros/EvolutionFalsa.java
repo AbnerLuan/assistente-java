@@ -220,7 +220,7 @@ public final class EvolutionFalsa {
 
 	/**
 	 * Roteiro do sendText, consumido em ordem, um por pedido, quando nao ha falhar("sendtext") nem modo por destino. Modos: "ok",
-	 * "400" (recusado), "500" (incerto), "recusada" (fecha a conexao depois do pedido: incerto), "sem_key_id" (200 sem key.id: incerto).
+	 * "400" (recusado), "500" (incerto), "recusada" (fecha a conexao depois do pedido: incerto), "sem_key_id" (200 sem key.id: enviada, não incerta).
 	 */
 	public void roteiroDoSendText(String... modos) {
 		filaDoSendText.addAll(List.of(modos));
@@ -687,7 +687,7 @@ public final class EvolutionFalsa {
 	/**
 	 * POST /chat/whatsappNumbers/{instancia}: {"numbers": [...]} devolve [{"exists", "jid", "number"}]. Padrao: todos tem WhatsApp, com jid
 	 * telefone@s.whatsapp.net; semWhatsapp, jidDoTelefone e corpoDosNumeros ajustam. falhar("numeros", modo): "objeto" (200 que nao e lista),
-	 * "string", "nulo", "numero" e os genericos (500, 404, nao_json, derrubar, 403, vazio).
+	 * "string", "nulo", "numero", "400", "422" e os genericos (500, 404, nao_json, derrubar, 403, vazio).
 	 */
 	private void numeros(HttpExchange ex, String corpo) throws IOException {
 		String modo = falhas.get("numeros");
@@ -697,6 +697,8 @@ public final class EvolutionFalsa {
 				case "string" -> responder(ex, 200, "\"ok\"", "application/json");
 				case "nulo" -> responder(ex, 200, "null", "application/json");
 				case "numero" -> responder(ex, 200, "5", "application/json");
+				case "400" -> responder(ex, 400, "{\"response\":{\"message\":[\"Bad Request\"]}}", "application/json");
+				case "422" -> responder(ex, 422, "{\"response\":{\"message\":[\"Unprocessable\"]}}", "application/json");
 				default -> falha(ex, "numeros", modo, corpo);
 			}
 			return;

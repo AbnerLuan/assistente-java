@@ -385,6 +385,10 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 			throw new ErroDaAgenda("encaixe_so_da_equipe");
 		}
 		var atuais = c.recursos();
+		if (!novoInicio.equals(c.inicio())) {
+			// AG6: o horário antigo abre (a vaga entra na fila na mesma transação, antes de as ocupações saírem)
+			repositorio.registrarVagaDoCompromisso(compromissoId, "remarcado", agora);
+		}
 		// As ocupações velhas saem primeiro e as novas entram na mesma transação: quem lê de fora vê o horário velho ou o novo, nunca os dois nem nenhum
 		repositorio.apagarOcupacoes(compromissoId);
 		Instant novoFim;
@@ -460,7 +464,12 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 
 	@Override
 	public Compromisso cancelar(long compromissoId, Autor autor) {
-		return mudar(compromissoId, Acao.CANCELAR, autor, "cancelado");
+		return mudar(compromissoId, Acao.CANCELAR, autor, "cancelado", false);
+	}
+
+	@Override
+	public Compromisso cancelarSePendente(long compromissoId, Autor autor) {
+		return mudar(compromissoId, Acao.CANCELAR, autor, "cancelado", true);
 	}
 
 	@Override
@@ -475,7 +484,7 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 
 	@Override
 	public void registrarEnvio(long compromissoId, String tipoDoEvento) {
-		if (!CONFIRMACAO_PEDIDA.equals(tipoDoEvento) && !LEMBRETE_ENVIADO.equals(tipoDoEvento)) {
+		if (!CONFIRMACAO_PEDIDA.equals(tipoDoEvento) && !LEMBRETE_ENVIADO.equals(tipoDoEvento) && !OFERTA_DA_ESPERA.equals(tipoDoEvento)) {
 			throw new IllegalArgumentException("tipo de evento do sistema desconhecido");
 		}
 		portao.exigir();
@@ -501,15 +510,24 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 	}
 
 	private Compromisso mudar(long compromissoId, Acao acao, Autor autor, String evento) {
+		return mudar(compromissoId, acao, autor, evento, false);
+	}
+
+	private Compromisso mudar(long compromissoId, Acao acao, Autor autor, String evento, boolean soSePendente) {
 		portao.exigir();
 		return Objects.requireNonNull(transacao.execute(status -> {
 			Instant agora = relogio.instant();
 			Compromisso c = repositorio.compromisso(compromissoId, true).orElseThrow(OperacoesDaAgendaPadrao::naoEncontrado);
+			if (soSePendente && c.situacao() != Situacao.PENDENTE) {
+				throw new ErroDaAgenda("transicao_invalida");
+			}
 			Situacao nova = MaquinaDeEstados.transicao(c.situacao(), acao);
 			if (MaquinaDeEstados.exigeInicioPassado(c.situacao(), acao) && c.inicio().isAfter(agora)) {
 				throw new ErroDaAgenda("transicao_invalida");
 			}
 			if (!nova.ocupa()) {
+				// AG6: o cancelamento abre o horário (a vaga entra na fila na mesma transação, antes de as ocupações saírem)
+				repositorio.registrarVagaDoCompromisso(compromissoId, "cancelado", agora);
 				repositorio.apagarOcupacoes(compromissoId);
 			}
 			repositorio.atualizarSituacao(compromissoId, nova, null, agora);
@@ -528,6 +546,8 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 			for (long id : repositorio.pendentesVencidos(agora)) {
 				Compromisso c = repositorio.compromisso(id, false).orElseThrow();
 				MaquinaDeEstados.transicao(c.situacao(), Acao.EXPIRAR);
+				// AG6: o pendente que venceu abre o horário
+				repositorio.registrarVagaDoCompromisso(id, "expirado", agora);
 				repositorio.apagarOcupacoes(id);
 				repositorio.atualizarSituacao(id, Situacao.CANCELADO, null, agora);
 				registrar(id, repositorio.inserirEvento(id, "expirado", Origem.SISTEMA, null, null, null, agora), "expirado", Origem.SISTEMA);
@@ -582,7 +602,11 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 		if (autor.origem() != Origem.PAINEL && autor.origem() != Origem.GRUPO) {
 			throw new IllegalArgumentException("só a equipe remove bloqueio");
 		}
-		Boolean removido = transacao.execute(status -> repositorio.apagarBloqueio(bloqueioId));
+		Boolean removido = transacao.execute(status -> {
+			// AG6: o bloqueio que sai abre o horário (a vaga entra na fila antes de o bloqueio sair)
+			repositorio.registrarVagaDoBloqueio(bloqueioId, relogio.instant());
+			return repositorio.apagarBloqueio(bloqueioId);
+		});
 		if (!Boolean.TRUE.equals(removido)) {
 			throw naoEncontrado();
 		}

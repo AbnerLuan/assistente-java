@@ -104,6 +104,24 @@ final class TextosDaAgenda {
 				+ comLimite(mostradas, quantas);
 	}
 
+	/** O aviso de que a janela do dia fechou antes de as confirmações de amanhã saírem (o teto não era a causa). */
+	static String janelaFechou(int quantas, List<String> mostradas) {
+		return "Não enviei " + quantas + " " + (quantas == 1 ? "confirmação" : "confirmações") + " de amanhã: a janela de envio fechou:\n"
+				+ comLimite(mostradas, quantas);
+	}
+
+	/** O aviso das confirmações de amanhã que não saíram: o texto certo para o(s) motivo(s) (só teto, só janela ou mistura, com o número fora do ar). */
+	static String naoEnviadas(java.util.Set<String> motivos, int quantas, List<String> mostradas) {
+		if (motivos.equals(java.util.Set.of("teto"))) {
+			return limiteDoDia(quantas, mostradas);
+		}
+		if (motivos.equals(java.util.Set.of("janela"))) {
+			return janelaFechou(quantas, mostradas);
+		}
+		return "Não enviei " + quantas + " " + (quantas == 1 ? "confirmação" : "confirmações")
+				+ " de amanhã (limite diário, janela de envio fechada ou número fora do ar):\n" + comLimite(mostradas, quantas);
+	}
+
 	private static String comLimite(List<String> linhas, int total) {
 		var saida = new ArrayList<>(linhas.subList(0, Math.min(linhas.size(), LINHAS_DO_AVISO)));
 		if (total > saida.size()) {

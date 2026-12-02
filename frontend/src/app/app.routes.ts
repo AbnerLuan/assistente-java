@@ -176,6 +176,13 @@ export const routes: Routes = [
         loadComponent: () => import('./cliente/agenda/faltas.page').then((m) => m.FaltasDaAgendaPage),
       },
       {
+        // Spec AG6: a lista de espera (a função `agenda`)
+        path: 'agenda/espera',
+        title: 'Lista de espera',
+        data: { funcao: 'agenda' },
+        loadComponent: () => import('./cliente/agenda/espera.page').then((m) => m.EsperaDaAgendaPage),
+      },
+      {
         path: 'agenda/configurar',
         title: 'Agenda',
         data: { funcao: 'cliente_config' },

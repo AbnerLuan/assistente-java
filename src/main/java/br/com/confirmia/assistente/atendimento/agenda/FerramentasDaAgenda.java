@@ -1,6 +1,7 @@
 package br.com.confirmia.assistente.atendimento.agenda;
 
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -9,6 +10,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,10 +29,12 @@ import br.com.confirmia.assistente.agenda.ConsultasDaAgenda;
 import br.com.confirmia.assistente.agenda.EnviosDaAgenda;
 import br.com.confirmia.assistente.agenda.ErroDaAgenda;
 import br.com.confirmia.assistente.agenda.ErrosDeValidacao;
+import br.com.confirmia.assistente.agenda.ListaDeEspera;
 import br.com.confirmia.assistente.agenda.MotorDeHorarios;
 import br.com.confirmia.assistente.agenda.Opcao;
 import br.com.confirmia.assistente.agenda.OperacoesDaAgenda;
 import br.com.confirmia.assistente.agenda.Origem;
+import br.com.confirmia.assistente.agenda.PedidoDeEspera;
 import br.com.confirmia.assistente.agenda.PedidoDeMarcacao;
 import br.com.confirmia.assistente.agenda.Periodo;
 import br.com.confirmia.assistente.agenda.PortaoDaAgenda;
@@ -58,12 +62,14 @@ public class FerramentasDaAgenda {
 	static final String REMARCAR = "agenda_remarcar";
 	static final String CANCELAR = "agenda_cancelar";
 	static final String CONFIRMAR = "agenda_confirmar";
-	/** A ordem é fixa: muda o prefixo do cache só com a agenda ligada (DG4.3). */
-	static final List<String> NOMES = List.of(HORARIOS, MARCAR, REMARCAR, CANCELAR, CONFIRMAR);
+	static final String LISTA_DE_ESPERA = "agenda_lista_de_espera";
+	/** A ordem é fixa: muda o prefixo do cache só com a agenda ligada (DG4.3); a da lista de espera só entra com a lista ligada (DG6.7). */
+	static final List<String> NOMES = List.of(HORARIOS, MARCAR, REMARCAR, CANCELAR, CONFIRMAR, LISTA_DE_ESPERA);
+	private static final List<String> DIAS = List.of("seg", "ter", "qua", "qui", "sex", "sab", "dom");
 	private static final Duration BUSCA = Duration.ofDays(90);
 	private static final Set<String> CODIGOS_DE_DOMINIO = Set.of("horario_ocupado", "fora_da_oferta", "no_passado", "limite_de_futuros",
 			"servico_nao_marcavel_pela_ia",
-			"recurso_invalido", "nao_encontrado", "transicao_invalida");
+			"recurso_invalido", "nao_encontrado", "transicao_invalida", "ja_na_lista", "lista_de_espera_desligada");
 
 	/** O que a ferramenta devolve ao modelo: o JSON e se é erro de uso ({@code is_error}: só {@code ferramenta_indisponivel} e {@code argumentos_invalidos}). */
 	record Resultado(Map<String, Object> conteudo, boolean erroDeUso) {
@@ -94,10 +100,14 @@ public class FerramentasDaAgenda {
 	private final LocksDeConversa locks;
 	private final Clock relogio;
 	private final RegistroDoLaco registro;
+	private final ListaDeEspera espera;
+	private final EfeitosDaAgenda efeitos;
 
 	FerramentasDaAgenda(PortaoDaAgenda portao, ConsultasDaAgenda consultas, OperacoesDaAgenda operacoes, MotorDeHorarios motor, EnviosDaAgenda envios,
 			LocksDeConversa locks,
-			Clock relogio, RegistroDoLaco registro) {
+			Clock relogio, RegistroDoLaco registro, ListaDeEspera espera, EfeitosDaAgenda efeitos) {
+		this.espera = espera;
+		this.efeitos = efeitos;
 		this.portao = portao;
 		this.consultas = consultas;
 		this.operacoes = operacoes;
@@ -128,6 +138,31 @@ public class FerramentasDaAgenda {
 		f.put("description", descricao);
 		f.put("input_schema", esquema);
 		return java.util.Collections.unmodifiableMap(f);
+	}
+
+	/** As cinco ferramentas da AG4 mais, com a lista de espera ligada na agenda, a da AG6 (DG6.7). */
+	static List<Map<String, Object>> definicoes(boolean comListaDeEspera) {
+		var todas = new ArrayList<>(definicoes());
+		if (comListaDeEspera) {
+			todas.add(definicaoDaLista());
+		}
+		return java.util.Collections.unmodifiableList(todas);
+	}
+
+	private static Map<String, Object> definicaoDaLista() {
+		var dias = campo("array", "Opcional: os dias da semana que servem, entre seg, ter, qua, qui, sex, sab e dom (vazio: qualquer dia).");
+		dias.put("items", Map.of("type", "string", "enum", DIAS));
+		var periodos = campo("array", "Opcional: os períodos que servem, entre manha, tarde e noite (vazio: qualquer período).");
+		periodos.put("items", Map.of("type", "string", "enum", List.of("manha", "tarde", "noite")));
+		var props = new LinkedHashMap<String, Object>();
+		props.put("servico_id", campo("integer", "Id do serviço."));
+		props.put("recurso_id", campo("integer", "Opcional: id do profissional preferido."));
+		props.put("dias", dias);
+		props.put("periodos", periodos);
+		props.put("sair", campo("boolean", "true para tirar a pessoa da lista de espera deste serviço."));
+		return definicao(LISTA_DE_ESPERA,
+				"Põe a pessoa desta conversa na lista de espera de um serviço (ou a tira, com sair), para ser avisada se um horário abrir. Use só depois que ela aceitar; nunca prometa que vai abrir.",
+				props, List.of("servico_id"));
 	}
 
 	/** As cinco ferramentas, na ordem fixa. */
@@ -179,6 +214,7 @@ public class FerramentasDaAgenda {
 				case REMARCAR -> remarcar(s, entrada);
 				case CANCELAR -> cancelar(s, entrada);
 				case CONFIRMAR -> confirmar(s, entrada);
+				case LISTA_DE_ESPERA -> listaDeEspera(s, entrada);
 				default -> Resultado.erro("ferramenta_indisponivel");
 			};
 		}
@@ -342,6 +378,18 @@ public class FerramentasDaAgenda {
 		if (anterior != null && (anterior.servicoId() != servicoId || !anterior.inicio().equals(inicio))) {
 			return Resultado.erro("uma_marcacao_por_vez");
 		}
+		if (anterior != null && !s.sombra()) {
+			// o mesmo "sim" repetido na volta, depois de aceitar a oferta: devolve o compromisso que já é desta conversa (idempotente, como a AG4), sem tentar ocupar o horário de novo
+			var jaMarcado = consultas.compromisso(anterior.compromissoId()).compromisso();
+			if (ListaDeEspera.ehOferta(jaMarcado) && jaMarcado.conversaId() != null && jaMarcado.conversaId() == s.conversaId() && jaMarcado.situacao() != Situacao.CANCELADO) {
+				return saidaDaMarcacao(jaMarcado);
+			}
+		}
+		// A oferta já enviada vale mesmo com a lista desligada depois (o "sim" dentro do prazo a aceita); com a lista desligada nenhuma oferta nova sai
+		var daEspera = espera.ofertaAberta(s.conversaId(), servicoId, inicio);
+		if (daEspera.isPresent()) {
+			return aceitarOferta(s, daEspera.get());
+		}
 		var pedido = new PedidoDeMarcacao(s.agenda().agendaId(), servicoId, null, inicio, null, recurso(recurso),
 				new PedidoDeMarcacao.Contato(s.conversaId(), nome, Jids.telefoneDoJid(s.jid())), Origem.IA, false, s.sugere(), "", s.chave(), Autor.ia());
 		if (s.sombra()) {
@@ -359,12 +407,43 @@ public class FerramentasDaAgenda {
 		}
 		s.marcou(new SessaoDaAgenda.Marcacao(c.id(), servicoId, inicio));
 		registrarEfeito(s, "marcar", c);
+		return saidaDaMarcacao(c);
+	}
+
+	private Resultado saidaDaMarcacao(Compromisso c) {
 		var saida = new LinkedHashMap<String, Object>();
 		saida.put("ok", true);
 		saida.put("compromisso_id", c.id());
 		saida.put("texto", consultas.textoDoCompromisso(c));
 		if (c.situacao() == Situacao.PENDENTE) {
 			saida.put("aguardando_equipe", true);
+		}
+		return Resultado.ok(saida);
+	}
+
+	/** O "sim" ao horário que a lista de espera ofereceu (DG6.5): o pendente da oferta é aprovado (ou fica à espera da equipe, em sugere); não nasce outro compromisso. */
+	private Resultado aceitarOferta(SessaoDaAgenda s, br.com.confirmia.assistente.agenda.Oferta oferta) {
+		if (s.sombra()) {
+			s.registrarEfeito("marcar", oferta.compromissoId(), null, true);
+			return Resultado.ok(simulado(consultas.textoDoHorario(oferta.inicio(), null)));
+		}
+		Compromisso c;
+		try {
+			c = locks.comLock(s.numeroId(), s.jid(), () -> espera.aceitar(oferta, s.sugere(), Autor.ia()));
+		}
+		catch (ErroDaAgenda erro) {
+			// a oferta venceu entre a leitura e o aceite (o horário pode já ser de outro): o modelo recebe as alternativas, nunca um "marcado"
+			return deDominio(erro, s, consulta(s, oferta.servicoId(), oferta.inicio().isAfter(relogio.instant()) ? oferta.inicio() : relogio.instant(), null, null));
+		}
+		s.marcou(new SessaoDaAgenda.Marcacao(c.id(), oferta.servicoId(), oferta.inicio()));
+		registrarEfeito(s, "marcar", c);
+		var saida = new LinkedHashMap<String, Object>();
+		saida.put("ok", true);
+		saida.put("compromisso_id", c.id());
+		saida.put("texto", consultas.textoDoCompromisso(c));
+		if (c.situacao() == Situacao.PENDENTE) {
+			saida.put("aguardando_equipe", true);
+			efeitos.avisarOfertaAceita(c.id());
 		}
 		return Resultado.ok(saida);
 	}
@@ -449,7 +528,8 @@ public class FerramentasDaAgenda {
 		if (c.situacao() == Situacao.CANCELADO) {
 			return Resultado.ok(com(c, "ok", true));
 		}
-		Resultado negado = semPermissao(s, c);
+		// "Não quero" a uma oferta da lista de espera é sempre possível: o pendente é do sistema e o prazo de alteração da IA é de quem já tem horário marcado
+		Resultado negado = ListaDeEspera.ehOferta(c) && c.situacao() == Situacao.PENDENTE ? null : semPermissao(s, c);
 		if (negado != null) {
 			return negado;
 		}
@@ -466,6 +546,105 @@ public class FerramentasDaAgenda {
 		}
 		registrarEfeito(s, "cancelar", depois);
 		return Resultado.ok(com(depois, "ok", true));
+	}
+
+	// --- agenda_lista_de_espera ---
+
+	private static <T> java.util.Set<T> lista(JsonNode entrada, String campo, java.util.function.Function<String, @Nullable T> traduz) {
+		JsonNode v = entrada.get(campo);
+		if (v == null || v.isNull()) {
+			return java.util.Set.of();
+		}
+		if (!v.isArray() || v.size() > 7) {
+			throw new ArgumentoInvalido();
+		}
+		var saida = new java.util.LinkedHashSet<T>();
+		for (JsonNode item : v) {
+			if (!item.isString()) {
+				throw new ArgumentoInvalido();
+			}
+			T traduzido = traduz.apply(item.asString());
+			if (traduzido == null) {
+				throw new ArgumentoInvalido();
+			}
+			saida.add(traduzido);
+		}
+		return saida;
+	}
+
+	private static @Nullable DayOfWeek dia(String codigo) {
+		int i = DIAS.indexOf(codigo);
+		return i < 0 ? null : DayOfWeek.of(i + 1);
+	}
+
+	private static @Nullable Periodo periodoDe(String codigo) {
+		return switch (codigo) {
+			case "manha" -> Periodo.MANHA;
+			case "tarde" -> Periodo.TARDE;
+			case "noite" -> Periodo.NOITE;
+			default -> null;
+		};
+	}
+
+	private Resultado listaDeEspera(SessaoDaAgenda s, JsonNode entrada) {
+		soCampos(entrada, Set.of("servico_id", "recurso_id", "dias", "periodos", "sair"));
+		long servicoId = inteiro(entrada, "servico_id");
+		Long recurso = inteiroOpcional(entrada, "recurso_id");
+		java.util.Set<DayOfWeek> dias = lista(entrada, "dias", FerramentasDaAgenda::dia);
+		java.util.Set<Periodo> periodos = lista(entrada, "periodos", FerramentasDaAgenda::periodoDe);
+		boolean sair = false;
+		JsonNode campoSair = entrada.get("sair");
+		if (campoSair != null && !campoSair.isNull()) {
+			if (!campoSair.isBoolean()) {
+				throw new ArgumentoInvalido();
+			}
+			sair = campoSair.asBoolean();
+		}
+		// reconferido na execução: a chave da lista pode ter sido desligada depois que a sessão abriu
+		if (!consultas.agenda().listaDeEspera()) {
+			return Resultado.erro("ferramenta_indisponivel");
+		}
+		var servico = consultas.servicosParaIa().stream().filter(sv -> sv.id() == servicoId).findFirst().orElse(null);
+		if (servico == null) {
+			return Resultado.erro("nao_encontrado");
+		}
+		if (!sair && !servico.iaPodeMarcar()) {
+			return Resultado.erro("servico_nao_marcavel_pela_ia");
+		}
+		if (s.sombra()) {
+			s.registrarEfeito(sair ? "sair_da_lista" : "lista_de_espera", 0, null, true);
+			return Resultado.ok(simulado(sair ? TextosDaEspera.saiu(servico.nome()) : TextosDaEspera.entrou(servico.nome(), "")));
+		}
+		var saida = new LinkedHashMap<String, Object>();
+		saida.put("ok", true);
+		if (sair) {
+			var entradaAtual = espera.daConversa(s.conversaId(), servicoId);
+			if (entradaAtual.isEmpty()) {
+				return Resultado.erro("nao_encontrado");
+			}
+			try {
+				locks.comLock(s.numeroId(), s.jid(), () -> {
+					espera.sair(entradaAtual.get().id(), Autor.ia());
+					return null;
+				});
+			}
+			catch (ErroDaAgenda erro) {
+				return deDominio(erro, s, null);
+			}
+			saida.put("texto", TextosDaEspera.saiu(servico.nome()));
+			return Resultado.ok(saida);
+		}
+		var pedido = new PedidoDeEspera(s.agenda().agendaId(), servicoId, recurso, s.conversaId(), dias.isEmpty() ? EnumSet.noneOf(DayOfWeek.class) : EnumSet.copyOf(dias),
+				periodos.isEmpty() ? EnumSet.noneOf(Periodo.class) : EnumSet.copyOf(periodos), Origem.IA);
+		br.com.confirmia.assistente.agenda.Entrada nova;
+		try {
+			nova = locks.comLock(s.numeroId(), s.jid(), () -> espera.entrar(pedido));
+		}
+		catch (ErroDaAgenda erro) {
+			return deDominio(erro, s, null);
+		}
+		saida.put("texto", TextosDaEspera.entrou(servico.nome(), nova.preferencia()));
+		return Resultado.ok(saida);
 	}
 
 	// --- agenda_confirmar ---

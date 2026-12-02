@@ -32,7 +32,7 @@ class MigracaoDaV4eV5Test {
 			try (ResultSet rs = s.executeQuery("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('flyway_schema_history', "
 					// as duas da V8 (F3b) são novas, sem dado migrado: o teste de privilégios e da semente do cliente 1 as cobre
 					// e as três da V13 (retomada), o aceite da V14 (C1), a da V16 (próximo passo) a identidade do usuário da V17 (C2) e a da V20 (painel do cliente), idem
-					+ "'cliente', 'parceiro', 'memoria_numero', 'memoria_contato', 'memoria_fato', 'conversa_leitura', 'agenda', 'agenda_numero', 'agenda_recurso', 'agenda_servico', 'agenda_servico_recurso', 'agenda_compromisso', 'agenda_ocupacao', 'agenda_bloqueio', 'agenda_evento', 'agenda_espera', 'agenda_envio', 'agenda_envio_numero', 'agenda_aviso_do_dia', 'limite_do_cliente', 'aviso_de_limite', 'retomada_config', 'retomada_envio', 'contato_sem_retomada', 'aceite', 'proximo_passo', 'identidade_do_usuario', 'painel_do_cliente', 'relatorio_emitido', 'relatorio_config', 'formulario_de_ativacao', 'aviso_juridico', 'registro_de_acesso', 'contato_ignorado') ORDER BY tablename")) {
+					+ "'cliente', 'parceiro', 'memoria_numero', 'memoria_contato', 'memoria_fato', 'conversa_leitura', 'agenda', 'agenda_numero', 'agenda_recurso', 'agenda_servico', 'agenda_servico_recurso', 'agenda_compromisso', 'agenda_ocupacao', 'agenda_bloqueio', 'agenda_evento', 'agenda_espera', 'agenda_envio', 'agenda_envio_numero', 'agenda_aviso_do_dia', 'agenda_vaga', 'agenda_comando', 'agenda_aviso_telefone', 'limite_do_cliente', 'aviso_de_limite', 'retomada_config', 'retomada_envio', 'contato_sem_retomada', 'aceite', 'proximo_passo', 'identidade_do_usuario', 'painel_do_cliente', 'relatorio_emitido', 'relatorio_config', 'formulario_de_ativacao', 'aviso_juridico', 'registro_de_acesso', 'contato_ignorado') ORDER BY tablename")) {
 				while (rs.next()) {
 					tabelas.add(rs.getString(1));
 				}
@@ -68,7 +68,7 @@ class MigracaoDaV4eV5Test {
 		assertThat(antes).hasSize(30);
 
 		// a V4, a V5, a V6 (F2b), a V7 (F3a), a V8 (F3b), a V9 (F3c), a V10 (F4a), a V11 e a V12 (F4b) a V13 (VR; seu seed fica de fora), a V14 (C1) e a V15 (VE, três colunas nullable), a V16 (VP), a V17 (C2) e a V18 e a V19 (suporte, tabelas do schema equipe), a V22 (C3, formulário de ativação), a V23 (P3, colunas do painel) , a V24 (P4, usuários por cliente) e a V25 (S4, alerta da equipe) , a V26 (R3, valor médio) a V27 (J, avisos jurídicos), a V28 (auditoria só inclusão) , a V29 (cobrança, Asaas) e a V30 (T, tema do painel) e a V31 (E, convite da equipe) e a V32 (nome da clínica): a V6 e a V7 só acrescentam funções SECURITY DEFINER, a V8 tabelas novas, a V9 colunas com DEFAULT e índices, e as demais o schema equipe; rodam sobre o banco com dados
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(45);
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(47);
 
 		var superusuario = banco.comoSuperusuario();
 		assertThat(contagens(superusuario)).isEqualTo(antes);
@@ -109,7 +109,7 @@ class MigracaoDaV4eV5Test {
 						+ "FROM pg_constraint WHERE contype = 'f' AND connamespace = 'public'::regnamespace AND confrelid <> 'public.cliente'::regclass AND confrelid <> 'public.parceiro'::regclass")) {
 			rs.next();
 			assertThat(rs.getLong(1)).as("FKs simples entre tabelas de negócio").isZero();
-			assertThat(rs.getLong(2)).as("FKs compostas").isEqualTo(55);
+			assertThat(rs.getLong(2)).as("FKs compostas").isEqualTo(59);
 		}
 	}
 }
