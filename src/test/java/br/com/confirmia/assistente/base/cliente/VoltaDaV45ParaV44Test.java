@@ -21,6 +21,6 @@ class VoltaDaV45ParaV44Test {
 		var anterior = Flyway.configure().dataSource(banco.comoDonoSemCliente()).locations("classpath:db/migration").target("44").placeholders(placeholders).load();
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 45 é de versão futura para a imagem anterior").isZero();
 		anterior.validate();
-		assertThat(anterior.info().current().getVersion().getVersion()).as("a V45 segue aplicada").isEqualTo("45");
+		assertThat(anterior.info().current().getVersion().getVersion()).as("a V45 segue aplicada, e a V46 também").isEqualTo("46");
 	}
 }

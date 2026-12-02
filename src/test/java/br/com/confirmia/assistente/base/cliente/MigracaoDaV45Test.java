@@ -23,8 +23,8 @@ class MigracaoDaV45Test {
 		assertThat(MigracaoDaV44Test.um(s, "SELECT count(*) FROM information_schema.columns WHERE table_name = 'agenda' AND column_name = 'ligada_em'")).isEqualTo("0");
 		assertThatThrownBy(() -> banco.semearComoDono(1, USO.formatted("agenda_sugestao"))).as("antes da V45 o tipo não existe").isNotNull();
 
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V45 é nova sobre a V44").isEqualTo(1);
-		assertThat(MigracaoDaV44Test.um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("45");
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V45 e a V46 são novas sobre a V44").isEqualTo(2);
+		assertThat(MigracaoDaV44Test.um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("46");
 		assertThat(MigracaoDaV44Test.um(s, "SELECT count(*) FROM agenda WHERE ligada_em IS NULL")).as("a agenda de antes fica com ligada_em nula").isEqualTo("1");
 		assertThat(MigracaoDaV44Test.um(s, "SELECT is_nullable FROM information_schema.columns WHERE table_name = 'agenda' AND column_name = 'ligada_em'")).isEqualTo("YES");
 		assertThat(MigracaoDaV44Test.um(s, "SELECT data_type FROM information_schema.columns WHERE table_name = 'agenda' AND column_name = 'ligada_em'")).isEqualTo("timestamp with time zone");

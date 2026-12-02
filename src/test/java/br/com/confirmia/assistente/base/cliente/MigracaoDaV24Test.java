@@ -88,19 +88,19 @@ class MigracaoDaV24Test {
 		var dono = banco.comoDonoSemCliente();
 		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP))
 				.as("a V24, a V25, a V26, a V27, a V28, a V29 , a V30, a V31, a V32, a V33 (D) a V34 (I1), a V35 (G3), a V36 (I3) a V37 (M) , a V38 (I2c), a V39 (O5), a V40 (O6) e a V41 (O7) são as novas sobre a V23")
-				.isEqualTo(22);
+				.isEqualTo(23);
 		var s = banco.comoSuperusuario();
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("45");
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("46");
 		assertThat(um(s,
 				"SELECT string_agg(usuario_id::text || '@' || tenant_id::text || ':' || nivel, ',' ORDER BY usuario_id) FROM painel_permissao WHERE funcao = 'cliente_equipe'"))
 				.isEqualTo("20@2:editar,30@3:editar,31@3:ver");
 		// nada mais mudou: as outras permissões seguem como estavam
-		assertThat(um(s, "SELECT count(*) FROM painel_permissao")).isEqualTo("14");
+		assertThat(um(s, "SELECT count(*) FROM painel_permissao")).isEqualTo("15");
 		assertThat(um(s, "SELECT string_agg(funcao || ':' || nivel, ',' ORDER BY funcao) FROM painel_permissao WHERE usuario_id = 10"))
 				.as("a instalação não muda")
 				.isEqualTo("atendimento_exclusao:editar,numeros:editar");
 		assertThat(um(s, "SELECT string_agg(funcao || ':' || nivel, ',' ORDER BY funcao) FROM painel_permissao WHERE usuario_id = 21"))
-				.isEqualTo("atendimento_conversas:editar,atendimento_exclusao:ver");
+				.isEqualTo("agenda:editar,atendimento_conversas:editar,atendimento_exclusao:ver");
 		assertThat(um(s, "SELECT string_agg(funcao || ':' || nivel, ',' ORDER BY funcao) FROM painel_permissao WHERE usuario_id = 22"))
 				.isEqualTo("cliente_config:editar,numeros:editar");
 		assertThat(um(s, "SELECT count(*) FROM painel_usuario")).isEqualTo("6");
