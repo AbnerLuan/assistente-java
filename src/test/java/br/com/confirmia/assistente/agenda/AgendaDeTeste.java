@@ -155,7 +155,8 @@ final class AgendaDeTeste {
 	}
 
 	PedidoDeMarcacao pedido(long servicoId, Instant inicio, Origem origem) {
-		return new PedidoDeMarcacao(agendaId, servicoId, null, inicio, null, null, new PedidoDeMarcacao.Contato(null, "Ana Teste", "5500000000101"), origem, false, false, "", null,
+		return new PedidoDeMarcacao(agendaId, servicoId, null, inicio, null, null, new PedidoDeMarcacao.Contato(null, "Ana Teste", "5500000000101"), origem,
+				false, false, "", null,
 				new Autor(origem, origem == Origem.PAINEL ? 7L : null));
 	}
 
@@ -168,7 +169,8 @@ final class AgendaDeTeste {
 	}
 
 	PedidoDeMarcacao com(PedidoDeMarcacao p, Map<Tipo, Long> recursos, boolean encaixe, boolean pendente, String waMsgId, Long conversaId) {
-		return new PedidoDeMarcacao(p.agendaId(), p.servicoId(), p.titulo(), p.inicio(), p.fim(), recursos, new PedidoDeMarcacao.Contato(conversaId, p.contato().nome(), p.contato().telefone()),
+		return new PedidoDeMarcacao(p.agendaId(), p.servicoId(), p.titulo(), p.inicio(), p.fim(), recursos,
+				new PedidoDeMarcacao.Contato(conversaId, p.contato().nome(), p.contato().telefone()),
 				p.origem(), encaixe, pendente, p.observacao(), waMsgId, p.autor());
 	}
 
@@ -178,8 +180,10 @@ final class AgendaDeTeste {
 
 	/** Um número e uma conversa dele (ids dados), como o dono, no cliente deste teste. */
 	void semearConversa(long numeroId, long conversaId, String jid) {
-		banco.semearComoDono(cliente, "INSERT INTO numero (id, instancia, apelido, criado_em) VALUES (" + numeroId + ", 'inst-ag-" + numeroId + "', 'n', now())",
-				"INSERT INTO conversa (id, numero_id, jid, tipo_jid, criada_em) VALUES (" + conversaId + ", " + numeroId + ", '" + jid + "', 'individual', now())");
+		banco.semearComoDono(cliente,
+				"INSERT INTO numero (id, instancia, apelido, criado_em) VALUES (" + numeroId + ", 'inst-ag-" + numeroId + "', 'n', now())",
+				"INSERT INTO conversa (id, numero_id, jid, tipo_jid, criada_em) VALUES (" + conversaId + ", " + numeroId + ", '" + jid
+						+ "', 'individual', now())");
 	}
 
 	long contar(String tabela) {

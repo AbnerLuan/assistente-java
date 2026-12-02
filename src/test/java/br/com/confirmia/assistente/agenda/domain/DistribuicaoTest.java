@@ -22,7 +22,8 @@ class DistribuicaoTest {
 	@Test
 	void equilibrio_empata_pela_ordem() {
 		assertThat(Distribuicao.escolher("equilibrio", LIVRES, Map.of(), null).id()).isEqualTo(1);
-		assertThat(Distribuicao.escolher("equilibrio", List.of(new Candidato(7, 3), new Candidato(5, 3)), Map.of(), null).id()).as("mesma ordem: o menor id").isEqualTo(5);
+		assertThat(Distribuicao.escolher("equilibrio", List.of(new Candidato(7, 3), new Candidato(5, 3)), Map.of(), null).id()).as("mesma ordem: o menor id")
+				.isEqualTo(5);
 	}
 
 	@Test

@@ -22,26 +22,33 @@ class RetencaoDaAgendaTest extends BaseDoAtendimento {
 	}
 
 	private void compromisso(long id, long fimEmRelacaoAoLimite) {
-		jdbc.sql("INSERT INTO agenda_compromisso (id, agenda_id, servico_id, contato_nome, inicio, fim, situacao, origem, criado_em, atualizado_em) VALUES (?, 1, 1, 'Ana', "
-				+ quando(fimEmRelacaoAoLimite - 3000) + ", " + quando(fimEmRelacaoAoLimite) + ", 'atendido', 'painel', now(), now())").param(id).update();
-		jdbc.sql("INSERT INTO agenda_ocupacao (compromisso_id, recurso_id, periodo) VALUES (?, 1, tstzrange(" + quando(fimEmRelacaoAoLimite - 1) + ", " + quando(fimEmRelacaoAoLimite)
+		jdbc.sql(
+				"INSERT INTO agenda_compromisso (id, agenda_id, servico_id, contato_nome, inicio, fim, situacao, origem, criado_em, atualizado_em) VALUES (?, 1, 1, 'Ana', "
+						+ quando(fimEmRelacaoAoLimite - 3000) + ", " + quando(fimEmRelacaoAoLimite) + ", 'atendido', 'painel', now(), now())")
+				.param(id).update();
+		jdbc.sql("INSERT INTO agenda_ocupacao (compromisso_id, recurso_id, periodo) VALUES (?, 1, tstzrange(" + quando(fimEmRelacaoAoLimite - 1) + ", "
+				+ quando(fimEmRelacaoAoLimite)
 				+ ", '[)'))").param(id).update();
 		jdbc.sql("INSERT INTO agenda_evento (compromisso_id, tipo, origem, em) VALUES (?, 'criado', 'painel', now())").param(id).update();
-		jdbc.sql("INSERT INTO agenda_envio (numero_id, compromisso_id, tipo, referencia_inicio, reservada_em) VALUES (?, ?, 'lembrete', now(), now())").params(numA, id).update();
+		jdbc.sql("INSERT INTO agenda_envio (numero_id, compromisso_id, tipo, referencia_inicio, reservada_em) VALUES (?, ?, 'lembrete', now(), now())")
+				.params(numA, id).update();
 	}
 
 	private void bloqueio(long id, long fimEmRelacaoAoLimite) {
-		jdbc.sql("INSERT INTO agenda_bloqueio (id, agenda_id, periodo, origem, criado_em) VALUES (?, 1, tstzrange(" + quando(fimEmRelacaoAoLimite - 3600) + ", " + quando(fimEmRelacaoAoLimite)
+		jdbc.sql("INSERT INTO agenda_bloqueio (id, agenda_id, periodo, origem, criado_em) VALUES (?, 1, tstzrange(" + quando(fimEmRelacaoAoLimite - 3600) + ", "
+				+ quando(fimEmRelacaoAoLimite)
 				+ ", '[)'), 'painel', now())").param(id).update();
 	}
 
 	private void espera(long id, String situacao, long criadaEmRelacaoAoLimite, long conversaId) {
-		jdbc.sql("INSERT INTO agenda_espera (id, agenda_id, conversa_id, servico_id, valido_ate, situacao, criado_em) VALUES (?, 1, ?, 1, '2027-01-01', ?, " + quando(criadaEmRelacaoAoLimite) + ")")
+		jdbc.sql("INSERT INTO agenda_espera (id, agenda_id, conversa_id, servico_id, valido_ate, situacao, criado_em) VALUES (?, 1, ?, 1, '2027-01-01', ?, "
+				+ quando(criadaEmRelacaoAoLimite) + ")")
 				.params(id, conversaId, situacao).update();
 	}
 
 	private void envioSemCompromisso(long esperaId, String tipo, long reservadaEmRelacaoAoLimite) {
-		jdbc.sql("INSERT INTO agenda_envio (numero_id, espera_id, tipo, referencia_inicio, reservada_em) VALUES (?, ?, ?, now(), " + quando(reservadaEmRelacaoAoLimite) + ")")
+		jdbc.sql("INSERT INTO agenda_envio (numero_id, espera_id, tipo, referencia_inicio, reservada_em) VALUES (?, ?, ?, now(), "
+				+ quando(reservadaEmRelacaoAoLimite) + ")")
 				.params(numA, esperaId, tipo).update();
 	}
 
@@ -71,15 +78,21 @@ class RetencaoDaAgendaTest extends BaseDoAtendimento {
 
 		var contagens = retencao.expurgar(AGORA);
 
-		assertThat(contagens.keySet()).as("o mapa de contagens não ganha chave").containsExactly("mensagens", "pedidos", "comandos", "envios_painel", "envios_em_massa");
+		assertThat(contagens.keySet()).as("o mapa de contagens não ganha chave").containsExactly("mensagens", "pedidos", "comandos", "envios_painel",
+				"envios_em_massa");
 		assertThat(jdbc.sql("SELECT string_agg(id::text, ',' ORDER BY id) FROM agenda_compromisso").query(String.class).single()).isEqualTo("2,3");
-		assertThat(jdbc.sql("SELECT string_agg(compromisso_id::text, ',' ORDER BY compromisso_id) FROM agenda_ocupacao").query(String.class).single()).as("ocupações saem em cascata").isEqualTo("2,3");
-		assertThat(jdbc.sql("SELECT string_agg(compromisso_id::text, ',' ORDER BY compromisso_id) FROM agenda_evento").query(String.class).single()).isEqualTo("2,3");
-		assertThat(jdbc.sql("SELECT string_agg(compromisso_id::text, ',' ORDER BY compromisso_id) FROM agenda_envio WHERE compromisso_id IS NOT NULL").query(String.class).single())
+		assertThat(jdbc.sql("SELECT string_agg(compromisso_id::text, ',' ORDER BY compromisso_id) FROM agenda_ocupacao").query(String.class).single())
+				.as("ocupações saem em cascata").isEqualTo("2,3");
+		assertThat(jdbc.sql("SELECT string_agg(compromisso_id::text, ',' ORDER BY compromisso_id) FROM agenda_evento").query(String.class).single())
+				.isEqualTo("2,3");
+		assertThat(jdbc.sql("SELECT string_agg(compromisso_id::text, ',' ORDER BY compromisso_id) FROM agenda_envio WHERE compromisso_id IS NOT NULL")
+				.query(String.class).single())
 				.isEqualTo("2,3");
 		assertThat(jdbc.sql("SELECT string_agg(id::text, ',' ORDER BY id) FROM agenda_bloqueio").query(String.class).single()).isEqualTo("2");
-		assertThat(jdbc.sql("SELECT string_agg(id::text, ',' ORDER BY id) FROM agenda_espera").query(String.class).single()).as("só as encerradas e antigas saem").isEqualTo("3,4,5");
-		assertThat(jdbc.sql("SELECT string_agg(tipo, ',') FROM agenda_envio WHERE compromisso_id IS NULL").query(String.class).single()).as("a reserva sem compromisso de há 365 dias e 1 s sai")
+		assertThat(jdbc.sql("SELECT string_agg(id::text, ',' ORDER BY id) FROM agenda_espera").query(String.class).single())
+				.as("só as encerradas e antigas saem").isEqualTo("3,4,5");
+		assertThat(jdbc.sql("SELECT string_agg(tipo, ',') FROM agenda_envio WHERE compromisso_id IS NULL").query(String.class).single())
+				.as("a reserva sem compromisso de há 365 dias e 1 s sai")
 				.isEqualTo("aviso_da_equipe");
 		assertThat(contar("agenda_compromisso")).isEqualTo(2);
 	}

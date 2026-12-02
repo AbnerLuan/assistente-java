@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
+import org.jspecify.annotations.Nullable;
+
 import br.com.confirmia.assistente.agenda.Agenda;
 import br.com.confirmia.assistente.agenda.ErrosDeValidacao;
 import br.com.confirmia.assistente.agenda.Recurso;
@@ -34,7 +36,7 @@ public final class ValidacaoDaAgenda {
 		catch (HorarioSemanal.HorarioInvalido invalido) {
 			erros.put("fuso", invalido.getMessage());
 		}
-		String expediente = normalizarExpediente(erros, "expediente", a.expedienteJson(), false);
+		String expediente = normalizarExpediente(erros, "expediente", a.expedienteJson());
 		if (!List.of("marca", "sugere", "desligada").contains(a.modoIa())) {
 			erros.put("modo_ia", "use marca, sugere ou desligada");
 		}
@@ -64,8 +66,10 @@ public final class ValidacaoDaAgenda {
 		if (!erros.isEmpty()) {
 			throw new ErrosDeValidacao(erros);
 		}
-		return new Agenda(a.id(), a.nome().strip(), fuso, expediente, a.ativa(), a.modoIa(), a.antecedenciaMin(), a.horizonteDias(), a.passoMin(), a.ofertas(), a.maxFuturosPorContato(),
-				a.iaAlteraAteHoras(), a.distribuicao(), a.sugerirAposFaltas(), a.pendenteValidadeMin(), a.confirmacaoAtiva(), a.confirmacaoHora(), a.lembreteMinAntes(),
+		return new Agenda(a.id(), a.nome().strip(), fuso, expediente, a.ativa(), a.modoIa(), a.antecedenciaMin(), a.horizonteDias(), a.passoMin(), a.ofertas(),
+				a.maxFuturosPorContato(),
+				a.iaAlteraAteHoras(), a.distribuicao(), a.sugerirAposFaltas(), a.pendenteValidadeMin(), a.confirmacaoAtiva(), a.confirmacaoHora(),
+				a.lembreteMinAntes(),
 				a.listaDeEspera(), a.textoConfirmacao(), a.textoLembrete());
 	}
 
@@ -75,7 +79,7 @@ public final class ValidacaoDaAgenda {
 		if (r.ordem() < 0) {
 			erros.put("ordem", "não pode ser negativa");
 		}
-		String expediente = r.expedienteJson() == null ? null : normalizarExpediente(erros, "expediente", r.expedienteJson(), true);
+		String expediente = r.expedienteJson() == null ? null : normalizarExpediente(erros, "expediente", r.expedienteJson());
 		if (!erros.isEmpty()) {
 			throw new ErrosDeValidacao(erros);
 		}
@@ -112,12 +116,13 @@ public final class ValidacaoDaAgenda {
 		if (!erros.isEmpty()) {
 			throw new ErrosDeValidacao(erros);
 		}
-		return new Servico(s.id(), s.agendaId(), s.nome().strip(), s.duracaoMin(), s.pausaInicioMin(), s.pausaMin(), s.intervaloDepoisMin(), s.iaPodeMarcar(), s.notaParaIa(), s.ativo(),
+		return new Servico(s.id(), s.agendaId(), s.nome().strip(), s.duracaoMin(), s.pausaInicioMin(), s.pausaMin(), s.intervaloDepoisMin(), s.iaPodeMarcar(),
+				s.notaParaIa(), s.ativo(),
 				s.recursoIds());
 	}
 
 	/** O texto tem o caractere nulo (que o PostgreSQL não grava em texto)? */
-	public static boolean temNulo(String valor) {
+	public static boolean temNulo(@Nullable String valor) {
 		return valor != null && valor.indexOf('\u0000') >= 0;
 	}
 
@@ -134,7 +139,7 @@ public final class ValidacaoDaAgenda {
 		}
 	}
 
-	private static void opcional(Map<String, String> erros, String campo, String valor, int max) {
+	private static void opcional(Map<String, String> erros, String campo, @Nullable String valor, int max) {
 		if (temNulo(valor)) {
 			erros.put(campo, "não pode conter o caractere nulo");
 		}
@@ -150,7 +155,7 @@ public final class ValidacaoDaAgenda {
 	}
 
 	/** O JSON compacto do expediente normalizado; no erro, a mensagem do {@link HorarioSemanal} vai para o campo. */
-	private static String normalizarExpediente(Map<String, String> erros, String campo, String json, boolean opcional) {
+	private static String normalizarExpediente(Map<String, String> erros, String campo, String json) {
 		try {
 			Object lido = JsonDoPythonLido.ler(json == null || json.isBlank() ? "{}" : json);
 			return JsonDoPythonLido.dumpsCompacto(HorarioSemanal.validarHorario(lido), false);
@@ -161,6 +166,6 @@ public final class ValidacaoDaAgenda {
 		catch (RuntimeException ilegivel) {
 			erros.put(campo, "o horário não é um JSON válido");
 		}
-		return opcional ? null : "{}";
+		return "{}";
 	}
 }

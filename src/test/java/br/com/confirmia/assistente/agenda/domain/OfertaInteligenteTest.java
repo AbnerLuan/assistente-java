@@ -44,7 +44,9 @@ class OfertaInteligenteTest {
 		var t = new RetratoDeTeste();
 		var tresDias = t.motor().calcular(AGORA, h("08:00"), h("2026-12-11T00:00"), null, null, 6);
 		assertThat(tresDias).hasSize(6);
-		assertThat(tresDias.stream().collect(java.util.stream.Collectors.groupingBy(o -> o.inicio().atZone(RetratoDeTeste.SP).toLocalDate(), java.util.stream.Collectors.counting()))
+		assertThat(tresDias.stream()
+				.collect(
+						java.util.stream.Collectors.groupingBy(o -> o.inicio().atZone(RetratoDeTeste.SP).toLocalDate(), java.util.stream.Collectors.counting()))
 				.values()).allSatisfy(n -> assertThat(n).isLessThanOrEqualTo(2L));
 		assertThat(terca(t, 5)).as("consulta de um dia só: sem o limite de 2").hasSize(5);
 	}

@@ -59,7 +59,6 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 
 	private static final String OCUPADO = "horario_ocupado";
 	private static final String EXCLUSAO = "23P01";
-	private static final String UNICO = "23505";
 	private static final String IMPASSE = "40P01";
 	/** Até onde o motor procura novas opções depois de um horário ocupado. */
 	private static final Duration BUSCA_DE_ALTERNATIVAS = Duration.ofDays(14);
@@ -89,12 +88,10 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 	}
 
 	private static boolean sqlState(Throwable erro, String estado) {
-		for (Throwable t = erro; t != null; t = t.getCause()) {
+		Throwable t = erro;
+		for (int fundo = 0; t != null && fundo < 20; fundo++, t = t.getCause()) {
 			if (t instanceof SQLException sql && estado.equals(sql.getSQLState())) {
 				return true;
-			}
-			if (t.getCause() == t) {
-				break;
 			}
 		}
 		return false;
@@ -102,7 +99,8 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 
 	private static boolean horarioOcupado(RuntimeException erro) {
 		// o impasse de duas operações que se cruzam (remarcações trocando de horário) é horário tomado por outra: o banco desfez esta
-		return sqlState(erro, EXCLUSAO) || sqlState(erro, IMPASSE) || erro instanceof ErroDaAgenda e && OCUPADO.equals(e.codigo()) && e.alternativas().isEmpty();
+		return sqlState(erro, EXCLUSAO) || sqlState(erro, IMPASSE)
+				|| (erro instanceof ErroDaAgenda e && OCUPADO.equals(e.codigo()) && e.alternativas().isEmpty());
 	}
 
 	// --- marcar ---
@@ -114,10 +112,12 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 			return Objects.requireNonNull(transacao.execute(status -> marcarNaTransacao(pedido)));
 		}
 		catch (RuntimeException erro) {
-			if (pedido.contato().conversaId() != null && pedido.waMsgId() != null) {
+			Long conversaDaMensagem = pedido.contato().conversaId();
+			String waMsgId = pedido.waMsgId();
+			if (conversaDaMensagem != null && waMsgId != null) {
 				// A mesma mensagem pode ter sido gravada por outra chamada no meio desta (a transação desta voltou): antes de traduzir qualquer erro
 				// (23505, horário ocupado pelo próprio compromisso dela, limite de futuros), devolve o que ela gravou
-				var existente = transacao.execute(status -> repositorio.compromissoPorMensagem(pedido.contato().conversaId(), pedido.waMsgId()));
+				var existente = transacao.execute(status -> repositorio.compromissoPorMensagem(conversaDaMensagem, waMsgId));
 				if (existente != null && existente.isPresent()) {
 					return existente.get();
 				}
@@ -192,11 +192,11 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 			}
 		}
 		else {
-			servico = repositorio.servico(agenda.id(), p.servicoId()).filter(Servico::ativo).orElseThrow(OperacoesDaAgendaPadrao::naoEncontrado);
+			servico = repositorio.servico(agenda.idGravado(), p.servicoId()).filter(Servico::ativo).orElseThrow(OperacoesDaAgendaPadrao::naoEncontrado);
 			if (ia && !servico.iaPodeMarcar()) {
 				throw new ErroDaAgenda("servico_nao_marcavel_pela_ia");
 			}
-			if (ia && conversaId != null && repositorio.contarFuturosDaConversa(agenda.id(), conversaId, agora) >= agenda.maxFuturosPorContato()) {
+			if (ia && conversaId != null && repositorio.contarFuturosDaConversa(agenda.idGravado(), conversaId, agora) >= agenda.maxFuturosPorContato()) {
 				throw new ErroDaAgenda("limite_de_futuros");
 			}
 			duracaoMin = servico.duracaoMin();
@@ -207,7 +207,9 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 		}
 		Situacao situacao = p.pendente() ? Situacao.PENDENTE : Situacao.MARCADO;
 		Instant pendenteAte = p.pendente() ? agora.plus(Duration.ofMinutes(agenda.pendenteValidadeMin())) : null;
-		long id = repositorio.inserirCompromisso(agenda.id(), p.servicoId(), titulo, conversaId, p.contato().nome().strip(), p.contato().telefone(), p.inicio(), fim, situacao, p.origem(),
+		long id = repositorio.inserirCompromisso(agenda.idGravado(), p.servicoId(), titulo, conversaId, p.contato().nome().strip(), p.contato().telefone(),
+				p.inicio(),
+				fim, situacao, p.origem(),
 				p.encaixe(), p.observacao() == null ? "" : p.observacao(), pendenteAte, p.waMsgId(), p.autor().usuarioId(), agora);
 		gravarOcupacoes(id, escolhidos, p.inicio(), fim, duracaoMin, pausaInicio, pausa, p.encaixe());
 		repositorio.inserirEvento(id, "criado", p.origem(), null, p.inicio(), p.autor().usuarioId(), agora);
@@ -253,21 +255,22 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 			if (r.tipo() != e.getKey()) {
 				throw new ErroDaAgenda("recurso_invalido");
 			}
-			saida.add(new RecursoEscolhido(r.id(), r.tipo(), r.nome()));
+			saida.add(new RecursoEscolhido(r.idGravado(), r.tipo(), r.nome()));
 		}
 		return saida;
 	}
 
 	private Recurso recursoDaAgenda(Agenda agenda, long recursoId) {
 		Recurso r = repositorio.recurso(recursoId).orElseThrow(() -> new ErroDaAgenda("recurso_invalido"));
-		if (r.agendaId() != agenda.id() || !r.ativo()) {
+		if (r.agendaId() != agenda.idGravado() || !r.ativo()) {
 			throw new ErroDaAgenda("recurso_invalido");
 		}
 		return r;
 	}
 
 	/** Pergunta ao motor se o início serve e quais recursos ficam com ele: {@code recurso_invalido}, {@code fora_da_oferta} (IA) ou {@code horario_ocupado}. */
-	private List<RecursoEscolhido> escolherRecursos(Agenda agenda, Servico servico, Instant inicio, @Nullable Map<Tipo, Long> pedidos, Instant agora, boolean ia, boolean encaixe) {
+	private List<RecursoEscolhido> escolherRecursos(Agenda agenda, Servico servico, Instant inicio, @Nullable Map<Tipo, Long> pedidos, Instant agora,
+			boolean ia, boolean encaixe) {
 		Instant fim = inicio.plusSeconds(servico.duracaoMin() * 60L);
 		var montado = retratos.montar(agenda, servico, inicio, fim);
 		if (montado.faltaRecurso()) {
@@ -277,7 +280,7 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 		if (pedidos != null) {
 			for (var e : pedidos.entrySet()) {
 				Recurso r = recursoDaAgenda(agenda, e.getValue());
-				if (r.tipo() != e.getKey() || montado.retrato().recursos().stream().noneMatch(rec -> rec.id() == r.id())) {
+				if (r.tipo() != e.getKey() || montado.retrato().recursos().stream().noneMatch(rec -> rec.id() == r.idGravado())) {
 					throw new ErroDaAgenda("recurso_invalido");
 				}
 				fixos.put(r.tipo(), r.id());
@@ -286,7 +289,8 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 		return avaliar(montado, agora, inicio, fixos, ia, encaixe);
 	}
 
-	private static List<RecursoEscolhido> avaliar(RetratosDaAgenda.Montado montado, Instant agora, Instant inicio, Map<Tipo, Long> fixos, boolean ia, boolean encaixe) {
+	private static List<RecursoEscolhido> avaliar(RetratosDaAgenda.Montado montado, Instant agora, Instant inicio, Map<Tipo, Long> fixos, boolean ia,
+			boolean encaixe) {
 		Avaliacao avaliacao = montado.calculo().avaliar(agora, inicio, fixos, ia, encaixe);
 		if (avaliacao.veredito() == Veredito.FORA_DA_OFERTA) {
 			throw new ErroDaAgenda("fora_da_oferta");
@@ -298,12 +302,14 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 	}
 
 	/** As ocupações em ordem de recurso e de início (duas operações que disputam dois recursos tomam as linhas na mesma ordem: sem impasse). */
-	private void gravarOcupacoes(long compromissoId, List<RecursoEscolhido> recursos, Instant inicio, Instant fim, int duracaoMin, @Nullable Integer pausaInicio,
+	private void gravarOcupacoes(long compromissoId, List<RecursoEscolhido> recursos, Instant inicio, Instant fim, int duracaoMin,
+			@Nullable Integer pausaInicio,
 			@Nullable Integer pausa, boolean encaixe) {
 		var ordenados = new ArrayList<>(recursos);
 		ordenados.sort(Comparator.comparingLong(RecursoEscolhido::id));
 		for (RecursoEscolhido r : ordenados) {
-			List<Intervalo> partes = duracaoMin == 0 ? List.of(new Intervalo(inicio, fim)) : PartesDoServico.ocupacoes(r.tipo(), inicio, duracaoMin, pausaInicio, pausa);
+			List<Intervalo> partes = duracaoMin == 0 ? List.of(new Intervalo(inicio, fim))
+					: PartesDoServico.ocupacoes(r.tipo(), inicio, duracaoMin, pausaInicio, pausa);
 			for (Intervalo parte : partes) {
 				repositorio.inserirOcupacao(compromissoId, r.id(), parte, encaixe);
 			}
@@ -337,7 +343,8 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 				var atual = transacao.execute(status -> repositorio.compromisso(compromissoId, false));
 				if (atual != null && atual.isPresent()) {
 					var c = atual.get();
-					Long preferido = primeiroRecurso(recursos) != null ? primeiroRecurso(recursos) : c.recursos().stream().map(RecursoEscolhido::id).findFirst().orElse(null);
+					Long preferido = primeiroRecurso(recursos) != null ? primeiroRecurso(recursos)
+							: c.recursos().stream().map(RecursoEscolhido::id).findFirst().orElse(null);
 					throw new ErroDaAgenda(OCUPADO, alternativas(c.agendaId(), c.servicoId(), novoInicio, preferido));
 				}
 			}
@@ -383,7 +390,7 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 			}
 		}
 		else {
-			Servico servico = repositorio.servico(agenda.id(), c.servicoId()).filter(Servico::ativo).orElseThrow(OperacoesDaAgendaPadrao::naoEncontrado);
+			Servico servico = repositorio.servico(agenda.idGravado(), c.servicoId()).filter(Servico::ativo).orElseThrow(OperacoesDaAgendaPadrao::naoEncontrado);
 			if (ia && !servico.iaPodeMarcar()) {
 				throw new ErroDaAgenda("servico_nao_marcavel_pela_ia");
 			}
@@ -399,7 +406,7 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 			if (pedidos != null) {
 				for (var e : pedidos.entrySet()) {
 					Recurso r = recursoDaAgenda(agenda, e.getValue());
-					if (r.tipo() != e.getKey() || montado.retrato().recursos().stream().noneMatch(rec -> rec.id() == r.id())) {
+					if (r.tipo() != e.getKey() || montado.retrato().recursos().stream().noneMatch(rec -> rec.id() == r.idGravado())) {
 						throw new ErroDaAgenda("recurso_invalido");
 					}
 					fixos.put(r.tipo(), r.id());
@@ -520,7 +527,8 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 			if (pedido.recursoId() != null) {
 				recursoDaAgenda(agenda, pedido.recursoId());
 			}
-			return repositorio.inserirBloqueio(agenda.id(), pedido.recursoId(), new Intervalo(pedido.inicio(), pedido.fim()), motivo, origem, pedido.autor().usuarioId(),
+			return repositorio.inserirBloqueio(agenda.idGravado(), pedido.recursoId(), new Intervalo(pedido.inicio(), pedido.fim()), motivo, origem,
+					pedido.autor().usuarioId(),
 					agora);
 		}));
 	}

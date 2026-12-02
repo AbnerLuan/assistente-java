@@ -1,5 +1,6 @@
 package br.com.confirmia.assistente.atendimento.painel;
 
+import br.com.confirmia.assistente.painel.ModeloComFerramentaForcada;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -114,7 +115,8 @@ public class GravacaoDaConfig {
 
 	/** Os modelos que o campo ia_modelo aceita. No empresa a Anthropic não é chamada nem para listar: só a lista de reserva. */
 	private Set<String> modelosAceitos() {
-		List<Modelo> lista = provedor.nuvemAtiva() ? modelos.modelos() : ClienteAnthropicModelos.MODELOS_RESERVA;
+		List<Modelo> lista = ModeloComFerramentaForcada
+				.filtrar(provedor.nuvemAtiva() ? modelos.modelos() : ClienteAnthropicModelos.MODELOS_RESERVA);
 		return lista.stream().map(Modelo::id).collect(Collectors.toSet());
 	}
 

@@ -5,17 +5,11 @@
       "id" : "claude-sonnet-5",
       "nome" : "Claude Sonnet 5"
     }, {
-      "id" : "claude-opus-5-5",
-      "nome" : "Claude Opus 5.5"
-    }, {
       "id" : "claude-opus-5",
       "nome" : "Claude Opus 5"
     }, {
       "id" : "claude-haiku-4-5",
       "nome" : "Claude Haiku 4.5"
-    }, {
-      "id" : "claude-fable-5-1",
-      "nome" : "Claude Fable 5.1"
     } ],
     "ferramentas" : [ "web_search", "historico" ],
     "tipos_destino" : [ "MODULO" ]

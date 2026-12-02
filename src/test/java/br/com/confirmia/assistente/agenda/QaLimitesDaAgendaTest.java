@@ -39,7 +39,8 @@ class QaLimitesDaAgendaTest {
 	private static AgendaDeTeste agendaEm(String fuso, String expediente, int horizonte, int duracao, int intervalo) {
 		var t = new AgendaDeTeste(PostgresDeTeste.migrado(), 1, true);
 		var base = Agenda.padrao("Agenda QA", fuso, expediente);
-		var a = new Agenda(null, base.nome(), fuso, expediente, false, "marca", 0, horizonte, 30, 3, 3, 2, "equilibrio", 2, 720, true, "17:00", null, true, null, null);
+		var a = new Agenda(null, base.nome(), fuso, expediente, false, "marca", 0, horizonte, 30, 3, 3, 2, "equilibrio", 2, 720, true, "17:00", null, true,
+				null, null);
 		t.agendaId = t.configuracao.salvarAgenda(a).id();
 		t.carlaId = t.recurso(Tipo.PROFISSIONAL, "Carla", 0);
 		t.corteId = t.servico("Servico", duracao, null, null, intervalo, true, t.carlaId);
@@ -74,7 +75,8 @@ class QaLimitesDaAgendaTest {
 		// hoje 12/10 + 30 dias = 11/11 (quarta)
 		assertThat(t.operacoes.marcar(t.pedidoDaIa(h("2026-11-11T17:00"))).inicio()).isEqualTo(h("2026-11-11T17:00"));
 		assertThat(codigo(() -> t.operacoes.marcar(t.pedidoDaIa(h("2026-11-12T09:00"))))).isEqualTo("fora_da_oferta");
-		var opcoes = t.motor.horariosLivres(new ConsultaDeHorarios(t.agendaId, t.corteId, t.relogio.instant(), t.relogio.instant().plus(Duration.ofDays(60)), null, null, 500));
+		var opcoes = t.motor.horariosLivres(
+				new ConsultaDeHorarios(t.agendaId, t.corteId, t.relogio.instant(), t.relogio.instant().plus(Duration.ofDays(60)), null, null, 500));
 		assertThat(opcoes).isNotEmpty().allSatisfy(o -> assertThat(o.inicio()).isBefore(h("2026-11-12T00:00")));
 	}
 
@@ -89,17 +91,20 @@ class QaLimitesDaAgendaTest {
 		assertThat(codigo(() -> t.operacoes.marcar(t.pedidoDaIa(terca("10:30"))))).isEqualTo("fora_da_oferta");
 		t.operacoes.removerBloqueio(b.id(), Autor.painel(7));
 		assertThat(codigo(() -> t.operacoes.removerBloqueio(b.id(), Autor.painel(7)))).isEqualTo("nao_encontrado");
-		assertThat(inicios(t.livres(t.corteId, terca("09:00"), terca("18:00"), 50))).contains(terca("10:00") .plusSeconds(0)).doesNotContain(terca("09:30"));
+		assertThat(inicios(t.livres(t.corteId, terca("09:00"), terca("18:00"), 50))).contains(terca("10:00").plusSeconds(0)).doesNotContain(terca("09:30"));
 	}
 
 	@Test
 	void QA_limite_bloqueio_fim_igual_ao_inicio_e_motivo_longo_sao_recusados_com_erro_por_campo() {
 		var t = AgendaDeTeste.nova();
-		var igual = (ErrosDeValidacao) catchThrowable(() -> t.operacoes.bloquear(new PedidoDeBloqueio(t.agendaId, null, terca("10:00"), terca("10:00"), "x", Autor.painel(7))));
+		var igual = (ErrosDeValidacao) catchThrowable(
+				() -> t.operacoes.bloquear(new PedidoDeBloqueio(t.agendaId, null, terca("10:00"), terca("10:00"), "x", Autor.painel(7))));
 		assertThat(igual.campos()).containsKey("fim");
-		var longo = (ErrosDeValidacao) catchThrowable(() -> t.operacoes.bloquear(new PedidoDeBloqueio(t.agendaId, null, terca("10:00"), terca("11:00"), "m".repeat(81), Autor.painel(7))));
+		var longo = (ErrosDeValidacao) catchThrowable(
+				() -> t.operacoes.bloquear(new PedidoDeBloqueio(t.agendaId, null, terca("10:00"), terca("11:00"), "m".repeat(81), Autor.painel(7))));
 		assertThat(longo.campos()).containsKey("motivo");
-		assertThat(t.operacoes.bloquear(new PedidoDeBloqueio(t.agendaId, null, terca("10:00"), terca("11:00"), "😀".repeat(80), Autor.painel(7))).motivo().codePointCount(0, 160))
+		assertThat(t.operacoes.bloquear(new PedidoDeBloqueio(t.agendaId, null, terca("10:00"), terca("11:00"), "😀".repeat(80), Autor.painel(7))).motivo()
+				.codePointCount(0, 160))
 				.isEqualTo(80);
 	}
 
@@ -160,7 +165,8 @@ class QaLimitesDaAgendaTest {
 		t.operacoes.marcar(t.pedidoDoPainel(terca("22:30")));
 		var quarta = inicios(t.livres(t.corteId, h("2026-10-14T00:00"), h("2026-10-15T00:00"), 100));
 		assertThat(quarta).contains(h("2026-10-14T00:00"));
-		assertThat(inicios(t.livres(t.corteId, terca("23:00"), h("2026-10-14T00:00"), 100))).as("23:00 e 23:30 ainda estão no intervalo").doesNotContain(terca("23:00"), terca("23:30"));
+		assertThat(inicios(t.livres(t.corteId, terca("23:00"), h("2026-10-14T00:00"), 100))).as("23:00 e 23:30 ainda estão no intervalo")
+				.doesNotContain(terca("23:00"), terca("23:30"));
 	}
 
 	@Test
@@ -168,7 +174,8 @@ class QaLimitesDaAgendaTest {
 		String exp = "{\"ter\":[[\"09:00\",\"12:00\"],[\"14:00\",\"18:00\"]]}";
 		var t = agendaEm("America/Sao_Paulo", exp, 30, 90, 0);
 		var opcoes = inicios(t.livres(t.corteId, terca("00:00"), h("2026-10-14T00:00"), 100));
-		assertThat(opcoes).containsExactlyInAnyOrder(terca("09:00"), terca("09:30"), terca("10:00"), terca("10:30"), terca("14:00"), terca("14:30"), terca("15:00"), terca("15:30"),
+		assertThat(opcoes).containsExactlyInAnyOrder(terca("09:00"), terca("09:30"), terca("10:00"), terca("10:30"), terca("14:00"), terca("14:30"),
+				terca("15:00"), terca("15:30"),
 				terca("16:00"), terca("16:30"));
 		assertThat(codigo(() -> t.operacoes.marcar(t.pedidoDaIa(terca("11:00"))))).isEqualTo("fora_da_oferta");
 		assertThat(codigo(() -> t.operacoes.marcar(t.pedidoDaIa(terca("17:00"))))).isEqualTo("fora_da_oferta");
@@ -181,7 +188,8 @@ class QaLimitesDaAgendaTest {
 	void QA_fuso_kiritimati_mais_14_hoje_e_o_dia_local() {
 		var t = agendaEm("Pacific/Kiritimati", TODOS_OS_DIAS_8_18, 1, 60, 0);
 		t.relogio.definir(Instant.parse("2026-12-10T10:30:00Z"));
-		var opcoes = t.motor.horariosLivres(new ConsultaDeHorarios(t.agendaId, t.corteId, t.relogio.instant(), t.relogio.instant().plus(Duration.ofDays(10)), null, null, 50));
+		var opcoes = t.motor.horariosLivres(
+				new ConsultaDeHorarios(t.agendaId, t.corteId, t.relogio.instant(), t.relogio.instant().plus(Duration.ofDays(10)), null, null, 50));
 		var zona = ZoneId.of("Pacific/Kiritimati");
 		assertThat(opcoes).isNotEmpty();
 		assertThat(opcoes.get(0).texto()).isEqualTo("sexta, 11/12, às 08:00");
@@ -192,7 +200,8 @@ class QaLimitesDaAgendaTest {
 	void QA_fuso_pago_pago_menos_11_ainda_e_quarta_as_23_30_utc_mais_10() {
 		var t = agendaEm("Pacific/Pago_Pago", TODOS_OS_DIAS_8_18, 1, 60, 0);
 		t.relogio.definir(Instant.parse("2026-12-10T10:30:00Z"));
-		var opcoes = t.motor.horariosLivres(new ConsultaDeHorarios(t.agendaId, t.corteId, t.relogio.instant(), t.relogio.instant().plus(Duration.ofDays(10)), null, null, 50));
+		var opcoes = t.motor.horariosLivres(
+				new ConsultaDeHorarios(t.agendaId, t.corteId, t.relogio.instant(), t.relogio.instant().plus(Duration.ofDays(10)), null, null, 50));
 		assertThat(opcoes).isNotEmpty();
 		assertThat(opcoes.get(0).texto()).isEqualTo("quinta, 10/12, às 08:00");
 		assertThat(opcoes).allSatisfy(o -> assertThat(o.inicio().atZone(ZoneId.of("Pacific/Pago_Pago")).getDayOfMonth()).isEqualTo(10));
@@ -206,7 +215,8 @@ class QaLimitesDaAgendaTest {
 		var de = java.time.LocalDate.of(2026, 3, 8).atStartOfDay(ny).toInstant();
 		var ate = java.time.LocalDate.of(2026, 3, 9).atStartOfDay(ny).toInstant();
 		var textos = t.motor.horariosLivres(new ConsultaDeHorarios(t.agendaId, t.corteId, de, ate, null, null, 50)).stream().map(Opcao::texto).toList();
-		assertThat(textos).containsExactlyInAnyOrder("domingo, 08/03, às 01:00", "domingo, 08/03, às 01:30", "domingo, 08/03, às 03:00", "domingo, 08/03, às 03:30");
+		assertThat(textos).containsExactlyInAnyOrder("domingo, 08/03, às 01:00", "domingo, 08/03, às 01:30", "domingo, 08/03, às 03:00",
+				"domingo, 08/03, às 03:30");
 	}
 
 	// --- motor: entradas extremas ---
@@ -218,14 +228,16 @@ class QaLimitesDaAgendaTest {
 		assertThat(t.motor.horariosLivres(new ConsultaDeHorarios(t.agendaId, t.corteId, terca("09:00"), terca("09:00"), null, null, 5))).isEmpty();
 		assertThat(t.motor.horariosLivres(new ConsultaDeHorarios(t.agendaId, t.corteId, terca("09:00"), terca("18:00"), null, null, 0))).isEmpty();
 		assertThat(t.motor.horariosLivres(new ConsultaDeHorarios(t.agendaId, t.corteId, terca("09:00"), terca("18:00"), null, null, -3))).isEmpty();
-		assertThat(t.motor.horariosLivres(new ConsultaDeHorarios(t.agendaId, t.corteId, terca("09:00"), t.relogio.instant().plus(Duration.ofDays(36500)), null, null, Integer.MAX_VALUE)))
+		assertThat(t.motor.horariosLivres(
+				new ConsultaDeHorarios(t.agendaId, t.corteId, terca("09:00"), t.relogio.instant().plus(Duration.ofDays(36500)), null, null, Integer.MAX_VALUE)))
 				.isNotEmpty().allSatisfy(o -> assertThat(o.inicio()).isBefore(h("2026-11-12T00:00")));
 	}
 
 	@Test
 	void QA_motor_instant_max_nao_estoura_excecao_do_java() {
 		var t = AgendaDeTeste.nova();
-		assertThat(t.motor.horariosLivres(new ConsultaDeHorarios(t.agendaId, t.corteId, t.relogio.instant(), Instant.MAX, null, null, 3))).hasSizeLessThanOrEqualTo(3);
+		assertThat(t.motor.horariosLivres(new ConsultaDeHorarios(t.agendaId, t.corteId, t.relogio.instant(), Instant.MAX, null, null, 3)))
+				.hasSizeLessThanOrEqualTo(3);
 	}
 
 	// --- ids malformados ---
@@ -239,8 +251,10 @@ class QaLimitesDaAgendaTest {
 			assertThat(codigo(() -> t.operacoes.aprovar(id, autor))).isEqualTo("nao_encontrado");
 			assertThat(codigo(() -> t.operacoes.remarcar(id, terca("16:00"), null, autor))).isEqualTo("nao_encontrado");
 			assertThat(codigo(() -> t.operacoes.removerBloqueio(id, autor))).isEqualTo("nao_encontrado");
-			assertThat(codigo(() -> t.motor.horariosLivres(new ConsultaDeHorarios(id, t.corteId, terca("09:00"), terca("18:00"), null, null, 3)))).isEqualTo("nao_encontrado");
-			assertThat(codigo(() -> t.motor.horariosLivres(new ConsultaDeHorarios(t.agendaId, id, terca("09:00"), terca("18:00"), null, null, 3)))).isEqualTo("nao_encontrado");
+			assertThat(codigo(() -> t.motor.horariosLivres(new ConsultaDeHorarios(id, t.corteId, terca("09:00"), terca("18:00"), null, null, 3))))
+					.isEqualTo("nao_encontrado");
+			assertThat(codigo(() -> t.motor.horariosLivres(new ConsultaDeHorarios(t.agendaId, id, terca("09:00"), terca("18:00"), null, null, 3))))
+					.isEqualTo("nao_encontrado");
 			assertThat(codigo(() -> t.operacoes.marcar(t.pedido(id, terca("16:00"), Origem.PAINEL)))).isEqualTo("nao_encontrado");
 			assertThat(codigo(() -> t.configuracao.ativar(id))).isEqualTo("nao_encontrado");
 		}
@@ -253,8 +267,10 @@ class QaLimitesDaAgendaTest {
 		long carla2 = t.configuracao.salvarRecurso(new Recurso(null, outraAgenda, Tipo.PROFISSIONAL, "Bia", null, 0, true)).id();
 		long servico2 = t.configuracao.salvarServico(new Servico(null, outraAgenda, "S2", 30, null, null, 0, true, "", true, List.of(carla2))).id();
 		assertThat(codigo(() -> t.operacoes.marcar(t.pedido(servico2, terca("15:00"), Origem.PAINEL)))).isEqualTo("nao_encontrado");
-		assertThat(codigo(() -> t.motor.horariosLivres(new ConsultaDeHorarios(t.agendaId, servico2, terca("09:00"), terca("18:00"), null, null, 3)))).isEqualTo("nao_encontrado");
-		assertThat(codigo(() -> t.operacoes.bloquear(new PedidoDeBloqueio(t.agendaId, carla2, terca("10:00"), terca("11:00"), "x", Autor.painel(7))))).isEqualTo("recurso_invalido");
+		assertThat(codigo(() -> t.motor.horariosLivres(new ConsultaDeHorarios(t.agendaId, servico2, terca("09:00"), terca("18:00"), null, null, 3))))
+				.isEqualTo("nao_encontrado");
+		assertThat(codigo(() -> t.operacoes.bloquear(new PedidoDeBloqueio(t.agendaId, carla2, terca("10:00"), terca("11:00"), "x", Autor.painel(7)))))
+				.isEqualTo("recurso_invalido");
 	}
 
 	@Test
@@ -329,13 +345,15 @@ class QaLimitesDaAgendaTest {
 				if (esperado.containsKey(acao)) {
 					run.run();
 					assertThat(t.repositorio.compromisso(id, false).orElseThrow().situacao()).as(rotulo).isEqualTo(esperado.get(acao));
-					assertThat(t.consultar("SELECT count(*) FROM agenda_evento WHERE compromisso_id = " + id)).as(rotulo + ": um evento").isEqualTo(eventos + 1);
+					assertThat(t.consultar("SELECT count(*) FROM agenda_evento WHERE compromisso_id = " + id)).as(rotulo + ": um evento")
+							.isEqualTo(eventos + 1);
 				}
 				else {
 					assertThat(codigo(run)).as(rotulo).isEqualTo("transicao_invalida");
 					assertThat(t.repositorio.compromisso(id, false).orElseThrow().situacao()).as(rotulo + ": situação intacta").isEqualTo(antes);
 					assertThat(t.consultar("SELECT count(*) FROM agenda_evento WHERE compromisso_id = " + id)).as(rotulo + ": sem evento").isEqualTo(eventos);
-					assertThat(t.consultar("SELECT count(*) FROM agenda_ocupacao WHERE compromisso_id = " + id)).as(rotulo + ": ocupações intactas").isEqualTo(ocup);
+					assertThat(t.consultar("SELECT count(*) FROM agenda_ocupacao WHERE compromisso_id = " + id)).as(rotulo + ": ocupações intactas")
+							.isEqualTo(ocup);
 				}
 			}
 		}
@@ -365,7 +383,8 @@ class QaLimitesDaAgendaTest {
 		var c = t.operacoes.marcar(t.pedidoDoPainel(terca("15:00")));
 		t.configuracao.salvarServico(new Servico(t.corteId, t.agendaId, "Corte", 60, null, null, 0, true, "", false, List.of(t.carlaId)));
 		assertThat(codigo(() -> t.operacoes.marcar(t.pedidoDoPainel(terca("16:00"))))).isEqualTo("nao_encontrado");
-		assertThat(AgendaDeTeste.erro(() -> t.operacoes.remarcar(c.id(), terca("16:00"), null, Autor.painel(7))).codigo()).as("DA10: serviço ativo para todas as origens")
+		assertThat(AgendaDeTeste.erro(() -> t.operacoes.remarcar(c.id(), terca("16:00"), null, Autor.painel(7))).codigo())
+				.as("DA10: serviço ativo para todas as origens")
 				.isEqualTo("nao_encontrado");
 	}
 
@@ -377,27 +396,34 @@ class QaLimitesDaAgendaTest {
 	void QA_unicode_limites_contam_pontos_de_codigo_e_nao_unidades_utf16() {
 		var t = AgendaDeTeste.nova();
 		var ok = t.com(t.pedidoDoPainel(terca("15:00")), null, false, false, null, null);
-		var c = t.operacoes.marcar(new PedidoDeMarcacao(ok.agendaId(), ok.servicoId(), null, ok.inicio(), null, null, new PedidoDeMarcacao.Contato(null, EMOJI.repeat(120), "5500000000101"),
+		var c = t.operacoes.marcar(new PedidoDeMarcacao(ok.agendaId(), ok.servicoId(), null, ok.inicio(), null, null,
+				new PedidoDeMarcacao.Contato(null, EMOJI.repeat(120), "5500000000101"),
 				Origem.PAINEL, false, false, EMOJI.repeat(300), null, ok.autor()));
 		assertThat(c.contatoNome().codePointCount(0, c.contatoNome().length())).isEqualTo(120);
-		var longo = new PedidoDeMarcacao(ok.agendaId(), ok.servicoId(), null, terca("16:00"), null, null, new PedidoDeMarcacao.Contato(null, EMOJI.repeat(121), null), Origem.PAINEL,
+		var longo = new PedidoDeMarcacao(ok.agendaId(), ok.servicoId(), null, terca("16:00"), null, null,
+				new PedidoDeMarcacao.Contato(null, EMOJI.repeat(121), null), Origem.PAINEL,
 				false, false, "", null, ok.autor());
 		assertThat(((ErrosDeValidacao) catchThrowable(() -> t.operacoes.marcar(longo))).campos()).containsKey("contato_nome");
 		// a nota para a IA aceita 200 pontos de código: 150 emojis são 300 unidades UTF-16
 		var servico = t.configuracao.salvarServico(new Servico(null, t.agendaId, "S", 30, null, null, 0, true, EMOJI.repeat(150), true, List.of(t.carlaId)));
 		assertThat(servico.id()).isPositive();
-		assertThatThrownBy(() -> t.configuracao.salvarServico(new Servico(null, t.agendaId, "S", 30, null, null, 0, true, EMOJI.repeat(201), true, List.of(t.carlaId))))
+		assertThatThrownBy(
+				() -> t.configuracao.salvarServico(new Servico(null, t.agendaId, "S", 30, null, null, 0, true, EMOJI.repeat(201), true, List.of(t.carlaId))))
 				.isInstanceOf(ErrosDeValidacao.class);
 	}
 
 	@Test
 	void QA_unicode_nome_so_de_espacos_e_recusado_em_agenda_recurso_servico_e_contato() {
 		var t = AgendaDeTeste.nova();
-		assertThatThrownBy(() -> t.configuracao.salvarAgenda(Agenda.padrao("   ", "America/Sao_Paulo", AgendaDeTeste.SEG_A_SEX))).isInstanceOf(ErrosDeValidacao.class);
-		assertThatThrownBy(() -> t.configuracao.salvarRecurso(new Recurso(null, t.agendaId, Tipo.SALA, "   ", null, 0, true))).isInstanceOf(ErrosDeValidacao.class);
-		assertThatThrownBy(() -> t.configuracao.salvarServico(new Servico(null, t.agendaId, "\t ", 30, null, null, 0, true, "", true, List.of()))).isInstanceOf(ErrosDeValidacao.class);
+		assertThatThrownBy(() -> t.configuracao.salvarAgenda(Agenda.padrao("   ", "America/Sao_Paulo", AgendaDeTeste.SEG_A_SEX)))
+				.isInstanceOf(ErrosDeValidacao.class);
+		assertThatThrownBy(() -> t.configuracao.salvarRecurso(new Recurso(null, t.agendaId, Tipo.SALA, "   ", null, 0, true)))
+				.isInstanceOf(ErrosDeValidacao.class);
+		assertThatThrownBy(() -> t.configuracao.salvarServico(new Servico(null, t.agendaId, "\t ", 30, null, null, 0, true, "", true, List.of())))
+				.isInstanceOf(ErrosDeValidacao.class);
 		var p = t.pedidoDoPainel(terca("15:00"));
-		var branco = new PedidoDeMarcacao(p.agendaId(), p.servicoId(), null, p.inicio(), null, null, new PedidoDeMarcacao.Contato(null, "   ", null), Origem.PAINEL, false, false, "", null, p.autor());
+		var branco = new PedidoDeMarcacao(p.agendaId(), p.servicoId(), null, p.inicio(), null, null, new PedidoDeMarcacao.Contato(null, "   ", null),
+				Origem.PAINEL, false, false, "", null, p.autor());
 		assertThatThrownBy(() -> t.operacoes.marcar(branco)).isInstanceOf(ErrosDeValidacao.class);
 	}
 
@@ -405,7 +431,8 @@ class QaLimitesDaAgendaTest {
 	void QA_unicode_caractere_nulo_no_nome_vira_erro_de_validacao_e_nao_excecao_de_sql() {
 		var t = AgendaDeTeste.nova();
 		var p = t.pedidoDoPainel(terca("15:00"));
-		var nulo = new PedidoDeMarcacao(p.agendaId(), p.servicoId(), null, p.inicio(), null, null, new PedidoDeMarcacao.Contato(null, "Ana\u0000Silva", null), Origem.PAINEL, false, false, "",
+		var nulo = new PedidoDeMarcacao(p.agendaId(), p.servicoId(), null, p.inicio(), null, null, new PedidoDeMarcacao.Contato(null, "Ana\u0000Silva", null),
+				Origem.PAINEL, false, false, "",
 				null, p.autor());
 		assertThatThrownBy(() -> t.operacoes.marcar(nulo)).isInstanceOf(ErrosDeValidacao.class);
 		assertThat(t.contar("agenda_compromisso")).isZero();
@@ -417,13 +444,15 @@ class QaLimitesDaAgendaTest {
 		int[] hora = {9};
 		for (String ruim : List.of("1234567", "123456789012345678901", "5511 99999", "5511999990000 ", "+5511999990000", "١٢٣٤٥٦٧٨", "abcdefgh")) {
 			var p = t.pedidoDoPainel(terca("15:00"));
-			var pedido = new PedidoDeMarcacao(p.agendaId(), p.servicoId(), null, p.inicio(), null, null, new PedidoDeMarcacao.Contato(null, "Ana", ruim), Origem.PAINEL, false, false, "", null,
+			var pedido = new PedidoDeMarcacao(p.agendaId(), p.servicoId(), null, p.inicio(), null, null, new PedidoDeMarcacao.Contato(null, "Ana", ruim),
+					Origem.PAINEL, false, false, "", null,
 					p.autor());
 			assertThat(((ErrosDeValidacao) catchThrowable(() -> t.operacoes.marcar(pedido))).campos()).as(ruim).containsKey("contato_telefone");
 		}
 		for (String bom : List.of("12345678", "12345678901234567890")) {
 			var p = t.pedidoDoPainel(terca(String.format("%02d:00", hora[0]++)));
-			var pedido = new PedidoDeMarcacao(p.agendaId(), p.servicoId(), null, p.inicio(), null, null, new PedidoDeMarcacao.Contato(null, "Ana", bom), Origem.PAINEL, false, false, "", null,
+			var pedido = new PedidoDeMarcacao(p.agendaId(), p.servicoId(), null, p.inicio(), null, null, new PedidoDeMarcacao.Contato(null, "Ana", bom),
+					Origem.PAINEL, false, false, "", null,
 					p.autor());
 			assertThat(t.operacoes.marcar(pedido).contatoTelefone()).isEqualTo(bom);
 		}
@@ -434,17 +463,21 @@ class QaLimitesDaAgendaTest {
 		var t = AgendaDeTeste.nova();
 		Map<Tipo, Long> pro = Map.of(Tipo.PROFISSIONAL, t.carlaId);
 		for (String titulo : new String[]{"   ", EMOJI.repeat(81), null}) {
-			var p = new PedidoDeMarcacao(t.agendaId, null, titulo, terca("15:00"), terca("16:00"), pro, new PedidoDeMarcacao.Contato(null, "Ana", null), Origem.PAINEL, false, false, "", null,
+			var p = new PedidoDeMarcacao(t.agendaId, null, titulo, terca("15:00"), terca("16:00"), pro, new PedidoDeMarcacao.Contato(null, "Ana", null),
+					Origem.PAINEL, false, false, "", null,
 					Autor.painel(7));
 			assertThatThrownBy(() -> t.operacoes.marcar(p)).isInstanceOf(ErrosDeValidacao.class);
 		}
-		var semRecurso = new PedidoDeMarcacao(t.agendaId, null, "Reunião", terca("15:00"), terca("16:00"), Map.of(), new PedidoDeMarcacao.Contato(null, "Ana", null), Origem.PAINEL, false, false,
+		var semRecurso = new PedidoDeMarcacao(t.agendaId, null, "Reunião", terca("15:00"), terca("16:00"), Map.of(),
+				new PedidoDeMarcacao.Contato(null, "Ana", null), Origem.PAINEL, false, false,
 				"", null, Autor.painel(7));
 		assertThatThrownBy(() -> t.operacoes.marcar(semRecurso)).isInstanceOf(ErrosDeValidacao.class);
-		var ok = new PedidoDeMarcacao(t.agendaId, null, EMOJI.repeat(80), terca("15:00"), terca("16:00"), pro, new PedidoDeMarcacao.Contato(null, "Ana", null), Origem.PAINEL, false, false, "",
+		var ok = new PedidoDeMarcacao(t.agendaId, null, EMOJI.repeat(80), terca("15:00"), terca("16:00"), pro, new PedidoDeMarcacao.Contato(null, "Ana", null),
+				Origem.PAINEL, false, false, "",
 				null, Autor.painel(7));
 		assertThat(t.operacoes.marcar(ok).titulo()).isEqualTo(EMOJI.repeat(80));
-		var fimInvertido = new PedidoDeMarcacao(t.agendaId, null, "x", terca("17:00"), terca("17:00"), pro, new PedidoDeMarcacao.Contato(null, "Ana", null), Origem.PAINEL, false, false, "", null,
+		var fimInvertido = new PedidoDeMarcacao(t.agendaId, null, "x", terca("17:00"), terca("17:00"), pro, new PedidoDeMarcacao.Contato(null, "Ana", null),
+				Origem.PAINEL, false, false, "", null,
 				Autor.painel(7));
 		assertThat(((ErrosDeValidacao) catchThrowable(() -> t.operacoes.marcar(fimInvertido))).campos()).containsKey("fim");
 	}
@@ -463,7 +496,7 @@ class QaLimitesDaAgendaTest {
 		assertThat(t.contar("agenda_compromisso")).isEqualTo(2);
 		var contagem = t.retencao.expurgar(limiteDoCompromisso.plusMillis(1));
 		assertThat(contagem.get("compromissos")).isEqualTo(1L);
-				assertThat(t.contar("agenda_compromisso")).isEqualTo(1);
+		assertThat(t.contar("agenda_compromisso")).isEqualTo(1);
 		assertThat(t.consultar("SELECT count(*) FROM agenda_ocupacao WHERE compromisso_id = " + c.id())).isZero();
 		assertThat(t.consultar("SELECT count(*) FROM agenda_evento WHERE compromisso_id = " + c.id())).isZero();
 		assertThat(t.repositorio.compromisso(futuro.id(), false)).isPresent();

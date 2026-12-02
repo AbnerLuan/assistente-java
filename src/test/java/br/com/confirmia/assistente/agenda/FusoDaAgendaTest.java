@@ -28,8 +28,9 @@ class FusoDaAgendaTest {
 		var t = new AgendaDeTeste(PostgresDeTeste.migrado(), 1, true, instalacao);
 		t.relogio.definir(AGORA);
 		var base = Agenda.padrao("Fusos", fuso, expediente);
-		var salva = t.configuracao.salvarAgenda(new Agenda(null, base.nome(), base.fuso(), base.expedienteJson(), false, base.modoIa(), 0, horizonte, 30, 3, 3, 2, "equilibrio", 2, 720, true,
-				"17:00", null, true, null, null));
+		var salva = t.configuracao.salvarAgenda(
+				new Agenda(null, base.nome(), base.fuso(), base.expedienteJson(), false, base.modoIa(), 0, horizonte, 30, 3, 3, 2, "equilibrio", 2, 720, true,
+						"17:00", null, true, null, null));
 		t.agendaId = salva.id();
 		t.carlaId = t.recurso(Tipo.PROFISSIONAL, "Carla", 0);
 		t.corteId = t.servico("Corte", 60, null, null, 0, true, t.carlaId);
@@ -67,7 +68,8 @@ class FusoDaAgendaTest {
 		var opcoes = proximos(t);
 		// a instalação em Manaus (quarta 23:30) não manda: para São Paulo já é quinta 10/12 (00:30): o horizonte de 1 dia vai até o fim de sexta 11/12
 		assertThat(opcoes).isNotEmpty();
-		assertThat(opcoes.stream().map(o -> o.inicio().atZone(SP).toLocalDate().toString()).distinct().sorted().toList()).containsExactly("2026-12-10", "2026-12-11");
+		assertThat(opcoes.stream().map(o -> o.inicio().atZone(SP).toLocalDate().toString()).distinct().sorted().toList()).containsExactly("2026-12-10",
+				"2026-12-11");
 		var primeira = opcoes.stream().min(java.util.Comparator.comparing(Opcao::inicio)).orElseThrow();
 		assertThat(primeira.texto()).isEqualTo("quinta, 10/12, às 08:00");
 		assertThat(primeira.inicio()).isEqualTo(Instant.parse("2026-12-10T11:00:00Z"));

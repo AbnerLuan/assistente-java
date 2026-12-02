@@ -31,24 +31,33 @@ class PausaDoServicoTest {
 		assertThat(t.consultar("SELECT count(*) FROM agenda_ocupacao WHERE recurso_id = " + sala1)).isEqualTo(1);
 
 		// o motor: 10:30 serve para a profissional e não para a sala
-		assertThat(t.livres(soCarla, terca("09:00"), terca("18:00"), 50)).extracting(Opcao::inicio).contains(terca("10:30")).doesNotContain(terca("10:00"), terca("11:00"));
-		assertThat(t.livres(soSala1, terca("09:00"), terca("18:00"), 50)).extracting(Opcao::inicio).doesNotContain(terca("10:00"), terca("10:30"), terca("11:00")).contains(terca("11:30"));
+		assertThat(t.livres(soCarla, terca("09:00"), terca("18:00"), 50)).extracting(Opcao::inicio).contains(terca("10:30")).doesNotContain(terca("10:00"),
+				terca("11:00"));
+		assertThat(t.livres(soSala1, terca("09:00"), terca("18:00"), 50)).extracting(Opcao::inicio)
+				.doesNotContain(terca("10:00"), terca("10:30"), terca("11:00")).contains(terca("11:30"));
 
 		// profissional livre na pausa + sala livre: grava
-		var outraSala = t.operacoes.marcar(t.com(t.pedido(curto, terca("10:30"), Origem.PAINEL), Map.of(Tipo.PROFISSIONAL, t.carlaId, Tipo.SALA, sala2), false, false, null, null));
+		var outraSala = t.operacoes.marcar(
+				t.com(t.pedido(curto, terca("10:30"), Origem.PAINEL), Map.of(Tipo.PROFISSIONAL, t.carlaId, Tipo.SALA, sala2), false, false, null, null));
 		assertThat(outraSala.recursos()).extracting(RecursoEscolhido::id).containsExactlyInAnyOrder(t.carlaId, sala2);
 
 		// profissional livre na pausa + mesma sala: recusa
-		assertThat(AgendaDeTeste.erro(() -> t.operacoes.marcar(t.com(t.pedido(curto, terca("10:30"), Origem.PAINEL), Map.of(Tipo.PROFISSIONAL, t.carlaId, Tipo.SALA, sala1), false,
-				false, null, null))).codigo()).isEqualTo("horario_ocupado");
+		assertThat(AgendaDeTeste.erro(
+				() -> t.operacoes.marcar(t.com(t.pedido(curto, terca("10:30"), Origem.PAINEL), Map.of(Tipo.PROFISSIONAL, t.carlaId, Tipo.SALA, sala1), false,
+						false, null, null)))
+				.codigo()).isEqualTo("horario_ocupado");
 
 		// profissional ocupada (antes da pausa) + sala livre: recusa
-		assertThat(AgendaDeTeste.erro(() -> t.operacoes.marcar(t.com(t.pedido(curto, terca("10:00"), Origem.PAINEL), Map.of(Tipo.PROFISSIONAL, t.carlaId, Tipo.SALA, sala2), false,
-				false, null, null))).codigo()).isEqualTo("horario_ocupado");
+		assertThat(AgendaDeTeste.erro(
+				() -> t.operacoes.marcar(t.com(t.pedido(curto, terca("10:00"), Origem.PAINEL), Map.of(Tipo.PROFISSIONAL, t.carlaId, Tipo.SALA, sala2), false,
+						false, null, null)))
+				.codigo()).isEqualTo("horario_ocupado");
 
 		// profissional ocupada (depois da pausa) + sala livre: recusa
-		assertThat(AgendaDeTeste.erro(() -> t.operacoes.marcar(t.com(t.pedido(curto, terca("11:00"), Origem.PAINEL), Map.of(Tipo.PROFISSIONAL, t.carlaId, Tipo.SALA, sala2), false,
-				false, null, null))).codigo()).isEqualTo("horario_ocupado");
+		assertThat(AgendaDeTeste.erro(
+				() -> t.operacoes.marcar(t.com(t.pedido(curto, terca("11:00"), Origem.PAINEL), Map.of(Tipo.PROFISSIONAL, t.carlaId, Tipo.SALA, sala2), false,
+						false, null, null)))
+				.codigo()).isEqualTo("horario_ocupado");
 		assertThat(t.contar("agenda_compromisso")).isEqualTo(2);
 		assertThat(List.of(longoMarcado)).hasSize(1);
 	}

@@ -42,7 +42,8 @@ class RegrasPorOrigemTest {
 		assertThat(codigo(() -> t.operacoes.marcar(t.pedidoDaIa(terca("20:00"))))).as("fora do expediente").isEqualTo("fora_da_oferta");
 		assertThat(codigo(() -> t.operacoes.marcar(t.pedidoDaIa(terca("09:10"))))).as("fora da grade").isEqualTo("fora_da_oferta");
 		assertThat(codigo(() -> t.operacoes.marcar(t.pedidoDaIa(terca("10:00"))))).as("em bloqueio").isEqualTo("fora_da_oferta");
-		assertThat(codigo(() -> t.operacoes.marcar(t.pedidoDaIa(h("2026-10-12T11:00"))))).as("antes da antecedência (agora 10:00 + 120 min)").isEqualTo("fora_da_oferta");
+		assertThat(codigo(() -> t.operacoes.marcar(t.pedidoDaIa(h("2026-10-12T11:00"))))).as("antes da antecedência (agora 10:00 + 120 min)")
+				.isEqualTo("fora_da_oferta");
 		assertThat(codigo(() -> t.operacoes.marcar(t.pedidoDaIa(h("2026-11-16T09:00"))))).as("além do horizonte de 30 dias").isEqualTo("fora_da_oferta");
 		assertThat(t.contar("agenda_compromisso")).isZero();
 
@@ -85,7 +86,8 @@ class RegrasPorOrigemTest {
 		assertThat(codigo(() -> t.operacoes.marcar(t.pedido(manual, terca("09:00"), Origem.IA)))).isEqualTo("servico_nao_marcavel_pela_ia");
 		assertThat(t.operacoes.marcar(t.pedido(manual, terca("09:00"), Origem.PAINEL)).id()).isPositive();
 
-		var livre = new PedidoDeMarcacao(t.agendaId, null, "Reunião", terca("13:00"), terca("14:00"), Map.of(Tipo.PROFISSIONAL, t.carlaId), new PedidoDeMarcacao.Contato(null, "Equipe", null),
+		var livre = new PedidoDeMarcacao(t.agendaId, null, "Reunião", terca("13:00"), terca("14:00"), Map.of(Tipo.PROFISSIONAL, t.carlaId),
+				new PedidoDeMarcacao.Contato(null, "Equipe", null),
 				Origem.PAINEL, false, false, "", null, Autor.painel(7));
 		var marcado = t.operacoes.marcar(livre);
 		assertThat(marcado.servicoId()).isNull();
@@ -94,11 +96,15 @@ class RegrasPorOrigemTest {
 		assertThat(t.livres(t.corteId, terca("09:00"), terca("18:00"), 50)).extracting(Opcao::inicio).doesNotContain(terca("13:00"), terca("13:30"));
 		assertThat(codigo(() -> t.operacoes.marcar(t.pedido(manual, terca("13:00"), Origem.PAINEL)))).isEqualTo("horario_ocupado");
 		// IA não marca livre
-		assertThat(codigo(() -> t.operacoes.marcar(new PedidoDeMarcacao(t.agendaId, null, "x", terca("15:00"), terca("16:00"), Map.of(Tipo.PROFISSIONAL, t.carlaId),
-				new PedidoDeMarcacao.Contato(null, "Equipe", null), Origem.IA, false, false, "", null, Autor.ia())))).isEqualTo("servico_nao_marcavel_pela_ia");
+		assertThat(codigo(
+				() -> t.operacoes.marcar(new PedidoDeMarcacao(t.agendaId, null, "x", terca("15:00"), terca("16:00"), Map.of(Tipo.PROFISSIONAL, t.carlaId),
+						new PedidoDeMarcacao.Contato(null, "Equipe", null), Origem.IA, false, false, "", null, Autor.ia()))))
+				.isEqualTo("servico_nao_marcavel_pela_ia");
 		// sem título, sem fim ou sem recurso: validação por campo
-		assertThatThrownBy(() -> t.operacoes.marcar(new PedidoDeMarcacao(t.agendaId, null, "", terca("15:00"), null, null, new PedidoDeMarcacao.Contato(null, "Equipe", null),
-				Origem.PAINEL, false, false, "", null, Autor.painel(7)))).isInstanceOfSatisfying(ErrosDeValidacao.class,
+		assertThatThrownBy(() -> t.operacoes
+				.marcar(new PedidoDeMarcacao(t.agendaId, null, "", terca("15:00"), null, null, new PedidoDeMarcacao.Contato(null, "Equipe", null),
+						Origem.PAINEL, false, false, "", null, Autor.painel(7))))
+				.isInstanceOfSatisfying(ErrosDeValidacao.class,
 						e -> assertThat(e.campos()).containsOnlyKeys("titulo", "fim", "recursos"));
 	}
 
@@ -109,11 +115,14 @@ class RegrasPorOrigemTest {
 		long deOutra = t.configuracao.salvarRecurso(new Recurso(null, outra.id(), Tipo.PROFISSIONAL, "Dani", null, 0, true)).id();
 		long inativa = t.configuracao.salvarRecurso(new Recurso(null, t.agendaId, Tipo.PROFISSIONAL, "Inativa", null, 1, false)).id();
 		long livre = t.servico("Sem lista", 60, null, null, 0, true);
-		assertThat(codigo(() -> t.operacoes.marcar(t.com(t.pedido(livre, terca("15:00"), Origem.PAINEL), Map.of(Tipo.PROFISSIONAL, deOutra), false, false, null, null))))
+		assertThat(codigo(
+				() -> t.operacoes.marcar(t.com(t.pedido(livre, terca("15:00"), Origem.PAINEL), Map.of(Tipo.PROFISSIONAL, deOutra), false, false, null, null))))
 				.isEqualTo("recurso_invalido");
-		assertThat(codigo(() -> t.operacoes.marcar(t.com(t.pedido(livre, terca("15:00"), Origem.PAINEL), Map.of(Tipo.PROFISSIONAL, inativa), false, false, null, null))))
+		assertThat(codigo(
+				() -> t.operacoes.marcar(t.com(t.pedido(livre, terca("15:00"), Origem.PAINEL), Map.of(Tipo.PROFISSIONAL, inativa), false, false, null, null))))
 				.isEqualTo("recurso_invalido");
-		assertThat(codigo(() -> t.operacoes.marcar(t.com(t.pedido(livre, terca("15:00"), Origem.PAINEL), Map.of(Tipo.SALA, t.carlaId), false, false, null, null))))
+		assertThat(
+				codigo(() -> t.operacoes.marcar(t.com(t.pedido(livre, terca("15:00"), Origem.PAINEL), Map.of(Tipo.SALA, t.carlaId), false, false, null, null))))
 				.isEqualTo("recurso_invalido");
 		// sem listar recurso no serviço, usa um profissional ativo qualquer (DA9)
 		assertThat(t.operacoes.marcar(t.pedido(livre, terca("15:00"), Origem.PAINEL)).recursos()).extracting(RecursoEscolhido::id).containsExactly(t.carlaId);
@@ -133,7 +142,8 @@ class RegrasPorOrigemTest {
 
 		t.relogio.avancar(Duration.ofDays(2));
 		assertThat(t.operacoes.marcarFalta(c.id(), autor).situacao()).isEqualTo(Situacao.FALTOU);
-		assertThat(t.consultar("SELECT count(*) FROM agenda_ocupacao WHERE compromisso_id = " + c.id())).as("falta mantém a ocupação (indicadores)").isEqualTo(1);
+		assertThat(t.consultar("SELECT count(*) FROM agenda_ocupacao WHERE compromisso_id = " + c.id())).as("falta mantém a ocupação (indicadores)")
+				.isEqualTo(1);
 		assertThat(t.operacoes.marcarAtendido(c.id(), autor).situacao()).as("correção da equipe").isEqualTo(Situacao.ATENDIDO);
 		assertThat(codigo(() -> t.operacoes.cancelar(c.id(), autor))).isEqualTo("transicao_invalida");
 		assertThat(codigo(() -> t.operacoes.remarcar(c.id(), h("2026-10-20T10:00"), null, autor))).isEqualTo("transicao_invalida");
@@ -142,7 +152,8 @@ class RegrasPorOrigemTest {
 		assertThat(t.operacoes.cancelar(d.id(), autor).situacao()).isEqualTo(Situacao.CANCELADO);
 		assertThat(codigo(() -> t.operacoes.cancelar(d.id(), autor))).isEqualTo("transicao_invalida");
 		assertThat(codigo(() -> t.operacoes.cancelar(999_999, autor))).isEqualTo("nao_encontrado");
-		assertThat(t.consultar("SELECT count(*) FROM agenda_evento WHERE por = 7")).isEqualTo(t.consultar("SELECT count(*) FROM agenda_evento WHERE origem = 'painel'"));
+		assertThat(t.consultar("SELECT count(*) FROM agenda_evento WHERE por = 7"))
+				.isEqualTo(t.consultar("SELECT count(*) FROM agenda_evento WHERE origem = 'painel'"));
 	}
 
 	@Test
@@ -158,7 +169,8 @@ class RegrasPorOrigemTest {
 	@Test
 	void com_o_portao_fechado_tudo_recusa_sem_ler_tabela_da_agenda() {
 		var t = new AgendaDeTeste(PostgresDeTeste.migrado(), 1, false);
-		assertThat(codigo(() -> t.motor.horariosLivres(new ConsultaDeHorarios(1, 1, terca("09:00"), terca("18:00"), null, null, 3)))).isEqualTo("agenda_desligada");
+		assertThat(codigo(() -> t.motor.horariosLivres(new ConsultaDeHorarios(1, 1, terca("09:00"), terca("18:00"), null, null, 3))))
+				.isEqualTo("agenda_desligada");
 		assertThat(codigo(() -> t.operacoes.cancelar(1, Autor.painel(7)))).isEqualTo("agenda_desligada");
 		assertThat(codigo(() -> t.operacoes.expirarVencidos())).isEqualTo("agenda_desligada");
 		assertThat(codigo(() -> t.configuracao.garantirPadrao())).isEqualTo("agenda_desligada");
@@ -167,9 +179,11 @@ class RegrasPorOrigemTest {
 	@Test
 	void bloqueio_so_da_equipe_e_remover_o_que_nao_existe() {
 		var t = AgendaDeTeste.nova();
-		assertThatThrownBy(() -> t.operacoes.bloquear(new PedidoDeBloqueio(t.agendaId, null, terca("10:00"), terca("11:00"), "x", Autor.ia()))).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> t.operacoes.bloquear(new PedidoDeBloqueio(t.agendaId, null, terca("10:00"), terca("11:00"), "x", Autor.ia())))
+				.isInstanceOf(IllegalArgumentException.class);
 		assertThat(codigo(() -> t.operacoes.removerBloqueio(12345, Autor.painel(7)))).isEqualTo("nao_encontrado");
-		assertThatThrownBy(() -> t.operacoes.bloquear(new PedidoDeBloqueio(t.agendaId, null, terca("11:00"), terca("10:00"), "x", Autor.painel(7)))).isInstanceOf(ErrosDeValidacao.class);
+		assertThatThrownBy(() -> t.operacoes.bloquear(new PedidoDeBloqueio(t.agendaId, null, terca("11:00"), terca("10:00"), "x", Autor.painel(7))))
+				.isInstanceOf(ErrosDeValidacao.class);
 		var grupo = t.operacoes.bloquear(new PedidoDeBloqueio(t.agendaId, null, terca("10:00"), terca("11:00"), "x", Autor.grupo()));
 		assertThat(grupo.origem()).isEqualTo("grupo");
 	}

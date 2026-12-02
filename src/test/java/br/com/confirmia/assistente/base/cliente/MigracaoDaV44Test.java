@@ -23,7 +23,8 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste.Banco;
  */
 class MigracaoDaV44Test {
 
-	static final List<String> TABELAS = List.of("agenda", "agenda_numero", "agenda_recurso", "agenda_servico", "agenda_servico_recurso", "agenda_compromisso", "agenda_ocupacao",
+	static final List<String> TABELAS = List.of("agenda", "agenda_numero", "agenda_recurso", "agenda_servico", "agenda_servico_recurso", "agenda_compromisso",
+			"agenda_ocupacao",
 			"agenda_bloqueio", "agenda_evento", "agenda_espera", "agenda_envio");
 
 	static String um(DataSource fonte, String consulta) {
@@ -55,7 +56,8 @@ class MigracaoDaV44Test {
 		var s = banco.comoSuperusuario();
 		assertThat(um(s, "SELECT to_regclass('public.agenda') IS NULL")).as("antes da V44 a agenda não existe").isEqualTo("t");
 		assertThat(um(s, "SELECT count(*) FROM pg_extension WHERE extname = 'btree_gist'")).isEqualTo("0");
-		assertThat(um(s, "SELECT rolsuper FROM pg_roles WHERE rolname = '" + PostgresDeTeste.DONO + "'")).as("o dono do Flyway não é superusuário").isEqualTo("f");
+		assertThat(um(s, "SELECT rolsuper FROM pg_roles WHERE rolname = '" + PostgresDeTeste.DONO + "'")).as("o dono do Flyway não é superusuário")
+				.isEqualTo("f");
 
 		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V44 é nova sobre a V43").isGreaterThanOrEqualTo(1);
 
@@ -63,18 +65,23 @@ class MigracaoDaV44Test {
 		assertThat(um(s, "SELECT count(*) FROM pg_extension WHERE extname = 'btree_gist'")).as("a V44 cria a extensão pelo dono").isEqualTo("1");
 		for (String tabela : TABELAS) {
 			assertThat(um(s, "SELECT count(*) FROM " + tabela)).as(tabela).isEqualTo("0");
-			assertThat(um(s, "SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid = '" + tabela + "'::regclass")).as("RLS de " + tabela).isEqualTo("t");
-			assertThat(um(s, "SELECT count(*) FROM pg_policy WHERE polrelid = '" + tabela + "'::regclass AND polname = 'isolamento_por_cliente'")).as("política de " + tabela)
+			assertThat(um(s, "SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid = '" + tabela + "'::regclass")).as("RLS de " + tabela)
+					.isEqualTo("t");
+			assertThat(um(s, "SELECT count(*) FROM pg_policy WHERE polrelid = '" + tabela + "'::regclass AND polname = 'isolamento_por_cliente'"))
+					.as("política de " + tabela)
 					.isEqualTo("1");
 			assertThat(um(s, "SELECT coalesce(bool_or(a.grantee = 0), false) FROM pg_class c, aclexplode(c.relacl) a WHERE c.oid = '" + tabela + "'::regclass"))
 					.as("o público não alcança " + tabela).isEqualTo("f");
 			assertThat(um(s, "SELECT has_table_privilege('" + PostgresDeTeste.APP + "', '" + tabela + "', 'SELECT')")).isEqualTo("t");
 			assertThat(um(s, "SELECT has_table_privilege('" + PostgresDeTeste.APP + "', '" + tabela + "', 'INSERT')")).isEqualTo("t");
 			String alteravel = "agenda_evento".equals(tabela) ? "f" : "t";
-			assertThat(um(s, "SELECT has_table_privilege('" + PostgresDeTeste.APP + "', '" + tabela + "', 'UPDATE')")).as("UPDATE em " + tabela).isEqualTo(alteravel);
-			assertThat(um(s, "SELECT has_table_privilege('" + PostgresDeTeste.APP + "', '" + tabela + "', 'DELETE')")).as("DELETE em " + tabela).isEqualTo(alteravel);
+			assertThat(um(s, "SELECT has_table_privilege('" + PostgresDeTeste.APP + "', '" + tabela + "', 'UPDATE')")).as("UPDATE em " + tabela)
+					.isEqualTo(alteravel);
+			assertThat(um(s, "SELECT has_table_privilege('" + PostgresDeTeste.APP + "', '" + tabela + "', 'DELETE')")).as("DELETE em " + tabela)
+					.isEqualTo(alteravel);
 		}
-		assertThat(um(s, "SELECT count(*) FROM pg_constraint WHERE conrelid = 'agenda_ocupacao'::regclass AND contype = 'x'")).as("a restrição de exclusão").isEqualTo("1");
+		assertThat(um(s, "SELECT count(*) FROM pg_constraint WHERE conrelid = 'agenda_ocupacao'::regclass AND contype = 'x'")).as("a restrição de exclusão")
+				.isEqualTo("1");
 	}
 
 	private static void semear(Banco banco, long cliente, long id) {
@@ -101,7 +108,8 @@ class MigracaoDaV44Test {
 		assertThatThrownBy(() -> executar(app,
 				"INSERT INTO agenda_ocupacao (compromisso_id, recurso_id, periodo) VALUES (2, 101, tstzrange('2026-12-10T15:00:00Z', '2026-12-10T15:30:00Z'))"))
 				.hasMessageContaining("agenda_ocupacao_sem_sobreposicao");
-		executar(app, "INSERT INTO agenda_ocupacao (compromisso_id, recurso_id, periodo) VALUES (2, 101, tstzrange('2026-12-10T15:30:00Z', '2026-12-10T16:00:00Z'))",
+		executar(app,
+				"INSERT INTO agenda_ocupacao (compromisso_id, recurso_id, periodo) VALUES (2, 101, tstzrange('2026-12-10T15:30:00Z', '2026-12-10T16:00:00Z'))",
 				"INSERT INTO agenda_ocupacao (compromisso_id, recurso_id, periodo, encaixe) VALUES (2, 101, tstzrange('2026-12-10T15:00:00Z', '2026-12-10T15:30:00Z'), true)");
 		assertThat(um(app, "SELECT count(*) FROM agenda_ocupacao")).isEqualTo("3");
 	}
@@ -118,8 +126,10 @@ class MigracaoDaV44Test {
 				"INSERT INTO agenda_envio (numero_id, compromisso_id, tipo, referencia_inicio, reservada_em) VALUES (101, 1, 'confirmacao', '2026-12-10T15:00:00Z', now())");
 		assertThatThrownBy(() -> executar(app, "UPDATE agenda_evento SET tipo = 'faltou'")).as("só inclusão").hasMessageContaining("permission denied");
 		assertThatThrownBy(() -> executar(app, "DELETE FROM agenda_evento")).hasMessageContaining("permission denied");
-		assertThatThrownBy(() -> executar(app, "DELETE FROM agenda_servico")).as("serviço com histórico não se apaga").hasMessageContaining("violates foreign key");
-		assertThatThrownBy(() -> executar(app, "DELETE FROM agenda_recurso")).as("recurso com ocupação não se apaga").hasMessageContaining("violates foreign key");
+		assertThatThrownBy(() -> executar(app, "DELETE FROM agenda_servico")).as("serviço com histórico não se apaga")
+				.hasMessageContaining("violates foreign key");
+		assertThatThrownBy(() -> executar(app, "DELETE FROM agenda_recurso")).as("recurso com ocupação não se apaga")
+				.hasMessageContaining("violates foreign key");
 
 		executar(banco.comoDonoDoCliente(1), "DELETE FROM conversa WHERE id = 101");
 		assertThat(um(s, "SELECT count(*) FROM agenda_compromisso")).as("apagar a conversa não apaga o compromisso").isEqualTo("1");
@@ -134,7 +144,8 @@ class MigracaoDaV44Test {
 		assertThat(um(s, "SELECT (SELECT count(*) FROM agenda_ocupacao) + (SELECT count(*) FROM agenda_evento) + (SELECT count(*) FROM agenda_envio)"))
 				.as("apagar o compromisso leva ocupações, eventos e envios").isEqualTo("0");
 		executar(app, "DELETE FROM agenda");
-		assertThat(um(s, "SELECT (SELECT count(*) FROM agenda_servico) + (SELECT count(*) FROM agenda_recurso) + (SELECT count(*) FROM agenda_servico_recurso)"))
+		assertThat(
+				um(s, "SELECT (SELECT count(*) FROM agenda_servico) + (SELECT count(*) FROM agenda_recurso) + (SELECT count(*) FROM agenda_servico_recurso)"))
 				.as("apagar a agenda leva serviços e recursos").isEqualTo("0");
 	}
 
@@ -146,6 +157,7 @@ class MigracaoDaV44Test {
 		executar(app, String.format(COMPROMISSO, 1, 101, 101, 101),
 				"INSERT INTO agenda_ocupacao (compromisso_id, recurso_id, periodo) VALUES (1, 101, tstzrange('2026-12-10T15:00:00Z', '2026-12-10T15:30:00Z'))");
 		executar(app, "DELETE FROM agenda");
-		assertThat(um(app, "SELECT (SELECT count(*) FROM agenda_compromisso) + (SELECT count(*) FROM agenda_ocupacao) + (SELECT count(*) FROM agenda_servico)")).isEqualTo("0");
+		assertThat(um(app, "SELECT (SELECT count(*) FROM agenda_compromisso) + (SELECT count(*) FROM agenda_ocupacao) + (SELECT count(*) FROM agenda_servico)"))
+				.isEqualTo("0");
 	}
 }
