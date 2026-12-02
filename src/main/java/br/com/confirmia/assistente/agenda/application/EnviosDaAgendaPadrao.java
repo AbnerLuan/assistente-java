@@ -12,6 +12,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.confirmia.assistente.agenda.EnviosDaAgenda;
 import br.com.confirmia.assistente.agenda.EventoDaAgenda;
+import br.com.confirmia.assistente.agenda.RitmoDoEnvio;
 import br.com.confirmia.assistente.agenda.infra.RepositorioDaAgenda;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
@@ -38,6 +39,61 @@ public class EnviosDaAgendaPadrao implements EnviosDaAgenda {
 	@Override
 	public void concluir(long reservaId, String estado, @Nullable String waMsgId) {
 		repositorio.concluirEnvio(reservaId, estado, waMsgId, relogio.instant());
+	}
+
+	@Override
+	public Optional<Long> reservarDoCompromisso(long compromissoId, long numeroId, String tipo, Instant referenciaInicio) {
+		return repositorio.reservarEnvioDoCompromisso(compromissoId, numeroId, tipo, referenciaInicio, relogio.instant());
+	}
+
+	@Override
+	public boolean registrarPulado(long compromissoId, long numeroId, String tipo, Instant referenciaInicio, String motivo) {
+		return repositorio.registrarEnvioPulado(compromissoId, numeroId, tipo, referenciaInicio, motivo, relogio.instant());
+	}
+
+	@Override
+	public void concluirDoCompromisso(long reservaId, String estado, @Nullable String waMsgId, @Nullable String motivo) {
+		repositorio.concluirEnvioDoCompromisso(reservaId, estado, waMsgId, motivo, relogio.instant());
+	}
+
+	@Override
+	public int marcarIncertos(@Nullable Instant antes) {
+		return repositorio.marcarEnviosIncertos(antes);
+	}
+
+	@Override
+	public boolean enviouDesde(long numeroId, Instant desde) {
+		return repositorio.enviouDesde(numeroId, desde);
+	}
+
+	@Override
+	public RitmoDoEnvio ritmoDoNumero(long numeroId) {
+		return repositorio.ritmoDoNumero(numeroId);
+	}
+
+	@Override
+	public void registrarDesfechoDoNumero(long numeroId, boolean ok, Instant proximo, int pausaApos, Instant pausadoAte) {
+		repositorio.registrarDesfechoDoNumero(numeroId, ok, proximo, pausaApos, pausadoAte);
+	}
+
+	@Override
+	public boolean reivindicarVez(long numeroId, Instant agora, Instant proximo) {
+		return repositorio.reivindicarVezDoNumero(numeroId, agora, proximo);
+	}
+
+	@Override
+	public void devolverVez(long numeroId, Instant proximo) {
+		repositorio.devolverVezDoNumero(numeroId, proximo);
+	}
+
+	@Override
+	public boolean reservarAvisoDoDia(long numeroId, java.time.LocalDate dia, String tipo) {
+		return repositorio.reservarAvisoDoDia(numeroId, dia, tipo, relogio.instant());
+	}
+
+	@Override
+	public void liberarAvisoDoDia(long numeroId, java.time.LocalDate dia, String tipo) {
+		repositorio.liberarAvisoDoDia(numeroId, dia, tipo);
 	}
 
 	@Override

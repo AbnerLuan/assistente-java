@@ -28,8 +28,8 @@ class MigracaoDaV47Test {
 		assertThat(um(s, "SELECT count(*) FROM information_schema.columns WHERE table_name = 'atendimento_pedido' AND column_name = 'agenda_json'"))
 				.isEqualTo("0");
 
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V47 é nova sobre a V46").isEqualTo(1);
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("47");
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V47 e a V48 são novas sobre a V46").isEqualTo(2);
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("48");
 		assertThat(um(s,
 				"SELECT count(*) FROM information_schema.columns WHERE table_name = 'agenda_envio' AND column_name = 'evento_id' AND is_nullable = 'YES'"))
 				.isEqualTo("1");
@@ -52,7 +52,8 @@ class MigracaoDaV47Test {
 
 	@Test
 	void as_regras_da_agenda_v1_nascem_da_migracao_e_a_funcao_le_a_ultima() {
-		var banco = PostgresDeTeste.migrado();
+		var banco = PostgresDeTeste.vazio();
+		SchemaDoPostgres.aplicarAte(banco.comoDonoSemCliente(), PostgresDeTeste.APP, "47");
 		var s = banco.comoSuperusuario();
 		assertThat(um(s, "SELECT count(*) FROM equipe.ia_regras_da_agenda_versao")).isEqualTo("1");
 		assertThat(um(s, "SELECT versao FROM equipe.ia_regras_da_agenda_versao")).isEqualTo("1");

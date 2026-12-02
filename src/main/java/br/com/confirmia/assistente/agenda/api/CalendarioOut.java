@@ -22,8 +22,10 @@ final class CalendarioOut {
 	record ServicoDoCompromissoOut(long id, String nome) {
 	}
 
-	@JsonPropertyOrder({"nome", "telefone", "conversa_id"})
-	record ContatoOut(String nome, @Nullable String telefone, @JsonProperty("conversa_id") @Nullable Long conversaId) {
+	/** {@code faltas_12_meses}: as faltas da conversa nos últimos 12 meses (AG5, DG5.12); 0 sem conversa. */
+	@JsonPropertyOrder({"nome", "telefone", "conversa_id", "faltas_12_meses"})
+	record ContatoOut(String nome, @Nullable String telefone, @JsonProperty("conversa_id") @Nullable Long conversaId,
+			@JsonProperty("faltas_12_meses") int faltas12Meses) {
 	}
 
 	@JsonPropertyOrder({"id", "inicio", "fim", "data_local", "hora_local", "hora_fim_local", "situacao", "origem", "encaixe", "servico", "titulo", "contato",

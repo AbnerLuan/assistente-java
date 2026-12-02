@@ -23,6 +23,7 @@ import br.com.confirmia.assistente.agenda.EventoDaAgenda;
 import br.com.confirmia.assistente.agenda.Conflito;
 import br.com.confirmia.assistente.agenda.Origem;
 import br.com.confirmia.assistente.agenda.Recurso;
+import br.com.confirmia.assistente.agenda.RitmoDoEnvio;
 import br.com.confirmia.assistente.agenda.RecursoEscolhido;
 import br.com.confirmia.assistente.agenda.Servico;
 import br.com.confirmia.assistente.agenda.Situacao;
@@ -41,7 +42,7 @@ public class RepositorioDaAgenda {
 
 	private static final String COLUNAS_AGENDA = "id, nome, fuso, expediente_json::text AS expediente, ativa, modo_ia, antecedencia_min, horizonte_dias, passo_min, ofertas, "
 			+ "max_futuros_por_contato, ia_altera_ate_horas, distribuicao, sugerir_apos_faltas, pendente_validade_min, confirmacao_ativa, confirmacao_hora, lembrete_min_antes, "
-			+ "lista_de_espera, texto_confirmacao, texto_lembrete";
+			+ "lista_de_espera, texto_confirmacao, texto_lembrete, aviso_sem_confirmacao_hora";
 	private static final String COLUNAS_COMPROMISSO = "id, agenda_id, servico_id, titulo, conversa_id, contato_nome, contato_telefone, " + ms("inicio")
 			+ " AS ini, " + ms("fim")
 			+ " AS fim, situacao, origem, encaixe, observacao, " + ms("pendente_ate") + " AS pendente_ate, wa_msg_id, criado_por";
@@ -87,7 +88,7 @@ public class RepositorioDaAgenda {
 				rs.getInt("antecedencia_min"), rs.getInt("horizonte_dias"), rs.getInt("passo_min"), rs.getInt("ofertas"), rs.getInt("max_futuros_por_contato"),
 				rs.getInt("ia_altera_ate_horas"), rs.getString("distribuicao"), inteiro(rs, "sugerir_apos_faltas"), rs.getInt("pendente_validade_min"),
 				rs.getBoolean("confirmacao_ativa"), rs.getString("confirmacao_hora"), inteiro(rs, "lembrete_min_antes"), rs.getBoolean("lista_de_espera"),
-				rs.getString("texto_confirmacao"), rs.getString("texto_lembrete"));
+				rs.getString("texto_confirmacao"), rs.getString("texto_lembrete"), rs.getString("aviso_sem_confirmacao_hora"));
 	}
 
 	public Optional<Agenda> agenda(long id) {
@@ -102,12 +103,13 @@ public class RepositorioDaAgenda {
 		return jdbc.sql(
 				"INSERT INTO agenda (nome, fuso, expediente_json, ativa, modo_ia, antecedencia_min, horizonte_dias, passo_min, ofertas, max_futuros_por_contato, "
 						+ "ia_altera_ate_horas, distribuicao, sugerir_apos_faltas, pendente_validade_min, confirmacao_ativa, confirmacao_hora, lembrete_min_antes, lista_de_espera, "
-						+ "texto_confirmacao, texto_lembrete, criada_pelo_padrao, criado_em, atualizado_em) VALUES (?, ?, CAST(? AS jsonb), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+						+ "texto_confirmacao, texto_lembrete, aviso_sem_confirmacao_hora, criada_pelo_padrao, criado_em, atualizado_em) VALUES (?, ?, CAST(? AS jsonb), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
 						+ "RETURNING id")
 				.params(Arrays.asList(a.nome(), a.fuso(), a.expedienteJson(), a.ativa(), a.modoIa(), a.antecedenciaMin(), a.horizonteDias(), a.passoMin(),
 						a.ofertas(), a.maxFuturosPorContato(), a.iaAlteraAteHoras(), a.distribuicao(), a.sugerirAposFaltas(), a.pendenteValidadeMin(),
 						a.confirmacaoAtiva(),
-						a.confirmacaoHora(), a.lembreteMinAntes(), a.listaDeEspera(), a.textoConfirmacao(), a.textoLembrete(), criadaPeloPadrao, ts(agora),
+						a.confirmacaoHora(), a.lembreteMinAntes(), a.listaDeEspera(), a.textoConfirmacao(), a.textoLembrete(),
+						a.avisoSemConfirmacaoHora(), criadaPeloPadrao, ts(agora),
 						ts(agora)))
 				.query(Long.class).single();
 	}
@@ -128,10 +130,13 @@ public class RepositorioDaAgenda {
 		jdbc.sql(
 				"UPDATE agenda SET nome = ?, fuso = ?, expediente_json = CAST(? AS jsonb), modo_ia = ?, antecedencia_min = ?, horizonte_dias = ?, passo_min = ?, ofertas = ?, "
 						+ "max_futuros_por_contato = ?, ia_altera_ate_horas = ?, distribuicao = ?, sugerir_apos_faltas = ?, pendente_validade_min = ?, confirmacao_ativa = ?, "
-						+ "confirmacao_hora = ?, lembrete_min_antes = ?, lista_de_espera = ?, texto_confirmacao = ?, texto_lembrete = ?, atualizado_em = ? WHERE id = ?")
+						+ "confirmacao_hora = ?, lembrete_min_antes = ?, lista_de_espera = ?, texto_confirmacao = ?, texto_lembrete = ?, aviso_sem_confirmacao_hora = ?, "
+						+ "atualizado_em = ? WHERE id = ?")
 				.params(Arrays.asList(a.nome(), a.fuso(), a.expedienteJson(), a.modoIa(), a.antecedenciaMin(), a.horizonteDias(), a.passoMin(), a.ofertas(),
 						a.maxFuturosPorContato(), a.iaAlteraAteHoras(), a.distribuicao(), a.sugerirAposFaltas(), a.pendenteValidadeMin(), a.confirmacaoAtiva(),
-						a.confirmacaoHora(), a.lembreteMinAntes(), a.listaDeEspera(), a.textoConfirmacao(), a.textoLembrete(), ts(agora), a.id()))
+						a.confirmacaoHora(), a.lembreteMinAntes(), a.listaDeEspera(), a.textoConfirmacao(), a.textoLembrete(), a.avisoSemConfirmacaoHora(),
+						ts(agora),
+						a.id()))
 				.update();
 	}
 
@@ -396,6 +401,20 @@ public class RepositorioDaAgenda {
 				.query(Integer.class).single();
 	}
 
+	/** As faltas de cada conversa com início a partir de {@code desde}: só as conversas que têm alguma. */
+	public java.util.Map<Long, Integer> faltasPorConversa(Collection<Long> conversaIds, Instant desde) {
+		var mapa = new java.util.HashMap<Long, Integer>();
+		if (conversaIds.isEmpty()) {
+			return mapa;
+		}
+		var params = new ArrayList<Object>(conversaIds);
+		params.add(ts(desde));
+		jdbc.sql("SELECT conversa_id, count(*) AS n FROM agenda_compromisso WHERE conversa_id IN (" + marcas(conversaIds.size())
+				+ ") AND situacao = 'faltou' AND inicio >= ? "
+				+ "GROUP BY conversa_id").params(params).query((rs, i) -> mapa.put(rs.getLong("conversa_id"), rs.getInt("n"))).list();
+		return mapa;
+	}
+
 	/** O nome de cada serviço da agenda (os desativados também: o compromisso antigo segue com o nome). */
 	public java.util.Map<Long, String> nomesDosServicos(long agendaId) {
 		var mapa = new java.util.HashMap<Long, String>();
@@ -571,13 +590,16 @@ public class RepositorioDaAgenda {
 	}
 
 	public Optional<Long> ultimoEventoDoCompromisso(long compromissoId) {
-		return jdbc.sql("SELECT id FROM agenda_evento WHERE compromisso_id = ? ORDER BY id DESC LIMIT 1").param(compromissoId).query(Long.class).optional();
+		// Os eventos do sistema (confirmação pedida, lembrete enviado) não mudam o compromisso: o efeito é do último que mudou
+		return jdbc.sql(
+				"SELECT id FROM agenda_evento WHERE compromisso_id = ? AND tipo NOT IN ('confirmacao_pedida', 'lembrete_enviado') ORDER BY id DESC LIMIT 1")
+				.param(compromissoId).query(Long.class).optional();
 	}
 
 	public int mensagensAoContatoDesde(long numeroId, Instant desde) {
 		return jdbc.sql(
-				"SELECT count(*) FROM agenda_envio WHERE numero_id = ? AND reservada_em >= ? AND tipo IN ('confirmacao', 'lembrete', 'oferta_da_espera', 'aprovado', "
-						+ "'resposta_da_agenda', 'expirado')")
+				"SELECT count(*) FROM agenda_envio WHERE numero_id = ? AND reservada_em >= ? AND estado IN ('reservada', 'enviada', 'incerta') "
+						+ "AND tipo IN ('confirmacao', 'lembrete', 'oferta_da_espera', 'aprovado', 'expirado')")
 				.params(numeroId, ts(desde)).query(Integer.class).single();
 	}
 
@@ -595,6 +617,193 @@ public class RepositorioDaAgenda {
 						+ "AND e.tipo IN ('criado', 'aprovado', 'remarcado', 'cancelado', 'expirado') "
 						+ "AND NOT EXISTS (SELECT 1 FROM agenda_envio v WHERE v.evento_id = e.id AND v.tipo = 'efeitos_aplicados') ORDER BY e.id LIMIT ?")
 				.params(ts(desde), depoisDe, limite).query(Long.class).list();
+	}
+
+	// --- confirmação, lembrete e faltas (AG5) ---
+
+	/** Os números que apontam para a agenda, por id. */
+	public List<Long> numerosDaAgenda(long agendaId) {
+		return jdbc.sql("SELECT numero_id FROM agenda_numero WHERE agenda_id = ? ORDER BY numero_id").param(agendaId).query(Long.class).list();
+	}
+
+	/**
+	 * Os compromissos {@code marcado} que começam em {@code [de, ate)} e ainda não têm confirmação reservada para o início atual, sem os criados ou remarcados a menos de 24 h do início
+	 * (DG5.4), pelo início. A reserva velha de outro início (remarcado depois) não conta: a chave leva {@code referencia_inicio}.
+	 */
+	public List<Compromisso> paraConfirmar(long agendaId, Instant de, Instant ate) {
+		return jdbc.sql("SELECT " + COLUNAS_COMPROMISSO
+				+ " FROM agenda_compromisso c WHERE c.agenda_id = ? AND c.situacao = 'marcado' AND c.inicio >= ? AND c.inicio < ? "
+				+ "AND NOT EXISTS (SELECT 1 FROM agenda_envio v WHERE v.compromisso_id = c.id AND v.tipo = 'confirmacao' AND v.referencia_inicio = c.inicio AND v.evento_id IS NULL) "
+				+ "AND c.inicio - COALESCE((SELECT max(e.em) FROM agenda_evento e WHERE e.compromisso_id = c.id AND e.tipo IN ('criado', 'remarcado')), c.criado_em) >= interval '24 hours' "
+				+ "ORDER BY c.inicio, c.id").params(agendaId, ts(de), ts(ate)).query((rs, i) -> compromisso(rs)).list();
+	}
+
+	/** Os compromissos {@code marcado} ou {@code confirmado} que começam em {@code (de, ate]} e ainda não têm lembrete reservado para o início atual, pelo início. */
+	public List<Compromisso> paraLembrar(long agendaId, Instant de, Instant ate) {
+		return jdbc.sql("SELECT " + COLUNAS_COMPROMISSO
+				+ " FROM agenda_compromisso c WHERE c.agenda_id = ? AND c.situacao IN ('marcado', 'confirmado') AND c.inicio > ? AND c.inicio <= ? "
+				+ "AND NOT EXISTS (SELECT 1 FROM agenda_envio v WHERE v.compromisso_id = c.id AND v.tipo = 'lembrete' AND v.referencia_inicio = c.inicio AND v.evento_id IS NULL) "
+				+ "ORDER BY c.inicio, c.id").params(agendaId, ts(de), ts(ate)).query((rs, i) -> compromisso(rs)).list();
+	}
+
+	/** Uma confirmação pulada no fechamento da janela e o motivo. */
+	public record PuladaDaConfirmacao(Compromisso compromisso, String motivo) {
+	}
+
+	/**
+	 * Os compromissos {@code marcado}, ainda por começar depois de {@code inicioApos}, cuja confirmação do início atual foi pulada pelo número com motivo de fechamento da janela
+	 * ({@code teto}, {@code janela}, {@code numero_parado}) em {@code [de, ate)}; pelo início.
+	 */
+	public List<PuladaDaConfirmacao> confirmacoesPuladas(long agendaId, long numeroId, Instant de, Instant ate, Instant inicioApos) {
+		var motivos = new java.util.HashMap<Long, String>();
+		jdbc.sql("SELECT compromisso_id, motivo FROM agenda_envio WHERE numero_id = ? AND tipo = 'confirmacao' AND evento_id IS NULL AND estado = 'pulada' "
+				+ "AND motivo IN ('teto', 'janela', 'numero_parado') AND reservada_em >= ? AND reservada_em < ? AND compromisso_id IS NOT NULL")
+				.params(numeroId, ts(de), ts(ate)).query((rs, i) -> motivos.put(rs.getLong("compromisso_id"), rs.getString("motivo"))).list();
+		if (motivos.isEmpty()) {
+			return List.of();
+		}
+		var params = new ArrayList<Object>();
+		params.add(agendaId);
+		params.add(ts(inicioApos));
+		params.addAll(motivos.keySet());
+		return jdbc.sql("SELECT " + COLUNAS_COMPROMISSO
+				+ " FROM agenda_compromisso c WHERE c.agenda_id = ? AND c.situacao = 'marcado' AND c.inicio > ? AND c.id IN ("
+				+ marcas(motivos.size())
+				+ ") AND EXISTS (SELECT 1 FROM agenda_envio v WHERE v.compromisso_id = c.id AND v.tipo = 'confirmacao' AND v.referencia_inicio = c.inicio "
+				+ "AND v.evento_id IS NULL AND v.estado = 'pulada') ORDER BY c.inicio, c.id").params(params).query((rs, i) -> compromisso(rs)).list().stream()
+				.map(c -> new PuladaDaConfirmacao(c, motivos.getOrDefault(c.id(), ""))).toList();
+	}
+
+	/** Os {@code marcado} que começam em {@code [de, ate)} e receberam a confirmação do início atual (enviada, que pode ter saído ou que falhou: a equipe precisa saber de quem ficou sem) e não confirmaram (DG5.8), pelo início. */
+	public List<Compromisso> semConfirmacao(long agendaId, Instant de, Instant ate) {
+		return jdbc.sql("SELECT " + COLUNAS_COMPROMISSO
+				+ " FROM agenda_compromisso c WHERE c.agenda_id = ? AND c.situacao = 'marcado' AND c.inicio >= ? AND c.inicio < ? "
+				+ "AND EXISTS (SELECT 1 FROM agenda_envio v WHERE v.compromisso_id = c.id AND v.tipo = 'confirmacao' AND v.referencia_inicio = c.inicio AND v.evento_id IS NULL "
+				+ "AND v.estado IN ('enviada', 'incerta', 'falhou')) ORDER BY c.inicio, c.id").params(agendaId, ts(de), ts(ate))
+				.query((rs, i) -> compromisso(rs)).list();
+	}
+
+	/** Quando a confirmação do início atual de cada compromisso foi pedida (o último evento {@code confirmacao_pedida} daquele início). */
+	public java.util.Map<Long, Instant> confirmacoesPedidas(Collection<Long> compromissoIds) {
+		var mapa = new java.util.HashMap<Long, Instant>();
+		if (compromissoIds.isEmpty()) {
+			return mapa;
+		}
+		jdbc.sql("SELECT e.compromisso_id AS id, " + ms("max(e.em)") + " AS em FROM agenda_evento e JOIN agenda_compromisso c ON c.id = e.compromisso_id "
+				+ "WHERE e.compromisso_id IN (" + marcas(compromissoIds.size())
+				+ ") AND e.tipo = 'confirmacao_pedida' AND e.para_inicio = c.inicio GROUP BY e.compromisso_id")
+				.params(new ArrayList<Object>(compromissoIds)).query((rs, i) -> mapa.put(rs.getLong("id"), Instant.ofEpochMilli(rs.getLong("em")))).list();
+		return mapa;
+	}
+
+	/** Grava o evento do sistema ({@code confirmacao_pedida} ou {@code lembrete_enviado}) com o início atual do compromisso; vazio se o compromisso não existe. */
+	public Optional<Long> inserirEventoDoSistema(long compromissoId, String tipo, Instant agora) {
+		return jdbc.sql(
+				"INSERT INTO agenda_evento (compromisso_id, tipo, origem, de_inicio, para_inicio, em) SELECT c.id, ?, 'sistema', NULL, c.inicio, ? FROM agenda_compromisso c "
+						+ "WHERE c.id = ? RETURNING id")
+				.params(tipo, ts(agora), compromissoId).query(Long.class).optional();
+	}
+
+	/** Liga o compromisso à conversa, só se ele ainda não tem uma. */
+	public void ligarAConversa(long compromissoId, long conversaId) {
+		jdbc.sql("UPDATE agenda_compromisso SET conversa_id = ? WHERE id = ? AND conversa_id IS NULL").params(conversaId, compromissoId).update();
+	}
+
+	/** Uma linha do agrupamento do relatório de faltas. */
+	public record LinhaDeFaltas(@Nullable Long servicoId, String situacao, int quantos) {
+	}
+
+	/** Os compromissos que começam em {@code [de, ate)} e já passaram ({@code agora}), por serviço (nulo = sem serviço) e situação; sem cancelados nem pendentes. */
+	public List<LinhaDeFaltas> faltasPorServico(long agendaId, Instant de, Instant ate, Instant agora) {
+		return jdbc.sql("SELECT servico_id, situacao, count(*) AS n FROM agenda_compromisso WHERE agenda_id = ? AND inicio >= ? AND inicio < ? AND inicio < ? "
+				+ "AND situacao IN ('marcado', 'confirmado', 'atendido', 'faltou') GROUP BY servico_id, situacao")
+				.params(agendaId, ts(de), ts(ate), ts(agora))
+				.query((rs, i) -> new LinhaDeFaltas(longo(rs, "servico_id"), rs.getString("situacao"), rs.getInt("n"))).list();
+	}
+
+	/** Reserva a mensagem do compromisso para o início dado: o id se esta chamada reservou, vazio se a chave {@code (compromisso, tipo, início)} já estava (ninguém reenvia). */
+	public Optional<Long> reservarEnvioDoCompromisso(long compromissoId, long numeroId, String tipo, Instant referenciaInicio, Instant agora) {
+		return jdbc
+				.sql("INSERT INTO agenda_envio (numero_id, compromisso_id, tipo, referencia_inicio, reservada_em, estado) VALUES (?, ?, ?, ?, ?, 'reservada') "
+						+ "ON CONFLICT DO NOTHING RETURNING id")
+				.params(numeroId, compromissoId, tipo, ts(referenciaInicio), ts(agora)).query(Long.class).optional();
+	}
+
+	/** Registra a mensagem do compromisso como pulada, com o motivo em código (a chave única impede que volte); vazio se já havia linha. */
+	public boolean registrarEnvioPulado(long compromissoId, long numeroId, String tipo, Instant referenciaInicio, String motivo, Instant agora) {
+		return jdbc.sql(
+				"INSERT INTO agenda_envio (numero_id, compromisso_id, tipo, referencia_inicio, reservada_em, estado, motivo) VALUES (?, ?, ?, ?, ?, 'pulada', ?) "
+						+ "ON CONFLICT DO NOTHING")
+				.params(numeroId, compromissoId, tipo, ts(referenciaInicio), ts(agora), motivo).update() > 0;
+	}
+
+	/** Fecha uma reserva da confirmação ou do lembrete: o desfecho, o id do WhatsApp e, se pulou, o motivo. */
+	public void concluirEnvioDoCompromisso(long reservaId, String estado, @Nullable String waMsgId, @Nullable String motivo, Instant agora) {
+		jdbc.sql(
+				"UPDATE agenda_envio SET estado = ?, enviada_em = CASE WHEN ? = 'enviada' THEN CAST(? AS timestamptz) ELSE NULL END, wa_msg_id = ?, motivo = ? WHERE id = ?")
+				.params(Arrays.asList(estado, estado, ts(agora), waMsgId, motivo, reservaId)).update();
+	}
+
+	/** As reservas {@code reservada} da confirmação e do lembrete (as mais velhas que {@code antes}, ou todas, com {@code null}) viram {@code incerta}: o processo caiu depois da reserva, pode ter saído. */
+	public int marcarEnviosIncertos(@Nullable Instant antes) {
+		String filtro = antes == null ? "" : " AND reservada_em < ?";
+		var consulta = jdbc.sql(
+				"UPDATE agenda_envio SET estado = 'incerta' WHERE estado = 'reservada' AND evento_id IS NULL AND tipo IN ('confirmacao', 'lembrete')" + filtro);
+		return (antes == null ? consulta : consulta.param(ts(antes))).update();
+	}
+
+	/** Alguma mensagem ao contato deste número foi reservada, e não falhou, desde {@code desde}? (o espaçamento entre duas mensagens ativas) */
+	public boolean enviouDesde(long numeroId, Instant desde) {
+		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM agenda_envio WHERE numero_id = ? AND reservada_em >= ? AND estado IN ('reservada', 'enviada', 'incerta') "
+				+ "AND tipo IN ('confirmacao', 'lembrete', 'oferta_da_espera', 'aprovado', 'expirado'))").params(numeroId, ts(desde)).query(Boolean.class)
+				.single();
+	}
+
+	public RitmoDoEnvio ritmoDoNumero(long numeroId) {
+		return jdbc.sql("SELECT " + ms("proximo_envio_em") + " AS proximo, " + ms("pausado_ate") + " AS pausa FROM agenda_envio_numero WHERE numero_id = ?")
+				.param(numeroId)
+				.query((rs, i) -> new RitmoDoEnvio(instante(rs, "proximo"), instante(rs, "pausa"))).optional().orElse(new RitmoDoEnvio(null, null));
+	}
+
+	/**
+	 * Reivindica a vez do número, de uma vez só no banco: grava {@code proximo} como o próximo envio se o número não tinha um marcado para depois de {@code agora}. Verdadeiro só para um dos laços
+	 * que chegam juntos; quem perde não envia nada na volta.
+	 */
+	public boolean reivindicarVezDoNumero(long numeroId, Instant agora, Instant proximo) {
+		return jdbc.sql(
+				"INSERT INTO agenda_envio_numero (numero_id, proximo_envio_em) VALUES (?, ?) ON CONFLICT(tenant_id, numero_id) DO UPDATE SET proximo_envio_em = EXCLUDED.proximo_envio_em "
+						+ "WHERE agenda_envio_numero.proximo_envio_em IS NULL OR agenda_envio_numero.proximo_envio_em <= ? RETURNING numero_id")
+				.params(numeroId, ts(proximo), ts(agora)).query(Long.class).optional().isPresent();
+	}
+
+	/** Devolve a vez reivindicada que não foi usada (nada saiu): só se o próximo envio ainda é o que esta volta marcou. */
+	public void devolverVezDoNumero(long numeroId, Instant proximo) {
+		jdbc.sql("UPDATE agenda_envio_numero SET proximo_envio_em = NULL WHERE numero_id = ? AND proximo_envio_em = ?").params(numeroId, ts(proximo)).update();
+	}
+
+	/** O desfecho de um envio do número: o próximo envio só depois de {@code proximo}; falha soma, sucesso zera, e {@code pausaApos} falhas seguidas pausam até {@code pausadoAte}. */
+	public void registrarDesfechoDoNumero(long numeroId, boolean ok, Instant proximo, int pausaApos, Instant pausadoAte) {
+		// Sem linha prévia a mesma regra vale: uma falha com limite de 1 já pausa (e zera a conta)
+		boolean pausaJa = !ok && pausaApos <= 1;
+		jdbc.sql("INSERT INTO agenda_envio_numero (numero_id, proximo_envio_em, falhas_seguidas, pausado_ate) VALUES (?, ?, ?, ?) "
+				+ "ON CONFLICT(tenant_id, numero_id) DO UPDATE SET proximo_envio_em = EXCLUDED.proximo_envio_em, "
+				+ "falhas_seguidas = CASE WHEN ? OR agenda_envio_numero.falhas_seguidas + 1 >= ? THEN 0 ELSE agenda_envio_numero.falhas_seguidas + 1 END, "
+				+ "pausado_ate = CASE WHEN ? THEN NULL WHEN agenda_envio_numero.falhas_seguidas + 1 >= ? THEN CAST(? AS timestamptz) ELSE agenda_envio_numero.pausado_ate END")
+				.params(java.util.Arrays.asList(numeroId, ts(proximo), ok || pausaJa ? 0 : 1, pausaJa ? ts(pausadoAte) : null, ok, pausaApos, ok, pausaApos,
+						ts(pausadoAte)))
+				.update();
+	}
+
+	/** Reserva o aviso do dia ({@code sem_confirmacao}, {@code teto}): verdadeiro se foi esta chamada, falso se o dia já tinha o aviso deste tipo para o número. */
+	public boolean reservarAvisoDoDia(long numeroId, java.time.LocalDate dia, String tipo, Instant agora) {
+		return jdbc.sql("INSERT INTO agenda_aviso_do_dia (numero_id, dia, tipo, enviado_em) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING")
+				.params(numeroId, dia, tipo, ts(agora))
+				.update() > 0;
+	}
+
+	/** Solta a reserva do aviso do dia (o envio falhou de vez): a próxima volta pode tentar de novo. */
+	public void liberarAvisoDoDia(long numeroId, java.time.LocalDate dia, String tipo) {
+		jdbc.sql("DELETE FROM agenda_aviso_do_dia WHERE numero_id = ? AND dia = ? AND tipo = ?").params(numeroId, dia, tipo).update();
 	}
 
 	// --- retenção e anonimização ---

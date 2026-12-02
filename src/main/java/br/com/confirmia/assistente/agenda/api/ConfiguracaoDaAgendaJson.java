@@ -39,7 +39,7 @@ final class ConfiguracaoDaAgendaJson {
 			"ofertas",
 			"max_futuros_por_contato", "ia_altera_ate_horas", "distribuicao", "sugerir_apos_faltas", "pendente_validade_min", "confirmacao_ativa",
 			"confirmacao_hora",
-			"lembrete_min_antes", "lista_de_espera", "texto_confirmacao", "texto_lembrete");
+			"lembrete_min_antes", "lista_de_espera", "texto_confirmacao", "texto_lembrete", "aviso_sem_confirmacao_hora");
 	private static final Set<String> CAMPOS_DO_RECURSO = Set.of("tipo", "nome", "expediente", "ordem", "ativo");
 	private static final Set<String> CAMPOS_DO_SERVICO = Set.of("nome", "duracao_min", "pausa_inicio_min", "pausa_min", "intervalo_depois_min",
 			"ia_pode_marcar", "nota_para_ia", "ativo",
@@ -91,6 +91,7 @@ final class ConfiguracaoDaAgendaJson {
 		m.put("lista_de_espera", a.listaDeEspera());
 		m.put("texto_confirmacao", a.textoConfirmacao());
 		m.put("texto_lembrete", a.textoLembrete());
+		m.put("aviso_sem_confirmacao_hora", a.avisoSemConfirmacaoHora());
 		return m;
 	}
 
@@ -206,6 +207,7 @@ final class ConfiguracaoDaAgendaJson {
 		Integer lembrete = atual.lembreteMinAntes();
 		boolean espera = atual.listaDeEspera();
 		String textoConfirmacao = atual.textoConfirmacao();
+		String avisoHora = atual.avisoSemConfirmacaoHora();
 		String textoLembrete = atual.textoLembrete();
 		JsonNode no;
 		if ((no = obj.get("nome")) != null) {
@@ -280,13 +282,17 @@ final class ConfiguracaoDaAgendaJson {
 		if ((no = obj.get("texto_lembrete")) != null) {
 			textoLembrete = textoOuNulo(erros, "texto_lembrete", no);
 		}
+		if ((no = obj.get("aviso_sem_confirmacao_hora")) != null) {
+			String t = Pydantic.texto(erros, loc("aviso_sem_confirmacao_hora"), no, true, null, null, null);
+			avisoHora = t == null ? avisoHora : t;
+		}
 		Pydantic.extraProibido(erros, Pydantic.loc("body"), obj, CAMPOS_DA_AGENDA);
 		if (erros.tamanho() > antes) {
 			return null;
 		}
 		return new Agenda(atual.id(), nome, fuso, expediente, atual.ativa(), modo, antecedencia, horizonte, passo, ofertas, maxFuturos, iaAltera, distribuicao,
 				faltas, validade,
-				confirmacao, hora, lembrete, espera, textoConfirmacao, textoLembrete);
+				confirmacao, hora, lembrete, espera, textoConfirmacao, textoLembrete, avisoHora);
 	}
 
 	private static @Nullable Integer inteiroOuAtual(Erros erros, String campo, JsonNode no, @Nullable Integer atual) {

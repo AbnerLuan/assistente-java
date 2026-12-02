@@ -64,6 +64,7 @@ export function desfechoDoAviso(saida: CancelarOut): string {
                 <i class="pi pi-lock" aria-hidden="true"></i>Bloquear
               </button>
             }
+            <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/agenda/faltas" data-faltas-link>Faltas</a>
             @if (c.pode_configurar) {
               <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/agenda/configurar" data-configurar>Configurar</a>
             }

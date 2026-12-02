@@ -149,6 +149,11 @@ public final class SementeDeTodasAsTabelas {
 		modelo("agenda_envio", true,
 				a -> "INSERT INTO agenda_envio (numero_id, compromisso_id, tipo, referencia_inicio, reservada_em) VALUES (" + a.pai() + ", " + a.pai()
 						+ ", 'confirmacao', '2026-12-10T10:00:00Z'::timestamptz + interval '" + a.v() + " day', now())");
+		// V48 (AG5): o espaçamento por número (um por número) e o aviso do dia (o dia desloca pelo v)
+		modelo("agenda_envio_numero", true, a -> "INSERT INTO agenda_envio_numero (numero_id) VALUES (" + a.pai() + ")");
+		modelo("agenda_aviso_do_dia", true,
+				a -> "INSERT INTO agenda_aviso_do_dia (numero_id, dia, tipo, enviado_em) VALUES (" + a.pai() + ", date '2026-12-10' + " + a.v()
+						+ ", 'teto', now())");
 	}
 
 	private SementeDeTodasAsTabelas() {
@@ -173,7 +178,7 @@ public final class SementeDeTodasAsTabelas {
 	private static final java.util.Set<String> DA_V13 = java.util.Set.of("retomada_config", "retomada_envio", "contato_sem_retomada", "proximo_passo",
 			"identidade_do_usuario", "memoria_numero", "memoria_contato", "memoria_fato", "conversa_leitura", "agenda", "agenda_numero", "agenda_recurso",
 			"agenda_servico", "agenda_servico_recurso", "agenda_compromisso", "agenda_ocupacao", "agenda_bloqueio", "agenda_evento", "agenda_espera",
-			"agenda_envio");
+			"agenda_envio", "agenda_envio_numero", "agenda_aviso_do_dia");
 
 	/** As tabelas que existem até a V10 (todas menos as da V13 em diante). */
 	public static List<String> tabelasAteAV10() {

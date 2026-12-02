@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { JanelaModal } from '../../atendimento/dialogo/janela-modal';
 import { EuService } from '../../core/eu.service';
 import { PainelDoClienteService } from '../painel-do-cliente.service';
 import { AgendaService } from './agenda.service';
-import { CompromissoOut } from './agenda.tipos';
+import { CompromissoOut, textoDasFaltas } from './agenda.tipos';
 import { ROTULO_DA_SITUACAO, descricaoDoCompromisso, nomeDoCompromisso } from './cartao-do-compromisso';
 import { DialogoMarcar } from './dialogo-marcar';
 
@@ -39,6 +39,9 @@ import { DialogoMarcar } from './dialogo-marcar';
         } @else {
           <p class="otz-kpi__referencia" data-sem-horarios>Nenhum horário marcado para esta conversa.</p>
         }
+        @if (faltas(); as f) {
+          <p class="otz-kpi__referencia" data-faltas>{{ f }}</p>
+        }
         @if (podeMarcar()) {
           <button type="button" class="otz-botao otz-botao--secundario cliente-alvo" data-marcar [disabled]="abrindo()" (click)="marcar()">Marcar</button>
         }
@@ -61,6 +64,8 @@ export class HorariosDaConversa {
   protected readonly erro = signal(false);
   protected readonly abrindo = signal(false);
   protected readonly descricao = descricaoDoCompromisso;
+  // O contador de faltas da conversa (AG5): vem em cada compromisso da conversa; sem horário futuro, o servidor não o manda
+  protected readonly faltas = computed(() => textoDasFaltas(this.itens()[0]?.contato.faltas_12_meses));
 
   constructor() {
     effect(() => {

@@ -160,6 +160,13 @@ final class CanalEvolution implements CanalDoNumero {
 			PedidosDaEvolution.exigirSucesso(r);
 			corpo = JSON.readTree(r.corpo());
 		}
+		catch (StatusRecusado recusado) {
+			// 400 e 422: o telefone é que está malformado; 401, 403, 404, 429 e 5xx seguem como falha da Evolution
+			if (recusado.status == 400 || recusado.status == 422) {
+				throw new TelefoneRecusado(recusado.status);
+			}
+			throw recusado;
+		}
 		catch (IOException erro) {
 			throw new IllegalStateException("falha ao verificar telefones: " + erro.getClass().getSimpleName(), erro);
 		}

@@ -38,6 +38,11 @@ class BlocoDaAgenda {
 		return texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
 	}
 
+	private static String dataDa(java.time.Instant quando, ZoneId fuso) {
+		var local = quando.atZone(fuso);
+		return String.format("%02d/%02d", local.getDayOfMonth(), local.getMonthValue());
+	}
+
 	String montar(AgendaDoNumero agenda, boolean sugere, long conversaId) {
 		ZoneId fuso = ZoneId.of(agenda.fuso());
 		LocalDate hoje = relogio.instant().atZone(fuso).toLocalDate();
@@ -83,12 +88,16 @@ class BlocoDaAgenda {
 		}
 		List<CompromissoVisto> futuros = consultas.compromissosDaConversa(conversaId);
 		if (!futuros.isEmpty()) {
+			// AG5, DG5.9: a confirmação pedida da véspera: a resposta da pessoa ("sim", "outro horário", "não posso") é a esta confirmação
+			var pedidas = consultas.confirmacoesPedidas(futuros.stream().map(v -> v.compromisso().id()).toList());
 			linhas.add("Compromissos futuros desta conversa:");
 			for (CompromissoVisto v : futuros) {
 				var c = v.compromisso();
 				String servico = v.servicoNome() == null ? "" : " servico=\"" + esc(v.servicoNome()).replace("\"", "&quot;") + "\"";
+				var pedida = pedidas.get(c.id());
+				String confirmacao = pedida == null ? "" : " (confirmação pedida em " + dataDa(pedida, fuso) + ")";
 				linhas.add("<compromisso id=\"" + c.id() + "\"" + servico + " situacao=\"" + c.situacao().valor() + "\">" + esc(consultas.textoDoCompromisso(c))
-						+ "</compromisso>");
+						+ confirmacao + "</compromisso>");
 			}
 		}
 		linhas.add("</agenda>");

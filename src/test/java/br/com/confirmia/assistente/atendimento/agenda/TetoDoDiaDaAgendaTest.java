@@ -13,7 +13,7 @@ import br.com.confirmia.assistente.agenda.Origem;
 import br.com.confirmia.assistente.agenda.PedidoDeMarcacao;
 
 /** DG4.14 e D11: com o teto do dia atingido, o vencimento avisa a equipe duas vezes com tipos distintos: o "venceu" e o "limite" (a equipe sabe que precisa avisar o contato). */
-@TestPropertySource(properties = "assistente.agenda.envios.teto-por-numero-dia=0")
+@TestPropertySource(properties = "assistente.agenda.envios.teto-por-numero-dia=1")
 class TetoDoDiaDaAgendaTest extends BaseDaAgendaNaIa {
 
 	@Autowired
@@ -33,6 +33,9 @@ class TetoDoDiaDaAgendaTest extends BaseDaAgendaNaIa {
 		relogio.avancar(Duration.ofMinutes(5));
 		// 14:30 + 8h05 = 22:35: fora da janela; avança até as 08:30 do dia seguinte
 		relogio.avancar(Duration.ofHours(10));
+		// O teto é 1 (o mínimo que a configuração aceita): uma confirmação reservada hoje já o esgota
+		semearAg("INSERT INTO agenda_envio (numero_id, compromisso_id, tipo, referencia_inicio, reservada_em, estado) VALUES (" + numA + ", " + c.id()
+				+ ", 'confirmacao', '2026-10-01T12:00:00Z', '" + relogio.instant() + "', 'enviada')");
 		operacoesDaAgenda.expirarVencidos();
 		esperarAte(() -> enviadasAo(GRUPO_INTERNO).size() >= 3, 15);
 		efeitos.varrer();

@@ -82,13 +82,20 @@ final class CalendarioJson {
 	}
 
 	static CalendarioOut.CompromissoOut compromisso(CompromissoVisto visto, ZoneId fuso, Instant agora) {
+		return compromisso(visto, fuso, agora, Map.of());
+	}
+
+	/** O mesmo, com as faltas de cada conversa nos últimos 12 meses (a conversa que não está no mapa não tem falta). */
+	static CalendarioOut.CompromissoOut compromisso(CompromissoVisto visto, ZoneId fuso, Instant agora, Map<Long, Integer> faltas) {
 		Compromisso c = visto.compromisso();
 		var servico = c.servicoId() == null ? null
 				: new CalendarioOut.ServicoDoCompromissoOut(c.servicoId(), visto.servicoNome() == null ? "" : visto.servicoNome());
 		return new CalendarioOut.CompromissoOut(c.id(), instante(c.inicio(), fuso), instante(c.fim(), fuso), dataLocal(c.inicio(), fuso),
 				horaLocal(c.inicio(), fuso),
 				horaLocal(c.fim(), fuso), c.situacao().valor(), c.origem().valor(), c.encaixe(), servico, ouNulo(c.titulo()),
-				new CalendarioOut.ContatoOut(c.contatoNome(), c.contatoTelefone(), c.conversaId()), c.recursos().stream().map(CalendarioJson::recurso).toList(),
+				new CalendarioOut.ContatoOut(c.contatoNome(), c.contatoTelefone(), c.conversaId(),
+						c.conversaId() == null ? 0 : faltas.getOrDefault(c.conversaId(), 0)),
+				c.recursos().stream().map(CalendarioJson::recurso).toList(),
 				ouNulo(c.observacao()), c.pendenteAte() == null ? null : instante(c.pendenteAte(), fuso),
 				MaquinaDeEstados.acoesDaTela(c.situacao(), !c.inicio().isAfter(agora)));
 	}

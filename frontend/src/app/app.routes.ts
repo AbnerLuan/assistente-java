@@ -169,6 +169,13 @@ export const routes: Routes = [
         loadComponent: () => import('./cliente/agenda/agenda.page').then((m) => m.AgendaPage),
       },
       {
+        // Spec AG5: o relatório de faltas (a função `agenda`)
+        path: 'agenda/faltas',
+        title: 'Faltas',
+        data: { funcao: 'agenda' },
+        loadComponent: () => import('./cliente/agenda/faltas.page').then((m) => m.FaltasDaAgendaPage),
+      },
+      {
         path: 'agenda/configurar',
         title: 'Agenda',
         data: { funcao: 'cliente_config' },

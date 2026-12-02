@@ -1,6 +1,7 @@
 package br.com.confirmia.assistente.agenda.api;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.confirmia.assistente.agenda.Agenda;
+import br.com.confirmia.assistente.agenda.CompromissoVisto;
 import br.com.confirmia.assistente.agenda.ConfiguracaoDaAgenda;
 import br.com.confirmia.assistente.agenda.ConsultaDeHorarios;
 import br.com.confirmia.assistente.agenda.ConsultasDaAgenda;
@@ -107,7 +109,9 @@ class CalendarioDaAgendaController {
 			Agenda agenda = consultas.agenda();
 			ZoneId fuso = ZoneId.of(agenda.fuso());
 			var agora = relogio.instant();
-			return consultas.compromissosDaConversa(conversaId).stream().map(c -> CalendarioJson.compromisso(c, fuso, agora)).toList();
+			var daConversa = consultas.compromissosDaConversa(conversaId);
+			var faltasDaConversa = faltas(daConversa, fuso, agora);
+			return daConversa.stream().map(c -> CalendarioJson.compromisso(c, fuso, agora, faltasDaConversa)).toList();
 		}
 		LocalDate[] periodo = periodo(requisicao, erros);
 		Long recursoId = Pydantic.inteiroDaConsulta(requisicao, erros, "recurso_id", 1, MAIOR_ID);
@@ -116,8 +120,15 @@ class CalendarioDaAgendaController {
 		Agenda agenda = consultas.agenda();
 		ZoneId fuso = ZoneId.of(agenda.fuso());
 		var agora = relogio.instant();
-		return consultas.compromissos(periodo[0], periodo[1], recursoId, Boolean.TRUE.equals(cancelados)).stream()
-				.map(c -> CalendarioJson.compromisso(c, fuso, agora)).toList();
+		var doPeriodo = consultas.compromissos(periodo[0], periodo[1], recursoId, Boolean.TRUE.equals(cancelados));
+		var faltasDoPeriodo = faltas(doPeriodo, fuso, agora);
+		return doPeriodo.stream().map(c -> CalendarioJson.compromisso(c, fuso, agora, faltasDoPeriodo)).toList();
+	}
+
+	/** As faltas dos últimos 12 meses de cada conversa dos compromissos (uma consulta só): o cartão mostra "2 faltas nos últimos 12 meses". */
+	private Map<Long, Integer> faltas(List<CompromissoVisto> compromissos, ZoneId fuso, Instant agora) {
+		var conversas = compromissos.stream().map(v -> v.compromisso().conversaId()).filter(Objects::nonNull).distinct().toList();
+		return consultas.faltasPorConversa(conversas, agora.atZone(fuso).minusMonths(12).toInstant());
 	}
 
 	@GetMapping(BASE + "/bloqueios")

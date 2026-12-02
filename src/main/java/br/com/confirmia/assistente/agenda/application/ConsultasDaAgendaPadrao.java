@@ -23,6 +23,7 @@ import br.com.confirmia.assistente.agenda.Agenda;
 import br.com.confirmia.assistente.agenda.Aviso;
 import br.com.confirmia.assistente.agenda.Bloqueio;
 import br.com.confirmia.assistente.agenda.Compromisso;
+import br.com.confirmia.assistente.agenda.ConfirmacaoPulada;
 import br.com.confirmia.assistente.agenda.CompromissoVisto;
 import br.com.confirmia.assistente.agenda.Conflito;
 import br.com.confirmia.assistente.agenda.ConsultasDaAgenda;
@@ -33,6 +34,7 @@ import br.com.confirmia.assistente.agenda.PedidoDeMarcacao;
 import br.com.confirmia.assistente.agenda.PortaoDaAgenda;
 import br.com.confirmia.assistente.agenda.Previa;
 import br.com.confirmia.assistente.agenda.Recurso;
+import br.com.confirmia.assistente.agenda.RelatorioDeFaltas;
 import br.com.confirmia.assistente.agenda.RecursoComUso;
 import br.com.confirmia.assistente.agenda.RecursoEscolhido;
 import br.com.confirmia.assistente.agenda.ResumoDeHoje;
@@ -365,11 +367,88 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 	}
 
 	@Override
+	public Map<Long, Integer> faltasPorConversa(java.util.Collection<Long> conversaIds, Instant desde) {
+		return lendo(() -> repositorio.faltasPorConversa(conversaIds, desde));
+	}
+
+	@Override
+	public List<Long> numerosDaAgenda(long agendaId) {
+		return lendo(() -> repositorio.numerosDaAgenda(agendaId));
+	}
+
+	@Override
+	public List<Compromisso> paraConfirmar(long agendaId, LocalDate dia) {
+		return lendo(() -> {
+			ZoneId fuso = ZoneId.of(agendaDaId(agendaId).fuso());
+			return repositorio.paraConfirmar(agendaId, comecoDoDia(dia, fuso), comecoDoDia(dia.plusDays(1), fuso));
+		});
+	}
+
+	@Override
+	public List<Compromisso> paraLembrar(long agendaId, Instant de, Instant ate) {
+		return lendo(() -> repositorio.paraLembrar(agendaId, de, ate));
+	}
+
+	@Override
+	public List<CompromissoVisto> semConfirmacao(long agendaId, LocalDate dia) {
+		return lendo(() -> {
+			Agenda agenda = agendaDaId(agendaId);
+			ZoneId fuso = ZoneId.of(agenda.fuso());
+			return vistos(agenda, repositorio.semConfirmacao(agendaId, comecoDoDia(dia, fuso), comecoDoDia(dia.plusDays(1), fuso)));
+		});
+	}
+
+	@Override
+	public List<ConfirmacaoPulada> confirmacoesPuladas(long agendaId, long numeroId, LocalDate dia, Instant inicioApos) {
+		return lendo(() -> {
+			Agenda agenda = agendaDaId(agendaId);
+			ZoneId fuso = ZoneId.of(agenda.fuso());
+			var puladas = repositorio.confirmacoesPuladas(agendaId, numeroId, comecoDoDia(dia, fuso), comecoDoDia(dia.plusDays(1), fuso), inicioApos);
+			var vistos = vistos(agenda, puladas.stream().map(p -> p.compromisso()).toList());
+			var saida = new java.util.ArrayList<ConfirmacaoPulada>();
+			for (int i = 0; i < vistos.size(); i++) {
+				saida.add(new ConfirmacaoPulada(vistos.get(i), puladas.get(i).motivo()));
+			}
+			return saida;
+		});
+	}
+
+	@Override
+	public Map<Long, Instant> confirmacoesPedidas(java.util.Collection<Long> compromissoIds) {
+		return lendo(() -> repositorio.confirmacoesPedidas(compromissoIds));
+	}
+
+	@Override
+	public RelatorioDeFaltas faltas(long agendaId, LocalDate de, LocalDate ate) {
+		return lendo(() -> {
+			Agenda agenda = agendaDaId(agendaId);
+			ZoneId fuso = ZoneId.of(agenda.fuso());
+			var linhas = repositorio.faltasPorServico(agendaId, comecoDoDia(de, fuso), comecoDoDia(ate.plusDays(1), fuso), relogio.instant());
+			Map<Long, String> nomes = repositorio.nomesDosServicos(agendaId);
+			return CalculoDeFaltas.montar(de, ate, linhas, nomes);
+		});
+	}
+
+	private Agenda agendaDaId(long agendaId) {
+		return repositorio.agenda(agendaId).orElseThrow(ConsultasDaAgendaPadrao::naoEncontrado);
+	}
+
+	@Override
 	public String textoDoHorario(Instant inicio, @Nullable String profissional) {
 		return lendo(() -> {
 			Agenda agenda = agendaDoCliente();
 			return TextoDaOpcao.de(inicio, ZoneId.of(agenda.fuso()), profissional, (int) repositorio.contarProfissionaisAtivos(idDa(agenda)));
 		});
+	}
+
+	@Override
+	public @Nullable String profissionalParaOTexto(Compromisso compromisso) {
+		String profissional = compromisso.recursos().stream().filter(r -> r.tipo() == Tipo.PROFISSIONAL).map(RecursoEscolhido::nome).findFirst().orElse(null);
+		if (profissional == null) {
+			return null;
+		}
+		return lendo(() -> repositorio.contarProfissionaisAtivos(compromisso.agendaId()) > 1 ? java.util.Optional.of(profissional)
+				: java.util.Optional.<String>empty()).orElse(null);
 	}
 
 	@Override

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CONTEXTO_JANELA, JanelaRef } from '../../atendimento/dialogo/janela-modal';
 import { mascararTelefone } from '../mascara-do-telefone';
-import { CalendarioDaAgenda, CompromissoOut } from './agenda.tipos';
+import { CalendarioDaAgenda, CompromissoOut, textoDasFaltas } from './agenda.tipos';
 import { PedidoDeAcao, ROTULO_DA_ACAO, acoesEmOrdem } from './acoes-do-compromisso';
 import { ROTULO_DA_ORIGEM, ROTULO_DA_SITUACAO, nomeDoCompromisso } from './cartao-do-compromisso';
 
@@ -34,6 +34,10 @@ export function telefoneLegivel(t: string): string {
         <dd data-quando>{{ dia }}, {{ c.hora_local }} a {{ c.hora_fim_local }}</dd>
         <dt>Contato</dt>
         <dd data-contato>{{ c.contato.nome }}@if (telefone) {<span> · {{ telefone }}</span>}</dd>
+        @if (faltas) {
+          <dt>Faltas</dt>
+          <dd data-faltas>{{ faltas }}</dd>
+        }
         @if (c.recursos.length) {
           <dt>Quem atende</dt>
           <dd data-quem>{{ quem }}</dd>
@@ -85,6 +89,7 @@ export class DetalheDoCompromisso {
   protected readonly rotulos = ROTULO_DA_ACAO;
   protected readonly nome = nomeDoCompromisso(this.c);
   protected readonly dia = this.c.data_local.split('-').reverse().join('/');
+  protected readonly faltas = textoDasFaltas(this.c.contato.faltas_12_meses);
   protected readonly telefone = this.c.contato.telefone ? telefoneLegivel(this.c.contato.telefone) : '';
   protected readonly quem = this.c.recursos.map((r) => r.nome).join(' e ');
   protected readonly situacao = ROTULO_DA_SITUACAO[this.c.situacao];

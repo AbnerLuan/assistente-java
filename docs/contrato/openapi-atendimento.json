@@ -161,6 +161,10 @@
        }
       ],
       "title": "Texto Lembrete"
+     },
+     "aviso_sem_confirmacao_hora": {
+      "title": "Aviso Sem Confirmacao Hora",
+      "type": "string"
      }
     },
     "additionalProperties": false,
@@ -6596,6 +6600,69 @@
      }
     },
     "summary": "Sugerir Horarios Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/faltas": {
+   "get": {
+    "description": "Relatorio de faltas do periodo (de e ate (AAAA-MM-DD, no fuso da agenda, inclusivas) com ate - de de no maximo 366 dias): total, atendidos, faltas, taxa (faltas sobre atendidos mais faltas), sem registro (fora da taxa) e por servico. Funcao agenda (ver).",
+    "operationId": "faltas_da_agenda_api_cliente_agenda_faltas_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "de",
+      "required": true,
+      "schema": {
+       "title": "De",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ate",
+      "required": true,
+      "schema": {
+       "title": "Ate",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Faltas Da Agenda"
    }
   },
   "/api/cliente/agenda/hoje": {

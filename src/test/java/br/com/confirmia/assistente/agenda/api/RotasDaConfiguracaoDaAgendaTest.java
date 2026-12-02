@@ -420,9 +420,34 @@ class RotasDaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 	}
 
 	@Test
+	void cag5_9_modelo_invalido_da_422_no_campo_e_o_valido_e_gravado_aparado() {
+		configuracao();
+		String[][] ruins = {{"texto_confirmacao", "Oi {nome}, às {hora}", "O texto precisa ter {dia} e {hora}"},
+				{"texto_lembrete", "Oi {dia}", "O texto precisa ter {dia} e {hora}"},
+				{"texto_confirmacao", "Oi {dia} {hora} {cpf}", "A chave {cpf} não existe"},
+				{"texto_lembrete", "Oi {dia} {hora} {nome", "Tem uma chave { sem fechar"},
+				{"texto_lembrete", "Oi {dia} {hora} nome}", "Tem uma chave } sem abrir"},
+				{"texto_confirmacao", "{dia} {hora} " + "a".repeat(290), "Informe de 1 a 300 caracteres"}};
+		for (String[] ruim : ruins) {
+			var r = put(responsavel, "/configuracao", "{\"" + ruim[0] + "\":\"" + ruim[1] + "\"}");
+			assertThat(status(r)).as(ruim[1]).isEqualTo(422);
+			assertThat(texto(r)).contains(ruim[0]).contains(ruim[2]);
+		}
+		var ok = put(responsavel, "/configuracao",
+				"{\"texto_confirmacao\":\"  Oi {nome}! {servico} {dia}, {hora}, com {profissional} ({negocio}).  \",\"aviso_sem_confirmacao_hora\":\"09:10\"}");
+		assertThat(status(ok)).as(texto(ok)).isEqualTo(200);
+		assertThat(corpo(ok).get("agenda").get("texto_confirmacao").asString())
+				.isEqualTo("Oi {nome}! {servico} {dia}, {hora}, com {profissional} ({negocio}).");
+		assertThat(corpo(ok).get("agenda").get("aviso_sem_confirmacao_hora").asString()).isEqualTo("09:10");
+		var hora = put(responsavel, "/configuracao", "{\"aviso_sem_confirmacao_hora\":\"25:00\"}");
+		assertThat(status(hora)).isEqualTo(422);
+		assertThat(texto(hora)).contains("aviso_sem_confirmacao_hora");
+	}
+
+	@Test
 	void texto_so_de_espacos_limpa_o_texto_em_vez_de_virar_vazio() {
 		configuracao();
-		var r = put(responsavel, "/configuracao", "{\"texto_confirmacao\":\"Olá\",\"texto_lembrete\":\"Oi\"}");
+		var r = put(responsavel, "/configuracao", "{\"texto_confirmacao\":\"Olá {dia} {hora}\",\"texto_lembrete\":\"Oi {dia} {hora}\"}");
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 		var limpo = put(responsavel, "/configuracao", "{\"texto_confirmacao\":\"   \",\"texto_lembrete\":\"\"}");
 		assertThat(status(limpo)).as(texto(limpo)).isEqualTo(200);

@@ -96,7 +96,11 @@ class CompromissosDaAgendaController {
 	}
 
 	private CalendarioOut.CompromissoOut saida(Contexto ctx, CompromissoVisto visto) {
-		return CalendarioJson.compromisso(visto, ctx.fuso(), relogio.instant());
+		Long conversaId = visto.compromisso().conversaId();
+		Instant agora = relogio.instant();
+		var faltas = conversaId == null ? Map.<Long, Integer>of()
+				: consultas.faltasPorConversa(List.of(conversaId), agora.atZone(ctx.fuso()).minusMonths(12).toInstant());
+		return CalendarioJson.compromisso(visto, ctx.fuso(), agora, faltas);
 	}
 
 	private CalendarioOut.CompromissoOut saida(Contexto ctx, long id) {

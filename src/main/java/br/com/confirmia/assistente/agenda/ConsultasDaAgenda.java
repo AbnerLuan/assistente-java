@@ -54,8 +54,42 @@ public interface ConsultasDaAgenda {
 	/** Quantos compromissos da conversa terminaram em falta com início a partir de {@code desde} (AG4, DG4.13). */
 	int faltasDaConversa(long conversaId, Instant desde);
 
+	/** Os números que apontam para a agenda (AG5), por id. */
+	List<Long> numerosDaAgenda(long agendaId);
+
+	/**
+	 * Os compromissos {@code marcado} que começam no {@code dia} (no fuso da agenda), ainda sem confirmação reservada para o início atual e criados ou remarcados há 24 h ou mais do início
+	 * (AG5, DG5.4), pelo início. Quem decide se a confirmação está ligada é quem chama.
+	 */
+	List<Compromisso> paraConfirmar(long agendaId, LocalDate dia);
+
+	/** Os compromissos {@code marcado} ou {@code confirmado} que começam depois de {@code de} e até {@code ate}, ainda sem lembrete reservado para o início atual (AG5, DG5.5), pelo início. */
+	List<Compromisso> paraLembrar(long agendaId, Instant de, Instant ate);
+
+	/** Os compromissos {@code marcado} do {@code dia} que receberam a confirmação do início atual e não confirmaram, com o nome do serviço (AG5, DG5.8), pelo início. */
+	List<CompromissoVisto> semConfirmacao(long agendaId, LocalDate dia);
+
+	/**
+	 * As confirmações do número que ficaram {@code pulada} no fechamento da janela do {@code dia} (no fuso da agenda), de compromissos {@code marcado} que ainda começam depois de
+	 * {@code inicioApos}, com o nome do serviço e o motivo (AG5, DG5.8): a base do aviso à equipe, pelo início.
+	 */
+	List<ConfirmacaoPulada> confirmacoesPuladas(long agendaId, long numeroId, LocalDate dia, Instant inicioApos);
+
+	/** Quando a confirmação do início atual de cada compromisso foi pedida; só os que foram (o bloco {@code <agenda>} da IA, AG5 DG5.9). */
+	java.util.Map<Long, Instant> confirmacoesPedidas(java.util.Collection<Long> compromissoIds);
+
+	/** O relatório de faltas do período (datas no fuso da agenda, inclusivas) (AG5, DG5.12). */
+	RelatorioDeFaltas faltas(long agendaId, LocalDate de, LocalDate ate);
+
+	/** Quantas faltas cada conversa teve com início a partir de {@code desde} (os últimos 12 meses no cartão do compromisso, AG5 DG5.12); só as que têm alguma. */
+	java.util.Map<Long, Integer> faltasPorConversa(java.util.Collection<Long> conversaIds, Instant desde);
+
 	/** O texto do horário como a oferta o escreve ("quinta, 12/12, às 15:00, com Carla"), no fuso da agenda; o profissional só entra com mais de um ativo (DA14). */
 	String textoDoHorario(Instant inicio, @Nullable String profissional);
+
+	/** O profissional do compromisso para o texto da mensagem ao contato: só com mais de um profissional ativo (DA14); nulo senão (AG5, DG5.11). */
+	@Nullable
+	String profissionalParaOTexto(Compromisso compromisso);
 
 	/** O mesmo, para um compromisso: o profissional dele é o recurso do tipo profissional que o ocupa. */
 	String textoDoCompromisso(Compromisso compromisso);

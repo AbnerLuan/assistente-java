@@ -25,8 +25,8 @@ class QaRegrasDaAgendaRotasTest extends BaseDaConta {
 
 	@BeforeEach
 	@AfterEach
-	void voltarAV1() {
-		escalarNaCamada(Long.class, "WITH d AS (DELETE FROM equipe.ia_regras_da_agenda_versao WHERE versao > 1 RETURNING 1) SELECT count(*) FROM d");
+	void voltarAV2() {
+		escalarNaCamada(Long.class, "WITH d AS (DELETE FROM equipe.ia_regras_da_agenda_versao WHERE versao > 2 RETURNING 1) SELECT count(*) FROM d");
 		escalarNaCamada(Long.class, "WITH d AS (DELETE FROM equipe.ia_rascunho WHERE camada = 'regras_da_agenda' RETURNING 1) SELECT count(*) FROM d");
 	}
 
@@ -50,7 +50,7 @@ class QaRegrasDaAgendaRotasTest extends BaseDaConta {
 			assertThat(status(enviar(c[0], c[1], tokenDoUsuarioNoCliente(1), json("texto", "X", "motivo", "m")))).as("usuário de cliente " + c[0] + " " + c[1])
 					.isIn(401, 403);
 		}
-		assertThat(versoes()).isEqualTo(1);
+		assertThat(versoes()).isEqualTo(2);
 	}
 
 	@Test
@@ -73,7 +73,7 @@ class QaRegrasDaAgendaRotasTest extends BaseDaConta {
 		assertThat(status(dono("POST", BASE + "/versoes/abc/voltar", json("motivo", "m")))).isIn(404, 422);
 		assertThat(status(dono("POST", BASE + "/versoes/0/voltar", json("motivo", "m")))).isIn(404, 422);
 		assertThat(status(dono("POST", BASE + "/versoes/99999999999/voltar", json("motivo", "m")))).isIn(404, 422);
-		assertThat(versoes()).isEqualTo(1);
+		assertThat(versoes()).isEqualTo(2);
 	}
 
 	@Test
@@ -84,9 +84,9 @@ class QaRegrasDaAgendaRotasTest extends BaseDaConta {
 		assertThat(status(dono("POST", BASE + "/publicar", json("texto", "x".repeat(2_000_000), "motivo", "enorme")))).isIn(413, 422);
 		assertThat(status(dono("PUT", BASE + "/rascunho", json("texto", alem)))).isEqualTo(422);
 		assertThat(status(dono("POST", BASE + "/previa", json("texto", alem)))).isEqualTo(422);
-		assertThat(versoes()).isEqualTo(1);
-		assertThat(status(dono("POST", BASE + "/publicar", json("texto", no_max, "motivo", "no limite")))).isEqualTo(200);
 		assertThat(versoes()).isEqualTo(2);
+		assertThat(status(dono("POST", BASE + "/publicar", json("texto", no_max, "motivo", "no limite")))).isEqualTo(200);
+		assertThat(versoes()).isEqualTo(3);
 	}
 
 	@Test
@@ -111,7 +111,7 @@ class QaRegrasDaAgendaRotasTest extends BaseDaConta {
 			int k = i;
 			fs.add(pool.submit(() -> {
 				largada.await();
-				return dono("POST", BASE + "/publicar", json("texto", "- regra concorrente " + k, "motivo", "corrida " + k, "base_versao", 1));
+				return dono("POST", BASE + "/publicar", json("texto", "- regra concorrente " + k, "motivo", "corrida " + k, "base_versao", 2));
 			}));
 		}
 		largada.countDown();
@@ -132,6 +132,6 @@ class QaRegrasDaAgendaRotasTest extends BaseDaConta {
 		pool.shutdown();
 		assertThat(ok).as("exatamente uma publicação vence").isEqualTo(1);
 		assertThat(conflito).isEqualTo(n - 1);
-		assertThat(versoes()).isEqualTo(2);
+		assertThat(versoes()).isEqualTo(3);
 	}
 }
