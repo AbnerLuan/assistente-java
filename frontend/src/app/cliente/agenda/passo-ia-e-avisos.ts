@@ -326,6 +326,10 @@ export class PassoIaEAvisos extends PassoDaAgenda {
     const doServidor = this.erros()[campo];
     if (doServidor) return doServidor;
     const texto = campo === 'texto_confirmacao' ? this.textoConfirmacao() : this.textoLembrete();
+    // O texto gravado antes das regras (sem {dia} ou {hora}) não trava o salvamento de outros campos: só se confere o que mudou
+    const a = this.config().agenda;
+    const gravado = campo === 'texto_confirmacao' ? a.texto_confirmacao : a.texto_lembrete;
+    if (gravado != null && texto.trim() === gravado) return null;
     return texto.trim() ? conferirModelo(texto) : null;
   }
 
@@ -346,6 +350,11 @@ export class PassoIaEAvisos extends PassoDaAgenda {
     }
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(this.avisoHora())) {
       this.erros.set({ aviso_sem_confirmacao_hora: 'Informe a hora no formato 08:30.' });
+      return false;
+    }
+    if (this.avisoHora() < '08:00' || this.avisoHora() > '19:59') {
+      // Fora da janela de envio (08:00 a 20:00) o aviso nunca sairia
+      this.erros.set({ aviso_sem_confirmacao_hora: 'Informe uma hora entre 08:00 e 19:59, dentro da janela de envio.' });
       return false;
     }
     const local = { texto_confirmacao: this.erroDoTexto('texto_confirmacao'), texto_lembrete: this.erroDoTexto('texto_lembrete') };

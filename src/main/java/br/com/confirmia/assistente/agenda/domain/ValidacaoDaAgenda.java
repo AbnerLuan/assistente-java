@@ -22,12 +22,23 @@ import br.com.confirmia.assistente.base.tempo.HorarioSemanal;
 public final class ValidacaoDaAgenda {
 
 	static final List<Integer> PASSOS = List.of(5, 10, 15, 20, 30, 60);
+	/** A hora do aviso "sem confirmação" cabe na janela de envio da agenda (08:00 a 20:00, 20:00 fora). */
+	static final String AVISO_DE = "08:00";
+	static final String AVISO_ATE = "19:59";
 	private static final Pattern HORA = Pattern.compile("([01][0-9]|2[0-3]):[0-5][0-9]");
 
 	private ValidacaoDaAgenda() {
 	}
 
 	public static Agenda validar(Agenda a) {
+		return validar(a, null);
+	}
+
+	/**
+	 * Valida a agenda. Com a agenda {@code anterior} (a gravada), um texto de confirmação ou de lembrete que não mudou não é conferido de novo: o texto gravado antes das regras da AG5
+	 * (sem {@code {dia}} ou {@code {hora}}) não pode travar o salvamento de outros campos.
+	 */
+	public static Agenda validar(Agenda a, @Nullable Agenda anterior) {
 		var erros = new LinkedHashMap<String, String>();
 		texto(erros, "nome", a.nome(), 1, 60);
 		String fuso = a.fuso();
@@ -65,8 +76,12 @@ public final class ValidacaoDaAgenda {
 		if (!HORA.matcher(a.avisoSemConfirmacaoHora()).matches()) {
 			erros.put("aviso_sem_confirmacao_hora", "informe a hora no formato HH:MM, de 00:00 a 23:59");
 		}
-		String textoConfirmacao = modelo(erros, "texto_confirmacao", a.textoConfirmacao());
-		String textoLembrete = modelo(erros, "texto_lembrete", a.textoLembrete());
+		else if (a.avisoSemConfirmacaoHora().compareTo(AVISO_DE) < 0 || a.avisoSemConfirmacaoHora().compareTo(AVISO_ATE) > 0) {
+			// Fora da janela de envio (08:00 a 20:00) o aviso nunca sairia (CAG5.6)
+			erros.put("aviso_sem_confirmacao_hora", "informe uma hora entre " + AVISO_DE + " e " + AVISO_ATE + ", dentro da janela de envio");
+		}
+		String textoConfirmacao = modelo(erros, "texto_confirmacao", a.textoConfirmacao(), anterior == null ? null : anterior.textoConfirmacao());
+		String textoLembrete = modelo(erros, "texto_lembrete", a.textoLembrete(), anterior == null ? null : anterior.textoLembrete());
 		if (!erros.isEmpty()) {
 			throw new ErrosDeValidacao(erros);
 		}
@@ -144,9 +159,12 @@ public final class ValidacaoDaAgenda {
 	}
 
 	/** O modelo de texto da confirmação ou do lembrete (AG5, DG5.11): nulo vale o padrão; senão aparado e conferido por {@link ModeloDeTexto}. */
-	private static @Nullable String modelo(Map<String, String> erros, String campo, @Nullable String valor) {
+	private static @Nullable String modelo(Map<String, String> erros, String campo, @Nullable String valor, @Nullable String gravado) {
 		if (valor == null) {
 			return null;
+		}
+		if (valor.equals(gravado)) {
+			return valor;
 		}
 		if (temNulo(valor)) {
 			erros.put(campo, "não pode conter o caractere nulo");

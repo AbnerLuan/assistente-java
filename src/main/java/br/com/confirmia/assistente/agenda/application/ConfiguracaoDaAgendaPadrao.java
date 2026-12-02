@@ -99,7 +99,8 @@ public class ConfiguracaoDaAgendaPadrao implements ConfiguracaoDaAgenda {
 	@Override
 	public Agenda salvarAgenda(Agenda agenda) {
 		portao.exigir();
-		Agenda valida = ValidacaoDaAgenda.validar(agenda);
+		Agenda gravada = agenda.id() == null ? null : repositorio.agenda(agenda.id()).orElse(null);
+		Agenda valida = ValidacaoDaAgenda.validar(agenda, gravada);
 		return Objects.requireNonNull(transacao.execute(status -> {
 			var agora = relogio.instant();
 			if (valida.id() == null) {
