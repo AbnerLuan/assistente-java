@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.isolamento;
+package br.com.confirmia.assistente.atendimento.agenda;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -7,7 +7,6 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import br.com.confirmia.assistente.atendimento.agenda.BaseDoGrupoDaAgenda;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**

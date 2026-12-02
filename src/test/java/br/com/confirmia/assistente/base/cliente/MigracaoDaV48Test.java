@@ -34,7 +34,7 @@ class MigracaoDaV48Test {
 		assertThat(um(s,
 				"SELECT count(*) FROM pg_policies WHERE tablename IN ('agenda_envio_numero', 'agenda_aviso_do_dia') AND policyname = 'isolamento_por_cliente'"))
 				.isEqualTo("2");
-		assertThat(um(s, "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'agenda_aviso_do_dia'::regclass AND contype = 'c'"))
+		assertThat(um(s, "SELECT string_agg(pg_get_constraintdef(oid), ' ') FROM pg_constraint WHERE conrelid = 'agenda_aviso_do_dia'::regclass AND contype = 'c'"))
 				.contains("sem_confirmacao").contains("teto").contains("resumo_da_manha");
 		assertThat(um(s, "SELECT column_default FROM information_schema.columns WHERE table_name = 'agenda' AND column_name = 'aviso_sem_confirmacao_hora'"))
 				.contains("08:30");
