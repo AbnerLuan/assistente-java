@@ -39,12 +39,12 @@ class MigracaoDaV42Test {
 		assertThat(um(s,
 				"SELECT count(*) FROM information_schema.columns WHERE table_schema = 'equipe' AND table_name = 'resumo_do_cliente' AND column_name = 'sem_resposta_agora'"))
 				.as("a V41 ainda não tem a coluna").isEqualTo("0");
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V42 e a V43 são novas sobre a V41").isEqualTo(3);
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V42 e a V43 são novas sobre a V41").isEqualTo(4);
 		assertThat(um(s,
 				"SELECT data_type || '/' || is_nullable FROM information_schema.columns WHERE table_schema = 'equipe' AND table_name = 'resumo_do_cliente' "
 						+ "AND column_name = 'sem_resposta_agora'"))
 				.isEqualTo("integer/YES");
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("44");
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("45");
 		// o RLS da camada da equipe segue ligado e forçado, e a aplicação continua só lendo, inserindo e atualizando
 		assertThat(um(s, "SELECT relrowsecurity::text || '/' || relforcerowsecurity::text FROM pg_class WHERE oid = 'equipe.resumo_do_cliente'::regclass"))
 				.isEqualTo("true/true");

@@ -167,6 +167,7 @@ public class ConfiguracaoDaAgendaPadrao implements ConfiguracaoDaAgenda {
 				throw new ErrosDeValidacao(erros);
 			}
 			repositorio.definirAtiva(agendaId, true, relogio.instant());
+			repositorio.marcarLigada(agendaId, relogio.instant());
 		});
 	}
 

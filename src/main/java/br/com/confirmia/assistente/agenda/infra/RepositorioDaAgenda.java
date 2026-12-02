@@ -129,6 +129,21 @@ public class RepositorioDaAgenda {
 		jdbc.sql("UPDATE agenda SET ativa = ?, atualizado_em = ? WHERE id = ?").params(ativa, ts(agora), agendaId).update();
 	}
 
+	/** A agenda do cliente nas rotas de configurar (DAG2.3): a criada pelo padrão; sem ela, a de menor id. */
+	public Optional<Agenda> agendaDoCliente() {
+		return jdbc.sql("SELECT " + COLUNAS_AGENDA + " FROM agenda ORDER BY criada_pelo_padrao DESC, id LIMIT 1").query((rs, i) -> agenda(rs)).optional();
+	}
+
+	public Optional<Instant> ligadaEm(long agendaId) {
+		return jdbc.sql("SELECT " + ms("ligada_em") + " AS ligada FROM agenda WHERE id = ? AND ligada_em IS NOT NULL").param(agendaId)
+				.query((rs, i) -> Instant.ofEpochMilli(rs.getLong("ligada"))).optional();
+	}
+
+	/** Grava a primeira ativação e nunca a limpa (DAG2.6). */
+	public void marcarLigada(long agendaId, Instant agora) {
+		jdbc.sql("UPDATE agenda SET ligada_em = COALESCE(ligada_em, ?) WHERE id = ?").params(ts(agora), agendaId).update();
+	}
+
 	public long contarAgendas() {
 		return jdbc.sql("SELECT count(*) FROM agenda").query(Long.class).single();
 	}
@@ -195,6 +210,29 @@ public class RepositorioDaAgenda {
 
 	public List<Servico> servicosAtivos(long agendaId) {
 		return jdbc.sql("SELECT " + COLUNAS_SERVICO + " FROM agenda_servico WHERE agenda_id = ? AND ativo ORDER BY id").param(agendaId).query((rs, i) -> servico(rs)).list();
+	}
+
+	/** Todos os serviços da agenda, os desativados também (a tela da configuração). */
+	public List<Servico> servicosDaAgenda(long agendaId) {
+		return jdbc.sql("SELECT " + COLUNAS_SERVICO + " FROM agenda_servico WHERE agenda_id = ? ORDER BY id").param(agendaId).query((rs, i) -> servico(rs)).list();
+	}
+
+	/** Compromissos futuros em aberto (pendente, marcado ou confirmado) por serviço. */
+	public java.util.Map<Long, Long> futurosPorServico(long agendaId, Instant agora) {
+		var mapa = new java.util.HashMap<Long, Long>();
+		jdbc.sql("SELECT servico_id, count(*) AS n FROM agenda_compromisso WHERE agenda_id = ? AND servico_id IS NOT NULL AND inicio > ? "
+				+ "AND situacao IN ('pendente', 'marcado', 'confirmado') GROUP BY servico_id").params(agendaId, ts(agora))
+				.query((rs, i) -> mapa.put(rs.getLong("servico_id"), rs.getLong("n"))).list();
+		return mapa;
+	}
+
+	/** Compromissos futuros em aberto (pendente, marcado ou confirmado) por recurso ocupado. */
+	public java.util.Map<Long, Long> futurosPorRecurso(long agendaId, Instant agora) {
+		var mapa = new java.util.HashMap<Long, Long>();
+		jdbc.sql("SELECT o.recurso_id, count(DISTINCT c.id) AS n FROM agenda_ocupacao o JOIN agenda_compromisso c ON c.id = o.compromisso_id WHERE c.agenda_id = ? "
+				+ "AND c.inicio > ? AND c.situacao IN ('pendente', 'marcado', 'confirmado') GROUP BY o.recurso_id").params(agendaId, ts(agora))
+				.query((rs, i) -> mapa.put(rs.getLong("recurso_id"), rs.getLong("n"))).list();
+		return mapa;
 	}
 
 	public List<Long> recursoIdsDoServico(long servicoId) {
