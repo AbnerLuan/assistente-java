@@ -151,6 +151,8 @@ class GoldenAtendimentoTest extends GoldenBase {
 		l.add(new Erro("GET " + ag + "/bloqueios", "404", "GET", ag + "/bloqueios?de=2026-10-01&ate=2026-10-02", null));
 		l.add(new Erro("GET " + ag + "/horarios", "404", "GET", ag + "/horarios?servico_id=1&data=2026-10-01", null));
 		l.add(new Erro("GET " + ag + "/hoje", "404", "GET", ag + "/hoje", null));
+		// Spec AG5: o relatório de faltas também responde 404 com a agenda desligada
+		l.add(new Erro("GET " + ag + "/faltas", "404", "GET", ag + "/faltas?de=2026-10-01&ate=2026-10-02", null));
 		l.add(new Erro("POST " + ag + "/compromissos/previa", "404", "POST", ag + "/compromissos/previa", "{}"));
 		l.add(new Erro("POST " + ag + "/compromissos", "404", "POST", ag + "/compromissos", "{}"));
 		l.add(new Erro("POST " + ag + "/compromissos/{id}/mover", "404", "POST", ag + "/compromissos/1/mover", "{}"));

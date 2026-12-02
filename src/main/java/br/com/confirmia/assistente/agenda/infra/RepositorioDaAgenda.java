@@ -739,7 +739,7 @@ public class RepositorioDaAgenda {
 	/** O desfecho de um envio do número: o próximo envio só depois de {@code proximo}; falha soma, sucesso zera, e {@code pausaApos} falhas seguidas pausam até {@code pausadoAte}. */
 	public void registrarDesfechoDoNumero(long numeroId, boolean ok, Instant proximo, int pausaApos, Instant pausadoAte) {
 		jdbc.sql("INSERT INTO agenda_envio_numero (numero_id, proximo_envio_em, falhas_seguidas) VALUES (?, ?, ?) "
-				+ "ON CONFLICT (tenant_id, numero_id) DO UPDATE SET proximo_envio_em = EXCLUDED.proximo_envio_em, "
+				+ "ON CONFLICT(tenant_id, numero_id) DO UPDATE SET proximo_envio_em = EXCLUDED.proximo_envio_em, "
 				+ "falhas_seguidas = CASE WHEN ? THEN 0 ELSE agenda_envio_numero.falhas_seguidas + 1 END, "
 				+ "pausado_ate = CASE WHEN ? THEN NULL WHEN agenda_envio_numero.falhas_seguidas + 1 >= ? THEN CAST(? AS timestamptz) ELSE agenda_envio_numero.pausado_ate END")
 				.params(numeroId, ts(proximo), ok ? 0 : 1, ok, ok, pausaApos, ts(pausadoAte)).update();

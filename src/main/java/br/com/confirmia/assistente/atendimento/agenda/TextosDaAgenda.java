@@ -9,7 +9,7 @@ import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 
-import br.com.confirmia.assistente.agenda.domain.ModeloDeTexto;
+import br.com.confirmia.assistente.agenda.ModeloDeTexto;
 
 /**
  * As mensagens padrão da agenda (AG4): ao contato quando a equipe aprova, na recuperação depois de uma queda e no aviso ao grupo. Só dados do compromisso (serviço, horário e o nome

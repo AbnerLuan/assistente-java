@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 
 import br.com.confirmia.assistente.agenda.Agenda;
 import br.com.confirmia.assistente.agenda.ErrosDeValidacao;
+import br.com.confirmia.assistente.agenda.ModeloDeTexto;
 import br.com.confirmia.assistente.agenda.Recurso;
 import br.com.confirmia.assistente.agenda.Servico;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;

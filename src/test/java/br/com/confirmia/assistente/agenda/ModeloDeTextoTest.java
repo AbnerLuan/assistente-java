@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.agenda.domain;
+package br.com.confirmia.assistente.agenda;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

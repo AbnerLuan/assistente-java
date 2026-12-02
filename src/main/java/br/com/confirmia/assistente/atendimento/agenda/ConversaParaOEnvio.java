@@ -94,6 +94,11 @@ class ConversaParaOEnvio {
 		return Resolvido.sem(SEM_NUMERO);
 	}
 
+	/** A instância do número, só para o log da conversa aberta. */
+	private @Nullable String instanciaDo(long numeroId) {
+		return jdbc.sql("SELECT instancia FROM numero WHERE id = ?").param(numeroId).query(String.class).optional().orElse(null);
+	}
+
 	/** O número que envia o compromisso, sem ler a Evolution (para repartir os compromissos entre os números da agenda): o da conversa, senão o primeiro ativo; sem nenhum, o primeiro da lista. */
 	long numeroDe(Compromisso c, List<Long> numerosDaAgenda) {
 		var r = resolver(c, numerosDaAgenda);
@@ -133,7 +138,7 @@ class ConversaParaOEnvio {
 		if (jid == null || jid.isEmpty()) {
 			return Resolvido.sem(SEM_WHATSAPP);
 		}
-		var aberta = estado.abrirConversa(alvo.numeroId(), Objects.requireNonNullElse(numeros.instancia(alvo.numeroId()), ""), jid, null);
+		var aberta = estado.abrirConversa(alvo.numeroId(), Objects.requireNonNullElse(instanciaDo(alvo.numeroId()), ""), jid, null);
 		operacoes.ligarAConversa(c.id(), aberta.id());
 		return Resolvido.de(new Alvo(alvo.numeroId(), aberta.id(), jid, telefone));
 	}

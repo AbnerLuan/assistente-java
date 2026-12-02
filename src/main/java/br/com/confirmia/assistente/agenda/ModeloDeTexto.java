@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.agenda.domain;
+package br.com.confirmia.assistente.agenda;
 
 import java.util.List;
 import java.util.Map;
