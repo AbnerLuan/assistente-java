@@ -118,11 +118,11 @@ public class RepositorioDaAgenda {
 	public Optional<Long> inserirAgendaPadraoSeFaltar(Agenda a, Instant agora) {
 		return jdbc.sql(
 				"INSERT INTO agenda (nome, fuso, expediente_json, ativa, modo_ia, antecedencia_min, horizonte_dias, passo_min, ofertas, max_futuros_por_contato, "
-						+ "ia_altera_ate_horas, distribuicao, sugerir_apos_faltas, pendente_validade_min, confirmacao_ativa, confirmacao_hora, lista_de_espera, criada_pelo_padrao, "
-						+ "criado_em, atualizado_em) VALUES (?, ?, CAST(? AS jsonb), false, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, true, ?, ?) ON CONFLICT DO NOTHING RETURNING id")
+						+ "ia_altera_ate_horas, distribuicao, sugerir_apos_faltas, pendente_validade_min, confirmacao_ativa, confirmacao_hora, lista_de_espera, aviso_sem_confirmacao_hora, criada_pelo_padrao, "
+						+ "criado_em, atualizado_em) VALUES (?, ?, CAST(? AS jsonb), false, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, true, ?, ?) ON CONFLICT DO NOTHING RETURNING id")
 				.params(Arrays.asList(a.nome(), a.fuso(), a.expedienteJson(), a.modoIa(), a.antecedenciaMin(), a.horizonteDias(), a.passoMin(), a.ofertas(),
 						a.maxFuturosPorContato(), a.iaAlteraAteHoras(), a.distribuicao(), a.sugerirAposFaltas(), a.pendenteValidadeMin(), a.confirmacaoAtiva(),
-						a.confirmacaoHora(), a.listaDeEspera(), ts(agora), ts(agora)))
+						a.confirmacaoHora(), a.listaDeEspera(), a.avisoSemConfirmacaoHora(), ts(agora), ts(agora)))
 				.query(Long.class).optional();
 	}
 
