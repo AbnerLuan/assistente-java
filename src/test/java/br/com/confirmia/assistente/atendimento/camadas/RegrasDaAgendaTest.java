@@ -60,7 +60,7 @@ class RegrasDaAgendaTest extends BaseDaAgendaNaIa {
 
 			publicar(3, "- regra nova da agenda v3");
 			cicloCom("de novo");
-			assertThat(system(1).get(1).path("text").asString()).isEqualTo("<regras_da_agenda>\n- regra nova da agenda v2\n</regras_da_agenda>");
+			assertThat(system(1).get(1).path("text").asString()).isEqualTo("<regras_da_agenda>\n- regra nova da agenda v3\n</regras_da_agenda>");
 			assertThat(pedidos().getLast().get("agenda_json").toString()).contains("\"regras_da_agenda_versao\":3");
 		}
 		finally {
