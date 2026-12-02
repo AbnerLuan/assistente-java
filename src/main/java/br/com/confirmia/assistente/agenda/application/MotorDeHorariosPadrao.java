@@ -1,6 +1,8 @@
 package br.com.confirmia.assistente.agenda.application;
 
 import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
 
@@ -40,11 +42,21 @@ public class MotorDeHorariosPadrao implements MotorDeHorarios {
 		return Objects.requireNonNull(transacao.execute(status -> {
 			var agenda = repositorio.agenda(consulta.agendaId()).orElseThrow(() -> new ErroDaAgenda("nao_encontrado"));
 			var servico = repositorio.servico(agenda.id(), consulta.servicoId()).filter(s -> s.ativo()).orElseThrow(() -> new ErroDaAgenda("nao_encontrado"));
-			var montado = retratos.montar(agenda, servico, consulta.de(), consulta.ate());
+			// Limita a janela ao que o motor pode oferecer antes de qualquer conta com ela: Instant.MAX (ou MIN) estouraria na margem de um dia
+			Instant agora = relogio.instant();
+			ZoneId fuso = ZoneId.of(agenda.fuso());
+			Instant horizonte = agora.atZone(fuso).toLocalDate().plusDays(agenda.horizonteDias() + 1L).atStartOfDay(fuso).toInstant();
+			// o começo nunca passa de um dia antes de agora (nada antes de agora é oferecido, e um dia basta para o cálculo continuar no mesmo dia local)
+			Instant de = consulta.de().isBefore(agora.minus(java.time.Duration.ofDays(1))) ? agora.minus(java.time.Duration.ofDays(1)) : consulta.de();
+			Instant ate = consulta.ate().isAfter(horizonte) ? horizonte : consulta.ate();
+			if (!ate.isAfter(de)) {
+				return List.<Opcao>of();
+			}
+			var montado = retratos.montar(agenda, servico, de, ate);
 			if (montado.faltaRecurso()) {
 				return List.<Opcao>of();
 			}
-			return montado.calculo().calcular(relogio.instant(), consulta.de(), consulta.ate(), consulta.recursoPreferido(), consulta.periodo(), consulta.quantidade());
+			return montado.calculo().calcular(agora, de, ate, consulta.recursoPreferido(), consulta.periodo(), consulta.quantidade());
 		}));
 	}
 }

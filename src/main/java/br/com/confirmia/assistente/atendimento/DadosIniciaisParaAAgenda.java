@@ -9,6 +9,8 @@ import org.springframework.stereotype.Component;
 import br.com.confirmia.assistente.agenda.DadosIniciaisDaAgenda;
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
+import br.com.confirmia.assistente.base.tempo.HorarioSemanal;
 
 /**
  * O que a agenda padrão copia do atendimento (spec AG1, DA5): o horário e o fuso do número de menor id do cliente com horário não vazio, o nome do negócio e os números. A porta é da agenda e
@@ -34,9 +36,31 @@ class DadosIniciaisParaAAgenda implements DadosIniciaisDaAgenda {
 	private record Horario(String json, String fuso) {
 	}
 
+	/** O número de menor id cujo horário tem pelo menos uma faixa de verdade (um horário só com dias vazios ou feriados não serve de expediente). */
 	private Optional<Horario> doNumero() {
-		return jdbc.sql("SELECT horario_json::text AS json, fuso FROM atendimento_config WHERE papel = 'atendimento' AND horario_json::text NOT IN ('{}', 'null') ORDER BY numero_id LIMIT 1")
-				.query((rs, i) -> new Horario(rs.getString("json"), rs.getString("fuso"))).optional();
+		var candidatos = jdbc.sql("SELECT horario_json::text AS json, fuso FROM atendimento_config WHERE papel = 'atendimento' ORDER BY numero_id")
+				.query((rs, i) -> new Horario(rs.getString("json"), rs.getString("fuso"))).list();
+		for (Horario h : candidatos) {
+			if (temFaixa(h.json())) {
+				return Optional.of(h);
+			}
+		}
+		return Optional.empty();
+	}
+
+	private static boolean temFaixa(String json) {
+		try {
+			var horario = HorarioSemanal.validarHorario(JsonDoPythonLido.ler(json));
+			for (int dia = 0; dia < HorarioSemanal.DIAS.size(); dia++) {
+				if (!HorarioSemanal.faixasDoDia(horario, dia).isEmpty()) {
+					return true;
+				}
+			}
+		}
+		catch (RuntimeException ilegivel) {
+			// horário que não se lê não serve de expediente
+		}
+		return false;
 	}
 
 	@Override

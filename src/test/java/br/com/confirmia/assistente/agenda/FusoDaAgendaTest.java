@@ -21,7 +21,11 @@ class FusoDaAgendaTest {
 	private static final String SEG_A_SEX = "{\"seg\":[[\"08:00\",\"18:00\"]],\"ter\":[[\"08:00\",\"18:00\"]],\"qua\":[[\"08:00\",\"18:00\"]],\"qui\":[[\"08:00\",\"18:00\"]],\"sex\":[[\"08:00\",\"18:00\"]]}";
 
 	private static AgendaDeTeste agenda(String fuso, String expediente, int horizonte) {
-		var t = new AgendaDeTeste(PostgresDeTeste.migrado(), 1, true);
+		return agenda(fuso, expediente, horizonte, AgendaDeTeste.SP);
+	}
+
+	private static AgendaDeTeste agenda(String fuso, String expediente, int horizonte, ZoneId instalacao) {
+		var t = new AgendaDeTeste(PostgresDeTeste.migrado(), 1, true, instalacao);
 		t.relogio.definir(AGORA);
 		var base = Agenda.padrao("Fusos", fuso, expediente);
 		var salva = t.configuracao.salvarAgenda(new Agenda(null, base.nome(), base.fuso(), base.expedienteJson(), false, base.modoIa(), 0, horizonte, 30, 3, 3, 2, "equilibrio", 2, 720, true,
@@ -59,9 +63,9 @@ class FusoDaAgendaTest {
 
 	@Test
 	void caso_inverso_agenda_em_sao_paulo_hoje_ja_e_quinta() {
-		var t = agenda("America/Sao_Paulo", SEG_A_SEX, 1);
+		var t = agenda("America/Sao_Paulo", SEG_A_SEX, 1, MANAUS);
 		var opcoes = proximos(t);
-		// para São Paulo já é quinta 10/12 (00:30): o horizonte de 1 dia vai até o fim de sexta 11/12
+		// a instalação em Manaus (quarta 23:30) não manda: para São Paulo já é quinta 10/12 (00:30): o horizonte de 1 dia vai até o fim de sexta 11/12
 		assertThat(opcoes).isNotEmpty();
 		assertThat(opcoes.stream().map(o -> o.inicio().atZone(SP).toLocalDate().toString()).distinct().sorted().toList()).containsExactly("2026-12-10", "2026-12-11");
 		var primeira = opcoes.stream().min(java.util.Comparator.comparing(Opcao::inicio)).orElseThrow();

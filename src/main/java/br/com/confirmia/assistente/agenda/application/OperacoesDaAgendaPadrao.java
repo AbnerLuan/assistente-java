@@ -44,6 +44,7 @@ import br.com.confirmia.assistente.agenda.domain.Intervalo;
 import br.com.confirmia.assistente.agenda.domain.MaquinaDeEstados;
 import br.com.confirmia.assistente.agenda.domain.MaquinaDeEstados.Acao;
 import br.com.confirmia.assistente.agenda.domain.PartesDoServico;
+import br.com.confirmia.assistente.agenda.domain.ValidacaoDaAgenda;
 import br.com.confirmia.assistente.agenda.infra.RepositorioDaAgenda;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
@@ -59,6 +60,7 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 	private static final String OCUPADO = "horario_ocupado";
 	private static final String EXCLUSAO = "23P01";
 	private static final String UNICO = "23505";
+	private static final String IMPASSE = "40P01";
 	/** Até onde o motor procura novas opções depois de um horário ocupado. */
 	private static final Duration BUSCA_DE_ALTERNATIVAS = Duration.ofDays(14);
 	private static final Pattern TELEFONE = Pattern.compile("[0-9]{8,20}");
@@ -99,7 +101,8 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 	}
 
 	private static boolean horarioOcupado(RuntimeException erro) {
-		return sqlState(erro, EXCLUSAO) || erro instanceof ErroDaAgenda e && OCUPADO.equals(e.codigo()) && e.alternativas().isEmpty();
+		// o impasse de duas operações que se cruzam (remarcações trocando de horário) é horário tomado por outra: o banco desfez esta
+		return sqlState(erro, EXCLUSAO) || sqlState(erro, IMPASSE) || erro instanceof ErroDaAgenda e && OCUPADO.equals(e.codigo()) && e.alternativas().isEmpty();
 	}
 
 	// --- marcar ---
@@ -111,8 +114,9 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 			return Objects.requireNonNull(transacao.execute(status -> marcarNaTransacao(pedido)));
 		}
 		catch (RuntimeException erro) {
-			if (pedido.contato().conversaId() != null && pedido.waMsgId() != null && sqlState(erro, UNICO)) {
-				// Outra chamada com a mesma mensagem gravou primeiro (a transação desta voltou): devolve o que ela gravou
+			if (pedido.contato().conversaId() != null && pedido.waMsgId() != null) {
+				// A mesma mensagem pode ter sido gravada por outra chamada no meio desta (a transação desta voltou): antes de traduzir qualquer erro
+				// (23505, horário ocupado pelo próprio compromisso dela, limite de futuros), devolve o que ela gravou
 				var existente = transacao.execute(status -> repositorio.compromissoPorMensagem(pedido.contato().conversaId(), pedido.waMsgId()));
 				if (existente != null && existente.isPresent()) {
 					return existente.get();
@@ -143,6 +147,10 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 		}
 		Agenda agenda = repositorio.agenda(p.agendaId()).orElseThrow(OperacoesDaAgendaPadrao::naoEncontrado);
 		validarCampos(p);
+		if (conversaId != null && !repositorio.conversaExiste(conversaId)) {
+			// inexistente ou de outro cliente (o RLS a esconde): erro de domínio, nunca a violação da chave estrangeira
+			throw naoEncontrado();
+		}
 		boolean ia = p.origem() == Origem.IA;
 		if (ia && p.encaixe()) {
 			throw new ErroDaAgenda("encaixe_so_da_equipe");
@@ -178,6 +186,10 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 			fim = Objects.requireNonNull(p.fim());
 			escolhidos = recursosExplicitos(agenda, Objects.requireNonNull(p.recursos()));
 			duracaoMin = 0;
+			if (!p.encaixe() && !repositorio.ocupacoes(escolhidos.stream().map(RecursoEscolhido::id).toList(), p.inicio(), fim).isEmpty()) {
+				// o banco só confere as ocupações que não são de encaixe: sem pedido de encaixe, a conferência completa é daqui
+				throw new ErroDaAgenda(OCUPADO);
+			}
 		}
 		else {
 			servico = repositorio.servico(agenda.id(), p.servicoId()).filter(Servico::ativo).orElseThrow(OperacoesDaAgendaPadrao::naoEncontrado);
@@ -195,8 +207,8 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 		}
 		Situacao situacao = p.pendente() ? Situacao.PENDENTE : Situacao.MARCADO;
 		Instant pendenteAte = p.pendente() ? agora.plus(Duration.ofMinutes(agenda.pendenteValidadeMin())) : null;
-		long id = repositorio.inserirCompromisso(agenda.id(), p.servicoId(), titulo, conversaId, p.contato().nome(), p.contato().telefone(), p.inicio(), fim, situacao, p.origem(),
-				p.encaixe(), p.observacao(), pendenteAte, p.waMsgId(), p.autor().usuarioId(), agora);
+		long id = repositorio.inserirCompromisso(agenda.id(), p.servicoId(), titulo, conversaId, p.contato().nome().strip(), p.contato().telefone(), p.inicio(), fim, situacao, p.origem(),
+				p.encaixe(), p.observacao() == null ? "" : p.observacao(), pendenteAte, p.waMsgId(), p.autor().usuarioId(), agora);
 		gravarOcupacoes(id, escolhidos, p.inicio(), fim, duracaoMin, pausaInicio, pausa, p.encaixe());
 		repositorio.inserirEvento(id, "criado", p.origem(), null, p.inicio(), p.autor().usuarioId(), agora);
 		return repositorio.compromisso(id, false).orElseThrow();
@@ -204,17 +216,28 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 
 	private static void validarCampos(PedidoDeMarcacao p) {
 		var erros = new LinkedHashMap<String, String>();
-		int nome = p.contato().nome().codePointCount(0, p.contato().nome().length());
-		if (nome < 1 || nome > 120) {
+		String nomeLimpo = p.contato().nome().strip();
+		int nome = nomeLimpo.codePointCount(0, nomeLimpo.length());
+		if (ValidacaoDaAgenda.temNulo(p.contato().nome())) {
+			erros.put("contato_nome", "não pode conter o caractere nulo");
+		}
+		else if (nome < 1 || nome > 120) {
 			erros.put("contato_nome", "informe de 1 a 120 caracteres");
 		}
 		if (p.contato().telefone() != null && !TELEFONE.matcher(p.contato().telefone()).matches()) {
 			erros.put("contato_telefone", "informe de 8 a 20 dígitos, ou deixe em branco");
 		}
-		if (p.titulo() != null && p.titulo().codePointCount(0, p.titulo().length()) > 80) {
+		if (ValidacaoDaAgenda.temNulo(p.titulo())) {
+			erros.put("titulo", "não pode conter o caractere nulo");
+		}
+		else if (p.titulo() != null && p.titulo().codePointCount(0, p.titulo().length()) > 80) {
 			erros.put("titulo", "use até 80 caracteres");
 		}
-		if (p.observacao().codePointCount(0, p.observacao().length()) > 300) {
+		String observacao = p.observacao() == null ? "" : p.observacao();
+		if (ValidacaoDaAgenda.temNulo(observacao)) {
+			erros.put("observacao", "não pode conter o caractere nulo");
+		}
+		else if (observacao.codePointCount(0, observacao.length()) > 300) {
 			erros.put("observacao", "use até 300 caracteres");
 		}
 		if (!erros.isEmpty()) {
@@ -345,12 +368,22 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 			if (pedidos != null && !pedidos.isEmpty()) {
 				escolhidos = recursosExplicitos(agenda, pedidos);
 			}
+			else {
+				// sem escolha nova, os recursos de antes precisam seguir ativos e da agenda (DA10)
+				for (RecursoEscolhido atual : atuais) {
+					recursoDaAgenda(agenda, atual.id());
+				}
+			}
 			if (ia) {
 				throw new ErroDaAgenda("servico_nao_marcavel_pela_ia");
 			}
+			if (!repositorio.ocupacoes(escolhidos.stream().map(RecursoEscolhido::id).toList(), novoInicio, novoFim).isEmpty()) {
+				// as ocupações velhas já saíram; o banco só confere as que não são de encaixe, então a conferência completa é daqui, como no marcar livre
+				throw new ErroDaAgenda(OCUPADO);
+			}
 		}
 		else {
-			Servico servico = repositorio.servico(agenda.id(), c.servicoId()).orElseThrow(OperacoesDaAgendaPadrao::naoEncontrado);
+			Servico servico = repositorio.servico(agenda.id(), c.servicoId()).filter(Servico::ativo).orElseThrow(OperacoesDaAgendaPadrao::naoEncontrado);
 			if (ia && !servico.iaPodeMarcar()) {
 				throw new ErroDaAgenda("servico_nao_marcavel_pela_ia");
 			}
@@ -380,11 +413,13 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 					}
 				}
 			}
-			escolhidos = avaliar(montado, agora, novoInicio, fixos, ia, c.encaixe());
+			escolhidos = avaliar(montado, agora, novoInicio, fixos, ia, false);
 		}
 		Instant pendenteAte = nova == Situacao.PENDENTE ? agora.plus(Duration.ofMinutes(agenda.pendenteValidadeMin())) : null;
-		gravarOcupacoes(compromissoId, escolhidos, novoInicio, novoFim, duracaoMin, pausaInicio, pausa, c.encaixe());
+		gravarOcupacoes(compromissoId, escolhidos, novoInicio, novoFim, duracaoMin, pausaInicio, pausa, false);
 		repositorio.atualizarHorario(compromissoId, novoInicio, novoFim, nova, pendenteAte, agora);
+		// remarcar não pede encaixe: o horário novo é conferido como o de qualquer marcação, e o encaixe antigo não passa para ele
+		repositorio.definirEncaixe(compromissoId, false);
 		repositorio.inserirEvento(compromissoId, "remarcado", autor.origem(), c.inicio(), novoInicio, autor.usuarioId(), agora);
 		return repositorio.compromisso(compromissoId, false).orElseThrow();
 	}
@@ -472,7 +507,11 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 			if (!pedido.fim().isAfter(pedido.inicio())) {
 				erros.put("fim", "o fim precisa ser depois do início");
 			}
-			if (pedido.motivo().codePointCount(0, pedido.motivo().length()) > 80) {
+			String motivo = pedido.motivo() == null ? "" : pedido.motivo();
+			if (ValidacaoDaAgenda.temNulo(motivo)) {
+				erros.put("motivo", "não pode conter o caractere nulo");
+			}
+			else if (motivo.codePointCount(0, motivo.length()) > 80) {
 				erros.put("motivo", "use até 80 caracteres");
 			}
 			if (!erros.isEmpty()) {
@@ -481,7 +520,7 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 			if (pedido.recursoId() != null) {
 				recursoDaAgenda(agenda, pedido.recursoId());
 			}
-			return repositorio.inserirBloqueio(agenda.id(), pedido.recursoId(), new Intervalo(pedido.inicio(), pedido.fim()), pedido.motivo(), origem, pedido.autor().usuarioId(),
+			return repositorio.inserirBloqueio(agenda.id(), pedido.recursoId(), new Intervalo(pedido.inicio(), pedido.fim()), motivo, origem, pedido.autor().usuarioId(),
 					agora);
 		}));
 	}
@@ -489,6 +528,9 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 	@Override
 	public void removerBloqueio(long bloqueioId, Autor autor) {
 		portao.exigir();
+		if (autor.origem() != Origem.PAINEL && autor.origem() != Origem.GRUPO) {
+			throw new IllegalArgumentException("só a equipe remove bloqueio");
+		}
 		Boolean removido = transacao.execute(status -> repositorio.apagarBloqueio(bloqueioId));
 		if (!Boolean.TRUE.equals(removido)) {
 			throw naoEncontrado();

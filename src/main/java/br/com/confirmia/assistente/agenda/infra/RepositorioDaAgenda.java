@@ -268,6 +268,14 @@ public class RepositorioDaAgenda {
 				.params(Arrays.asList(situacao.valor(), pendenteAte == null ? null : ts(pendenteAte), ts(agora), compromissoId)).update();
 	}
 
+	public boolean conversaExiste(long conversaId) {
+		return jdbc.sql("SELECT count(*) FROM conversa WHERE id = ?").param(conversaId).query(Long.class).single() > 0;
+	}
+
+	public void definirEncaixe(long compromissoId, boolean encaixe) {
+		jdbc.sql("UPDATE agenda_compromisso SET encaixe = ? WHERE id = ?").params(encaixe, compromissoId).update();
+	}
+
 	public void atualizarHorario(long compromissoId, Instant inicio, Instant fim, Situacao situacao, @Nullable Instant pendenteAte, Instant agora) {
 		jdbc.sql("UPDATE agenda_compromisso SET inicio = ?, fim = ?, situacao = ?, pendente_ate = ?, atualizado_em = ? WHERE id = ?")
 				.params(Arrays.asList(ts(inicio), ts(fim), situacao.valor(), pendenteAte == null ? null : ts(pendenteAte), ts(agora), compromissoId)).update();

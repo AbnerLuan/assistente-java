@@ -83,6 +83,27 @@ final class AgendaDeTeste {
 	}
 
 	AgendaDeTeste(Banco banco, long cliente, boolean portaoAberto) {
+		this(banco, cliente, portaoAberto, SP);
+	}
+
+	/** O mesmo, com a instalação (o fuso do relógio e o padrão da agenda nova) em {@code instalacao}: o instante é o do {@link #relogio}. */
+	AgendaDeTeste(Banco banco, long cliente, boolean portaoAberto, ZoneId instalacao) {
+		java.time.Clock relogioDaInstalacao = new java.time.Clock() {
+			@Override
+			public ZoneId getZone() {
+				return instalacao;
+			}
+
+			@Override
+			public java.time.Clock withZone(ZoneId zona) {
+				return this;
+			}
+
+			@Override
+			public Instant instant() {
+				return relogio.instant();
+			}
+		};
 		this.banco = banco;
 		this.cliente = cliente;
 		this.fonte = banco.comoAppDoCliente(cliente);
@@ -91,9 +112,9 @@ final class AgendaDeTeste {
 		var funcoes = Mockito.mock(FuncoesLiberadas.class);
 		Mockito.when(funcoes.ligada("agenda")).thenReturn(portaoAberto);
 		this.portao = new PortaoDaAgenda(new PropriedadesDaAgenda(portaoAberto, 365), funcoes);
-		this.motor = new MotorDeHorariosPadrao(repositorio, portao, transacao, relogio);
-		this.operacoes = new OperacoesDaAgendaPadrao(repositorio, portao, motor, transacao, relogio, eventos::add);
-		this.configuracao = new ConfiguracaoDaAgendaPadrao(repositorio, portao, dados, transacao, relogio, "America/Sao_Paulo");
+		this.motor = new MotorDeHorariosPadrao(repositorio, portao, transacao, relogioDaInstalacao);
+		this.operacoes = new OperacoesDaAgendaPadrao(repositorio, portao, motor, transacao, relogioDaInstalacao, eventos::add);
+		this.configuracao = new ConfiguracaoDaAgendaPadrao(repositorio, portao, dados, transacao, relogioDaInstalacao, instalacao.getId());
 		this.retencao = new RetencaoDaAgendaPadrao(repositorio, transacao, new PropriedadesDaAgenda(true, 365));
 	}
 

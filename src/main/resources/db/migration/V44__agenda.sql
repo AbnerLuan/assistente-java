@@ -1,4 +1,4 @@
--- Agenda (spec AG1): o módulo agenda com o schema completo. Dez tabelas novas, todas com tenant_id e a política de isolamento por cliente (RLS ligada e forçada, como a V37 e a V43), e a restrição
+-- Agenda (spec AG1): o módulo agenda com o schema completo. Onze tabelas novas, todas com tenant_id e a política de isolamento por cliente (RLS ligada e forçada, como a V37 e a V43), e a restrição
 -- de exclusão que torna o horário duplo impossível no banco: uma ocupação por recurso e intervalo, sem sobreposição, exceto o encaixe da equipe (encaixe = true fica fora da restrição).
 --
 -- btree_gist: extensão confiável (trusted) desde o PostgreSQL 13, então o dono do banco (o papel do Flyway) a cria sem ser superusuário. Se um banco for restaurado com outro dono e esta linha falhar com
