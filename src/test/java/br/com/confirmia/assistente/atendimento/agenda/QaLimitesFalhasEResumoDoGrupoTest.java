@@ -46,14 +46,16 @@ class QaLimitesFalhasEResumoDoGrupoTest extends BaseDoGrupoDaAgenda {
 	}
 
 	private long evento(long compromisso) {
-		return jdbc.sql("INSERT INTO agenda_evento (compromisso_id, tipo, origem, em) VALUES (?, 'criado', 'ia', now()) RETURNING id").param(compromisso).query(Long.class).single();
+		return jdbc.sql("INSERT INTO agenda_evento (compromisso_id, tipo, origem, em) VALUES (?, 'criado', 'ia', now()) RETURNING id").param(compromisso)
+				.query(Long.class).single();
 	}
 
 	// ---------- limites ----------
 
 	private void semearComandos(int n, String criadoEm) {
 		for (int i = 0; i < n; i++) {
-			semearAg("INSERT INTO agenda_comando (numero_id, grupo_jid, wa_msg_id, desfecho, criado_em, concluido_em) VALUES (" + numA + ", '" + GRUPO_INTERNO + "', 'lim" + criadoEm.hashCode() + "-" + i
+			semearAg("INSERT INTO agenda_comando (numero_id, grupo_jid, wa_msg_id, desfecho, criado_em, concluido_em) VALUES (" + numA + ", '" + GRUPO_INTERNO
+					+ "', 'lim" + criadoEm.hashCode() + "-" + i
 					+ "', 'executado', '" + criadoEm + "', '" + criadoEm + "')");
 		}
 	}
@@ -97,7 +99,8 @@ class QaLimitesFalhasEResumoDoGrupoTest extends BaseDoGrupoDaAgenda {
 	@Test
 	void evolution_500_na_resposta_incerta_executa_uma_vez_e_nao_reenvia_no_reprocesso() {
 		long id = marcadoNaSegunda(60, "Maria");
-		roteiro(ferramenta("agenda_cancelar", Map.of("compromisso_id", id)), ferramenta("responder", resp("ok", false)), ferramenta("responder", resp("outra volta", false)));
+		roteiro(ferramenta("agenda_cancelar", Map.of("compromisso_id", id)), ferramenta("responder", resp("ok", false)),
+				ferramenta("responder", resp("outra volta", false)));
 		evo.falhar("sendtext", "500");
 		var m = msg(GRUPO_INTERNO, "EVO500").participant(MEMBRO).texto("agenda cancela a Maria");
 		postar("atend-a", m);
@@ -128,7 +131,8 @@ class QaLimitesFalhasEResumoDoGrupoTest extends BaseDoGrupoDaAgenda {
 
 	@Test
 	void modelo_com_500_texto_solto_corte_ou_duas_ferramentas_vira_a_resposta_fixa_uma_vez() {
-		PonteDasFalsas.Nuvem[] falhas = {PonteDasFalsas.Nuvem.erro(500), PonteDasFalsas.Nuvem.texto("Claro! Cancelei tudo."), PonteDasFalsas.Nuvem.corpoCru(200, "isto não é json"),
+		PonteDasFalsas.Nuvem[] falhas = {PonteDasFalsas.Nuvem.erro(500), PonteDasFalsas.Nuvem.texto("Claro! Cancelei tudo."),
+				PonteDasFalsas.Nuvem.corpoCru(200, "isto não é json"),
 				PonteDasFalsas.Nuvem.maxTokens(Map.of("texto", "x", "pergunta", false)),
 				PonteDasFalsas.Nuvem.duasFerramentas(Map.of("texto", "a", "pergunta", false), Map.of("texto", "b", "pergunta", false))};
 		int n = 0;

@@ -28,16 +28,21 @@ class MigracaoDaV49Test {
 
 		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V49 e a V50 são novas sobre a V48").isEqualTo(2);
 		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("50");
-		assertThat(um(s, "SELECT count(*) FROM pg_class WHERE relname = 'agenda_vaga' AND relrowsecurity AND relforcerowsecurity")).as("RLS ligada e forçada").isEqualTo("1");
+		assertThat(um(s, "SELECT count(*) FROM pg_class WHERE relname = 'agenda_vaga' AND relrowsecurity AND relforcerowsecurity")).as("RLS ligada e forçada")
+				.isEqualTo("1");
 		assertThat(um(s, "SELECT count(*) FROM pg_policies WHERE tablename = 'agenda_vaga' AND policyname = 'isolamento_por_cliente'")).isEqualTo("1");
-		assertThat(um(s, "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'agenda_vaga'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%motivo%'"))
+		assertThat(um(s,
+				"SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'agenda_vaga'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%motivo%'"))
 				.contains("cancelado").contains("remarcado").contains("expirado").contains("bloqueio_removido");
-		assertThat(um(s, "SELECT count(*) FROM information_schema.columns WHERE table_name = 'agenda_espera' AND column_name = 'compromisso_id' AND is_nullable = 'YES'"))
+		assertThat(um(s,
+				"SELECT count(*) FROM information_schema.columns WHERE table_name = 'agenda_espera' AND column_name = 'compromisso_id' AND is_nullable = 'YES'"))
 				.isEqualTo("1");
 		assertThat(um(s, "SELECT column_default FROM information_schema.columns WHERE table_name = 'agenda_espera' AND column_name = 'origem'")).contains("ia");
-		assertThat(um(s, "SELECT pg_get_indexdef(indexrelid) FROM pg_index WHERE indexrelid = 'ux_agenda_espera_conversa_servico'::regclass")).contains("UNIQUE")
+		assertThat(um(s, "SELECT pg_get_indexdef(indexrelid) FROM pg_index WHERE indexrelid = 'ux_agenda_espera_conversa_servico'::regclass"))
+				.contains("UNIQUE")
 				.contains("conversa_id, servico_id").contains("ativa").contains("ofertada");
-		assertThat(um(s, "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'agenda_espera_compromisso_fk'")).contains("ON DELETE SET NULL (compromisso_id)");
+		assertThat(um(s, "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'agenda_espera_compromisso_fk'"))
+				.contains("ON DELETE SET NULL (compromisso_id)");
 	}
 
 	@Test
@@ -66,6 +71,7 @@ class MigracaoDaV49Test {
 		SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP);
 		var s = banco.comoSuperusuario();
 		assertThat(um(s, "SELECT texto FROM equipe.ia_regras_da_agenda_versao WHERE versao = 3")).isEqualTo("- do dono");
-		assertThat(um(s, "SELECT texto FROM equipe.ia_regras_da_agenda_versao WHERE versao = 4")).startsWith("- do dono\n- Se um compromisso mostra \"oferta da lista de espera\"");
+		assertThat(um(s, "SELECT texto FROM equipe.ia_regras_da_agenda_versao WHERE versao = 4"))
+				.startsWith("- do dono\n- Se um compromisso mostra \"oferta da lista de espera\"");
 	}
 }

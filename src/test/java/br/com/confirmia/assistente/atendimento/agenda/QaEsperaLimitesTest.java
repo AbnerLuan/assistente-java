@@ -110,7 +110,9 @@ class QaEsperaLimitesTest extends BaseDaEspera {
 		assertThat(situacaoDaEntrada(corte.id())).isEqualTo("ativa");
 		assertThat(ofertasRecebidas(CLI2)).hasSize(1);
 		assertThat(situacaoDaEntrada(curto.id())).isEqualTo("ofertada");
-		assertThat(jdbc.sql("SELECT fim - inicio = interval '59 minutes' FROM agenda_compromisso WHERE wa_msg_id LIKE 'espera:%'").query(Boolean.class).single()).isTrue();
+		assertThat(
+				jdbc.sql("SELECT fim - inicio = interval '59 minutes' FROM agenda_compromisso WHERE wa_msg_id LIKE 'espera:%'").query(Boolean.class).single())
+				.isTrue();
 	}
 
 	// --- valido_ate e o fuso da agenda ---
@@ -137,7 +139,8 @@ class QaEsperaLimitesTest extends BaseDaEspera {
 		long bia = conversaDe(CLI2, "Bia");
 		var a = entrar(ana, dias(), periodos());
 		var b = entrar(bia, dias(), periodos());
-		semearAg("UPDATE agenda_espera SET valido_ate = '2026-10-22' WHERE id = " + a.id(), "UPDATE agenda_espera SET valido_ate = '2026-10-21' WHERE id = " + b.id());
+		semearAg("UPDATE agenda_espera SET valido_ate = '2026-10-22' WHERE id = " + a.id(),
+				"UPDATE agenda_espera SET valido_ate = '2026-10-21' WHERE id = " + b.id());
 		liberar(ocupar(quintaProxima(15, 0)));
 		relogio.definir(LocalDateTime.of(2026, 10, 22, 8, 30, 0));
 
@@ -185,15 +188,19 @@ class QaEsperaLimitesTest extends BaseDaEspera {
 
 	@Test
 	void cag6_8_entrada_com_recurso_ou_servico_de_outra_agenda_e_recusada() {
-		semearAg("INSERT INTO agenda (id, nome, fuso, expediente_json, ativa, modo_ia, criado_em, atualizado_em) VALUES (2, 'Outra', 'America/Sao_Paulo', '{}', false, 'marca', now(), now())",
+		semearAg(
+				"INSERT INTO agenda (id, nome, fuso, expediente_json, ativa, modo_ia, criado_em, atualizado_em) VALUES (2, 'Outra', 'America/Sao_Paulo', '{}', false, 'marca', now(), now())",
 				"INSERT INTO agenda_recurso (id, agenda_id, tipo, nome) VALUES (20, 2, 'profissional', 'Da outra')",
 				"INSERT INTO agenda_servico (id, agenda_id, nome, duracao_min, ia_pode_marcar) VALUES (20, 2, 'Servico da outra', 30, true)");
 		long ana = conversaDe(CLI, "Ana");
-		assertThatThrownBy(() -> espera.entrar(new PedidoDeEspera(1, 1, 20L, ana, dias(), periodos(), Origem.PAINEL))).isInstanceOfSatisfying(ErroDaAgenda.class,
+		assertThatThrownBy(() -> espera.entrar(new PedidoDeEspera(1, 1, 20L, ana, dias(), periodos(), Origem.PAINEL))).isInstanceOfSatisfying(
+				ErroDaAgenda.class,
 				e -> assertThat(e.codigo()).isEqualTo("recurso_invalido"));
-		assertThatThrownBy(() -> espera.entrar(new PedidoDeEspera(1, 20, null, ana, dias(), periodos(), Origem.PAINEL))).isInstanceOfSatisfying(ErroDaAgenda.class,
+		assertThatThrownBy(() -> espera.entrar(new PedidoDeEspera(1, 20, null, ana, dias(), periodos(), Origem.PAINEL))).isInstanceOfSatisfying(
+				ErroDaAgenda.class,
 				e -> assertThat(e.codigo()).isEqualTo("nao_encontrado"));
-		assertThatThrownBy(() -> espera.entrar(new PedidoDeEspera(1, 1, null, 987654321L, dias(), periodos(), Origem.PAINEL))).isInstanceOfSatisfying(ErroDaAgenda.class,
+		assertThatThrownBy(() -> espera.entrar(new PedidoDeEspera(1, 1, null, 987654321L, dias(), periodos(), Origem.PAINEL))).isInstanceOfSatisfying(
+				ErroDaAgenda.class,
 				e -> assertThat(e.codigo()).isEqualTo("nao_encontrado"));
 		assertThatThrownBy(() -> espera.entrar(new PedidoDeEspera(2, 1, null, ana, dias(), periodos(), Origem.PAINEL))).isInstanceOf(ErroDaAgenda.class);
 		assertThat(contarDaAgenda("agenda_espera")).isZero();

@@ -175,7 +175,8 @@ public final class CatalogoDePermissoes {
 						"GET /api/cliente/atendimento/{numero_id}", "GET /api/atendimento/numeros/{numero_id}/memoria",
 						"GET /api/cliente/agenda/configuracao",
 						// Spec AG7: os grupos do número, os avisos e os telefones do dono
-						"GET /api/cliente/agenda/numeros/{numero_id}/grupos", "GET /api/cliente/agenda/numeros/{numero_id}/grupo", "GET /api/cliente/agenda/avisos"),
+						"GET /api/cliente/agenda/numeros/{numero_id}/grupos", "GET /api/cliente/agenda/numeros/{numero_id}/grupo",
+						"GET /api/cliente/agenda/avisos"),
 				rotas(
 						"PUT /api/cliente/atendimento/{numero_id}", "POST /api/cliente/atendimento/{numero_id}/copiar-de/{origem_id}",
 						"POST /api/cliente/primeiros-passos", "PUT /api/atendimento/numeros/{numero_id}/memoria",

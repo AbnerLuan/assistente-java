@@ -99,7 +99,8 @@ class TelefonesDoDono {
 			}
 		}
 		catch (RuntimeException falha) {
-			org.slf4j.LoggerFactory.getLogger(TelefonesDoDono.class).error("Agenda: falha ao sincronizar os telefones do dono ({})", falha.getClass().getSimpleName());
+			org.slf4j.LoggerFactory.getLogger(TelefonesDoDono.class).error("Agenda: falha ao sincronizar os telefones do dono ({})",
+					falha.getClass().getSimpleName());
 		}
 	}
 }

@@ -27,20 +27,30 @@ class MigracaoDaV50Test {
 
 		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V50 é nova sobre a V49").isEqualTo(1);
 		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("50");
-		assertThat(um(s, "SELECT count(*) FROM pg_class WHERE relname IN ('agenda_comando', 'agenda_aviso_telefone') AND relrowsecurity AND relforcerowsecurity"))
+		assertThat(
+				um(s, "SELECT count(*) FROM pg_class WHERE relname IN ('agenda_comando', 'agenda_aviso_telefone') AND relrowsecurity AND relforcerowsecurity"))
 				.as("RLS ligada e forçada").isEqualTo("2");
-		assertThat(um(s, "SELECT count(*) FROM pg_policies WHERE tablename IN ('agenda_comando', 'agenda_aviso_telefone') AND policyname = 'isolamento_por_cliente'"))
+		assertThat(um(s,
+				"SELECT count(*) FROM pg_policies WHERE tablename IN ('agenda_comando', 'agenda_aviso_telefone') AND policyname = 'isolamento_por_cliente'"))
 				.isEqualTo("2");
-		assertThat(um(s, "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'agenda_comando_unico'")).contains("tenant_id, numero_id, wa_msg_id");
-		assertThat(um(s, "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'agenda_comando'::regclass AND pg_get_constraintdef(oid) LIKE '%desfecho%'"))
+		assertThat(um(s, "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'agenda_comando_unico'"))
+				.contains("tenant_id, numero_id, wa_msg_id");
+		assertThat(um(s,
+				"SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'agenda_comando'::regclass AND pg_get_constraintdef(oid) LIKE '%desfecho%'"))
 				.contains("executado").contains("pergunta").contains("recusado").contains("limite").contains("erro").contains("fora_do_contrato");
-		assertThat(um(s, "SELECT count(*) FROM information_schema.columns WHERE table_name = 'agenda_comando' AND column_name IN ('texto', 'participante', 'remetente', 'jid')"))
+		assertThat(um(s,
+				"SELECT count(*) FROM information_schema.columns WHERE table_name = 'agenda_comando' AND column_name IN ('texto', 'participante', 'remetente', 'jid')"))
 				.as("nunca o texto nem o participante").isEqualTo("0");
-		assertThat(um(s, "SELECT column_default FROM information_schema.columns WHERE table_name = 'agenda' AND column_name = 'resumo_hora'")).contains("07:30");
-		assertThat(um(s, "SELECT column_default FROM information_schema.columns WHERE table_name = 'agenda' AND column_name = 'avisos_json'")).contains("marcado_ia")
+		assertThat(um(s, "SELECT column_default FROM information_schema.columns WHERE table_name = 'agenda' AND column_name = 'resumo_hora'"))
+				.contains("07:30");
+		assertThat(um(s, "SELECT column_default FROM information_schema.columns WHERE table_name = 'agenda' AND column_name = 'avisos_json'"))
+				.contains("marcado_ia")
 				.contains("remarcado_ia").contains("cancelado_ia").contains("pendente").contains("espera").contains("resumo").contains("sem_confirmacao");
-		assertThat(um(s, "SELECT column_default FROM information_schema.columns WHERE table_name = 'agenda_aviso_do_dia' AND column_name = 'destino'")).contains("grupo");
-		assertThat(um(s, "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'agenda_aviso_do_dia'::regclass AND contype = 'p'")).contains("destino");
-		assertThat(um(s, "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'uso_tipo_check'")).contains("agenda_comando").contains("agenda_sugestao");
+		assertThat(um(s, "SELECT column_default FROM information_schema.columns WHERE table_name = 'agenda_aviso_do_dia' AND column_name = 'destino'"))
+				.contains("grupo");
+		assertThat(um(s, "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'agenda_aviso_do_dia'::regclass AND contype = 'p'"))
+				.contains("destino");
+		assertThat(um(s, "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'uso_tipo_check'")).contains("agenda_comando")
+				.contains("agenda_sugestao");
 	}
 }

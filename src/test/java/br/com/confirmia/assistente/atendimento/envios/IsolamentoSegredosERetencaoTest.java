@@ -159,14 +159,14 @@ class IsolamentoSegredosERetencaoTest extends BaseDoEnvioEmMassa {
 				assertThat(e.corpo()).as(proibido).doesNotContain(proibido);
 			}
 		}
-		// o log: nada do texto, dos telefones, do token nem da apikey, EXCETO o jid no ERROR de falha do sendText da 08 (divergencia herdada,
-		// D16 e pendencia 3 da spec 26 do Python): o teste confere que ele esta la, como o xfail do Python
+		// o log: nada do texto, dos telefones, do token nem da apikey; o jid do ERROR de falha do sendText sai mascarado (AG7, B5: "***" e os 4 últimos dígitos). A divergência herdada
+		// (D16, pendência 3 da spec 26 do Python) deixou de existir: o teste agora exige o mascaramento, em vez de conferir que o jid estava lá
 		var linhas = log.linhas();
-		var comJidDaFalha = linhas.stream().filter(l -> l.startsWith("ERROR ") && (l.contains(jidDe(tel(1))) || l.contains(jidDe(tel(2))))).toList();
-		assertThat(comJidDaFalha).as("divergencia herdada: o ERROR do sendText leva o jid").isNotEmpty();
-		var resto = linhas.stream().filter(l -> !comJidDaFalha.contains(l)).toList();
-		String tudo = String.join("\n", resto);
-		for (String proibido : List.of("frase-secreta", texto, tel(1), tel(2), tel(3), tel(4), TOKEN_FALSO, EvolutionFalsa.CHAVE, "99999", "nome-do-lote-16")) {
+		var falhas = linhas.stream().filter(l -> l.startsWith("ERROR ") && (l.contains("***" + tel(1).substring(tel(1).length() - 4)) || l.contains("***" + tel(2).substring(tel(2).length() - 4)))).toList();
+		assertThat(falhas).as("o ERROR do sendText leva o jid mascarado").isNotEmpty();
+		String tudo = String.join("
+", linhas);
+		for (String proibido : List.of("frase-secreta", texto, tel(1), tel(2), tel(3), tel(4), TOKEN_FALSO, EvolutionFalsa.CHAVE, "99999", "nome-do-lote-16", jidDe(tel(1)), jidDe(tel(2)))) {
 			assertThat(tudo).as(proibido).doesNotContain(proibido);
 		}
 		for (String tabela : List.of("painel_auditoria", "atendimento_evento", "mensagem_enviada")) {

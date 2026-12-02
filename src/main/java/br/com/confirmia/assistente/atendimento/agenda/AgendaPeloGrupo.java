@@ -84,7 +84,8 @@ public class AgendaPeloGrupo {
 	private final Clock relogio;
 	private final Duration prazoTotal;
 
-	AgendaPeloGrupo(ConsultasDaAgenda consultas, FerramentasDoGrupo ferramentas, RepositorioDeComandos comandos, ConfigDoAtendimento configs, EscolhaDoProvedor provedor,
+	AgendaPeloGrupo(ConsultasDaAgenda consultas, FerramentasDoGrupo ferramentas, RepositorioDeComandos comandos, ConfigDoAtendimento configs,
+			EscolhaDoProvedor provedor,
 			NumerosDoAgendador numeros, LocksDeConversa locks, TravasDeEnvio travas, RegistroDeUso uso, TabelaDePrecos precos,
 			@Qualifier("clienteDaNuvem") ClienteAnthropic cliente, Clock relogio, @Value("${assistente.atendimento.prazo-total:300s}") Duration prazoTotal) {
 		this.consultas = consultas;
@@ -186,7 +187,8 @@ public class AgendaPeloGrupo {
 		final java.util.concurrent.atomic.DoubleAdder custo = new java.util.concurrent.atomic.DoubleAdder();
 	}
 
-	private Desfecho rodar(Pedido p, String modelo, FerramentasDoGrupo.Contexto contexto, ClienteAnthropic.Cancelavel cancelavel, Andamento estado) throws IOException {
+	private Desfecho rodar(Pedido p, String modelo, FerramentasDoGrupo.Contexto contexto, ClienteAnthropic.Cancelavel cancelavel, Andamento estado)
+			throws IOException {
 		var mensagens = new ArrayList<Object>();
 		mensagens.add(Map.of("role", "user", "content", conteudoDoUsuario(p)));
 		var escritas = new ArrayList<String>();
@@ -227,7 +229,8 @@ public class AgendaPeloGrupo {
 			}
 			// Ação em lote ou não pedida exige a confirmação da equipe: uma escrita por pedido; a seguinte volta como confirmacao_necessaria, sem executar
 			boolean escrita = FerramentasDoGrupo.ESCRITAS.contains(nome);
-			var resultado = escrita && escritasFeitas >= 1 ? FerramentasDoGrupo.Resultado.erro("confirmacao_necessaria") : ferramentas.executar(contexto, nome, chamada.get("input"));
+			var resultado = escrita && escritasFeitas >= 1 ? FerramentasDoGrupo.Resultado.erro("confirmacao_necessaria")
+					: ferramentas.executar(contexto, nome, chamada.get("input"));
 			if (escrita && !resultado.deuErro()) {
 				escritasFeitas++;
 			}
@@ -260,7 +263,8 @@ public class AgendaPeloGrupo {
 	}
 
 	/** O {@code responder} conferido (texto de 1 a 600, pergunta booleana) e a resposta final: o que o servidor fez, mais o texto do modelo quando é pergunta ou quando nada foi feito. */
-	private Desfecho fechar(JsonNode entrada, List<String> escritas, List<String> recusas, @Nullable String listagem, int certas, int erradas, int volta, double custo) {
+	private Desfecho fechar(JsonNode entrada, List<String> escritas, List<String> recusas, @Nullable String listagem, int certas, int erradas, int volta,
+			double custo) {
 		if (entrada == null || !entrada.isObject() || !entrada.path("texto").isString() || !entrada.path("pergunta").isBoolean()) {
 			return new Desfecho("fora_do_contrato", TextosDoGrupo.FALHA, false, volta, custo);
 		}
@@ -352,17 +356,20 @@ public class AgendaPeloGrupo {
 		var fechados = consultas.diasSemExpediente(hoje, hoje.plusDays(13));
 		var s = new StringBuilder("<contexto>\n");
 		s.append("agora: ").append(SEMANA.get(agora.getDayOfWeek().getValue() - 1)).append(", ")
-				.append(String.format("%02d/%02d/%d %02d:%02d", agora.getDayOfMonth(), agora.getMonthValue(), agora.getYear(), agora.getHour(), agora.getMinute()))
+				.append(String.format("%02d/%02d/%d %02d:%02d", agora.getDayOfMonth(), agora.getMonthValue(), agora.getYear(), agora.getHour(),
+						agora.getMinute()))
 				.append(" (").append(agenda.fuso()).append(")\n");
 		s.append("calendário:\n");
 		for (int i = 0; i < 14; i++) {
 			LocalDate d = hoje.plusDays(i);
-			s.append("- ").append(d).append(' ').append(SEMANA.get(d.getDayOfWeek().getValue() - 1)).append(fechados.contains(d) ? " (fechado)" : "").append('\n');
+			s.append("- ").append(d).append(' ').append(SEMANA.get(d.getDayOfWeek().getValue() - 1)).append(fechados.contains(d) ? " (fechado)" : "")
+					.append('\n');
 		}
 		s.append("serviços:\n");
 		for (ServicoComUso sv : visao.servicos()) {
 			if (sv.servico().ativo()) {
-				s.append("- id ").append(sv.servico().id()).append(": ").append(escapar(sv.servico().nome())).append(" (").append(sv.servico().duracaoMin()).append(" min)\n");
+				s.append("- id ").append(sv.servico().id()).append(": ").append(escapar(sv.servico().nome())).append(" (").append(sv.servico().duracaoMin())
+						.append(" min)\n");
 			}
 		}
 		for (Tipo tipo : Tipo.values()) {
@@ -439,7 +446,8 @@ public class AgendaPeloGrupo {
 			return null;
 		}
 		var citacao = new Citacao(p.waMsgId(), p.participante(), p.texto());
-		return locks.comLock(p.numeroId(), p.grupoJid(), () -> travas.comTrava(p.grupoJid(), p.numeroId(), texto, () -> enviarCitando(canal, p, texto, citacao)));
+		return locks.comLock(p.numeroId(), p.grupoJid(),
+				() -> travas.comTrava(p.grupoJid(), p.numeroId(), texto, () -> enviarCitando(canal, p, texto, citacao)));
 	}
 
 	/** A resposta ao grupo não tem conversa: {@code conversa_id} nulo em {@code mensagem_enviada}, como o aviso de transferência. */

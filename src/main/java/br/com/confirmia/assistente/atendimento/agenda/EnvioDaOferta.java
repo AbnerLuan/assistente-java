@@ -107,7 +107,8 @@ class EnvioDaOferta {
 			reservaId.set(id.get());
 		};
 		java.util.function.Function<String, Long> registrar = waMsgId -> {
-			estado.registrarMensagemDaAgenda(new ConversaDoModulo(oferta.conversaId(), numeroId, jid, "", true, "MODULO", EstadoDaConversa.NOME), texto, waMsgId,
+			estado.registrarMensagemDaAgenda(new ConversaDoModulo(oferta.conversaId(), numeroId, jid, "", true, "MODULO", EstadoDaConversa.NOME), texto,
+					waMsgId,
 					"oferta_da_espera");
 			operacoes.registrarEnvio(oferta.compromissoId(), OperacoesDaAgenda.OFERTA_DA_ESPERA);
 			return 0L;
@@ -143,7 +144,8 @@ class EnvioDaOferta {
 				return DESFEITA;
 			}
 			// depois da reserva não se sabe se saiu: incerta (nunca reenviada), a oferta fica
-			log.error("Agenda: falha ao enviar a oferta da entrada {} depois da reserva; fica incerta ({})", oferta.esperaId(), erro.getClass().getSimpleName());
+			log.error("Agenda: falha ao enviar a oferta da entrada {} depois da reserva; fica incerta ({})", oferta.esperaId(),
+					erro.getClass().getSimpleName());
 			fechar(reservaId.get(), numeroId, INCERTA, null);
 			return INCERTA;
 		}

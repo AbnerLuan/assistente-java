@@ -24,7 +24,8 @@ import br.com.confirmia.assistente.numeros.evolution.ClienteEvolution;
  * QA da AG7, painel do cliente (CAG7.5, CAG7.6, CAG7.11): isolamento entre clientes (404, nunca 403), telefone do dono inválido (422), corpos de tipo errado, sem token. Evolution e nuvem mockadas.
  */
 @TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste", "assistente.painel-cliente.ativo=true",
-		"assistente.agenda.ativo=true", "assistente.atendimento.provedor=nuvem", "assistente.anthropic-api-key=chave-falsa-curta", "assistente.email.segundo-plano=false"})
+		"assistente.agenda.ativo=true", "assistente.atendimento.provedor=nuvem", "assistente.anthropic-api-key=chave-falsa-curta",
+		"assistente.email.segundo-plano=false"})
 class QaPainelDoGrupoTest extends TesteDaEquipe {
 
 	private static final String B = "/api/cliente/agenda";
@@ -54,7 +55,8 @@ class QaPainelDoGrupoTest extends TesteDaEquipe {
 		responsavel = usuario(290, "resp.b", Map.of("cliente_config", "editar"));
 		var r = pedirFora("PUT", "/api/equipe/clientes/2/acessos/agenda", tokenDoDonoDaEquipe(), "{\"ligada\":true,\"motivo\":\"teste da agenda\"}");
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
-		PostgresDeTeste.compartilhado().semearComoDono(2, "INSERT INTO agenda_numero (numero_id, agenda_id) SELECT 201, id FROM agenda ORDER BY id LIMIT 1 ON CONFLICT DO NOTHING");
+		PostgresDeTeste.compartilhado().semearComoDono(2,
+				"INSERT INTO agenda_numero (numero_id, agenda_id) SELECT 201, id FROM agenda ORDER BY id LIMIT 1 ON CONFLICT DO NOTHING");
 		when(evolution.listarGrupos(anyString())).thenReturn(List.of(Map.of("jid", GRUPO, "nome", "Equipe")));
 	}
 
@@ -65,7 +67,8 @@ class QaPainelDoGrupoTest extends TesteDaEquipe {
 
 	private String usuario(long id, String login, Map<String, String> funcoes) {
 		var comandos = new ArrayList<String>();
-		comandos.add("INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (" + id + ", '" + login + "', '" + login
+		comandos.add("INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (" + id + ", '" + login + "', '"
+				+ login
 				+ "', 'x', false, now(), now())");
 		funcoes.forEach((f, n) -> comandos.add("INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (" + id + ", '" + f + "', '" + n + "')"));
 		PostgresDeTeste.compartilhado().semearComoDono(2, comandos.toArray(String[]::new));
@@ -104,7 +107,8 @@ class QaPainelDoGrupoTest extends TesteDaEquipe {
 
 	@Test
 	void cag7_6_telefone_do_dono_invalido_da_422_e_nao_grava_nada() {
-		for (String ruim : new String[]{"\"\"", "\"   \"", "\"abc\"", "\"1234567\"", "\"123456789012345678901\"", "\"123456789012@lid\"", "\"120363000000000001@g.us\"", "\"+++\"",
+		for (String ruim : new String[]{"\"\"", "\"   \"", "\"abc\"", "\"1234567\"", "\"123456789012345678901\"", "\"123456789012@lid\"",
+				"\"120363000000000001@g.us\"", "\"+++\"",
 				"\"55 42 9888 8000a\"", "\"5542988880001\\u0000\"", "\"５５４２９８８８８０００１\"", "\"5542988880001@broadcast\"", "\"tel:5542988880001\""}) {
 			assertThat(telefone("{\"telefone\":" + ruim + "}")).as("telefone " + ruim).isEqualTo(422);
 		}
@@ -114,7 +118,8 @@ class QaPainelDoGrupoTest extends TesteDaEquipe {
 
 	@Test
 	void cag7_6_corpo_de_tipo_errado_nunca_da_500() {
-		for (String corpo : new String[]{null, "", "{}", "[]", "null", "\"x\"", "{\"telefone\":null}", "{\"telefone\":5542988880001}", "{\"telefone\":[\"5542988880001\"]}",
+		for (String corpo : new String[]{null, "", "{}", "[]", "null", "\"x\"", "{\"telefone\":null}", "{\"telefone\":5542988880001}",
+				"{\"telefone\":[\"5542988880001\"]}",
 				"{\"telefone\":{\"a\":1}}", "{\"telefone\":true}", "{ndo-json", "{\"telefone\":\"5542988880001\",\"extra\":1}"}) {
 			int s = telefone(corpo);
 			assertThat(s).as("corpo " + corpo).isBetween(400, 499);
@@ -134,8 +139,10 @@ class QaPainelDoGrupoTest extends TesteDaEquipe {
 
 	@Test
 	void cag7_11_avisos_com_tipo_errado_ou_hora_invalida_nunca_da_500() {
-		for (String corpo : new String[]{"{\"avisos\":\"x\"}", "{\"avisos\":[1]}", "{\"avisos\":{\"resumo\":\"sim\"}}", "{\"avisos\":{\"resumo\":null}}", "{\"avisos\":{\"resumo\":1}}",
-				"{\"resumo_hora\":730}", "{\"resumo_hora\":\"07:60\"}", "{\"resumo_hora\":\"24:00\"}", "{\"resumo_hora\":\"7:30\"}", "{\"resumo_hora\":\"07:30:00\"}", "{\"resumo_hora\":\"\"}",
+		for (String corpo : new String[]{"{\"avisos\":\"x\"}", "{\"avisos\":[1]}", "{\"avisos\":{\"resumo\":\"sim\"}}", "{\"avisos\":{\"resumo\":null}}",
+				"{\"avisos\":{\"resumo\":1}}",
+				"{\"resumo_hora\":730}", "{\"resumo_hora\":\"07:60\"}", "{\"resumo_hora\":\"24:00\"}", "{\"resumo_hora\":\"7:30\"}",
+				"{\"resumo_hora\":\"07:30:00\"}", "{\"resumo_hora\":\"\"}",
 				"{\"resumo_hora\":null}", "{\"resumo_hora\":\"07:30\\u0000\"}", "{\"resumo_hora\":[\"07:30\"]}", "[]", "null", "{ndo-json"}) {
 			int s = status(pedir("PUT", responsavel, "/avisos", corpo));
 			assertThat(s).as("corpo " + corpo).isLessThan(500);
@@ -159,7 +166,8 @@ class QaPainelDoGrupoTest extends TesteDaEquipe {
 	@Test
 	void cag7_11_sem_token_ou_token_lixo_da_401_nas_rotas_novas() {
 		for (String token : new String[]{null, "", "lixo", "Bearer x", "a.b.c"}) {
-			for (String[] rota : new String[][]{{"GET", "/avisos"}, {"PUT", "/avisos"}, {"POST", "/avisos/telefones"}, {"DELETE", "/avisos/telefones/5001"}, {"GET", "/numeros/201/grupos"},
+			for (String[] rota : new String[][]{{"GET", "/avisos"}, {"PUT", "/avisos"}, {"POST", "/avisos/telefones"}, {"DELETE", "/avisos/telefones/5001"},
+					{"GET", "/numeros/201/grupos"},
 					{"PUT", "/numeros/201/grupo"}}) {
 				int s = status(pedir(rota[0], token, rota[1], "{}"));
 				assertThat(s).as(rota[0] + " " + rota[1] + " token=" + token).isIn(401, 403);

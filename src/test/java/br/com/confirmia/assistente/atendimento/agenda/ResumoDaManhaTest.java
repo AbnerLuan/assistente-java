@@ -61,7 +61,8 @@ class ResumoDaManhaTest extends BaseDoGrupoDaAgenda {
 		assertThat(resumo.voltar()).isEqualTo(1);
 		assertThat(aoDono()).hasSize(1).first().asString().contains("compromisso");
 		assertThat(jdbc.sql("SELECT count(*) FROM conversa WHERE jid LIKE ?").param(DONO + "%").query(Long.class).single()).isZero();
-		assertThat(jdbc.sql("SELECT count(*) FROM contato_ignorado WHERE numero_id = ? AND criado_por = 'agenda'").param(numA).query(Long.class).single()).isEqualTo(1);
+		assertThat(jdbc.sql("SELECT count(*) FROM contato_ignorado WHERE numero_id = ? AND criado_por = 'agenda'").param(numA).query(Long.class).single())
+				.isEqualTo(1);
 		assertThat(resumo.voltar()).isZero();
 	}
 
@@ -93,7 +94,8 @@ class ResumoDaManhaTest extends BaseDoGrupoDaAgenda {
 	}
 
 	private long eventoDe(long compromisso) {
-		return jdbc.sql("INSERT INTO agenda_evento (compromisso_id, tipo, origem, em) VALUES (?, 'criado', 'ia', now()) RETURNING id").param(compromisso).query(Long.class).single();
+		return jdbc.sql("INSERT INTO agenda_evento (compromisso_id, tipo, origem, em) VALUES (?, 'criado', 'ia', now()) RETURNING id").param(compromisso)
+				.query(Long.class).single();
 	}
 
 	@Test
@@ -107,7 +109,8 @@ class ResumoDaManhaTest extends BaseDoGrupoDaAgenda {
 		assertThat(aoGrupo()).hasSize(1);
 		assertThat(aoDono()).hasSize(1);
 		// o número que enviou cai e o outro assume: nada se repete (a chave é o grupo e o telefone, não o número)
-		br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado().semearComoDono(1, "UPDATE numero SET status = 'desconectado' WHERE id = " + numA);
+		br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado().semearComoDono(1,
+				"UPDATE numero SET status = 'desconectado' WHERE id = " + numA);
 		assertThat(resumo.voltar()).isZero();
 		assertThat(aoGrupo()).hasSize(1);
 		assertThat(aoDono()).hasSize(1);
@@ -129,7 +132,8 @@ class ResumoDaManhaTest extends BaseDoGrupoDaAgenda {
 		long c2 = marcadoNaSegunda(74, "Sem Confirmar", 13);
 		long c3 = marcadoNaSegunda(75, "Pendente Hoje", 14);
 		long c4 = marcadoEm(76, "Pendente Quarta", "2026-10-21", 13);
-		semearAg("UPDATE agenda_compromisso SET situacao = 'confirmado' WHERE id = " + c1, "UPDATE agenda_compromisso SET situacao = 'pendente', pendente_ate = '2026-12-31T00:00:00Z' WHERE id IN (" + c3 + ", " + c4 + ")");
+		semearAg("UPDATE agenda_compromisso SET situacao = 'confirmado' WHERE id = " + c1,
+				"UPDATE agenda_compromisso SET situacao = 'pendente', pendente_ate = '2026-12-31T00:00:00Z' WHERE id IN (" + c3 + ", " + c4 + ")");
 		segundaAs(7, 40);
 		assertThat(resumo.voltar()).isEqualTo(1);
 		String texto = aoGrupo().getFirst();

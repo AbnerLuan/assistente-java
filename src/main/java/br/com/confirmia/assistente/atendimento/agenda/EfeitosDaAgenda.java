@@ -209,7 +209,8 @@ public class EfeitosDaAgenda {
 					registro.atualizar(c.id(), "marcado", null, null);
 					grupo.avisarSe("espera", eventoId, conversa.numeroId(), TextosDaEspera.avisoReocupou(servico, texto, nome));
 					if (!pelaIa) {
-						completo = aoContato(eventoId, conversa, conversaId, EnviosDaAgenda.APROVADO, TextosDaAgenda.confirmado(servico, texto), servico, texto, nome, false);
+						completo = aoContato(eventoId, conversa, conversaId, EnviosDaAgenda.APROVADO, TextosDaAgenda.confirmado(servico, texto), servico, texto,
+								nome, false);
 					}
 				}
 				else if (situacao == Situacao.MARCADO || situacao == Situacao.CONFIRMADO) {

@@ -73,12 +73,14 @@ class QaEsperaConcorrenciaTest extends BaseDaEspera {
 		long ana = conversaDe(CLI, "Ana");
 		var tarefas = new ArrayList<Callable<Object>>();
 		for (int i = 0; i < 10; i++) {
-			tarefas.add(() -> espera.entrar(new br.com.confirmia.assistente.agenda.PedidoDeEspera(1, 1, null, ana, dias(), periodos(), br.com.confirmia.assistente.agenda.Origem.PAINEL)));
+			tarefas.add(() -> espera.entrar(new br.com.confirmia.assistente.agenda.PedidoDeEspera(1, 1, null, ana, dias(), periodos(),
+					br.com.confirmia.assistente.agenda.Origem.PAINEL)));
 		}
 		var saidas = emPar(tarefas);
 		long criadas = saidas.stream().filter(o -> o instanceof br.com.confirmia.assistente.agenda.Entrada).count();
 		assertThat(criadas).isEqualTo(1);
-		assertThat(saidas.stream().filter(o -> o instanceof ErroDaAgenda).map(o -> ((ErroDaAgenda) o).codigo())).as("as outras recebem ja_na_lista").allMatch("ja_na_lista"::equals);
+		assertThat(saidas.stream().filter(o -> o instanceof ErroDaAgenda).map(o -> ((ErroDaAgenda) o).codigo())).as("as outras recebem ja_na_lista")
+				.allMatch("ja_na_lista"::equals);
 		assertThat(contarDaAgenda("agenda_espera")).isEqualTo(1);
 	}
 
@@ -96,10 +98,13 @@ class QaEsperaConcorrenciaTest extends BaseDaEspera {
 		}
 		var saidas = emPar(tarefas);
 
-		assertThat(saidas.stream().filter(o -> !(o instanceof ErroDaAgenda) && !(o instanceof br.com.confirmia.assistente.agenda.Compromisso))).as("só sucesso ou erro de domínio").isEmpty();
-		assertThat(saidas.stream().filter(o -> o instanceof br.com.confirmia.assistente.agenda.Compromisso).count()).as("ao menos um aceite").isGreaterThanOrEqualTo(1);
+		assertThat(saidas.stream().filter(o -> !(o instanceof ErroDaAgenda) && !(o instanceof br.com.confirmia.assistente.agenda.Compromisso)))
+				.as("só sucesso ou erro de domínio").isEmpty();
+		assertThat(saidas.stream().filter(o -> o instanceof br.com.confirmia.assistente.agenda.Compromisso).count()).as("ao menos um aceite")
+				.isGreaterThanOrEqualTo(1);
 		assertThat(jdbc.sql("SELECT situacao FROM agenda_compromisso WHERE " + INICIO_SQL).query(String.class).single()).isEqualTo("marcado");
-		assertThat(jdbc.sql("SELECT count(*) FROM agenda_evento WHERE tipo = 'aprovado' AND compromisso_id = ?").param(oferta.compromissoId()).query(Long.class).single())
+		assertThat(jdbc.sql("SELECT count(*) FROM agenda_evento WHERE tipo = 'aprovado' AND compromisso_id = ?").param(oferta.compromissoId()).query(Long.class)
+				.single())
 				.as("uma aprovação só").isEqualTo(1);
 		assertThat(ocupacoes()).isEqualTo(1);
 		assertThat(contarDaAgenda("agenda_compromisso")).as("nenhum compromisso novo").isEqualTo(2);
@@ -122,15 +127,19 @@ class QaEsperaConcorrenciaTest extends BaseDaEspera {
 
 			String situacao = jdbc.sql("SELECT situacao FROM agenda_compromisso WHERE id = ?").param(oferta.compromissoId()).query(String.class).single();
 			long ocupa = jdbc.sql("SELECT count(*) FROM agenda_ocupacao WHERE compromisso_id = ?").param(oferta.compromissoId()).query(Long.class).single();
-			String eventos = jdbc.sql("SELECT string_agg(tipo || '/' || origem, ',' ORDER BY id) FROM agenda_evento WHERE compromisso_id = ?").param(oferta.compromissoId()).query(String.class)
+			String eventos = jdbc.sql("SELECT string_agg(tipo || '/' || origem, ',' ORDER BY id) FROM agenda_evento WHERE compromisso_id = ?")
+					.param(oferta.compromissoId()).query(String.class)
 					.single();
-			assertThat(ocupa).as("rodada " + rodada + ": ocupação só com o compromisso vivo (situação " + situacao + ", eventos " + eventos + ", saídas " + saidas + ")")
+			assertThat(ocupa)
+					.as("rodada " + rodada + ": ocupação só com o compromisso vivo (situação " + situacao + ", eventos " + eventos + ", saídas " + saidas + ")")
 					.isEqualTo(situacao.equals("cancelado") ? 0 : 1);
 			assertThat(situacao).isIn("marcado", "cancelado");
 			// depois de acomodado, a conferência deixa a entrada coerente com o compromisso
 			lacoDaEspera.voltarEmCadaCliente();
 			espera.reconciliar(relogio.instant());
-			String entrada = jdbc.sql("SELECT situacao FROM agenda_espera WHERE conversa_id = ? AND situacao IN ('atendida','ativa','ofertada') ORDER BY id DESC LIMIT 1").param(ana)
+			String entrada = jdbc
+					.sql("SELECT situacao FROM agenda_espera WHERE conversa_id = ? AND situacao IN ('atendida','ativa','ofertada') ORDER BY id DESC LIMIT 1")
+					.param(ana)
 					.query(String.class).optional().orElse("-");
 			if (situacao.equals("marcado")) {
 				assertThat(entrada).as("rodada " + rodada + ": marcado => atendida").isEqualTo("atendida");
@@ -162,7 +171,8 @@ class QaEsperaConcorrenciaTest extends BaseDaEspera {
 			assertThat(saidas.stream().filter(o -> o instanceof Throwable && !(o instanceof ErroDaAgenda))).isEmpty();
 			String situacao = jdbc.sql("SELECT situacao FROM agenda_compromisso WHERE id = ?").param(oferta.compromissoId()).query(String.class).single();
 			String estadoDaEntrada = situacaoDaEntrada(entrada.id());
-			assertThat(aceitou && saiu).as("rodada " + rodada + ": aceitou E saiu; compromisso final " + situacao + ", entrada final " + estadoDaEntrada).isFalse();
+			assertThat(aceitou && saiu).as("rodada " + rodada + ": aceitou E saiu; compromisso final " + situacao + ", entrada final " + estadoDaEntrada)
+					.isFalse();
 			if (aceitou) {
 				assertThat(situacao).as("rodada " + rodada + ": quem recebeu 'marcado' continua marcado").isEqualTo("marcado");
 			}
@@ -185,7 +195,8 @@ class QaEsperaConcorrenciaTest extends BaseDaEspera {
 		assertThat(situacaoDaEntrada(a.id())).isEqualTo("ofertada");
 
 		relogio.avancar(Duration.ofMinutes(31));
-		emPar(List.<Callable<Object>>of(() -> lacoDaEspera.voltarEmCadaCliente(), () -> lacoDaEspera.voltarEmCadaCliente(), () -> operacoesDaAgenda.expirarVencidos()));
+		emPar(List.<Callable<Object>>of(() -> lacoDaEspera.voltarEmCadaCliente(), () -> lacoDaEspera.voltarEmCadaCliente(),
+				() -> operacoesDaAgenda.expirarVencidos()));
 		for (int i = 0; i < 3; i++) {
 			voltaDaEspera(400);
 		}
@@ -196,7 +207,8 @@ class QaEsperaConcorrenciaTest extends BaseDaEspera {
 		assertThat(ofertasRecebidas(CLI)).as("a Ana não recebe o mesmo início de novo").hasSize(1);
 		assertThat(ofertasRecebidas(CLI2).size() + ofertasRecebidas(CLI3).size()).as("um só da fila recebeu").isEqualTo(1);
 		assertThat(situacaoDaEntrada(a.id())).isEqualTo("ativa");
-		assertThat(jdbc.sql("SELECT count(*) FROM (SELECT referencia_inicio, espera_id FROM agenda_envio WHERE tipo = 'oferta_da_espera' GROUP BY 1, 2 HAVING count(*) > 1) x")
+		assertThat(jdbc.sql(
+				"SELECT count(*) FROM (SELECT referencia_inicio, espera_id FROM agenda_envio WHERE tipo = 'oferta_da_espera' GROUP BY 1, 2 HAVING count(*) > 1) x")
 				.query(Long.class).single()).as("nenhuma reserva duplicada").isZero();
 	}
 }

@@ -51,8 +51,10 @@ public abstract class BaseDoGrupoDaAgenda extends BaseDaAgendaNaIa {
 	protected long marcadoEm(long id, String nome, String dia, int horaUtc) {
 		String de = dia + "T" + String.format("%02d", horaUtc) + ":00:00Z";
 		String ate = dia + "T" + String.format("%02d", horaUtc + 1) + ":00:00Z";
-		semearAg("INSERT INTO agenda_compromisso (id, agenda_id, servico_id, contato_nome, inicio, fim, situacao, origem, criado_em, atualizado_em) VALUES (" + id + ", 1, 1, '"
-				+ nome.replace("'", "''") + "', '" + de + "', '" + ate + "', 'marcado', 'painel', now(), now())",
+		semearAg(
+				"INSERT INTO agenda_compromisso (id, agenda_id, servico_id, contato_nome, inicio, fim, situacao, origem, criado_em, atualizado_em) VALUES ("
+						+ id + ", 1, 1, '"
+						+ nome.replace("'", "''") + "', '" + de + "', '" + ate + "', 'marcado', 'painel', now(), now())",
 				"INSERT INTO agenda_ocupacao (compromisso_id, recurso_id, periodo) VALUES (" + id + ", 1, tstzrange('" + de + "', '" + ate + "', '[)'))");
 		return id;
 	}
@@ -68,8 +70,10 @@ public abstract class BaseDoGrupoDaAgenda extends BaseDaAgendaNaIa {
 
 	/** Uma resposta do grupo citando a mensagem {@code citadaId} (o texto citado vai no próprio payload). */
 	protected void equipeResponde(String texto, String citadaId, String citadoTexto) {
-		String json = "{\"event\":\"messages.upsert\",\"data\":{\"key\":{\"remoteJid\":\"" + GRUPO_INTERNO + "\",\"fromMe\":false,\"id\":\"RESP" + System.nanoTime()
-				+ "\",\"participant\":\"" + MEMBRO + "\"},\"pushName\":\"Fulano\",\"messageType\":\"extendedTextMessage\",\"message\":{\"extendedTextMessage\":{\"text\":\"" + texto
+		String json = "{\"event\":\"messages.upsert\",\"data\":{\"key\":{\"remoteJid\":\"" + GRUPO_INTERNO + "\",\"fromMe\":false,\"id\":\"RESP"
+				+ System.nanoTime()
+				+ "\",\"participant\":\"" + MEMBRO
+				+ "\"},\"pushName\":\"Fulano\",\"messageType\":\"extendedTextMessage\",\"message\":{\"extendedTextMessage\":{\"text\":\"" + texto
 				+ "\",\"contextInfo\":{\"stanzaId\":\"" + citadaId + "\",\"quotedMessage\":{\"conversation\":\"" + citadoTexto + "\"}}}}}}";
 		postarJson("atend-a", json);
 		assentar();

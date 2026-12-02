@@ -14,7 +14,8 @@ class RecuperacaoDosComandosDoGrupoTest extends BaseDoGrupoDaAgenda {
 	RecuperacaoDosComandosDoGrupo recuperacao;
 
 	private void comando(String id, String resposta, String quando) {
-		semearAg("INSERT INTO agenda_comando (numero_id, grupo_jid, wa_msg_id, resposta, criado_em) VALUES (" + numA + ", '" + GRUPO_INTERNO + "', '" + id + "', "
+		semearAg("INSERT INTO agenda_comando (numero_id, grupo_jid, wa_msg_id, resposta, criado_em) VALUES (" + numA + ", '" + GRUPO_INTERNO + "', '" + id
+				+ "', "
 				+ (resposta == null ? "NULL" : "'" + resposta + "'") + ", '" + quando + "')");
 	}
 

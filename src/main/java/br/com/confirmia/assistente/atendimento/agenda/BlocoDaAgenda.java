@@ -103,7 +103,8 @@ class BlocoDaAgenda {
 				String confirmacao = pedida == null ? "" : " (confirmação pedida em " + dataDa(pedida, fuso) + ")";
 				var validaAte = ofertas.get(c.id());
 				String daEspera = validaAte == null ? ""
-						: " (oferta da lista de espera, vale até " + String.format("%02d:%02d", validaAte.atZone(fuso).getHour(), validaAte.atZone(fuso).getMinute()) + ")";
+						: " (oferta da lista de espera, vale até "
+								+ String.format("%02d:%02d", validaAte.atZone(fuso).getHour(), validaAte.atZone(fuso).getMinute()) + ")";
 				linhas.add("<compromisso id=\"" + c.id() + "\"" + servico + " situacao=\"" + c.situacao().valor() + "\">" + esc(consultas.textoDoCompromisso(c))
 						+ confirmacao + daEspera + "</compromisso>");
 			}

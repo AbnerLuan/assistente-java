@@ -30,7 +30,8 @@ final class TextosDoGrupo {
 	/** "qui 12/12 15:00". */
 	static String horario(Instant inicio, ZoneId fuso) {
 		ZonedDateTime l = inicio.atZone(fuso);
-		return String.format("%s %02d/%02d %02d:%02d", abreviado(l.getDayOfWeek().getValue()), l.getDayOfMonth(), l.getMonthValue(), l.getHour(), l.getMinute());
+		return String.format("%s %02d/%02d %02d:%02d", abreviado(l.getDayOfWeek().getValue()), l.getDayOfMonth(), l.getMonthValue(), l.getHour(),
+				l.getMinute());
 	}
 
 	/** "qui 12/12 15:00" ou, no mesmo dia, "sex 13/12 13:00–18:00"; em dias diferentes, "sex 13/12 13:00 – sáb 14/12 09:00". */
@@ -64,7 +65,8 @@ final class TextosDoGrupo {
 	static String linhaDoBloqueio(String periodo, @Nullable String recurso, int compromissosNoPeriodo) {
 		var s = new StringBuilder("🔒 Bloqueado: ").append(periodo).append(" · ").append(recurso == null ? "agenda inteira" : recurso);
 		if (compromissosNoPeriodo > 0) {
-			s.append(" (").append(compromissosNoPeriodo).append(compromissosNoPeriodo == 1 ? " compromisso" : " compromissos").append(" no período: veja no painel)");
+			s.append(" (").append(compromissosNoPeriodo).append(compromissosNoPeriodo == 1 ? " compromisso" : " compromissos")
+					.append(" no período: veja no painel)");
 		}
 		return s.toString();
 	}

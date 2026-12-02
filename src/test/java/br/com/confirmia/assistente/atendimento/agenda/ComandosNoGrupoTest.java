@@ -22,7 +22,8 @@ class ComandosNoGrupoTest extends BaseDoGrupoDaAgenda {
 
 	@Test
 	void cag7_2_marca_sem_que_nenhuma_resposta_do_modelo_seja_a_unica_saida() {
-		roteiro(ferramenta("agenda_marcar", Map.of("servico_id", 1, "inicio", "2026-10-19T10:00:00-03:00", "nome", "Ana")), ferramenta("responder", resp("feito", false)));
+		roteiro(ferramenta("agenda_marcar", Map.of("servico_id", 1, "inicio", "2026-10-19T10:00:00-03:00", "nome", "Ana")),
+				ferramenta("responder", resp("feito", false)));
 		equipeDiz("agenda marca a Ana segunda 10h corte");
 		assertThat(contarDaAgenda("agenda_compromisso")).isEqualTo(1);
 		assertThat(aoGrupo().getFirst()).startsWith("✅");

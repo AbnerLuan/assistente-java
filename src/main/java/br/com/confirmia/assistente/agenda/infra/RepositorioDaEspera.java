@@ -68,11 +68,13 @@ public class RepositorioDaEspera {
 
 	// --- as entradas ---
 
-	public long inserirEntrada(long agendaId, long conversaId, long servicoId, @Nullable Long recursoId, String preferenciaJson, LocalDate validoAte, Origem origem,
+	public long inserirEntrada(long agendaId, long conversaId, long servicoId, @Nullable Long recursoId, String preferenciaJson, LocalDate validoAte,
+			Origem origem,
 			Instant agora) {
 		return jdbc.sql("INSERT INTO agenda_espera (agenda_id, conversa_id, servico_id, recurso_id, preferencia_json, valido_ate, origem, criado_em) "
 				+ "VALUES (?, ?, ?, ?, CAST(? AS jsonb), ?, ?, ?) RETURNING id")
-				.params(Arrays.asList(agendaId, conversaId, servicoId, recursoId, preferenciaJson, validoAte, origem.valor(), ts(agora))).query(Long.class).single();
+				.params(Arrays.asList(agendaId, conversaId, servicoId, recursoId, preferenciaJson, validoAte, origem.valor(), ts(agora))).query(Long.class)
+				.single();
 	}
 
 	public Optional<Entrada> entrada(long id) {
@@ -110,13 +112,15 @@ public class RepositorioDaEspera {
 
 	/** Reivindica a entrada para a oferta (ativa para ofertada): só uma chamada leva, a que o banco atender primeiro. */
 	public boolean reivindicar(long esperaId, Instant inicio, Instant ate) {
-		return jdbc.sql("UPDATE agenda_espera SET situacao = 'ofertada', ofertado_inicio = ?, ofertado_ate = ?, compromisso_id = NULL WHERE id = ? AND situacao = 'ativa'")
+		return jdbc.sql(
+				"UPDATE agenda_espera SET situacao = 'ofertada', ofertado_inicio = ?, ofertado_ate = ?, compromisso_id = NULL WHERE id = ? AND situacao = 'ativa'")
 				.params(ts(inicio), ts(ate), esperaId).update() > 0;
 	}
 
 	/** Desfaz a reivindicação que não chegou a gerar o pendente. */
 	public void liberarReivindicacao(long esperaId) {
-		jdbc.sql("UPDATE agenda_espera SET situacao = 'ativa', ofertado_inicio = NULL, ofertado_ate = NULL WHERE id = ? AND situacao = 'ofertada' AND compromisso_id IS NULL")
+		jdbc.sql(
+				"UPDATE agenda_espera SET situacao = 'ativa', ofertado_inicio = NULL, ofertado_ate = NULL WHERE id = ? AND situacao = 'ofertada' AND compromisso_id IS NULL")
 				.param(esperaId).update();
 	}
 
@@ -131,7 +135,8 @@ public class RepositorioDaEspera {
 
 	/** A oferta acabou sem virar marcado: a entrada volta a ativa. */
 	public boolean voltarAAtiva(long esperaId) {
-		return jdbc.sql("UPDATE agenda_espera SET situacao = 'ativa', ofertado_inicio = NULL, ofertado_ate = NULL, compromisso_id = NULL WHERE id = ? AND situacao = 'ofertada'")
+		return jdbc.sql(
+				"UPDATE agenda_espera SET situacao = 'ativa', ofertado_inicio = NULL, ofertado_ate = NULL, compromisso_id = NULL WHERE id = ? AND situacao = 'ofertada'")
 				.param(esperaId).update() > 0;
 	}
 
@@ -148,8 +153,9 @@ public class RepositorioDaEspera {
 
 	/** Ofertadas cujo pendente foi cancelado ou expirou (recusa, vencimento): voltam a ativa. */
 	public int voltarAsComOfertaCancelada() {
-		return jdbc.sql("UPDATE agenda_espera e SET situacao = 'ativa', ofertado_inicio = NULL, ofertado_ate = NULL, compromisso_id = NULL WHERE e.situacao = 'ofertada' "
-				+ "AND e.compromisso_id IS NOT NULL AND EXISTS (SELECT 1 FROM agenda_compromisso c WHERE c.id = e.compromisso_id AND c.situacao IN ('cancelado', 'expirado'))")
+		return jdbc.sql(
+				"UPDATE agenda_espera e SET situacao = 'ativa', ofertado_inicio = NULL, ofertado_ate = NULL, compromisso_id = NULL WHERE e.situacao = 'ofertada' "
+						+ "AND e.compromisso_id IS NOT NULL AND EXISTS (SELECT 1 FROM agenda_compromisso c WHERE c.id = e.compromisso_id AND c.situacao IN ('cancelado', 'expirado'))")
 				.update();
 	}
 
@@ -162,8 +168,10 @@ public class RepositorioDaEspera {
 
 	/** Ofertadas sem pendente (a queda entre a reivindicação e a marcação) cuja oferta já venceu: voltam a ativa. */
 	public int voltarAsSemPendenteVencidas(Instant agora) {
-		return jdbc.sql("UPDATE agenda_espera SET situacao = 'ativa', ofertado_inicio = NULL, ofertado_ate = NULL WHERE situacao = 'ofertada' AND compromisso_id IS NULL "
-				+ "AND ofertado_ate < ?").param(ts(agora)).update();
+		return jdbc.sql(
+				"UPDATE agenda_espera SET situacao = 'ativa', ofertado_inicio = NULL, ofertado_ate = NULL WHERE situacao = 'ofertada' AND compromisso_id IS NULL "
+						+ "AND ofertado_ate < ?")
+				.param(ts(agora)).update();
 	}
 
 	/**
@@ -171,9 +179,11 @@ public class RepositorioDaEspera {
 	 * confirmado ou atendido.
 	 */
 	public int atenderAsMarcadasPorOutroCaminho() {
-		return jdbc.sql("UPDATE agenda_espera e SET situacao = 'atendida', ofertado_inicio = NULL, ofertado_ate = NULL WHERE e.situacao IN ('ativa', 'ofertada') "
-				+ "AND EXISTS (SELECT 1 FROM agenda_compromisso c WHERE c.conversa_id = e.conversa_id AND c.servico_id = e.servico_id "
-				+ "AND c.situacao IN ('marcado', 'confirmado', 'atendido') AND c.criado_em >= e.criado_em AND c.id IS DISTINCT FROM e.compromisso_id)").update();
+		return jdbc
+				.sql("UPDATE agenda_espera e SET situacao = 'atendida', ofertado_inicio = NULL, ofertado_ate = NULL WHERE e.situacao IN ('ativa', 'ofertada') "
+						+ "AND EXISTS (SELECT 1 FROM agenda_compromisso c WHERE c.conversa_id = e.conversa_id AND c.servico_id = e.servico_id "
+						+ "AND c.situacao IN ('marcado', 'confirmado', 'atendido') AND c.criado_em >= e.criado_em AND c.id IS DISTINCT FROM e.compromisso_id)")
+				.update();
 	}
 
 	/** As ofertas cujo envio nunca foi reservado e que nasceram antes de {@code antes}: o pendente segura o horário sem mensagem. Devolve {@code (espera, compromisso)}. */
@@ -188,7 +198,8 @@ public class RepositorioDaEspera {
 
 	/** Grava a vaga (a abertura de um horário) na fila. */
 	public long inserirVaga(long agendaId, List<Long> recursoIds, Instant inicio, Instant fim, String motivo, Instant agora) {
-		return jdbc.sql("INSERT INTO agenda_vaga (agenda_id, recurso_ids, periodo, motivo, criada_em) VALUES (?, CAST(? AS bigint[]), tstzrange(?, ?, '[)'), ?, ?) RETURNING id")
+		return jdbc.sql(
+				"INSERT INTO agenda_vaga (agenda_id, recurso_ids, periodo, motivo, criada_em) VALUES (?, CAST(? AS bigint[]), tstzrange(?, ?, '[)'), ?, ?) RETURNING id")
 				.params(agendaId, "{" + String.join(",", recursoIds.stream().map(String::valueOf).toList()) + "}", ts(inicio), ts(fim), motivo, ts(agora))
 				.query(Long.class).single();
 	}
@@ -199,7 +210,8 @@ public class RepositorioDaEspera {
 				Instant.ofEpochMilli(rs.getLong("fim")), rs.getString("motivo"));
 	}
 
-	private static final String VAGA = "SELECT id, agenda_id, recurso_ids, " + ms("lower(periodo)") + " AS ini, " + ms("upper(periodo)") + " AS fim, motivo FROM agenda_vaga ";
+	private static final String VAGA = "SELECT id, agenda_id, recurso_ids, " + ms("lower(periodo)") + " AS ini, " + ms("upper(periodo)")
+			+ " AS fim, motivo FROM agenda_vaga ";
 
 	public List<Vaga> vagasPendentes(int limite) {
 		return jdbc.sql(VAGA + "WHERE processada_em IS NULL ORDER BY id LIMIT ?").param(limite).query((rs, i) -> vaga(rs)).list();
@@ -223,8 +235,10 @@ public class RepositorioDaEspera {
 
 	/** Reserva a mensagem da oferta {@code (entrada, 'oferta_da_espera', início)}: o id se foi esta chamada, vazio se já estava (nunca se reenvia, garantia 6). */
 	public Optional<Long> reservarEnvioDaOferta(long esperaId, long numeroId, Instant inicio, Instant agora) {
-		return jdbc.sql("INSERT INTO agenda_envio (numero_id, espera_id, tipo, referencia_inicio, reservada_em, estado) VALUES (?, ?, 'oferta_da_espera', ?, ?, 'reservada') "
-				+ "ON CONFLICT DO NOTHING RETURNING id").params(numeroId, esperaId, ts(inicio), ts(agora)).query(Long.class).optional();
+		return jdbc.sql(
+				"INSERT INTO agenda_envio (numero_id, espera_id, tipo, referencia_inicio, reservada_em, estado) VALUES (?, ?, 'oferta_da_espera', ?, ?, 'reservada') "
+						+ "ON CONFLICT DO NOTHING RETURNING id")
+				.params(numeroId, esperaId, ts(inicio), ts(agora)).query(Long.class).optional();
 	}
 
 	/** A oferta para este início já foi reservada (enviada, incerta ou o que for)? A pessoa que não respondeu não recebe o mesmo início de novo. */
@@ -234,13 +248,15 @@ public class RepositorioDaEspera {
 	}
 
 	public void concluirEnvioDaOferta(long reservaId, String estado, @Nullable String waMsgId, Instant agora) {
-		jdbc.sql("UPDATE agenda_envio SET estado = ?, enviada_em = CASE WHEN ? = 'enviada' THEN CAST(? AS timestamptz) ELSE NULL END, wa_msg_id = ? WHERE id = ?")
+		jdbc.sql(
+				"UPDATE agenda_envio SET estado = ?, enviada_em = CASE WHEN ? = 'enviada' THEN CAST(? AS timestamptz) ELSE NULL END, wa_msg_id = ? WHERE id = ?")
 				.params(Arrays.asList(estado, estado, ts(agora), waMsgId, reservaId)).update();
 	}
 
 	/** As reservas da oferta ainda {@code reservada} e mais velhas que {@code antes} (o processo caiu depois da reserva) viram {@code incerta}: nunca se reenvia. */
 	public int marcarOfertasIncertas(@Nullable Instant antes) {
-		var consulta = jdbc.sql("UPDATE agenda_envio SET estado = 'incerta' WHERE estado = 'reservada' AND tipo = 'oferta_da_espera'" + (antes == null ? "" : " AND reservada_em < ?"));
+		var consulta = jdbc.sql("UPDATE agenda_envio SET estado = 'incerta' WHERE estado = 'reservada' AND tipo = 'oferta_da_espera'"
+				+ (antes == null ? "" : " AND reservada_em < ?"));
 		return (antes == null ? consulta : consulta.param(ts(antes))).update();
 	}
 
@@ -250,7 +266,8 @@ public class RepositorioDaEspera {
 	public int recuperadosPelaEspera(Instant de, Instant ate) {
 		return jdbc.sql("SELECT count(DISTINCT c.id) FROM agenda_compromisso c JOIN agenda_evento o ON o.compromisso_id = c.id AND o.tipo = 'oferta_da_espera' "
 				+ "JOIN agenda_evento a ON a.compromisso_id = c.id AND a.tipo = 'aprovado' AND a.id > o.id "
-				+ "WHERE c.situacao IN ('marcado', 'confirmado', 'atendido', 'faltou') AND a.em >= ? AND a.em < ?").params(ts(de), ts(ate)).query(Integer.class).single();
+				+ "WHERE c.situacao IN ('marcado', 'confirmado', 'atendido', 'faltou') AND a.em >= ? AND a.em < ?").params(ts(de), ts(ate)).query(Integer.class)
+				.single();
 	}
 
 	/** As ofertas da conversa e até quando cada pendente vale (ofertado_ate da entrada). */

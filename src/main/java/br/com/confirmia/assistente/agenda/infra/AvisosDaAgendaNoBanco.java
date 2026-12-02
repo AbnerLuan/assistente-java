@@ -76,14 +76,16 @@ class AvisosDaAgendaNoBanco implements AvisosDaAgenda {
 	public Visao ver() {
 		portao.exigir();
 		var linha = jdbc.sql("SELECT avisos_json::text AS avisos, resumo_hora FROM agenda ORDER BY criada_pelo_padrao DESC, id LIMIT 1")
-				.query((rs, i) -> new String[]{rs.getString("avisos"), rs.getString("resumo_hora")}).optional().orElseThrow(() -> new ErroDaAgenda("nao_encontrado"));
+				.query((rs, i) -> new String[]{rs.getString("avisos"), rs.getString("resumo_hora")}).optional()
+				.orElseThrow(() -> new ErroDaAgenda("nao_encontrado"));
 		return new Visao(lerAvisos(linha[0]), linha[1], telefones());
 	}
 
 	@Override
 	public boolean ligado(String tipo) {
 		try {
-			String json = jdbc.sql("SELECT avisos_json::text FROM agenda ORDER BY criada_pelo_padrao DESC, id LIMIT 1").query(String.class).optional().orElse(null);
+			String json = jdbc.sql("SELECT avisos_json::text FROM agenda ORDER BY criada_pelo_padrao DESC, id LIMIT 1").query(String.class).optional()
+					.orElse(null);
 			return lerAvisos(json).getOrDefault(tipo, true);
 		}
 		catch (RuntimeException falha) {
@@ -94,7 +96,8 @@ class AvisosDaAgendaNoBanco implements AvisosDaAgenda {
 
 	@Override
 	public String resumoHora() {
-		return jdbc.sql("SELECT resumo_hora FROM agenda ORDER BY criada_pelo_padrao DESC, id LIMIT 1").query(String.class).optional().orElse(RESUMO_HORA_PADRAO);
+		return jdbc.sql("SELECT resumo_hora FROM agenda ORDER BY criada_pelo_padrao DESC, id LIMIT 1").query(String.class).optional()
+				.orElse(RESUMO_HORA_PADRAO);
 	}
 
 	@Override
@@ -121,7 +124,8 @@ class AvisosDaAgendaNoBanco implements AvisosDaAgenda {
 			if (avisos != null) {
 				var novos = lerAvisos((String) linha[1]);
 				novos.putAll(avisos);
-				jdbc.sql("UPDATE agenda SET avisos_json = CAST(? AS jsonb), atualizado_em = ? WHERE id = ?").params(JSON.writeValueAsString(novos), agora(), id).update();
+				jdbc.sql("UPDATE agenda SET avisos_json = CAST(? AS jsonb), atualizado_em = ? WHERE id = ?").params(JSON.writeValueAsString(novos), agora(), id)
+						.update();
 			}
 			if (resumoHora != null) {
 				jdbc.sql("UPDATE agenda SET resumo_hora = ?, atualizado_em = ? WHERE id = ?").params(resumoHora, agora(), id).update();

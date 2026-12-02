@@ -47,7 +47,8 @@ class FimDaEntradaTest extends BaseDaEspera {
 	void cag6_8_segunda_entrada_da_mesma_conversa_e_servico_e_recusada_e_a_que_saiu_pode_voltar() {
 		long ana = conversaDe(CLI, "Ana");
 		var a = entrar(ana, dias(), periodos());
-		assertThatThrownBy(() -> entrar(ana, dias(), periodos())).isInstanceOfSatisfying(ErroDaAgenda.class, e -> assertThat(e.codigo()).isEqualTo("ja_na_lista"));
+		assertThatThrownBy(() -> entrar(ana, dias(), periodos())).isInstanceOfSatisfying(ErroDaAgenda.class,
+				e -> assertThat(e.codigo()).isEqualTo("ja_na_lista"));
 		assertThat(contarDaAgenda("agenda_espera")).isEqualTo(1);
 
 		espera.sair(a.id(), Autor.painel(7));

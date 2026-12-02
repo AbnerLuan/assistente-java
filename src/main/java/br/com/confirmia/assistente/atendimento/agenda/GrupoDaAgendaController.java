@@ -251,7 +251,8 @@ class GrupoDaAgendaController {
 		String bruto = Pydantic.texto(erros, Pydantic.loc("body", "telefone"), corpo.get("telefone"), true, 1, 40, null);
 		erros.lancarSeHouver();
 		try {
-			var sessao = (br.com.confirmia.assistente.base.seguranca.Sessao) requisicao.getAttribute(br.com.confirmia.assistente.base.seguranca.Sessao.ATRIBUTO);
+			var sessao = (br.com.confirmia.assistente.base.seguranca.Sessao) requisicao
+					.getAttribute(br.com.confirmia.assistente.base.seguranca.Sessao.ATRIBUTO);
 			var novo = telefones.adicionar(bruto, sessao == null || sessao.equipe() != null ? null : sessao.usuarioId());
 			return ResponseEntity.status(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON).body(Map.of("id", novo.id(), "telefone", novo.telefone()));
 		}

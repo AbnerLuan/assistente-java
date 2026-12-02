@@ -23,7 +23,8 @@ class AvisosAoDonoTest extends BaseDoGrupoDaAgenda {
 
 	private long evento() {
 		long c = marcadoNaSegunda(90, "Maria");
-		return jdbc.sql("INSERT INTO agenda_evento (compromisso_id, tipo, origem, em) VALUES (?, 'criado', 'ia', now()) RETURNING id").param(c).query(Long.class).single();
+		return jdbc.sql("INSERT INTO agenda_evento (compromisso_id, tipo, origem, em) VALUES (?, 'criado', 'ia', now()) RETURNING id").param(c)
+				.query(Long.class).single();
 	}
 
 	@Test
@@ -66,16 +67,19 @@ class AvisosAoDonoTest extends BaseDoGrupoDaAgenda {
 	void numero_apontado_depois_ganha_as_linhas_de_ignorado_do_dono() {
 		telefones.adicionar(DONO, null);
 		semearAg("INSERT INTO agenda_numero (numero_id, agenda_id) VALUES (" + numB + ", 1)");
-		assertThat(jdbc.sql("SELECT count(*) FROM contato_ignorado WHERE numero_id = ? AND criado_por = 'agenda'").param(numB).query(Long.class).single()).isZero();
+		assertThat(jdbc.sql("SELECT count(*) FROM contato_ignorado WHERE numero_id = ? AND criado_por = 'agenda'").param(numB).query(Long.class).single())
+				.isZero();
 		resumo.voltar();
-		assertThat(jdbc.sql("SELECT count(*) FROM contato_ignorado WHERE numero_id = ? AND criado_por = 'agenda'").param(numB).query(Long.class).single()).isEqualTo(1);
+		assertThat(jdbc.sql("SELECT count(*) FROM contato_ignorado WHERE numero_id = ? AND criado_por = 'agenda'").param(numB).query(Long.class).single())
+				.isEqualTo(1);
 		resumo.voltar();
 		assertThat(jdbc.sql("SELECT count(*) FROM contato_ignorado WHERE criado_por = 'agenda'").query(Long.class).single()).isEqualTo(2);
 	}
 
 	@Test
 	void b2_telefone_que_nao_e_so_digitos_e_recusado_sem_erro_de_banco() {
-		org.assertj.core.api.Assertions.assertThatThrownBy(() -> telefones.adicionar("123@lid", null)).isInstanceOf(br.com.confirmia.assistente.atendimento.ContatosIgnorados.Invalido.class);
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> telefones.adicionar("123@lid", null))
+				.isInstanceOf(br.com.confirmia.assistente.atendimento.ContatosIgnorados.Invalido.class);
 		org.assertj.core.api.Assertions.assertThatThrownBy(() -> telefones.adicionar("12345", null)).isInstanceOf(RuntimeException.class);
 		assertThat(telefones.adicionar("+55 (42) 97777-0002", null).telefone()).isEqualTo("5542977770002");
 	}

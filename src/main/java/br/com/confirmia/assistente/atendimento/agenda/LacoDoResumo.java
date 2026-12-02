@@ -32,7 +32,8 @@ class LacoDoResumo implements SmartLifecycle {
 	private volatile @Nullable Thread laco;
 	private final java.time.Clock relogio;
 
-	LacoDoResumo(PortaoDaAgenda portao, ResumoDaManha resumo, RecuperacaoDosComandosDoGrupo recuperacao, PropriedadesDasTarefasDoAtendimento tarefas, java.time.Clock relogio) {
+	LacoDoResumo(PortaoDaAgenda portao, ResumoDaManha resumo, RecuperacaoDosComandosDoGrupo recuperacao, PropriedadesDasTarefasDoAtendimento tarefas,
+			java.time.Clock relogio) {
 		this.relogio = relogio;
 		this.portao = portao;
 		this.resumo = resumo;

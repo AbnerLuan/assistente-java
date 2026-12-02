@@ -18,6 +18,12 @@ import tools.jackson.databind.JsonNode;
  */
 class RegrasDaAgendaTest extends BaseDaAgendaNaIa {
 
+	/** Parte da versão 2 (a da AG5): a V49 (AG6) publica a 3, e os testes de camada da equipe também zeram para a 2; sem isto o resultado dependeria da ordem das classes. */
+	@org.junit.jupiter.api.BeforeEach
+	void partirDaV2() {
+		apagarVersoesDoTeste();
+	}
+
 	private JsonNode system(int pedido) {
 		return chamadas().get(pedido).json().path("system");
 	}
