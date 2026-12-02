@@ -15,7 +15,22 @@ import tools.jackson.databind.json.JsonMapper;
 public final class PreferenciaEmJson {
 
 	static final List<String> CODIGOS_DOS_DIAS = List.of("seg", "ter", "qua", "qui", "sex", "sab", "dom");
-	private static final List<String> CODIGOS_DOS_PERIODOS = List.of("manha", "tarde", "noite");
+	private static String codigoDoPeriodo(Periodo p) {
+		return switch (p) {
+			case MANHA -> "manha";
+			case TARDE -> "tarde";
+			case NOITE -> "noite";
+		};
+	}
+
+	private static @org.jspecify.annotations.Nullable Periodo periodoDoCodigo(String codigo) {
+		return switch (codigo) {
+			case "manha" -> Periodo.MANHA;
+			case "tarde" -> Periodo.TARDE;
+			case "noite" -> Periodo.NOITE;
+			default -> null;
+		};
+	}
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	private PreferenciaEmJson() {
@@ -29,7 +44,7 @@ public final class PreferenciaEmJson {
 		}
 		if (!p.periodos().isEmpty()) {
 			var lista = objeto.putArray("periodos");
-			p.periodos().stream().sorted().forEach(x -> lista.add(CODIGOS_DOS_PERIODOS.get(x.ordinal())));
+			p.periodos().stream().sorted().forEach(x -> lista.add(codigoDoPeriodo(x)));
 		}
 		return JSON.writeValueAsString(objeto);
 	}
@@ -54,9 +69,9 @@ public final class PreferenciaEmJson {
 		}
 		Set<Periodo> periodos = EnumSet.noneOf(Periodo.class);
 		for (String codigo : textos(no.get("periodos"))) {
-			int i = CODIGOS_DOS_PERIODOS.indexOf(codigo);
-			if (i >= 0) {
-				periodos.add(Periodo.values()[i]);
+			Periodo periodo = periodoDoCodigo(codigo);
+			if (periodo != null) {
+				periodos.add(periodo);
 			}
 		}
 		return new PreferenciaDaEspera(dias, periodos);

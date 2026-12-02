@@ -550,7 +550,7 @@ public class FerramentasDaAgenda {
 
 	// --- agenda_lista_de_espera ---
 
-	private static <T> java.util.Set<T> lista(JsonNode entrada, String campo, java.util.function.Function<String, @Nullable T> traduz, Class<T> tipo) {
+	private static <T> java.util.Set<T> lista(JsonNode entrada, String campo, java.util.function.Function<String, @Nullable T> traduz) {
 		JsonNode v = entrada.get(campo);
 		if (v == null || v.isNull()) {
 			return java.util.Set.of();
@@ -590,8 +590,8 @@ public class FerramentasDaAgenda {
 		soCampos(entrada, Set.of("servico_id", "recurso_id", "dias", "periodos", "sair"));
 		long servicoId = inteiro(entrada, "servico_id");
 		Long recurso = inteiroOpcional(entrada, "recurso_id");
-		java.util.Set<DayOfWeek> dias = lista(entrada, "dias", FerramentasDaAgenda::dia, DayOfWeek.class);
-		java.util.Set<Periodo> periodos = lista(entrada, "periodos", FerramentasDaAgenda::periodoDe, Periodo.class);
+		java.util.Set<DayOfWeek> dias = lista(entrada, "dias", FerramentasDaAgenda::dia);
+		java.util.Set<Periodo> periodos = lista(entrada, "periodos", FerramentasDaAgenda::periodoDe);
 		boolean sair = false;
 		JsonNode campoSair = entrada.get("sair");
 		if (campoSair != null && !campoSair.isNull()) {
