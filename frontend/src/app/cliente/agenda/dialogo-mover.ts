@@ -30,7 +30,7 @@ export interface ContextoDoMover {
       <p class="otz-kpi__referencia" data-resumo>
         {{ c.contato.nome }}, {{ nome }}: marcado para {{ diaAtual }} às {{ c.hora_local }}.
       </p>
-      <app-escolha-de-horario idBase="cal-mover" [servicoId]="c.servico?.id ?? null" [recursoId]="recursoId" [compromissoId]="c.id" [(data)]="data" [(hora)]="hora" />
+      <app-escolha-de-horario idBase="cal-mover" [servicoId]="c.servico?.id ?? null" [recursoId]="recursoId" [compromissoId]="c.id" [ocultarSugestoes]="alternativas().length > 0" [(data)]="data" [(hora)]="hora" />
 
       <div class="cal-previa" aria-live="polite" data-previa>
         @if (previa(); as p) {
@@ -54,7 +54,8 @@ export interface ContextoDoMover {
           </div>
         }
         @if (alternativas().length) {
-          <div class="cal-sugestoes" role="group" aria-label="Outros horários livres" data-alternativas>
+          <p class="otz-campo__rotulo" id="cal-alternativas-rotulo" data-alternativas-rotulo>Horários livres perto</p>
+          <div class="cal-sugestoes" role="group" aria-labelledby="cal-alternativas-rotulo" data-alternativas>
             @for (a of alternativas(); track a.inicio) {
               <button type="button" class="otz-botao otz-botao--secundario cliente-alvo" data-alternativa [attr.aria-label]="a.texto" (click)="usarAlternativa(a)">
                 {{ a.data_local === data() ? a.hora_local : a.texto }}

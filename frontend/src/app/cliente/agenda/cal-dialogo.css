@@ -28,6 +28,15 @@
   max-width: 100%;
 }
 
+/* O seletor de serviço mostra o nome inteiro, com a duração: ocupa a linha toda */
+.cal-dialogo select.otz-campo__controle {
+  width: 100%;
+}
+
+.cal-dialogo .agenda-linha > .cal-campo-cheio {
+  flex: 1 1 100%;
+}
+
 .cal-resultados,
 .cal-conflitos {
   display: flex;
@@ -59,4 +68,16 @@
 .cal-detalhe dd {
   margin: var(--otz-space-none);
   overflow-wrap: anywhere;
+}
+
+/* Tela estreita: rótulo em cima, valor embaixo, com a largura toda */
+@media (max-width: 44.999rem) {
+  .cal-detalhe {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--otz-space-none);
+  }
+
+  .cal-detalhe dd {
+    margin-bottom: var(--otz-space-xs);
+  }
 }

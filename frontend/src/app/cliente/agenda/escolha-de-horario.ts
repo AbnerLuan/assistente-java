@@ -29,7 +29,7 @@ import { HorarioSugerido } from './agenda.tipos';
         />
       </div>
     </div>
-    @if (servicoId() !== null) {
+    @if (servicoId() !== null && !ocultarSugestoes()) {
       @if (carregando()) {
         <p class="otz-kpi__referencia" aria-busy="true">Buscando horários…</p>
       } @else if (sugestoes().length) {
@@ -65,6 +65,8 @@ export class EscolhaDeHorario {
   readonly recursoId = input<number | null>(null);
   // Em Mover: o compromisso que está sendo movido (o motor não o conta como ocupação)
   readonly compromissoId = input<number | null>(null);
+  // Depois de um 409 as alternativas do servidor tomam o lugar das sugestões antigas (o horário escolhido não vale mais)
+  readonly ocultarSugestoes = input(false);
   readonly data = model('');
   readonly hora = model('');
 

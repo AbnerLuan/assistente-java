@@ -141,3 +141,43 @@ describe('Agenda: celular (CAG3.3)', () => {
     expect(semana.el.querySelectorAll('[data-coluna]').length).toBe(7);
   });
 });
+
+describe('Agenda: celular, correções do smoke', () => {
+  it('Semana em tela estreita vira a lista agrupada por dia, só de quem está escolhido', async () => {
+    larguraDoAparelho(true);
+    const t = await abrirAgenda({
+      url: '/cliente/agenda?visao=semana&data=2026-12-10&recurso=1',
+      compromissos: [comp({ id: 1 }), comp({ id: 2, recursos: [{ id: 2, tipo: 'profissional', nome: 'Davi' }] })],
+    });
+    expect(t.el.querySelector('[data-grade]')).toBeNull();
+    expect(t.el.querySelector('[data-lista]')).toBeTruthy();
+    // a Lista só mostra os dias que têm algo: o do compromisso de Carla (o de Davi não entra)
+    expect(t.el.querySelectorAll('[data-dia]').length).toBe(1);
+    expect(t.el.querySelector('[data-compromisso="1"]')).toBeTruthy();
+    expect(t.el.querySelector('[data-compromisso="2"]')).toBeNull();
+    larguraDoAparelho(false);
+    const larga = await abrirAgenda({ url: '/cliente/agenda?visao=semana&data=2026-12-10&recurso=1', compromissos: [comp({ id: 1 })] });
+    expect(larga.el.querySelector('[data-grade]')).toBeTruthy();
+  });
+
+  it('o cartão da grade mede o intervalo e se compacta pela altura que sobra; o detalhe empilha rótulo e valor em tela estreita', async () => {
+    const cartao = await lerArquivo('src/app/cliente/agenda/cal-cartao.css');
+    expect(cartao).toMatch(/:host\s*\{[^}]*height:\s*100%/);
+    expect(cartao).toMatch(/:host-context\(\.cal-posicao\)\s*\{[^}]*container-type:\s*size/);
+    expect(cartao).toMatch(/@container \(max-height:[^)]*\)/);
+    const dialogo = await lerArquivo('src/app/cliente/agenda/cal-dialogo.css');
+    expect(dialogo).toMatch(/@media \(max-width:[^)]*\)\s*\{\s*\.cal-detalhe\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    const lista = await lerArquivo('src/app/cliente/agenda/cal-lista.css');
+    expect(lista).toMatch(/\.cal-bloqueio\.cal-bloqueio--lista\s*\{[^}]*position:\s*static/);
+  });
+
+  it('o topo: ‹ Hoje › juntos num grupo e o segmentado Dia/Semana/Lista numa linha só', async () => {
+    const t = await abrirAgenda({});
+    const passos = t.el.querySelector('.cal-navegacao__passos');
+    expect(passos?.querySelector('[data-anterior]')).toBeTruthy();
+    expect(passos?.querySelector('[data-hoje]')).toBeTruthy();
+    expect(passos?.querySelector('[data-proximo]')).toBeTruthy();
+    const pagina = await lerArquivo('src/app/cliente/agenda/cal-pagina.css');
+    expect(pagina).toMatch(/\.cal-visoes\s*\{[^}]*flex-wrap:\s*nowrap/);
+  });
+});

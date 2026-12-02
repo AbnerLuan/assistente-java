@@ -173,6 +173,9 @@ describe('Agenda: marcar (CAG3.2, CAG3.8, CAG3.9)', () => {
     expect(texto(d.querySelector('[data-erro="geral"]'))).toContain('Esse horário acabou de ser ocupado.');
     expect(d.querySelector('[data-conflito]')).toBeTruthy();
     expect(d.querySelector('[data-encaixar]')).toBeTruthy();
+    expect(texto(d.querySelector('[data-alternativas-rotulo]'))).toBe('Horários livres perto');
+    // as sugestões antigas saem de cena: só valem as alternativas do servidor
+    expect(d.querySelector('[data-sugestoes], [data-sem-sugestoes]')).toBeNull();
     await clicar(t, '[data-alternativa]', d);
     expect((d.querySelector('[data-campo="hora"]') as HTMLInputElement).value).toBe('16:00');
   });

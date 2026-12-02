@@ -1,36 +1,105 @@
 /* Spec AG3: o calendário. Celular primeiro (360 px): nada com largura fixa, tudo quebra linha e encolhe, nenhuma rolagem horizontal. Só tokens do design system. */
 :host {
-  display: block;
   min-width: 0;
   max-width: 100%;
 }
 
+/* Título e ações do topo: lado a lado quando cabe, com respiro entre eles */
+.agenda-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--otz-space-md);
+  min-width: 0;
+}
+
+.agenda-topo > .cliente-acoes {
+  flex: 1 1 auto;
+  justify-content: flex-end;
+}
+
+/* No celular as três ações cabem numa linha só */
+.agenda-topo .otz-botao:not(.otz-botao--icone) {
+  width: auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-right: var(--otz-space-xs);
+  padding-left: var(--otz-space-xs);
+}
+
+/* A navegação: ‹ Hoje › numa linha só; o dia escolhido embaixo no celular */
 .cal-navegacao,
-.cal-filtros,
-.cal-visoes {
+.cal-filtros {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
+  gap: var(--otz-space-sm);
+  min-width: 0;
+}
+
+.cal-navegacao__passos {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
   gap: var(--otz-space-xs);
   min-width: 0;
 }
 
-.cal-navegacao__data {
-  flex: 1 1 10rem;
+.cal-navegacao .otz-botao:not(.otz-botao--icone) {
+  width: auto;
+  flex: 0 0 auto;
   min-width: 0;
 }
 
-.cal-filtros {
-  gap: var(--otz-space-sm);
+.cal-navegacao__data {
+  flex: 1 1 8rem;
+  min-width: 0;
+  max-width: 14rem;
 }
 
 .cal-filtros > .otz-campo {
-  flex: 1 1 10rem;
+  flex: 1 1 8rem;
   min-width: 0;
+}
+
+/* Dia / Semana / Lista: um segmentado numa linha só */
+.cal-visoes {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 24rem;
+}
+
+.cal-visoes .otz-botao:not(.otz-botao--icone) {
+  width: auto;
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: var(--otz-space-none);
+}
+
+.cal-visoes .otz-botao:first-child {
+  border-top-left-radius: var(--otz-radius-control);
+  border-bottom-left-radius: var(--otz-radius-control);
+}
+
+.cal-visoes .otz-botao:last-child {
+  border-top-right-radius: var(--otz-radius-control);
+  border-bottom-right-radius: var(--otz-radius-control);
 }
 
 .cal-periodo {
   margin: var(--otz-space-none);
   font: var(--otz-typography-label);
   overflow-wrap: anywhere;
+}
+
+/* Tela larga: as ações do topo têm o tamanho do texto, coladas à direita */
+@media (width >= 45rem) {
+  .agenda-topo .otz-botao:not(.otz-botao--icone) {
+    flex: 0 0 auto;
+    padding-right: var(--otz-button-padding-x);
+    padding-left: var(--otz-button-padding-x);
+  }
 }
