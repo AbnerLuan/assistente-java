@@ -42,7 +42,7 @@ public final class CandidatosDeInicio {
 		return List.copyOf(saida);
 	}
 
-	private static void colar(TreeSet<Instant> saida, LocalDate dia, ZoneId fuso, Instant candidato) {
+	private static void colar(java.util.Set<Instant> saida, LocalDate dia, ZoneId fuso, Instant candidato) {
 		ZonedDateTime local = candidato.atZone(fuso);
 		if (local.toLocalDate().equals(dia) && local.getMinute() % 5 == 0 && local.getSecond() == 0 && local.getNano() == 0) {
 			saida.add(candidato);

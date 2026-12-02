@@ -26,4 +26,9 @@ public record Agenda(@Nullable Long id, String nome, String fuso, String expedie
 				iaAlteraAteHoras, distribuicao,
 				sugerirAposFaltas, pendenteValidadeMin, confirmacaoAtiva, confirmacaoHora, lembreteMinAntes, listaDeEspera, textoConfirmacao, textoLembrete);
 	}
+
+	/** O id de quem já foi gravado (lido do banco ou devolvido por quem gravou). */
+	public long idGravado() {
+		return java.util.Objects.requireNonNull(id);
+	}
 }

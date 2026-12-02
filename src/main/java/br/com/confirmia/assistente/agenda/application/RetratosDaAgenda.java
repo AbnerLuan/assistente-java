@@ -41,7 +41,7 @@ final class RetratosDaAgenda {
 	Montado montar(Agenda agenda, Servico servico, Instant de, Instant ate) {
 		ZoneId fuso = ZoneId.of(agenda.fuso());
 		Expediente expediente = Expediente.de(agenda.expedienteJson(), fuso);
-		List<Recurso> todos = repositorio.recursosDaAgenda(agenda.id());
+		List<Recurso> todos = repositorio.recursosDaAgenda(agenda.idGravado());
 		Set<Long> listados = Set.copyOf(servico.recursoIds());
 		var exigidos = EnumSet.noneOf(Tipo.class);
 		var elegiveis = new ArrayList<Recurso>();
@@ -66,7 +66,7 @@ final class RetratosDaAgenda {
 		var recursos = new ArrayList<RecursoDaOferta>();
 		if (!falta) {
 			for (Recurso r : elegiveis) {
-				recursos.add(new RecursoDaOferta(r.id(), r.tipo(), r.nome(), r.ordem(),
+				recursos.add(new RecursoDaOferta(r.idGravado(), r.tipo(), r.nome(), r.ordem(),
 						r.expedienteJson() == null ? null : Expediente.de(r.expedienteJson(), fuso)));
 			}
 		}
@@ -74,11 +74,11 @@ final class RetratosDaAgenda {
 		Instant janelaAte = ate.plus(java.time.Duration.ofDays(MARGEM_DIAS));
 		var ocupacoes = repositorio.ocupacoes(elegiveis.stream().map(Recurso::id).toList(), janelaDe, janelaAte);
 		var bloqueios = new ArrayList<Bloqueado>();
-		for (var b : repositorio.bloqueios(agenda.id(), janelaDe, janelaAte)) {
+		for (var b : repositorio.bloqueios(agenda.idGravado(), janelaDe, janelaAte)) {
 			bloqueios.add(new Bloqueado(b.recursoId(), b.periodo()));
 		}
 		int menorServico = servico.duracaoMin();
-		for (Servico s : repositorio.servicosAtivos(agenda.id())) {
+		for (Servico s : repositorio.servicosAtivos(agenda.idGravado())) {
 			menorServico = Math.min(menorServico, s.duracaoMin());
 		}
 		int profissionais = (int) todos.stream().filter(r -> r.ativo() && r.tipo() == Tipo.PROFISSIONAL).count();

@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
@@ -36,7 +37,6 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 @NoPerfilAtendimento
 public class RepositorioDaAgenda {
 
-	private static final String MS = "(extract(epoch from %s) * 1000)::bigint";
 	private static final String COLUNAS_AGENDA = "id, nome, fuso, expediente_json::text AS expediente, ativa, modo_ia, antecedencia_min, horizonte_dias, passo_min, ofertas, "
 			+ "max_futuros_por_contato, ia_altera_ate_horas, distribuicao, sugerir_apos_faltas, pendente_validade_min, confirmacao_ativa, confirmacao_hora, lembrete_min_antes, "
 			+ "lista_de_espera, texto_confirmacao, texto_lembrete";
@@ -51,7 +51,7 @@ public class RepositorioDaAgenda {
 	}
 
 	private static String ms(String coluna) {
-		return MS.formatted(coluna);
+		return String.format("(extract(epoch from %s) * 1000)::bigint", coluna);
 	}
 
 	public static OffsetDateTime ts(Instant instante) {
@@ -250,7 +250,8 @@ public class RepositorioDaAgenda {
 		long id = rs.getLong("id");
 		return new Compromisso(id, rs.getLong("agenda_id"), longo(rs, "servico_id"), rs.getString("titulo"), longo(rs, "conversa_id"),
 				rs.getString("contato_nome"),
-				rs.getString("contato_telefone"), instante(rs, "ini"), instante(rs, "fim"), Situacao.de(rs.getString("situacao")),
+				rs.getString("contato_telefone"), Objects.requireNonNull(instante(rs, "ini")), Objects.requireNonNull(instante(rs, "fim")),
+				Situacao.de(rs.getString("situacao")),
 				Origem.de(rs.getString("origem")),
 				rs.getBoolean("encaixe"), rs.getString("observacao"), instante(rs, "pendente_ate"), rs.getString("wa_msg_id"), longo(rs, "criado_por"),
 				recursosDoCompromisso(id));
