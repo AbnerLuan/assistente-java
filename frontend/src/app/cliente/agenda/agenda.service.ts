@@ -9,6 +9,7 @@ import {
   CancelarOut,
   CompromissoOut,
   HojeNaAgenda,
+  RelatorioDeFaltas,
   HorarioSugerido,
   MarcacaoIn,
   MoverIn,
@@ -54,6 +55,11 @@ export class AgendaService {
   // A rota que já existe (nome sem acento e telefone com ou sem o nono dígito); só com atendimento_conversas
   buscarConversas(busca: string): Observable<ConversaAtendimento[]> {
     return this.http.get<ConversaAtendimento[]>('/api/atendimento/conversas', { params: new HttpParams().set('busca', busca).set('limite', 8) });
+  }
+
+  // Spec AG5: o relatório de faltas do período (datas AAAA-MM-DD no fuso da agenda, inclusivas, até 366 dias)
+  faltas(de: string, ate: string): Observable<RelatorioDeFaltas> {
+    return this.http.get<RelatorioDeFaltas>(`${BASE}/faltas`, { params: new HttpParams().set('de', de).set('ate', ate) });
   }
 
   hoje(): Observable<HojeNaAgenda> {

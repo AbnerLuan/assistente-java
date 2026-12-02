@@ -4,6 +4,7 @@ import { mensagemErro } from '../../shared/erro';
 import { AgendaConfigService } from './agenda-config.service';
 import { AgendaConfigIn, ConfiguracaoDaAgendaOut, ModoDaIa } from './agenda.tipos';
 import { AcoesDoPasso, PassoDaAgenda } from './passo-base';
+import { EXEMPLO_DA_CONFIRMACAO, EXEMPLO_DO_LEMBRETE, LIMITE_DO_TEXTO, conferirModelo, montarTexto } from './modelo-de-texto';
 import { errosDoServidor } from './validacoes-da-agenda';
 
 export const MOTIVO_DE_NAO_LIGAR = 'Para ligar a agenda, cadastre pelo menos um serviço e um horário.';
@@ -118,10 +119,76 @@ export function podeLigar(config: ConfiguracaoDaAgendaOut): boolean {
             </select>
           </div>
 
+          <div class="otz-campo">
+            <label class="otz-campo__rotulo" for="ag-aviso-hora">Hora do aviso à equipe: quem ainda não confirmou</label>
+            <input
+              class="otz-campo__controle"
+              type="time"
+              id="ag-aviso-hora"
+              data-aviso-hora
+              [value]="avisoHora()"
+              [attr.aria-invalid]="erros()['aviso_sem_confirmacao_hora'] ? 'true' : null"
+              [attr.aria-describedby]="erros()['aviso_sem_confirmacao_hora'] ? 'ag-aviso-hora-erro' : null"
+              (input)="avisoHora.set(valorDe($event))"
+            />
+            @if (erros()['aviso_sem_confirmacao_hora']; as msg) {
+              <p class="otz-campo__erro" id="ag-aviso-hora-erro" data-erro-campo>{{ msg }}</p>
+            }
+          </div>
+
           <label class="agenda-opcao">
             <input type="checkbox" data-lista-de-espera [checked]="listaDeEspera()" (change)="listaDeEspera.set($any($event.target).checked)" />
             <span>Lista de espera quando não houver horário</span>
           </label>
+        </fieldset>
+      </section>
+
+      <section class="otz-card" aria-labelledby="ag-textos">
+        <h2 class="otz-secao__titulo" id="ag-textos">Mensagens ao contato</h2>
+        <p class="otz-kpi__referencia">
+          Deixe em branco para usar o texto padrão. Use {{ '{nome}' }}, {{ '{servico}' }}, {{ '{dia}' }}, {{ '{hora}' }}, {{ '{profissional}' }} e {{ '{negocio}' }}; {{ '{dia}' }} e
+          {{ '{hora}' }} são obrigatórias.
+        </p>
+        <fieldset class="agenda-campos" [disabled]="!editavel()">
+          <div class="otz-campo" [class.otz-campo--invalido]="erroDoTexto('texto_confirmacao')">
+            <label class="otz-campo__rotulo" for="ag-texto-confirmacao">Texto da confirmação (véspera)</label>
+            <textarea
+              class="otz-campo__controle"
+              id="ag-texto-confirmacao"
+              data-texto-confirmacao
+              rows="3"
+              [maxLength]="limite"
+              [value]="textoConfirmacao()"
+              [attr.aria-invalid]="erroDoTexto('texto_confirmacao') ? 'true' : null"
+              [attr.aria-describedby]="'ag-texto-confirmacao-ajuda'"
+              (input)="textoConfirmacao.set(valorDe($event))"
+            ></textarea>
+            <p class="otz-kpi__referencia" id="ag-texto-confirmacao-ajuda">{{ restante(textoConfirmacao()) }} caracteres restantes</p>
+            @if (erroDoTexto('texto_confirmacao'); as msg) {
+              <p class="otz-campo__erro" data-erro-campo>{{ msg }}</p>
+            }
+            <p class="otz-kpi__referencia" data-previa-confirmacao><strong>Prévia:</strong> {{ previaDaConfirmacao() }}</p>
+          </div>
+
+          <div class="otz-campo" [class.otz-campo--invalido]="erroDoTexto('texto_lembrete')">
+            <label class="otz-campo__rotulo" for="ag-texto-lembrete">Texto do lembrete (no dia)</label>
+            <textarea
+              class="otz-campo__controle"
+              id="ag-texto-lembrete"
+              data-texto-lembrete
+              rows="3"
+              [maxLength]="limite"
+              [value]="textoLembrete()"
+              [attr.aria-invalid]="erroDoTexto('texto_lembrete') ? 'true' : null"
+              [attr.aria-describedby]="'ag-texto-lembrete-ajuda'"
+              (input)="textoLembrete.set(valorDe($event))"
+            ></textarea>
+            <p class="otz-kpi__referencia" id="ag-texto-lembrete-ajuda">{{ restante(textoLembrete()) }} caracteres restantes</p>
+            @if (erroDoTexto('texto_lembrete'); as msg) {
+              <p class="otz-campo__erro" data-erro-campo>{{ msg }}</p>
+            }
+            <p class="otz-kpi__referencia" data-previa-lembrete><strong>Prévia:</strong> {{ previaDoLembrete() }}</p>
+          </div>
         </fieldset>
       </section>
 
@@ -179,8 +246,15 @@ export class PassoIaEAvisos extends PassoDaAgenda {
   protected readonly confirmacaoHora = signal('17:00');
   protected readonly lembrete = signal<number | null>(null);
   protected readonly listaDeEspera = signal(true);
+  protected readonly avisoHora = signal('08:30');
+  protected readonly textoConfirmacao = signal('');
+  protected readonly textoLembrete = signal('');
+  protected readonly limite = LIMITE_DO_TEXTO;
   protected readonly erros = signal<Record<string, string>>({});
 
+  // A prévia usa um compromisso de exemplo (nenhum dado de contato real)
+  protected readonly previaDaConfirmacao = computed(() => montarTexto(this.textoConfirmacao(), 'confirmacao', EXEMPLO_DA_CONFIRMACAO));
+  protected readonly previaDoLembrete = computed(() => montarTexto(this.textoLembrete(), 'lembrete', EXEMPLO_DO_LEMBRETE));
   protected readonly ligavel = computed(() => podeLigar(this.config()));
   // O valor gravado fora da lista fixa entra na lista, para a tela não trocar o que está gravado
   protected readonly antecedencias = computed(() => comAtual(ANTECEDENCIAS, this.antecedencia(), (v) => ({ valor: v, rotulo: `${v} minutos` })));
@@ -200,6 +274,9 @@ export class PassoIaEAvisos extends PassoDaAgenda {
     this.confirmacaoHora.set(a.confirmacao_hora || '17:00');
     this.lembrete.set(a.lembrete_min_antes);
     this.listaDeEspera.set(a.lista_de_espera);
+    this.avisoHora.set(a.aviso_sem_confirmacao_hora || '08:30');
+    this.textoConfirmacao.set(a.texto_confirmacao ?? '');
+    this.textoLembrete.set(a.texto_lembrete ?? '');
     this.erros.set({});
   }
 
@@ -213,8 +290,17 @@ export class PassoIaEAvisos extends PassoDaAgenda {
     this.erroGeral.set(null);
   }
 
+  // Os campos da AG5 só vão no corpo quando mudaram: o que está gravado nunca vira 422 por um campo que a pessoa nem tocou
   private corpo(): AgendaConfigIn {
+    const a = this.config().agenda;
+    const novos: AgendaConfigIn = {};
+    const confirmacao = this.textoConfirmacao().trim() || null;
+    const lembrete = this.textoLembrete().trim() || null;
+    if (confirmacao !== (a.texto_confirmacao ?? null)) novos.texto_confirmacao = confirmacao;
+    if (lembrete !== (a.texto_lembrete ?? null)) novos.texto_lembrete = lembrete;
+    if (this.avisoHora() !== (a.aviso_sem_confirmacao_hora || '08:30')) novos.aviso_sem_confirmacao_hora = this.avisoHora();
     return {
+      ...novos,
       modo_ia: this.modoIa(),
       antecedencia_min: this.antecedencia(),
       horizonte_dias: this.horizonte(),
@@ -229,6 +315,18 @@ export class PassoIaEAvisos extends PassoDaAgenda {
 
   protected valorDe(evento: Event): string {
     return (evento.target as HTMLInputElement).value;
+  }
+
+  protected restante(texto: string): number {
+    return LIMITE_DO_TEXTO - Array.from(texto.trim()).length;
+  }
+
+  // O erro do texto: o que o servidor disse, senão a conferência local (a mesma regra) para a pessoa ver antes de salvar
+  protected erroDoTexto(campo: 'texto_confirmacao' | 'texto_lembrete'): string | null {
+    const doServidor = this.erros()[campo];
+    if (doServidor) return doServidor;
+    const texto = campo === 'texto_confirmacao' ? this.textoConfirmacao() : this.textoLembrete();
+    return texto.trim() ? conferirModelo(texto) : null;
   }
 
   protected numero(evento: Event): number {
@@ -246,6 +344,15 @@ export class PassoIaEAvisos extends PassoDaAgenda {
       this.erros.set({ confirmacao_hora: 'Informe a hora no formato 17:00.' });
       return false;
     }
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(this.avisoHora())) {
+      this.erros.set({ aviso_sem_confirmacao_hora: 'Informe a hora no formato 08:30.' });
+      return false;
+    }
+    const local = { texto_confirmacao: this.erroDoTexto('texto_confirmacao'), texto_lembrete: this.erroDoTexto('texto_lembrete') };
+    if (local.texto_confirmacao || local.texto_lembrete) {
+      this.erros.set(Object.fromEntries(Object.entries(local).filter(([, msg]) => msg)) as Record<string, string>);
+      return false;
+    }
     try {
       if (this.alteracoesPendentes()) await firstValueFrom(this.servico.gravar(this.corpo()));
       if (this.guiado()) {
@@ -258,6 +365,7 @@ export class PassoIaEAvisos extends PassoDaAgenda {
       const gerais: string[] = [];
       for (const [campo, msg] of Object.entries(erros)) {
         if (campo === 'confirmacao_hora' && this.pedirConfirmacao()) proprios[campo] = msg;
+        else if (['aviso_sem_confirmacao_hora', 'texto_confirmacao', 'texto_lembrete'].includes(campo)) proprios[campo] = msg;
         else gerais.push(msg);
       }
       this.erros.set(proprios);

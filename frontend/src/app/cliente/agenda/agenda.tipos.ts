@@ -26,6 +26,8 @@ export interface AgendaDaConfiguracao {
   lista_de_espera: boolean;
   texto_confirmacao: string | null;
   texto_lembrete: string | null;
+  // Spec AG5: a hora (HH:MM) do aviso "sem confirmação" ao grupo da equipe
+  aviso_sem_confirmacao_hora?: string;
 }
 
 export interface RecursoDaAgenda {
@@ -135,7 +137,8 @@ export interface CompromissoOut {
   encaixe: boolean;
   servico: { id: number; nome: string } | null;
   titulo: string | null;
-  contato: { nome: string; telefone: string | null; conversa_id: number | null };
+  // faltas_12_meses (AG5): as faltas da conversa nos últimos 12 meses (0 sem conversa)
+  contato: { nome: string; telefone: string | null; conversa_id: number | null; faltas_12_meses?: number };
   recursos: { id: number; tipo: TipoDeRecurso; nome: string }[];
   observacao: string | null;
   pendente_ate: string | null;
@@ -239,3 +242,32 @@ export const LIMITE_DA_OBSERVACAO = 300;
 export const LIMITE_DO_MOTIVO = 80;
 export const MAXIMO_DE_DIAS_DO_BLOQUEIO = 60;
 export const AVISO_DE_SAUDE = 'Não escreva assunto de saúde aqui. Esta nota é só da equipe.';
+
+// ---- Spec AG5: o relatório Agenda › Faltas (GET /api/cliente/agenda/faltas?de=&ate=) ----
+export interface FaltasPorServico {
+  servico_id: number | null;
+  nome: string;
+  total: number;
+  atendidos: number;
+  faltas: number;
+  sem_registro: number;
+  // Percentual com uma casa: faltas sobre atendidos mais faltas
+  taxa: number;
+}
+
+export interface RelatorioDeFaltas {
+  de: string;
+  ate: string;
+  total: number;
+  atendidos: number;
+  faltas: number;
+  sem_registro: number;
+  taxa: number;
+  por_servico: FaltasPorServico[];
+}
+
+// O texto do contador do cartão: "2 faltas nos últimos 12 meses" (nada com zero)
+export function textoDasFaltas(n: number | undefined): string | null {
+  if (!n || n < 1) return null;
+  return `${n} ${n === 1 ? 'falta' : 'faltas'} nos últimos 12 meses`;
+}
