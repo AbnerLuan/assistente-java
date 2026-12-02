@@ -43,6 +43,14 @@ public class AgendaNosIndicadores {
 		return portao.valeParaCliente();
 	}
 
+	/**
+	 * O relatório mensal mostra o bloco da agenda (AG8, DG8.5)? Com a chave geral ligada e a função ligada agora, ou com movimento da agenda no período (as tabelas só ganham linha enquanto a
+	 * função está ligada). O histórico de {@code equipe.funcao_do_cliente} não se lê aqui: a camada da equipe não se abre dentro da sessão do cliente que gera o relatório.
+	 */
+	public boolean noPeriodo(LocalDate de, LocalDate ate) {
+		return portao.chaveLigada() && (portao.valeParaCliente() || indicadores.temMovimento(de, ate));
+	}
+
 	/** O dia de hoje no fuso da agenda do cliente; vazio sem agenda ou com o portão fechado. */
 	public Optional<LocalDate> hoje() {
 		if (!ligada()) {

@@ -49,7 +49,9 @@ class PermissoesDosIndicadoresTest extends BaseDosIndicadores {
 				new CatalogoDePermissoes.Rota("GET", "/api/atendimento/indicadores.csv"), new CatalogoDePermissoes.Rota("GET", "/api/cliente/inicio"),
 				// Spec O, O4: os indicadores do painel do cliente
 				new CatalogoDePermissoes.Rota("GET", "/api/cliente/indicadores"), new CatalogoDePermissoes.Rota("GET", "/api/cliente/indicadores.csv"),
-				new CatalogoDePermissoes.Rota("GET", "/api/cliente/indicadores/por-atendente"));
+				new CatalogoDePermissoes.Rota("GET", "/api/cliente/indicadores/por-atendente"),
+				// Spec AG8: a seção Agenda dos indicadores do cliente
+				new CatalogoDePermissoes.Rota("GET", "/api/cliente/indicadores/agenda"));
 		assertThat(f.editar()).isEmpty();
 	}
 

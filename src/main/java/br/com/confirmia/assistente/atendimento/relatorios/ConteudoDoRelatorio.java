@@ -8,6 +8,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 
+import br.com.confirmia.assistente.atendimento.agenda.IndicadoresDaAgendaOut;
+
 /**
  * O que um relatório guarda e mostra (spec R, D4 e D12): a lista fechada de chaves, só números, datas e o texto fixo do marco. Nada de nome, telefone, procedimento
  * nem trecho de conversa: nenhum campo aqui carrega texto de contato, e a consulta que alimenta o relatório nunca lê o texto das mensagens. {@code retomadas} e
@@ -15,11 +17,21 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
  * (spec R, R3, D7), e só com a chave ligada: nos outros tipos as duas chaves nem aparecem; sem o valor médio ou sem a V, a conta é {@code null} (a chave some) e o motivo diz por quê.
  */
 @JsonPropertyOrder({"desde", "ate", "dias", "abertura", "numeros", "retomadas", "proximos_passos", "mapa_hora", "conta_em_reais",
-		"conta_em_reais_motivo"})
+		"conta_em_reais_motivo", "agenda"})
 public record ConteudoDoRelatorio(String desde, String ate, int dias, @Nullable String abertura, Numeros numeros, @Nullable Retomadas retomadas,
 		@JsonProperty("proximos_passos") @Nullable ProximosPassos proximosPassos, @JsonProperty("mapa_hora") List<List<Integer>> mapaHora,
 		@JsonProperty("conta_em_reais") @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable ContaEmReais contaEmReais,
-		@JsonProperty("conta_em_reais_motivo") @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable String contaEmReaisMotivo) {
+		@JsonProperty("conta_em_reais_motivo") @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable String contaEmReaisMotivo,
+		@JsonInclude(JsonInclude.Include.NON_NULL) @Nullable AgendaDoRelatorio agenda) {
+
+	/**
+	 * O bloco "Agenda" (spec AG8, DG8.5): marcados por origem, os marcados pela IA fora do horário, faltas e taxa e os horários recuperados pela lista de espera. Só existe quando a função da agenda
+	 * estava ligada no mês; sem ele a chave nem aparece e o relatório é o de sempre. Só números.
+	 */
+	public record AgendaDoRelatorio(IndicadoresDaAgendaOut.PorOrigem marcados, @JsonProperty("fora_do_horario") IndicadoresDaAgendaOut.ForaDoHorario foraDoHorario,
+			IndicadoresDaAgendaOut.Faltas faltas, @JsonProperty("recuperados_pela_espera") long recuperadosPelaEspera) {
+	}
+
 
 	/** Por que o bloco da conta em reais não vem (spec R, R3, D7): a clínica ainda não informou o valor médio, ou não há como contar avaliações (sem a spec V). */
 	public static final String SEM_VALOR_MEDIO = "sem_valor_medio";

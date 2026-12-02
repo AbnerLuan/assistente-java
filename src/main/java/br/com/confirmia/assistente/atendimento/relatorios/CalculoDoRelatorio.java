@@ -11,9 +11,12 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.atendimento.agenda.AgendaNosIndicadores;
+import br.com.confirmia.assistente.atendimento.agenda.IndicadoresDaAgendaOut;
 import br.com.confirmia.assistente.atendimento.indicadores.CalculoDosIndicadores;
 import br.com.confirmia.assistente.atendimento.indicadores.PeriodoDosIndicadores;
 import br.com.confirmia.assistente.atendimento.indicadores.PeriodoDosIndicadores.Periodo;
+import br.com.confirmia.assistente.atendimento.relatorios.ConteudoDoRelatorio.AgendaDoRelatorio;
 import br.com.confirmia.assistente.atendimento.relatorios.ConteudoDoRelatorio.ContaEmReais;
 import br.com.confirmia.assistente.atendimento.relatorios.ConteudoDoRelatorio.ProximosPassos;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
@@ -37,11 +40,13 @@ public class CalculoDoRelatorio {
 
 	private final ObjectProvider<NumerosDaVenda> venda;
 	private final ObjectProvider<ConfigDoRelatorio> config;
+	private final AgendaNosIndicadores agenda;
 
-	CalculoDoRelatorio(CalculoDosIndicadores calculo, ObjectProvider<NumerosDaVenda> venda, ObjectProvider<ConfigDoRelatorio> config) {
+	CalculoDoRelatorio(CalculoDosIndicadores calculo, ObjectProvider<NumerosDaVenda> venda, ObjectProvider<ConfigDoRelatorio> config, AgendaNosIndicadores agenda) {
 		this.calculo = calculo;
 		this.venda = venda;
 		this.config = config;
+		this.agenda = agenda;
 	}
 
 	/** O período pedido, com as regras e o 422 da spec 15 (desde depois de ate, mais de 90 dias, data inválida); sem as datas, os últimos 7 dias. */
@@ -98,7 +103,16 @@ public class CalculoDoRelatorio {
 			}
 		}
 		return new ConteudoDoRelatorio(periodo.desde().toString(), periodo.ate().toString(), periodo.dias(), abertura, numeros,
-				leitor == null ? null : leitor.retomadas(periodo), proximosPassos, mapaDeHora(indicadores), conta, motivo);
+				leitor == null ? null : leitor.retomadas(periodo), proximosPassos, mapaDeHora(indicadores), conta, motivo, numeroId == null ? blocoDaAgenda(periodo) : null);
+	}
+
+	/** O bloco da agenda (spec AG8, DG8.5): só do cliente inteiro e só se a função estava ligada no período; senão {@code null} e o relatório é o de sempre. */
+	private @Nullable AgendaDoRelatorio blocoDaAgenda(Periodo periodo) {
+		if (!agenda.noPeriodo(periodo.desde(), periodo.ate())) {
+			return null;
+		}
+		var i = IndicadoresDaAgendaOut.de(periodo.desde().toString(), periodo.ate().toString(), periodo.dias(), agenda.calcular(periodo.desde(), periodo.ate()));
+		return new AgendaDoRelatorio(i.marcados(), i.foraDoHorario(), i.faltas(), i.recuperadosPelaEspera());
 	}
 
 	/** Avaliações (marcadas e pré-agendadas) × valor médio, em centavos, sem estourar o {@code long} (nem a precisão do painel): acima do teto, o teto. */

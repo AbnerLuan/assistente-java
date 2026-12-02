@@ -6665,6 +6665,117 @@
     "summary": "Faltas Da Agenda"
    }
   },
+  "/api/cliente/agenda/situacao": {
+   "get": {
+    "description": "A situacao da agenda do cliente para a ficha da equipe (spec AG8): ligada, agenda ativa, modo da IA, servicos, recursos por tipo, numeros apontados, grupo, confirmacao, lembrete, lista de espera e avisos ao dono. Com a funcao desligada responde ligada falso (nao 404). Funcao agenda (ver).",
+    "operationId": "situacao_da_agenda_api_cliente_agenda_situacao_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     }
+    },
+    "summary": "Situacao Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/uso-da-ia": {
+   "get": {
+    "description": "O uso da IA na agenda no periodo (spec AG8): pedidos com a agenda, voltas por pedido, custo por marcacao, comandos do grupo e envios ativos. So na sessao de acesso da equipe a um cliente; para a sessao do cliente, 403. Funcao agenda (ver).",
+    "operationId": "uso_da_ia_na_agenda_api_cliente_agenda_uso_da_ia_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "desde",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Desde"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ate",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ate"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Uso Da Ia Na Agenda"
+   }
+  },
   "/api/cliente/agenda/hoje": {
    "get": {
     "description": "Os numeros da agenda no Inicio (DAG3.13): total, confirmados e sem confirmacao do dia, pendentes de aprovacao (ate 5, de qualquer dia) e marcados pela IA nos ultimos 7 dias. Funcao agenda (ver).",
@@ -8275,6 +8386,85 @@
      }
     },
     "summary": "Indicadores Do Cliente Csv"
+   }
+  },
+  "/api/cliente/indicadores/agenda": {
+   "get": {
+    "description": "Os indicadores da agenda no periodo (spec AG8): marcados por origem, marcados pela IA fora do horario de atendimento (com feriado, fim de semana e noite), remarcados, cancelados, expirados, taxa de confirmacao, faltas, recuperados pela lista de espera e ocupacao por profissional. Mesmos periodos da O4 (desde e ate; sem datas, os ultimos 7 dias, no fuso da agenda). Funcao atendimento_indicadores (ver); com a funcao agenda desligada, 404.",
+    "operationId": "indicadores_da_agenda_api_cliente_indicadores_agenda_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "desde",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Desde"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ate",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ate"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Indicadores Da Agenda"
    }
   },
   "/api/cliente/indicadores/por-atendente": {

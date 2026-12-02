@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import br.com.confirmia.assistente.atendimento.ContagemDeTransferencias;
 import br.com.confirmia.assistente.atendimento.indicadores.CalculoDosIndicadores.Celula;
 import br.com.confirmia.assistente.atendimento.indicadores.PeriodoDosIndicadores.Periodo;
+import br.com.confirmia.assistente.atendimento.agenda.AgendaNosIndicadores;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
@@ -54,10 +55,12 @@ public class IndicadoresDoCliente {
 
 	private final CalculoDosIndicadores calculo;
 	private final SaudeESombra saudeESombra;
+	private final AgendaNosIndicadores agenda;
 
-	IndicadoresDoCliente(CalculoDosIndicadores calculo, SaudeESombra saudeESombra) {
+	IndicadoresDoCliente(CalculoDosIndicadores calculo, SaudeESombra saudeESombra, AgendaNosIndicadores agenda) {
 		this.calculo = calculo;
 		this.saudeESombra = saudeESombra;
+		this.agenda = agenda;
 	}
 
 	/** Os indicadores do período (e do número, se vier); sem número, todos os números do cliente. */
@@ -180,6 +183,12 @@ public class IndicadoresDoCliente {
 								celula.respondidasColaborador,
 								celula.totalDeTransferencias(), Estatistica.tempos(celula.esperas).medianaS()));
 			}
+		}
+		// Spec AG8 (DG8.4): com a função da agenda ligada, as linhas da agenda vêm depois de uma linha em branco; sem ela o CSV é o de sempre, byte a byte
+		var daAgenda = agenda.linhasDoCsv(periodo.desde(), periodo.ate());
+		if (!daAgenda.isEmpty()) {
+			corpo.append("\r\n");
+			daAgenda.forEach(linha -> escrever(corpo, linha));
 		}
 		return corpo.toString().getBytes(StandardCharsets.UTF_8);
 	}

@@ -557,6 +557,12 @@
   "GET /api/cliente/agenda/hoje": {
    "classe": "global"
   },
+  "GET /api/cliente/agenda/situacao": {
+   "classe": "global"
+  },
+  "GET /api/cliente/agenda/uso-da-ia": {
+   "classe": "global"
+  },
   "GET /api/cliente/agenda/faltas": {
    "classe": "global"
   },
@@ -634,6 +640,9 @@
   },
   "GET /api/cliente/indicadores.csv": {
    "classe": "lista"
+  },
+  "GET /api/cliente/indicadores/agenda": {
+   "classe": "global"
   },
   "GET /api/cliente/indicadores/por-atendente": {
    "classe": "lista"
