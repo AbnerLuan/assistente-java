@@ -36,12 +36,14 @@ class AvisosDoDia {
 	private final EnviosDaAgenda envios;
 	private final AvisoAoGrupoDaAgenda grupo;
 	private final AvisosDaAgenda avisos;
+	private final AvisosAoDono dono;
 
-	AvisosDoDia(ConsultasDaAgenda consultas, EnviosDaAgenda envios, AvisoAoGrupoDaAgenda grupo, AvisosDaAgenda avisos) {
+	AvisosDoDia(ConsultasDaAgenda consultas, EnviosDaAgenda envios, AvisoAoGrupoDaAgenda grupo, AvisosDaAgenda avisos, AvisosAoDono dono) {
 		this.consultas = consultas;
 		this.envios = envios;
 		this.grupo = grupo;
 		this.avisos = avisos;
+		this.dono = dono;
 	}
 
 	private String linha(CompromissoVisto v, ZoneId fuso) {
@@ -59,7 +61,13 @@ class AvisosDoDia {
 			return;
 		}
 		LocalDate hoje = agora.atZone(fuso).toLocalDate();
-		List<CompromissoVisto> pendentes = consultas.semConfirmacao(agenda.idGravado(), hoje).stream().filter(v -> doNumero.test(v.compromisso())).toList();
+		List<CompromissoVisto> todos = consultas.semConfirmacao(agenda.idGravado(), hoje);
+		// O dono recebe a agenda inteira (uma vez por dia e telefone), com ou sem grupo (AG7, DG7.10)
+		if (!todos.isEmpty()) {
+			String textoDoDono = TextosDaAgenda.semConfirmacaoHoje(todos.stream().map(v -> linha(v, fuso)).toList());
+			dono.avisarDoDia(hoje, SEM_CONFIRMACAO, () -> textoDoDono);
+		}
+		List<CompromissoVisto> pendentes = todos.stream().filter(v -> doNumero.test(v.compromisso())).toList();
 		if (pendentes.isEmpty() || !grupo.podeAvisar(numeroId)) {
 			return;
 		}

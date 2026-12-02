@@ -136,7 +136,7 @@ final class CanalEvolution implements CanalDoNumero {
 			if (Thread.currentThread().isInterrupted()) {
 				throw new CancellationException("envio interrompido");
 			}
-			log.error("Falha ao enviar mensagem pela Evolution (instância {}) para {}", instancia, jid, erro);
+			log.error("Falha ao enviar mensagem pela Evolution (instância {}) para {}", instancia, mascarado(jid), erro);
 			// A conexão nem abriu, ou a Evolution recusou o pedido (3xx e 4xx): a mensagem não saiu
 			boolean recusado = erro instanceof StatusRecusado s && s.status < 500;
 			boolean incerto = !(erro instanceof ConnectException || erro instanceof UnknownHostException)
@@ -148,7 +148,7 @@ final class CanalEvolution implements CanalDoNumero {
 		}
 		String waMsgId = idDaResposta(r.corpo());
 		if (waMsgId == null) {
-			log.warn("A Evolution não devolveu o key.id do envio para {}: o eco será reconhecido pelo texto", jid);
+			log.warn("A Evolution não devolveu o key.id do envio para {}: o eco será reconhecido pelo texto", mascarado(jid));
 			canais.emDuvida.registrar(numeroId, jid, texto);
 			return new Envio(true, null);
 		}
@@ -159,7 +159,7 @@ final class CanalEvolution implements CanalDoNumero {
 		}
 		catch (Exception erro) {
 			// A mensagem já saiu: o envio continua valendo, só o eco dela não será reconhecido
-			log.error("Falha ao registrar o envio {} para {}", waMsgId, jid, erro);
+			log.error("Falha ao registrar o envio {} para {}", waMsgId, mascarado(jid), erro);
 		}
 		return new Envio(true, waMsgId);
 	}
@@ -346,5 +346,13 @@ final class CanalEvolution implements CanalDoNumero {
 			ids.add(lid);
 		}
 		return ids;
+	}
+
+	/** O jid para o log sem o telefone inteiro: só o sufixo e os 4 últimos dígitos do número. */
+	static String mascarado(String jid) {
+		int arroba = jid.indexOf('@');
+		String numero = arroba < 0 ? jid : jid.substring(0, arroba);
+		String resto = arroba < 0 ? "" : jid.substring(arroba);
+		return "***" + (numero.length() <= 4 ? numero : numero.substring(numero.length() - 4)) + resto;
 	}
 }

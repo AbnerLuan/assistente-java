@@ -36,9 +36,11 @@ class AvisosAoDono {
 	private final TravasDeEnvio travas;
 	private final FreiosDaAgenda freios;
 	private final Clock relogio;
+	private final org.springframework.jdbc.core.simple.JdbcClient jdbc;
 
 	AvisosAoDono(AvisosDaAgenda avisos, ConsultasDaAgenda consultas, NumerosDoAgendador numeros, LocksDeConversa locks, TravasDeEnvio travas, FreiosDaAgenda freios,
-			Clock relogio) {
+			Clock relogio, org.springframework.jdbc.core.simple.JdbcClient jdbc) {
+		this.jdbc = jdbc;
 		this.avisos = avisos;
 		this.consultas = consultas;
 		this.numeros = numeros;
@@ -64,18 +66,33 @@ class AvisosAoDono {
 		return freios.dentroDaJanela(relogio.instant(), ZoneId.of(consultas.agenda().fuso()));
 	}
 
-	/** Avisa todos os telefones (os avisos do evento: sem reserva por dia). Nunca lança. */
-	void avisar(long numeroDoEvento, String texto) {
+	/** A chave estável das reservas do dono: o menor id dos números da agenda, esteja ele de pé ou não (quem envia pode mudar; a reserva não). */
+	private long numeroDaReserva() {
+		return consultas.numerosDaAgenda(consultas.agenda().idGravado()).stream().mapToLong(Long::longValue).min().orElse(-1L);
+	}
+
+	private boolean reservar(long numeroChave, java.time.LocalDate dia, String tipo, String destino) {
+		return jdbc.sql("INSERT INTO agenda_aviso_do_dia (numero_id, dia, tipo, enviado_em, destino) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING")
+				.params(numeroChave, dia, tipo, java.time.OffsetDateTime.ofInstant(relogio.instant(), java.time.ZoneOffset.UTC), destino).update() > 0;
+	}
+
+	/**
+	 * O aviso de um evento aos telefones do dono (DG7.10), independente do grupo: uma reserva por (evento, telefone) e os mesmos freios (número de pé, janela de 08:00 às 20:00; fora dela, nada é
+	 * reservado nem enviado). Nunca lança.
+	 */
+	void avisarEvento(long eventoId, String texto) {
 		try {
-			if (!dentroDaJanela()) {
-				return;
-			}
+			var telefones = telefones();
 			long numero = numeroDeEnvio();
-			if (numero < 0) {
+			if (telefones.isEmpty() || numero < 0 || !dentroDaJanela()) {
 				return;
 			}
-			for (Telefone t : telefones()) {
-				enviarA(numero, t, texto);
+			long chave = numeroDaReserva();
+			java.time.LocalDate hoje = relogio.instant().atZone(ZoneId.of(consultas.agenda().fuso())).toLocalDate();
+			for (Telefone t : telefones) {
+				if (reservar(chave, hoje, "aviso_do_dono", "e" + eventoId + "-" + t.id())) {
+					enviarA(numero, t, texto);
+				}
 			}
 		}
 		catch (java.util.concurrent.CancellationException parando) {
@@ -84,6 +101,23 @@ class AvisosAoDono {
 		catch (RuntimeException falha) {
 			log.error("Agenda: falha ao avisar o dono ({})", falha.getClass().getSimpleName());
 		}
+	}
+
+	/** O aviso do dia (resumo, sem confirmação) aos telefones do dono: uma reserva por (dia, tipo, telefone), independente do número que envia. Devolve quantos saíram. */
+	int avisarDoDia(java.time.LocalDate dia, String tipo, java.util.function.Supplier<String> texto) {
+		long numero = numeroDeEnvio();
+		if (numero < 0 || !dentroDaJanela()) {
+			return 0;
+		}
+		long chave = numeroDaReserva();
+		int enviados = 0;
+		for (Telefone t : telefones()) {
+			if (reservar(chave, dia, tipo, String.valueOf(t.id()))) {
+				enviarA(numero, t, texto.get());
+				enviados++;
+			}
+		}
+		return enviados;
 	}
 
 	/** Um telefone; devolve se saiu. */

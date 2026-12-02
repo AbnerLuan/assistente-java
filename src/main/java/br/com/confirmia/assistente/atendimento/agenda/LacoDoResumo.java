@@ -30,8 +30,10 @@ class LacoDoResumo implements SmartLifecycle {
 	private final boolean tarefasDeFundo;
 	private volatile boolean rodando;
 	private volatile @Nullable Thread laco;
+	private final java.time.Clock relogio;
 
-	LacoDoResumo(PortaoDaAgenda portao, ResumoDaManha resumo, RecuperacaoDosComandosDoGrupo recuperacao, PropriedadesDasTarefasDoAtendimento tarefas) {
+	LacoDoResumo(PortaoDaAgenda portao, ResumoDaManha resumo, RecuperacaoDosComandosDoGrupo recuperacao, PropriedadesDasTarefasDoAtendimento tarefas, java.time.Clock relogio) {
+		this.relogio = relogio;
 		this.portao = portao;
 		this.resumo = resumo;
 		this.recuperacao = recuperacao;
@@ -44,12 +46,14 @@ class LacoDoResumo implements SmartLifecycle {
 			return;
 		}
 		rodando = true;
-		laco = Thread.ofVirtual().name("laco-do-resumo-da-agenda").start(ContextoDoCliente.propagar(this::rodar));
+		// Só o que estava aberto antes desta subida é de uma queda; um comando em curso (aberto depois) nunca é recuperado
+		var subida = relogio.instant();
+		laco = Thread.ofVirtual().name("laco-do-resumo-da-agenda").start(ContextoDoCliente.propagar(() -> rodar(subida)));
 	}
 
-	private void rodar() {
+	private void rodar(java.time.Instant subida) {
 		try {
-			recuperacao.recuperarEmCadaCliente();
+			recuperacao.recuperarEmCadaCliente(subida);
 		}
 		catch (CancellationException parando) {
 			return;

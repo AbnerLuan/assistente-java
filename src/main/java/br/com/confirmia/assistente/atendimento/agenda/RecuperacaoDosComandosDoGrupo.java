@@ -2,6 +2,7 @@ package br.com.confirmia.assistente.atendimento.agenda;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -36,17 +37,17 @@ public class RecuperacaoDosComandosDoGrupo {
 		this.relogio = relogio;
 	}
 
-	public int recuperarEmCadaCliente() {
+	public int recuperarEmCadaCliente(Instant subida) {
 		var total = new AtomicInteger();
-		percurso.paraCada(Alcance.ATIVOS, "agenda: recuperação dos comandos do grupo", cliente -> total.addAndGet(recuperar()));
+		percurso.paraCada(Alcance.ATIVOS, "agenda: recuperação dos comandos do grupo", cliente -> total.addAndGet(recuperar(subida)));
 		return total.get();
 	}
 
-	/** No cliente do contexto: devolve quantos comandos em aberto encontrou. */
-	public int recuperar() {
+	/** No cliente do contexto: devolve quantos comandos em aberto, abertos antes de {@code subida} (o instante em que esta instância subiu; nunca um em curso), encontrou. */
+	public int recuperar(Instant subida) {
 		var recente = relogio.instant().minus(Duration.ofMinutes(RECUPERAR_ATE_MIN));
 		int n = 0;
-		for (var c : comandos.abertos()) {
+		for (var c : comandos.abertos(subida)) {
 			n++;
 			try {
 				if (c.resposta() == null && c.criadoEm().isAfter(recente)) {

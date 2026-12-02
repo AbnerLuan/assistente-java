@@ -51,6 +51,9 @@ ALTER TABLE agenda ADD COLUMN resumo_hora text NOT NULL DEFAULT '07:30' CHECK (r
 ALTER TABLE agenda_aviso_do_dia ADD COLUMN destino text NOT NULL DEFAULT 'grupo' CHECK (char_length(destino) BETWEEN 1 AND 20);
 ALTER TABLE agenda_aviso_do_dia DROP CONSTRAINT agenda_aviso_do_dia_pkey;
 ALTER TABLE agenda_aviso_do_dia ADD PRIMARY KEY (tenant_id, numero_id, dia, tipo, destino);
+-- o aviso de um evento ao telefone do dono (independente do grupo) reserva aqui, com o destino 'e<evento>-<telefone>'
+ALTER TABLE agenda_aviso_do_dia DROP CONSTRAINT agenda_aviso_do_dia_tipo_check;
+ALTER TABLE agenda_aviso_do_dia ADD CONSTRAINT agenda_aviso_do_dia_tipo_check CHECK (tipo IN ('sem_confirmacao', 'teto', 'resumo_da_manha', 'aviso_do_dono'));
 
 ALTER TABLE uso DROP CONSTRAINT uso_tipo_check;
 ALTER TABLE uso ADD CONSTRAINT uso_tipo_check

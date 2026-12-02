@@ -40,6 +40,10 @@ class TelefonesDoDono {
 	/** {@link ContatosIgnorados.Invalido} no telefone ruim; {@link ContatosIgnorados.ListaCheia} se algum número está com 200; {@code limite_de_telefones} e {@code telefone_repetido} da agenda. */
 	Telefone adicionar(String bruto, @Nullable Long usuarioId) {
 		String telefone = ContatosIgnorados.normalizar(bruto);
+		// O aviso vai ao privado de uma pessoa: só dígitos (8 a 20), nunca um @lid nem um grupo
+		if (!telefone.matches("[0-9]{8,20}")) {
+			throw new ContatosIgnorados.Invalido("contato", "Informe um telefone com DDD, só com números.");
+		}
 		Telefone novo = avisos.adicionarTelefone(telefone, usuarioId);
 		var feitos = new ArrayList<Long>();
 		try {
@@ -71,5 +75,31 @@ class TelefonesDoDono {
 			ignorados.removerCriadoPor(numeroId, removido.get().telefone(), CRIADO_POR);
 		}
 		return true;
+	}
+
+	/**
+	 * Põe os telefones do dono na lista de ignorados de todo número da agenda, inclusive os que foram apontados para ela depois do cadastro (nunca a IA atende o dono). Idempotente; lista cheia ou
+	 * telefone já ignorado pela equipe ficam como estão. Nunca lança.
+	 */
+	void sincronizar() {
+		try {
+			var lista = avisos.telefones();
+			if (lista.isEmpty()) {
+				return;
+			}
+			for (long numeroId : numeros()) {
+				for (var t : lista) {
+					try {
+						ignorados.incluir(numeroId, t.telefone(), APELIDO, CRIADO_POR);
+					}
+					catch (ContatosIgnorados.Repetido | ContatosIgnorados.ListaCheia jaTem) {
+						// fica como está
+					}
+				}
+			}
+		}
+		catch (RuntimeException falha) {
+			org.slf4j.LoggerFactory.getLogger(TelefonesDoDono.class).error("Agenda: falha ao sincronizar os telefones do dono ({})", falha.getClass().getSimpleName());
+		}
 	}
 }

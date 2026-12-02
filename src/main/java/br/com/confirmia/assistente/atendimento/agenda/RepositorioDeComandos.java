@@ -80,9 +80,9 @@ class RepositorioDeComandos {
 		jdbc.sql("UPDATE agenda_comando SET desfecho = coalesce(desfecho, ?) WHERE id = ?").params(desfecho, id).update();
 	}
 
-	List<Aberto> abertos() {
-		return jdbc.sql("SELECT id, numero_id, grupo_jid, resposta, criado_em FROM agenda_comando WHERE concluido_em IS NULL ORDER BY id")
-				.query((rs, i) -> new Aberto(rs.getLong("id"), rs.getLong("numero_id"), rs.getString("grupo_jid"), rs.getString("resposta"),
+	List<Aberto> abertos(Instant antesDe) {
+		return jdbc.sql("SELECT id, numero_id, grupo_jid, resposta, criado_em FROM agenda_comando WHERE concluido_em IS NULL AND criado_em < ? ORDER BY id")
+				.param(ts(antesDe)).query((rs, i) -> new Aberto(rs.getLong("id"), rs.getLong("numero_id"), rs.getString("grupo_jid"), rs.getString("resposta"),
 						rs.getObject("criado_em", OffsetDateTime.class).toInstant()))
 				.list();
 	}

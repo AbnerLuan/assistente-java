@@ -112,7 +112,7 @@ class EnviarTextoTest extends BaseComEvolution {
 
 		assertThat(envio).isEqualTo(new Envio(true, null));
 		assertThat(envio.waMsgId()).isNull();
-		assertThat(log.tem("WARNING", "A Evolution não devolveu o key.id do envio para " + DESTINO
+		assertThat(log.tem("WARNING", "A Evolution não devolveu o key.id do envio para " + CanalEvolution.mascarado(DESTINO)
 				+ ": o eco será reconhecido pelo texto")).isTrue();
 		assertThat(enviadasRegistradas(idPrincipal)).isEmpty();
 		assertThat(emDuvida.quantos()).isEqualTo(1);
@@ -128,7 +128,7 @@ class EnviarTextoTest extends BaseComEvolution {
 
 		assertThat(envio).isEqualTo(new Envio(true, "BOT1"));
 		assertThat(envio.waMsgId()).isEqualTo("BOT1");
-		assertThat(log.tem("ERROR", "Falha ao registrar o envio BOT1 para " + DESTINO)).isTrue();
+		assertThat(log.tem("ERROR", "Falha ao registrar o envio BOT1 para " + CanalEvolution.mascarado(DESTINO))).isTrue();
 		assertThat(enviadasRegistradas(idPrincipal)).isEmpty();
 		// a mensagem saiu mesmo assim, e não é "em dúvida": o id veio
 		assertThat(evo.chamadas("sendtext")).hasSize(1);

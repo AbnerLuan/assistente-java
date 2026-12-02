@@ -154,7 +154,9 @@ public class EntradaDoGrupo {
 
 	/** O número de menor id ativo com este grupo interno (DG7.2). */
 	private long numeroQueTrata(String grupo) {
-		return jdbc.sql("SELECT min(c.numero_id) FROM atendimento_config c JOIN numero n ON n.id = c.numero_id WHERE c.grupo_interno_jid = ? AND n.ativo").param(grupo)
+		// Só quem pode tratar: ativo, apontado para a agenda e de pé (um número desconectado ou sem agenda não segura o grupo)
+		return jdbc.sql("SELECT min(c.numero_id) FROM atendimento_config c JOIN numero n ON n.id = c.numero_id JOIN agenda_numero an ON an.numero_id = n.id "
+				+ "WHERE c.grupo_interno_jid = ? AND n.ativo AND n.status <> 'desconectado'").param(grupo)
 				.query(Long.class).optional().orElse(-1L);
 	}
 }

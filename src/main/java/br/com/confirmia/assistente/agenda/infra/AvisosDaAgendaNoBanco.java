@@ -142,6 +142,9 @@ class AvisosDaAgendaNoBanco implements AvisosDaAgenda {
 	@Override
 	public Telefone adicionarTelefone(String telefone, @Nullable Long usuarioId) {
 		portao.exigir();
+		if (!telefone.matches("[0-9]{8,20}")) {
+			throw new ErrosDeValidacao(java.util.Map.of("telefone", "informe só os dígitos do telefone, com DDD"));
+		}
 		return java.util.Objects.requireNonNull(transacao.execute(status -> {
 			Long agendaId = jdbc.sql("SELECT id FROM agenda ORDER BY criada_pelo_padrao DESC, id LIMIT 1 FOR UPDATE").query(Long.class).optional()
 					.orElseThrow(() -> new ErroDaAgenda("nao_encontrado"));

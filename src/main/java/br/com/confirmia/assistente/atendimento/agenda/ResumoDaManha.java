@@ -21,7 +21,6 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.agenda.Agenda;
 import br.com.confirmia.assistente.agenda.AvisosDaAgenda;
-import br.com.confirmia.assistente.agenda.AvisosDaAgenda.Telefone;
 import br.com.confirmia.assistente.agenda.CompromissoVisto;
 import br.com.confirmia.assistente.agenda.Compromisso;
 import br.com.confirmia.assistente.agenda.ConsultasDaAgenda;
@@ -56,18 +55,20 @@ public class ResumoDaManha {
 	private final AvisosDaAgenda avisos;
 	private final AvisoAoGrupoDaAgenda grupo;
 	private final AvisosAoDono dono;
+	private final TelefonesDoDono telefones;
 	private final NumerosDoAgendador numeros;
 	private final JdbcClient jdbc;
 	private final Clock relogio;
 
 	ResumoDaManha(PercursoDosClientes percurso, PortaoDaAgenda portao, ConsultasDaAgenda consultas, AvisosDaAgenda avisos, AvisoAoGrupoDaAgenda grupo, AvisosAoDono dono,
-			NumerosDoAgendador numeros, JdbcClient jdbc, Clock relogio) {
+			TelefonesDoDono telefones, NumerosDoAgendador numeros, JdbcClient jdbc, Clock relogio) {
 		this.percurso = percurso;
 		this.portao = portao;
 		this.consultas = consultas;
 		this.avisos = avisos;
 		this.grupo = grupo;
 		this.dono = dono;
+		this.telefones = telefones;
 		this.numeros = numeros;
 		this.jdbc = jdbc;
 		this.relogio = relogio;
@@ -105,6 +106,7 @@ public class ResumoDaManha {
 		catch (ErroDaAgenda semAgenda) {
 			return 0;
 		}
+		telefones.sincronizar();
 		if (!agenda.ativa() || !avisos.ligado("resumo")) {
 			return 0;
 		}
@@ -117,33 +119,30 @@ public class ResumoDaManha {
 		if (consultas.diasSemExpediente(hoje, hoje).contains(hoje)) {
 			return 0;
 		}
+		// Passada a hora do resumo mais 2 h, o do dia é pulado (decisão da AG7: um resumo da manhã às 15 h não ajuda ninguém)
+		if (agora.toLocalTime().isAfter(LocalTime.parse(avisos.resumoHora()).plusHours(2))) {
+			return 0;
+		}
 		List<Long> ids = consultas.numerosDaAgenda(agenda.idGravado()).stream().sorted().toList();
-		String texto = null;
+		String[] texto = {null};
+		java.util.function.Supplier<String> montado = () -> texto[0] == null ? (texto[0] = montar(agenda, hoje, fuso)) : texto[0];
 		int enviados = 0;
+		// Uma vez por grupo e dia (não por número): a chave é o menor id dos números do grupo, esteja ele de pé ou não; quem envia é o menor de pé
+		var porGrupo = new LinkedHashMap<String, List<Long>>();
 		for (long numeroId : ids) {
-			if (numeros.parado(numeroId) || !grupo.podeAvisar(numeroId)) {
-				continue;
+			String g = grupo.grupoDe(numeroId);
+			if (g != null) {
+				porGrupo.computeIfAbsent(g, k -> new ArrayList<>()).add(numeroId);
 			}
-			if (reservar(numeroId, hoje, "grupo")) {
-				if (texto == null) {
-					texto = montar(agenda, hoje, fuso);
-				}
-				grupo.avisarODia(numeroId, texto);
+		}
+		for (List<Long> doGrupo : porGrupo.values()) {
+			long envia = doGrupo.stream().filter(n -> !numeros.parado(n) && grupo.podeAvisar(n)).findFirst().orElse(-1L);
+			if (envia >= 0 && reservar(doGrupo.getFirst(), hoje, "grupo")) {
+				grupo.avisarODia(envia, montado.get());
 				enviados++;
 			}
 		}
-		long numeroDoDono = dono.numeroDeEnvio();
-		if (numeroDoDono >= 0 && dono.dentroDaJanela()) {
-			for (Telefone t : dono.telefones()) {
-				if (reservar(numeroDoDono, hoje, String.valueOf(t.id()))) {
-					if (texto == null) {
-						texto = montar(agenda, hoje, fuso);
-					}
-					dono.enviarA(numeroDoDono, t, texto);
-					enviados++;
-				}
-			}
-		}
+		enviados += dono.avisarDoDia(hoje, TIPO, montado);
 		return enviados;
 	}
 

@@ -35,7 +35,7 @@ class ConexaoRecusadaTest extends BaseDeEnvio {
 		assertThat(ref[0].waMsgId()).isNull();
 		assertThat(ref[0].incerto()).isFalse();
 		assertThat(ref[0].recusado()).isFalse();
-		assertThat(log.tem("ERROR", "Falha ao enviar mensagem pela Evolution (instância " + principal() + ") para " + DESTINO))
+		assertThat(log.tem("ERROR", "Falha ao enviar mensagem pela Evolution (instância " + principal() + ") para " + CanalEvolution.mascarado(DESTINO)))
 				.isTrue();
 		assertThat(enviadasRegistradas(idPrincipal)).isEmpty();
 		assertThat(emDuvida.quantos()).isZero();
