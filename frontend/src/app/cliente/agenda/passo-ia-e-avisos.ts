@@ -4,7 +4,7 @@ import { mensagemErro } from '../../shared/erro';
 import { AgendaConfigService } from './agenda-config.service';
 import { AgendaConfigIn, ConfiguracaoDaAgendaOut, ModoDaIa } from './agenda.tipos';
 import { AcoesDoPasso, PassoDaAgenda } from './passo-base';
-import { EXEMPLO_DA_CONFIRMACAO, EXEMPLO_DO_LEMBRETE, LIMITE_DO_TEXTO, conferirModelo, montarTexto } from './modelo-de-texto';
+import { LIMITE_DO_TEXTO, conferirModelo, exemploDaConfirmacao, exemploDoLembrete, montarTexto } from './modelo-de-texto';
 import { errosDoServidor } from './validacoes-da-agenda';
 
 export const MOTIVO_DE_NAO_LIGAR = 'Para ligar a agenda, cadastre pelo menos um serviço e um horário.';
@@ -119,6 +119,7 @@ export function podeLigar(config: ConfiguracaoDaAgendaOut): boolean {
             </select>
           </div>
 
+          @if (pedirConfirmacao()) {
           <div class="otz-campo">
             <label class="otz-campo__rotulo" for="ag-aviso-hora">Hora do aviso à equipe: quem ainda não confirmou</label>
             <input
@@ -135,6 +136,7 @@ export function podeLigar(config: ConfiguracaoDaAgendaOut): boolean {
               <p class="otz-campo__erro" id="ag-aviso-hora-erro" data-erro-campo>{{ msg }}</p>
             }
           </div>
+          }
 
           <label class="agenda-opcao">
             <input type="checkbox" data-lista-de-espera [checked]="listaDeEspera()" (change)="listaDeEspera.set($any($event.target).checked)" />
@@ -160,12 +162,12 @@ export function podeLigar(config: ConfiguracaoDaAgendaOut): boolean {
               [maxLength]="limite"
               [value]="textoConfirmacao()"
               [attr.aria-invalid]="erroDoTexto('texto_confirmacao') ? 'true' : null"
-              [attr.aria-describedby]="'ag-texto-confirmacao-ajuda'"
+              [attr.aria-describedby]="erroDoTexto('texto_confirmacao') ? 'ag-texto-confirmacao-ajuda ag-texto-confirmacao-erro' : 'ag-texto-confirmacao-ajuda'"
               (input)="textoConfirmacao.set(valorDe($event))"
             ></textarea>
             <p class="otz-kpi__referencia" id="ag-texto-confirmacao-ajuda">{{ restante(textoConfirmacao()) }} caracteres restantes</p>
             @if (erroDoTexto('texto_confirmacao'); as msg) {
-              <p class="otz-campo__erro" data-erro-campo>{{ msg }}</p>
+              <p class="otz-campo__erro" id="ag-texto-confirmacao-erro" data-erro-campo>{{ msg }}</p>
             }
             <p class="otz-kpi__referencia" data-previa-confirmacao><strong>Prévia:</strong> {{ previaDaConfirmacao() }}</p>
           </div>
@@ -180,12 +182,12 @@ export function podeLigar(config: ConfiguracaoDaAgendaOut): boolean {
               [maxLength]="limite"
               [value]="textoLembrete()"
               [attr.aria-invalid]="erroDoTexto('texto_lembrete') ? 'true' : null"
-              [attr.aria-describedby]="'ag-texto-lembrete-ajuda'"
+              [attr.aria-describedby]="erroDoTexto('texto_lembrete') ? 'ag-texto-lembrete-ajuda ag-texto-lembrete-erro' : 'ag-texto-lembrete-ajuda'"
               (input)="textoLembrete.set(valorDe($event))"
             ></textarea>
             <p class="otz-kpi__referencia" id="ag-texto-lembrete-ajuda">{{ restante(textoLembrete()) }} caracteres restantes</p>
             @if (erroDoTexto('texto_lembrete'); as msg) {
-              <p class="otz-campo__erro" data-erro-campo>{{ msg }}</p>
+              <p class="otz-campo__erro" id="ag-texto-lembrete-erro" data-erro-campo>{{ msg }}</p>
             }
             <p class="otz-kpi__referencia" data-previa-lembrete><strong>Prévia:</strong> {{ previaDoLembrete() }}</p>
           </div>
@@ -253,8 +255,8 @@ export class PassoIaEAvisos extends PassoDaAgenda {
   protected readonly erros = signal<Record<string, string>>({});
 
   // A prévia usa um compromisso de exemplo (nenhum dado de contato real)
-  protected readonly previaDaConfirmacao = computed(() => montarTexto(this.textoConfirmacao(), 'confirmacao', EXEMPLO_DA_CONFIRMACAO));
-  protected readonly previaDoLembrete = computed(() => montarTexto(this.textoLembrete(), 'lembrete', EXEMPLO_DO_LEMBRETE));
+  protected readonly previaDaConfirmacao = computed(() => montarTexto(this.textoConfirmacao(), 'confirmacao', exemploDaConfirmacao()));
+  protected readonly previaDoLembrete = computed(() => montarTexto(this.textoLembrete(), 'lembrete', exemploDoLembrete()));
   protected readonly ligavel = computed(() => podeLigar(this.config()));
   // O valor gravado fora da lista fixa entra na lista, para a tela não trocar o que está gravado
   protected readonly antecedencias = computed(() => comAtual(ANTECEDENCIAS, this.antecedencia(), (v) => ({ valor: v, rotulo: `${v} minutos` })));

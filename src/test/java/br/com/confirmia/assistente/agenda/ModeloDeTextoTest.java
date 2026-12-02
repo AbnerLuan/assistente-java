@@ -18,13 +18,13 @@ class ModeloDeTextoTest {
 
 	@Test
 	void falta_de_dia_ou_hora_chave_desconhecida_ou_aberta_e_o_tamanho_sao_erros_em_portugues() {
-		assertThat(ModeloDeTexto.conferir("só {dia}").erro()).isEqualTo("o texto precisa ter {dia} e {hora}");
-		assertThat(ModeloDeTexto.conferir("só {hora}").erro()).isEqualTo("o texto precisa ter {dia} e {hora}");
-		assertThat(ModeloDeTexto.conferir("{dia} {hora} {telefone}").erro()).startsWith("a chave {telefone} não existe");
-		assertThat(ModeloDeTexto.conferir("{dia} {hora} {nome").erro()).isEqualTo("tem uma chave { sem fechar: feche com }");
+		assertThat(ModeloDeTexto.conferir("só {dia}").erro()).isEqualTo("O texto precisa ter {dia} e {hora}");
+		assertThat(ModeloDeTexto.conferir("só {hora}").erro()).isEqualTo("O texto precisa ter {dia} e {hora}");
+		assertThat(ModeloDeTexto.conferir("{dia} {hora} {telefone}").erro()).startsWith("A chave {telefone} não existe");
+		assertThat(ModeloDeTexto.conferir("{dia} {hora} {nome").erro()).isEqualTo("Tem uma chave { sem fechar: feche com }");
 		assertThat(ModeloDeTexto.conferir("{dia} {hora} {{nome}}").erro()).contains("sem fechar");
 		assertThat(ModeloDeTexto.conferir("{dia} {hora} }").erro()).contains("sem abrir");
-		assertThat(ModeloDeTexto.conferir("   ").erro()).isEqualTo("informe de 1 a 300 caracteres, ou deixe em branco");
+		assertThat(ModeloDeTexto.conferir("   ").erro()).isEqualTo("Informe de 1 a 300 caracteres, ou deixe em branco");
 		assertThat(ModeloDeTexto.conferir("{dia}{hora}" + "x".repeat(290)).erro()).as("301").isNotNull();
 		assertThat(ModeloDeTexto.conferir("{dia}{hora}" + "x".repeat(289)).erro()).as("300 cabem").isNull();
 	}

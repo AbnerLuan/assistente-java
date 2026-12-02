@@ -65,7 +65,7 @@ export function desfechoDoAviso(saida: CancelarOut): string {
               </button>
             }
             <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/agenda/espera" data-espera>Lista de espera</a>
-            <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/agenda/faltas" data-faltas>Faltas</a>
+            <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/agenda/faltas" data-faltas-link>Faltas</a>
             @if (c.pode_configurar) {
               <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/agenda/configurar" data-configurar>Configurar</a>
             }

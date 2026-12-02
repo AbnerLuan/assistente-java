@@ -22,7 +22,7 @@ export function percentual(taxa: number): string {
   selector: 'app-faltas-da-agenda',
   imports: [RouterLink, NaoEncontradaPage],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['../cliente.css', './agenda.css'],
+  styleUrls: ['../cliente.css', './agenda.css', './cal-pagina.css'],
   template: `
     @if (naoEncontrada()) {
       <app-nao-encontrada-page />
@@ -34,7 +34,7 @@ export function percentual(taxa: number): string {
         </div>
       </div>
 
-      <div class="agenda-opcoes" role="group" aria-label="Período" data-periodos>
+      <div class="cal-visoes agenda-periodos" role="group" aria-label="Período" data-periodos>
         @for (a of atalhos; track a.valor) {
           <button
             type="button"
@@ -69,7 +69,7 @@ export function percentual(taxa: number): string {
       } @else if (relatorio(); as r) {
         <section class="otz-card" aria-labelledby="fal-resumo">
           <h2 class="otz-secao__titulo" id="fal-resumo">Resumo</h2>
-          <dl class="cal-detalhe" data-resumo>
+          <dl class="agenda-resumo" data-resumo>
             <dt>Compromissos que já passaram</dt>
             <dd data-total>{{ r.total }}</dd>
             <dt>Atendidos</dt>
@@ -77,7 +77,7 @@ export function percentual(taxa: number): string {
             <dt>Faltas</dt>
             <dd data-faltas>{{ r.faltas }}</dd>
             <dt>Taxa de faltas</dt>
-            <dd data-taxa>{{ pct(r.taxa) }}</dd>
+            <dd data-taxa>{{ taxa(r) }}</dd>
             <dt>Sem registro</dt>
             <dd data-sem-registro>{{ r.sem_registro }}</dd>
           </dl>
@@ -87,6 +87,7 @@ export function percentual(taxa: number): string {
         <section class="otz-card" aria-labelledby="fal-servicos">
           <h2 class="otz-secao__titulo" id="fal-servicos">Por serviço</h2>
           @if (r.por_servico.length) {
+            <div class="otz-tabela-rolagem">
             <table class="otz-tabela" data-por-servico>
               <thead>
                 <tr>
@@ -103,12 +104,13 @@ export function percentual(taxa: number): string {
                     <th scope="row">{{ s.nome }}</th>
                     <td>{{ s.total }}</td>
                     <td>{{ s.faltas }}</td>
-                    <td>{{ pct(s.taxa) }}</td>
+                    <td>{{ taxa(s) }}</td>
                     <td>{{ s.sem_registro }}</td>
                   </tr>
                 }
               </tbody>
             </table>
+            </div>
           } @else {
             <p class="otz-kpi__referencia" data-vazio>Nenhum compromisso passado neste período.</p>
           }
@@ -135,6 +137,11 @@ export class FaltasDaAgendaPage implements OnInit {
   protected readonly erro = signal<string | null>(null);
   protected readonly naoEncontrada = signal(false);
   protected readonly pct = percentual;
+
+  // Sem atendido nem falta no período não há taxa: "—" em vez de "0,0%"
+  protected taxa(x: { atendidos: number; faltas: number; taxa: number }): string {
+    return x.atendidos + x.faltas === 0 ? '—' : percentual(x.taxa);
+  }
 
   ngOnInit(): void {
     this.escolher(30);

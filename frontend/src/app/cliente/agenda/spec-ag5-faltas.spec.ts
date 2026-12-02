@@ -55,6 +55,26 @@ describe('Agenda: faltas (CAG5.10)', () => {
     expect(linhas[1]).toContain('Sem serviço');
   });
 
+  it('sem atendido nem falta no período a taxa aparece como "—", não 0,0%', async () => {
+    const { http } = preparar();
+    const fixture = TestBed.createComponent(FaltasDaAgendaPage);
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === `${BASE}/faltas`).flush({
+      ...RELATORIO,
+      total: 2,
+      atendidos: 0,
+      faltas: 0,
+      sem_registro: 2,
+      taxa: 0,
+      por_servico: [{ servico_id: 10, nome: 'Limpeza de pele', total: 2, atendidos: 0, faltas: 0, sem_registro: 2, taxa: 0 }],
+    });
+    await estabilizar(fixture, 3);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-taxa]')!.textContent).toContain('—');
+    expect(el.querySelector('[data-taxa]')!.textContent).not.toContain('0,0%');
+    expect(texto(el.querySelector('[data-servico-linha]') as HTMLElement)).not.toContain('0,0%');
+  });
+
   it('escolher 7 dias pede de novo com o período de 7 dias', async () => {
     const { http } = preparar();
     const fixture = TestBed.createComponent(FaltasDaAgendaPage);
