@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
+import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.agenda.Agenda;
 import br.com.confirmia.assistente.agenda.Recurso;
@@ -19,8 +20,11 @@ import br.com.confirmia.assistente.agenda.domain.CalculoDeOfertas.RecursoDaOfert
 import br.com.confirmia.assistente.agenda.domain.CalculoDeOfertas.Retrato;
 import br.com.confirmia.assistente.agenda.domain.Expediente;
 import br.com.confirmia.assistente.agenda.infra.RepositorioDaAgenda;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /** Monta o retrato que o cálculo do motor precisa (o único lugar que lê o banco para ele): regras da agenda, serviço, recursos elegíveis, ocupações e bloqueios da janela. */
+@Component
+@NoPerfilAtendimento
 final class RetratosDaAgenda {
 
 	/** O retrato e se falta recurso ativo de algum tipo que o serviço exige (nesse caso {@code recursos} do retrato vai vazio: nada é oferecido). */
@@ -44,8 +48,12 @@ final class RetratosDaAgenda {
 		return montar(agenda, servico, de, ate, null);
 	}
 
-	/** Como {@link #montar(Agenda, Servico, Instant, Instant)}, sem as ocupações de {@code ignorarCompromisso} (a prévia de mover não conflita com o próprio compromisso). */
 	Montado montar(Agenda agenda, Servico servico, Instant de, Instant ate, @Nullable Long ignorarCompromisso) {
+		return montar(agenda, servico, de, ate, ignorarCompromisso, null);
+	}
+
+	/** Como {@link #montar(Agenda, Servico, Instant, Instant)}, sem as ocupações de {@code ignorarCompromisso} (a prévia de mover não conflita com o próprio compromisso). */
+	Montado montar(Agenda agenda, Servico servico, Instant de, Instant ate, @Nullable Long ignorarCompromisso, @Nullable Long recursoFixo) {
 		ZoneId fuso = ZoneId.of(agenda.fuso());
 		Expediente expediente = Expediente.de(agenda.expedienteJson(), fuso);
 		List<Recurso> todos = repositorio.recursosDaAgenda(agenda.idGravado());
@@ -64,6 +72,16 @@ final class RetratosDaAgenda {
 						elegiveis.add(r);
 					}
 				}
+			}
+		}
+		if (recursoFixo != null) {
+			// quem atende já foi escolhido: o tipo dele só tem esse recurso (se ele não atende o serviço, nada é oferecido)
+			Recurso fixo = elegiveis.stream().filter(r -> recursoFixo.equals(r.id())).findFirst().orElse(null);
+			if (fixo == null) {
+				elegiveis.clear();
+			}
+			else {
+				elegiveis.removeIf(r -> r.tipo() == fixo.tipo() && !recursoFixo.equals(r.id()));
 			}
 		}
 		boolean falta = false;

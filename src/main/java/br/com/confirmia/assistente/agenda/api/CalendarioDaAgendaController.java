@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -68,42 +69,31 @@ class CalendarioDaAgendaController {
 	@GetMapping(BASE)
 	@SoNoAtendimento
 	@ExigePermissao(funcao = "agenda", nivel = "ver")
-	Map<String, Object> obter(HttpServletRequest requisicao) {
+	Object obter(HttpServletRequest requisicao) {
 		portao.exigir();
 		// Como abrir a configuração (DAG2.5): garante a agenda padrão, idempotente; quem só vê o calendário também chega aqui antes de alguém configurar
 		configuracao.garantirPadrao();
 		VisaoDaConfiguracao visao = consultas.configuracao();
 		Agenda agenda = visao.agenda();
 		Map<String, String> funcoes = funcoes(permissoes, (Sessao) Objects.requireNonNull(requisicao.getAttribute(Sessao.ATRIBUTO)));
-		var m = new LinkedHashMap<String, Object>();
-		var dados = new LinkedHashMap<String, Object>();
-		dados.put("fuso", agenda.fuso());
-		dados.put("ativa", agenda.ativa());
-		dados.put("passo_min", agenda.passoMin());
-		dados.put("expediente", ConfiguracaoDaAgendaJson.expediente(agenda.expedienteJson()));
-		m.put("agenda", dados);
-		m.put("recursos", visao.recursos().stream().filter(r -> r.recurso().ativo()).map(r -> {
-			var item = new LinkedHashMap<String, Object>();
-			item.put("id", r.recurso().id());
-			item.put("tipo", r.recurso().tipo().valor());
-			item.put("nome", r.recurso().nome());
-			item.put("ordem", r.recurso().ordem());
-			item.put("expediente", r.recurso().expedienteJson() == null ? null : ConfiguracaoDaAgendaJson.expediente(r.recurso().expedienteJson()));
-			return item;
-		}).toList());
-		m.put("servicos", visao.servicos().stream().filter(s -> s.servico().ativo()).map(s -> {
-			var item = new LinkedHashMap<String, Object>();
-			item.put("id", s.servico().id());
-			item.put("nome", s.servico().nome());
-			item.put("duracao_min", s.servico().duracaoMin());
-			item.put("recurso_ids", s.servico().recursoIds());
-			return item;
-		}).toList());
-		m.put("pode_configurar", "editar".equals(funcoes.get("cliente_config")));
-		m.put("pode_avisar_contato", "editar".equals(funcoes.get(PortaoDaAgenda.FUNCAO)) && "editar".equals(funcoes.get("atendimento_envio")));
-		m.put("pode_abrir_conversa", funcoes.containsKey("atendimento_conversas"));
-		m.put("hoje", relogio.instant().atZone(ZoneId.of(agenda.fuso())).toLocalDate().toString());
-		return m;
+		// O recurso desativado que ainda tem compromisso na janela segue na lista (marcado inativo): sem ele a coluna e os compromissos sumiriam da grade
+		var inativosEmUso = Set.copyOf(consultas.recursosInativosComCompromisso());
+		var recursos = visao.recursos().stream().filter(r -> r.recurso().ativo() || inativosEmUso.contains(r.recurso().id()))
+				.map(r -> new CalendarioOut.RecursoDoCalendarioOut(Objects.requireNonNull(r.recurso().id()), r.recurso().tipo().valor(), r.recurso().nome(),
+						r.recurso().ordem(),
+						r.recurso().expedienteJson() == null ? null : ConfiguracaoDaAgendaJson.expediente(r.recurso().expedienteJson()), r.recurso().ativo()))
+				.toList();
+		var servicos = visao.servicos().stream().filter(s -> s.servico().ativo())
+				.map(s -> new CalendarioOut.ServicoDoCalendarioOut(Objects.requireNonNull(s.servico().id()),
+						s.servico().nome(), s.servico().duracaoMin(), s.servico().recursoIds()))
+				.toList();
+		return new CalendarioOut.CalendarioDaAgendaOut(
+				new CalendarioOut.DadosDaAgendaOut(agenda.fuso(), agenda.ativa(), agenda.passoMin(),
+						ConfiguracaoDaAgendaJson.expediente(agenda.expedienteJson())),
+				recursos, servicos,
+				"editar".equals(funcoes.get("cliente_config")),
+				"editar".equals(funcoes.get(PortaoDaAgenda.FUNCAO)) && "editar".equals(funcoes.get("atendimento_envio")),
+				funcoes.containsKey("atendimento_conversas"), relogio.instant().atZone(ZoneId.of(agenda.fuso())).toLocalDate().toString());
 	}
 
 	@GetMapping(BASE + "/compromissos")
@@ -133,7 +123,7 @@ class CalendarioDaAgendaController {
 	@GetMapping(BASE + "/bloqueios")
 	@SoNoAtendimento
 	@ExigePermissao(funcao = "agenda", nivel = "ver")
-	List<Map<String, Object>> bloqueios(HttpServletRequest requisicao) {
+	List<CalendarioOut.BloqueioOut> bloqueios(HttpServletRequest requisicao) {
 		portao.exigir();
 		var erros = new Erros();
 		LocalDate[] periodo = periodo(requisicao, erros);
@@ -169,7 +159,7 @@ class CalendarioDaAgendaController {
 	@GetMapping(BASE + "/horarios")
 	@SoNoAtendimento
 	@ExigePermissao(funcao = "agenda", nivel = "ver")
-	List<Map<String, Object>> horarios(HttpServletRequest requisicao) {
+	List<CalendarioOut.HorarioOut> horarios(HttpServletRequest requisicao) {
 		portao.exigir();
 		var erros = new Erros();
 		Long servicoId = Pydantic.inteiroDaConsulta(requisicao, erros, "servico_id", 1, MAIOR_ID);
@@ -178,21 +168,23 @@ class CalendarioDaAgendaController {
 		}
 		LocalDate data = dataDaConsulta(requisicao, erros, "data");
 		Long recursoId = Pydantic.inteiroDaConsulta(requisicao, erros, "recurso_id", 1, MAIOR_ID);
+		Long compromissoId = Pydantic.inteiroDaConsulta(requisicao, erros, "compromisso_id", 1, MAIOR_ID);
 		erros.lancarSeHouver();
 		Agenda agenda = consultas.agenda();
 		ZoneId fuso = ZoneId.of(agenda.fuso());
 		var de = Objects.requireNonNull(data).atStartOfDay(fuso).toInstant();
 		var ate = data.plusDays(1).atStartOfDay(fuso).toInstant();
 		// Um dia só: sem o limite de 2 por dia da oferta ao contato (DAG3.6); as sugestões seguem as regras de oferta
+		// recurso_id é quem a equipe escolheu: o motor só oferece com ele; compromisso_id (mover) não conta o próprio compromisso
 		var opcoes = motor.horariosLivres(
-				new ConsultaDeHorarios(Objects.requireNonNull(agenda.id()), Objects.requireNonNull(servicoId), de, ate, recursoId, null, SUGESTOES));
+				new ConsultaDeHorarios(agenda.idGravado(), Objects.requireNonNull(servicoId), de, ate, recursoId, null, SUGESTOES, recursoId, compromissoId));
 		return opcoes.stream().map(o -> CalendarioJson.horario(o, fuso)).toList();
 	}
 
 	@GetMapping(BASE + "/hoje")
 	@SoNoAtendimento
 	@ExigePermissao(funcao = "agenda", nivel = "ver")
-	Map<String, Object> hoje() {
+	CalendarioOut.HojeOut hoje() {
 		portao.exigir();
 		configuracao.garantirPadrao();
 		ZoneId fuso = ZoneId.of(consultas.agenda().fuso());

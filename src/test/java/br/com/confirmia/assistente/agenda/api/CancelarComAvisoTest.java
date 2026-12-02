@@ -43,7 +43,7 @@ class CancelarComAvisoTest extends BaseDoCalendario {
 		assertThat(corpo(r).get("compromisso").get("situacao").asString()).isEqualTo("cancelado");
 
 		assertThat(textosEnviados()).containsExactly(
-				"Olá, Ana Souza! Seu horário de Limpeza de pele sexta, 16/10, às 10:00 foi cancelado. Se quiser marcar outro, é só responder aqui.");
+				"Olá, Ana Souza! Seu horário de Limpeza de pele (sexta, 16/10, às 10:00) foi cancelado. Se quiser marcar outro, é só responder aqui.");
 		assertThat(textosEnviados().getFirst()).doesNotContain("dipirona");
 		assertThat(comoSuperusuario("SELECT count(*) FROM mensagem_enviada WHERE numero_id = " + NUMERO + " AND conversa_id = " + conversa))
 				.as("mensagem_enviada gravada").isEqualTo("1");
@@ -82,6 +82,32 @@ class CancelarComAvisoTest extends BaseDoCalendario {
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 		assertThat(corpo(r).get("aviso").asString()).isEqualTo("incerto");
 		assertThat(comoSuperusuario("SELECT situacao FROM agenda_compromisso WHERE id = " + id)).isEqualTo("cancelado");
+	}
+
+	@Test
+	void cag3_11_resposta_2xx_sem_key_id_ou_com_key_vazio_e_aviso_incerto_nunca_enviado() {
+		long conversa = conversa(JID_ANA, "Ana Souza");
+		for (String modo : new String[]{"sem_key_id", "key_vazio", "nao_json"}) {
+			evo.zerar();
+			evo.instancia(INSTANCIA, "open", "5500000000201@s.whatsapp.net");
+			evo.falhar("sendtext", modo);
+			long id = marcarDaConversa(conversa, "");
+			var r = post(recepcao, "/compromissos/" + id + "/cancelar", "{\"avisar_contato\":true}");
+			assertThat(status(r)).as(modo + ": " + texto(r)).isEqualTo(200);
+			assertThat(corpo(r).get("aviso").asString()).as(modo).isEqualTo("incerto");
+			assertThat(comoSuperusuario("SELECT situacao FROM agenda_compromisso WHERE id = " + id)).isEqualTo("cancelado");
+			comoSuperusuarioExecutar("UPDATE agenda_compromisso SET situacao = 'cancelado' WHERE id = " + id);
+		}
+	}
+
+	@Test
+	void cag3_11_contato_cujo_nome_e_so_o_telefone_recebe_ola_sem_nome() {
+		long conversa = conversa(JID_ANA, null);
+		long id = marcarDaConversa(conversa, "");
+		var r = post(recepcao, "/compromissos/" + id + "/cancelar", "{\"avisar_contato\":true}");
+		assertThat(corpo(r).get("aviso").asString()).isEqualTo("enviado");
+		assertThat(textosEnviados())
+				.containsExactly("Olá! Seu horário de Limpeza de pele (sexta, 16/10, às 10:00) foi cancelado. Se quiser marcar outro, é só responder aqui.");
 	}
 
 	@Test

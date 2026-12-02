@@ -62,12 +62,13 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 	private final TransactionTemplate transacao;
 	private final RetratosDaAgenda retratos;
 
-	public ConsultasDaAgendaPadrao(RepositorioDaAgenda repositorio, PortaoDaAgenda portao, Clock relogio, TransactionTemplate transacao) {
+	public ConsultasDaAgendaPadrao(RepositorioDaAgenda repositorio, PortaoDaAgenda portao, Clock relogio, TransactionTemplate transacao,
+			RetratosDaAgenda retratos) {
 		this.transacao = transacao;
 		this.repositorio = repositorio;
 		this.portao = portao;
 		this.relogio = relogio;
-		this.retratos = new RetratosDaAgenda(repositorio);
+		this.retratos = retratos;
 	}
 
 	private static long idDa(Agenda agenda) {
@@ -137,6 +138,11 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 			return vistos(agenda,
 					repositorio.compromissosDoPeriodo(idDa(agenda), comecoDoDia(de, fuso), comecoDoDia(ate.plusDays(1), fuso), recursoId, comCancelados));
 		});
+	}
+
+	@Override
+	public List<Long> recursosInativosComCompromisso() {
+		return lendo(() -> repositorio.recursosInativosComOcupacaoDesde(idDa(agendaDoCliente()), relogio.instant().minus(Duration.ofDays(31))));
 	}
 
 	@Override

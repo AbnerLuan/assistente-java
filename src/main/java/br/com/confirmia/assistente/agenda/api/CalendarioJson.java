@@ -77,115 +77,47 @@ final class CalendarioJson {
 		return texto == null || texto.isBlank() ? null : texto;
 	}
 
-	static Map<String, Object> recurso(RecursoEscolhido r) {
-		var m = new LinkedHashMap<String, Object>();
-		m.put("id", r.id());
-		m.put("tipo", r.tipo().valor());
-		m.put("nome", r.nome());
-		return m;
+	static CalendarioOut.RecursoOut recurso(RecursoEscolhido r) {
+		return new CalendarioOut.RecursoOut(r.id(), r.tipo().valor(), r.nome());
 	}
 
-	static Map<String, Object> compromisso(CompromissoVisto visto, ZoneId fuso, Instant agora) {
+	static CalendarioOut.CompromissoOut compromisso(CompromissoVisto visto, ZoneId fuso, Instant agora) {
 		Compromisso c = visto.compromisso();
-		var m = new LinkedHashMap<String, Object>();
-		m.put("id", c.id());
-		m.put("inicio", instante(c.inicio(), fuso));
-		m.put("fim", instante(c.fim(), fuso));
-		m.put("data_local", dataLocal(c.inicio(), fuso));
-		m.put("hora_local", horaLocal(c.inicio(), fuso));
-		m.put("hora_fim_local", horaLocal(c.fim(), fuso));
-		m.put("situacao", c.situacao().valor());
-		m.put("origem", c.origem().valor());
-		m.put("encaixe", c.encaixe());
-		if (c.servicoId() == null) {
-			m.put("servico", null);
-		}
-		else {
-			var servico = new LinkedHashMap<String, Object>();
-			servico.put("id", c.servicoId());
-			servico.put("nome", visto.servicoNome() == null ? "" : visto.servicoNome());
-			m.put("servico", servico);
-		}
-		m.put("titulo", ouNulo(c.titulo()));
-		var contato = new LinkedHashMap<String, Object>();
-		contato.put("nome", c.contatoNome());
-		contato.put("telefone", c.contatoTelefone());
-		contato.put("conversa_id", c.conversaId());
-		m.put("contato", contato);
-		m.put("recursos", c.recursos().stream().map(CalendarioJson::recurso).toList());
-		m.put("observacao", ouNulo(c.observacao()));
-		m.put("pendente_ate", c.pendenteAte() == null ? null : instante(c.pendenteAte(), fuso));
-		m.put("acoes", MaquinaDeEstados.acoesDaTela(c.situacao(), !c.inicio().isAfter(agora)));
-		return m;
+		var servico = c.servicoId() == null ? null
+				: new CalendarioOut.ServicoDoCompromissoOut(c.servicoId(), visto.servicoNome() == null ? "" : visto.servicoNome());
+		return new CalendarioOut.CompromissoOut(c.id(), instante(c.inicio(), fuso), instante(c.fim(), fuso), dataLocal(c.inicio(), fuso),
+				horaLocal(c.inicio(), fuso),
+				horaLocal(c.fim(), fuso), c.situacao().valor(), c.origem().valor(), c.encaixe(), servico, ouNulo(c.titulo()),
+				new CalendarioOut.ContatoOut(c.contatoNome(), c.contatoTelefone(), c.conversaId()), c.recursos().stream().map(CalendarioJson::recurso).toList(),
+				ouNulo(c.observacao()), c.pendenteAte() == null ? null : instante(c.pendenteAte(), fuso),
+				MaquinaDeEstados.acoesDaTela(c.situacao(), !c.inicio().isAfter(agora)));
 	}
 
-	static Map<String, Object> bloqueio(Bloqueio b, ZoneId fuso) {
-		var m = new LinkedHashMap<String, Object>();
-		m.put("id", b.id());
-		m.put("recurso_id", b.recursoId());
-		m.put("inicio", instante(b.inicio(), fuso));
-		m.put("fim", instante(b.fim(), fuso));
-		m.put("motivo", ouNulo(b.motivo()));
-		m.put("origem", b.origem());
-		return m;
+	static CalendarioOut.BloqueioOut bloqueio(Bloqueio b, ZoneId fuso) {
+		return new CalendarioOut.BloqueioOut(b.id(), b.recursoId(), instante(b.inicio(), fuso), instante(b.fim(), fuso), ouNulo(b.motivo()), b.origem());
 	}
 
-	static Map<String, Object> horario(Opcao o, ZoneId fuso) {
-		var m = new LinkedHashMap<String, Object>();
-		m.put("inicio", instante(o.inicio(), fuso));
-		m.put("fim", instante(o.fim(), fuso));
-		m.put("data_local", dataLocal(o.inicio(), fuso));
-		m.put("hora_local", horaLocal(o.inicio(), fuso));
-		m.put("recursos", o.recursos().stream().map(CalendarioJson::recurso).toList());
-		m.put("texto", o.texto());
-		return m;
+	static CalendarioOut.HorarioOut horario(Opcao o, ZoneId fuso) {
+		return new CalendarioOut.HorarioOut(instante(o.inicio(), fuso), instante(o.fim(), fuso), dataLocal(o.inicio(), fuso), horaLocal(o.inicio(), fuso),
+				o.recursos().stream().map(CalendarioJson::recurso).toList(), o.texto());
 	}
 
-	static Map<String, Object> conflito(Conflito c, ZoneId fuso) {
-		var m = new LinkedHashMap<String, Object>();
-		m.put("compromisso_id", c.compromissoId());
-		m.put("inicio", instante(c.inicio(), fuso));
-		m.put("fim", instante(c.fim(), fuso));
-		m.put("hora_local", horaLocal(c.inicio(), fuso));
-		m.put("contato_nome", c.contatoNome());
-		m.put("servico_nome", c.servicoNome());
-		m.put("recurso_nome", c.recursoNome());
-		return m;
+	static CalendarioOut.ConflitoOut conflito(Conflito c, ZoneId fuso) {
+		return new CalendarioOut.ConflitoOut(c.compromissoId(), instante(c.inicio(), fuso), instante(c.fim(), fuso), horaLocal(c.inicio(), fuso),
+				c.contatoNome(),
+				c.servicoNome(), c.recursoNome());
 	}
 
-	static Map<String, Object> previa(Previa p, ZoneId fuso) {
-		var m = new LinkedHashMap<String, Object>();
-		m.put("fim", instante(p.fim(), fuso));
-		m.put("recursos", p.recursos().stream().map(CalendarioJson::recurso).toList());
-		m.put("conflitos", p.conflitos().stream().map(c -> conflito(c, fuso)).toList());
-		m.put("avisos", p.avisos().stream().map(Aviso::valor).toList());
-		return m;
+	static CalendarioOut.PreviaOut previa(Previa p, ZoneId fuso) {
+		return new CalendarioOut.PreviaOut(instante(p.fim(), fuso), p.recursos().stream().map(CalendarioJson::recurso).toList(),
+				p.conflitos().stream().map(c -> conflito(c, fuso)).toList(), p.avisos().stream().map(Aviso::valor).toList());
 	}
 
-	static Map<String, Object> hoje(ResumoDeHoje h, ZoneId fuso) {
-		var m = new LinkedHashMap<String, Object>();
-		m.put("data", h.data().toString());
-		m.put("ativa", h.ativa());
-		m.put("total", h.total());
-		m.put("confirmados", h.confirmados());
-		m.put("sem_confirmacao", h.semConfirmacao());
-		var itens = new ArrayList<Map<String, Object>>();
-		for (var p : h.pendentes()) {
-			var item = new LinkedHashMap<String, Object>();
-			item.put("id", p.id());
-			item.put("inicio", instante(p.inicio(), fuso));
-			item.put("hora_local", horaLocal(p.inicio(), fuso));
-			item.put("data_local", dataLocal(p.inicio(), fuso));
-			item.put("contato_nome", p.contatoNome());
-			item.put("servico_nome", p.servicoNome());
-			itens.add(item);
-		}
-		var pendentes = new LinkedHashMap<String, Object>();
-		pendentes.put("total", h.pendentesTotal());
-		pendentes.put("itens", itens);
-		m.put("pendentes", pendentes);
-		m.put("marcados_pela_ia_7_dias", h.marcadosPelaIa7Dias());
-		return m;
+	static CalendarioOut.HojeOut hoje(ResumoDeHoje h, ZoneId fuso) {
+		var itens = h.pendentes().stream().map(p -> new CalendarioOut.PendenteOut(p.id(), instante(p.inicio(), fuso), horaLocal(p.inicio(), fuso),
+				dataLocal(p.inicio(), fuso), p.contatoNome(), p.servicoNome())).toList();
+		return new CalendarioOut.HojeOut(h.data().toString(), h.ativa(), h.total(), h.confirmados(), h.semConfirmacao(),
+				new CalendarioOut.PendentesOut(h.pendentesTotal(), itens), h.marcadosPelaIa7Dias());
 	}
 
 	// --- entrada: datas e horas locais ---
@@ -196,7 +128,7 @@ final class CalendarioJson {
 			Pydantic.faltando(erros, loc);
 			return null;
 		}
-		String texto = Pydantic.texto(erros, loc, no, true, null, null, PADRAO_DA_DATA_E_HORA);
+		String texto = texto(erros, loc, no, true, null, null, PADRAO_DA_DATA_E_HORA);
 		if (texto == null) {
 			return null;
 		}
@@ -225,7 +157,7 @@ final class CalendarioJson {
 			Pydantic.faltando(erros, loc);
 			return null;
 		}
-		String texto = Pydantic.texto(erros, loc, no, true, null, null, PADRAO_DA_DATA);
+		String texto = texto(erros, loc, no, true, null, null, PADRAO_DA_DATA);
 		return texto == null ? null : dataDeTexto(erros, loc, texto);
 	}
 
@@ -244,7 +176,7 @@ final class CalendarioJson {
 			Pydantic.faltando(erros, loc);
 			return null;
 		}
-		String texto = Pydantic.texto(erros, loc, no, true, null, null, PADRAO_DA_HORA);
+		String texto = texto(erros, loc, no, true, null, null, PADRAO_DA_HORA);
 		if (texto == null) {
 			return null;
 		}
@@ -272,6 +204,18 @@ final class CalendarioJson {
 	}
 
 	record BloqueioIn(@Nullable Long recursoId, Instant inicio, Instant fim, String motivo) {
+	}
+
+	/**
+	 * O texto do campo, recusando o surrogate solto (metade de um par, sem a outra) com 422 no campo: sem isso ele chegaria ao banco como "?" (item do QA). Fica aqui, e não em {@code Pydantic.texto}, para
+	 * não mudar o que as outras rotas aceitam.
+	 */
+	private static @Nullable String texto(Erros erros, List<Object> loc, JsonNode no, boolean strip, @Nullable Integer minimo, @Nullable Integer maximo,
+			@Nullable String padrao) {
+		if (Pydantic.surrogateSolto(erros, loc, no)) {
+			return null;
+		}
+		return Pydantic.texto(erros, loc, no, strip, minimo, maximo, padrao);
 	}
 
 	private static @Nullable JsonNode corpo(HttpServletRequest requisicao, Erros erros) {
@@ -338,13 +282,13 @@ final class CalendarioJson {
 			conversaId = inteiroOuNulo(erros, loc("contato", "conversa_id"), campo);
 		}
 		if ((campo = no.get("nome")) != null && !campo.isNull()) {
-			nome = Pydantic.texto(erros, loc("contato", "nome"), campo, true, 1, 120, null);
+			nome = texto(erros, loc("contato", "nome"), campo, true, 1, 120, null);
 		}
 		else if (conversaId == null) {
 			Pydantic.faltando(erros, loc("contato", "nome"));
 		}
 		if ((campo = no.get("telefone")) != null && !campo.isNull()) {
-			String bruto = Pydantic.texto(erros, loc("contato", "telefone"), campo, true, null, 40, null);
+			String bruto = texto(erros, loc("contato", "telefone"), campo, true, null, 40, null);
 			telefone = bruto == null || bruto.isEmpty() ? null : telefoneEmDigitos(erros, bruto);
 		}
 		Pydantic.extraProibido(erros, loc("contato"), no, CAMPOS_DO_CONTATO);
@@ -379,7 +323,7 @@ final class CalendarioJson {
 		int antesDoTitulo = erros.tamanho();
 		String titulo = null;
 		if ((no = obj.get("titulo")) != null && !no.isNull()) {
-			titulo = Pydantic.texto(erros, loc("titulo"), no, true, null, 80, null);
+			titulo = texto(erros, loc("titulo"), no, true, null, 80, null);
 		}
 		boolean tituloInvalido = erros.tamanho() > antesDoTitulo;
 		int antesDaDuracao = erros.tamanho();
@@ -402,7 +346,7 @@ final class CalendarioJson {
 		ContatoIn contato = contato(erros, obj.get("contato"));
 		String observacao = "";
 		if ((no = obj.get("observacao")) != null && !no.isNull()) {
-			String t = Pydantic.texto(erros, loc("observacao"), no, true, null, 300, null);
+			String t = texto(erros, loc("observacao"), no, true, null, 300, null);
 			observacao = t == null ? "" : t;
 		}
 		boolean encaixe = false;
@@ -484,7 +428,7 @@ final class CalendarioJson {
 		LocalDate de = data(erros, loc("de"), obj.get("de"));
 		String motivo = "";
 		if ((no = obj.get("motivo")) != null && !no.isNull()) {
-			String t = Pydantic.texto(erros, loc("motivo"), no, true, null, 80, null);
+			String t = texto(erros, loc("motivo"), no, true, null, 80, null);
 			motivo = t == null ? "" : t;
 		}
 		Instant inicio = null;

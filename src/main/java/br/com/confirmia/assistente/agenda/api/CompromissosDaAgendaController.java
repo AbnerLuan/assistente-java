@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 import br.com.confirmia.assistente.agenda.Agenda;
 import br.com.confirmia.assistente.agenda.AvisoAoContatoDaAgenda;
 import br.com.confirmia.assistente.agenda.Autor;
+import br.com.confirmia.assistente.agenda.CalendarioDaEquipe;
 import br.com.confirmia.assistente.agenda.Compromisso;
 import br.com.confirmia.assistente.agenda.CompromissoVisto;
 import br.com.confirmia.assistente.agenda.Conflito;
@@ -59,25 +60,21 @@ import jakarta.servlet.http.HttpServletRequest;
 class CompromissosDaAgendaController {
 
 	private static final String BASE = "/api/cliente/agenda";
-	private static final String PREFIXO_DA_CHAVE = "agenda-cancelado-";
 	private static final long MAIOR_ID = Long.MAX_VALUE;
 
 	private final PortaoDaAgenda portao;
 	private final ConsultasDaAgenda consultas;
 	private final OperacoesDaAgenda operacoes;
-	private final ContatosParaAAgenda contatos;
-	private final AvisoAoContatoDaAgenda avisoAoContato;
+	private final CalendarioDaEquipe equipe;
 	private final Permissoes permissoes;
 	private final Clock relogio;
 
-	CompromissosDaAgendaController(PortaoDaAgenda portao, ConsultasDaAgenda consultas, OperacoesDaAgenda operacoes, ContatosParaAAgenda contatos,
-			AvisoAoContatoDaAgenda avisoAoContato,
+	CompromissosDaAgendaController(PortaoDaAgenda portao, ConsultasDaAgenda consultas, OperacoesDaAgenda operacoes, CalendarioDaEquipe equipe,
 			Permissoes permissoes, Clock relogio) {
 		this.portao = portao;
 		this.consultas = consultas;
 		this.operacoes = operacoes;
-		this.contatos = contatos;
-		this.avisoAoContato = avisoAoContato;
+		this.equipe = equipe;
 		this.permissoes = permissoes;
 		this.relogio = relogio;
 	}
@@ -98,11 +95,11 @@ class CompromissosDaAgendaController {
 		return new Contexto(agenda, ZoneId.of(agenda.fuso()), sessao, new Autor(Origem.PAINEL, sessao.usuarioId()));
 	}
 
-	private Map<String, Object> saida(Contexto ctx, CompromissoVisto visto) {
+	private CalendarioOut.CompromissoOut saida(Contexto ctx, CompromissoVisto visto) {
 		return CalendarioJson.compromisso(visto, ctx.fuso(), relogio.instant());
 	}
 
-	private Map<String, Object> saida(Contexto ctx, long id) {
+	private CalendarioOut.CompromissoOut saida(Contexto ctx, long id) {
 		return saida(ctx, consultas.compromisso(id));
 	}
 
@@ -117,33 +114,19 @@ class CompromissosDaAgendaController {
 		return erros.excecao();
 	}
 
-	private static RuntimeException conversaInvalida() {
-		return erroDoCampo("conversa não encontrada neste atendimento", "contato", "conversa_id");
-	}
-
 	/**
-	 * Traduz o erro do domínio para o painel: o horário ocupado leva os conflitos e as alternativas (DAG3.4) e o recurso inválido vira o 422 do campo {@code recursoCampo}. Os demais seguem para o
-	 * tratador ({@code transicao_invalida}, {@code no_passado}, {@code nao_encontrado}).
+	 * Traduz o erro do domínio para o painel: o horário ocupado leva os conflitos e as alternativas (DAG3.4), o recurso inválido vira o 422 do campo {@code recursoCampo} e a conversa inválida o 422 de
+	 * {@code body.contato.conversa_id}. Os demais seguem para o tratador ({@code transicao_invalida}, {@code no_passado}, {@code nao_encontrado}).
 	 */
-	private static RuntimeException traduzir(ErroDaAgenda erro, ZoneId fuso, Supplier<List<Conflito>> conflitosDoPedido, String recursoCampo) {
+	private static RuntimeException traduzir(ErroDaAgenda erro, ZoneId fuso, String recursoCampo) {
 		return switch (erro.codigo()) {
-			case "horario_ocupado" -> {
-				List<Conflito> conflitos = erro.conflitos().isEmpty() ? conflitosDoPedido.get() : erro.conflitos();
-				yield new ConflitoDeHorario(ConflitoDeHorario.corpo(conflitos.stream().map(c -> CalendarioJson.conflito(c, fuso)).toList(),
+			case "horario_ocupado" ->
+				new ConflitoDeHorario(ConflitoDeHorario.corpo(erro.conflitos().stream().map(c -> CalendarioJson.conflito(c, fuso)).toList(),
 						erro.alternativas().stream().map(o -> CalendarioJson.horario(o, fuso)).toList()));
-			}
 			case "recurso_invalido" -> erroDoCampo("escolha só pessoas, salas ou aparelhos desta agenda", recursoCampo);
+			case "conversa_invalida" -> erroDoCampo("conversa não encontrada neste atendimento", "contato", "conversa_id");
 			default -> erro;
 		};
-	}
-
-	private List<Conflito> conflitosDe(PedidoDeMarcacao pedido, @Nullable Long movido) {
-		try {
-			return consultas.previa(pedido, movido).conflitos();
-		}
-		catch (ErroDaAgenda semPrevia) {
-			return List.of();
-		}
 	}
 
 	// --- marcar ---
@@ -159,7 +142,7 @@ class CompromissosDaAgendaController {
 	@SoNoAtendimento
 	@ExigePermissao(funcao = "agenda", nivel = "editar")
 	@ComCorpoJson
-	Map<String, Object> previa(HttpServletRequest requisicao) {
+	Object previa(HttpServletRequest requisicao) {
 		Contexto ctx = contexto(requisicao);
 		var erros = new Erros();
 		var in = CalendarioJson.lerMarcacao(requisicao, ctx.fuso(), true, erros);
@@ -172,7 +155,7 @@ class CompromissosDaAgendaController {
 			return CalendarioJson.previa(consultas.previa(pedido(ctx, marcacao, contato), marcacao.compromissoId()), ctx.fuso());
 		}
 		catch (ErroDaAgenda erro) {
-			throw traduzir(erro, ctx.fuso(), List::of, "recursos");
+			throw traduzir(erro, ctx.fuso(), "recursos");
 		}
 	}
 
@@ -180,34 +163,23 @@ class CompromissosDaAgendaController {
 	@SoNoAtendimento
 	@ExigePermissao(funcao = "agenda", nivel = "editar")
 	@ComCorpoJson
-	ResponseEntity<Map<String, Object>> marcar(HttpServletRequest requisicao) {
+	ResponseEntity<Object> marcar(HttpServletRequest requisicao) {
 		Contexto ctx = contexto(requisicao);
 		var erros = new Erros();
 		var in = CalendarioJson.lerMarcacao(requisicao, ctx.fuso(), false, erros);
 		erros.lancarSeHouver();
 		var marcacao = Objects.requireNonNull(in);
-		var pedido = pedido(ctx, marcacao, contatoDoPedido(marcacao.contato()));
+		// Com a conversa, o nome em branco vale o da conversa e o telefone é o dela (o caso de uso resolve); o contato novo já traz o nome
+		var contato = new PedidoDeMarcacao.Contato(marcacao.contato().conversaId(), marcacao.contato().nome() == null ? "" : marcacao.contato().nome(),
+				marcacao.contato().telefone());
 		Compromisso criado;
 		try {
-			criado = operacoes.marcar(pedido);
+			criado = equipe.marcar(pedido(ctx, marcacao, contato));
 		}
 		catch (ErroDaAgenda erro) {
-			throw traduzir(erro, ctx.fuso(), () -> conflitosDe(pedido, null), "recursos");
+			throw traduzir(erro, ctx.fuso(), "recursos");
 		}
 		return ResponseEntity.status(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON).body(saida(ctx, criado.id()));
-	}
-
-	/** O contato da conversa vem da porta (nome e telefone dela; o nome pode ser trocado na tela, DAG3.7) e só de conversa de número apontado para a agenda. */
-	private PedidoDeMarcacao.Contato contatoDoPedido(CalendarioJson.ContatoIn in) {
-		Long conversaId = in.conversaId();
-		if (conversaId == null) {
-			return new PedidoDeMarcacao.Contato(null, Objects.requireNonNull(in.nome()), in.telefone());
-		}
-		if (!consultas.conversaDaAgenda(conversaId)) {
-			throw conversaInvalida();
-		}
-		ContatoDaConversa dados = contatos.daConversa(conversaId).orElseThrow(CompromissosDaAgendaController::conversaInvalida);
-		return new PedidoDeMarcacao.Contato(conversaId, in.nome() == null ? dados.nome() : in.nome(), dados.telefone());
 	}
 
 	// --- mover ---
@@ -216,7 +188,7 @@ class CompromissosDaAgendaController {
 	@SoNoAtendimento
 	@ExigePermissao(funcao = "agenda", nivel = "editar")
 	@ComCorpoJson
-	Map<String, Object> mover(@PathVariable("id") String idBruto, HttpServletRequest requisicao) {
+	Object mover(@PathVariable("id") String idBruto, HttpServletRequest requisicao) {
 		Contexto ctx = contexto(requisicao);
 		var erros = new Erros();
 		Long id = Pydantic.inteiroDoCaminho(erros, "id", idBruto, 1, MAIOR_ID);
@@ -224,29 +196,13 @@ class CompromissosDaAgendaController {
 		erros.lancarSeHouver();
 		var mover = Objects.requireNonNull(in);
 		long compromissoId = Objects.requireNonNull(id);
-		CompromissoVisto atual = consultas.compromisso(compromissoId);
 		try {
-			operacoes.remarcar(compromissoId, mover.inicio(), mover.recursos(), mover.encaixe(), ctx.autor());
+			equipe.mover(compromissoId, mover.inicio(), mover.recursos(), mover.encaixe(), ctx.autor());
 		}
 		catch (ErroDaAgenda erro) {
-			throw traduzir(erro, ctx.fuso(), () -> conflitosDe(pedidoDoMover(ctx, atual.compromisso(), mover), compromissoId), "recursos");
+			throw traduzir(erro, ctx.fuso(), "recursos");
 		}
 		return saida(ctx, compromissoId);
-	}
-
-	/** O pedido que a prévia usaria para o novo horário: o mesmo serviço (ou título e duração) e os recursos escolhidos, ou os de agora. */
-	private PedidoDeMarcacao pedidoDoMover(Contexto ctx, Compromisso c, CalendarioJson.MoverIn mover) {
-		Map<Tipo, Long> recursos = mover.recursos();
-		if (recursos == null) {
-			var atuais = new EnumMap<Tipo, Long>(Tipo.class);
-			for (RecursoEscolhido r : c.recursos()) {
-				atuais.put(r.tipo(), r.id());
-			}
-			recursos = atuais;
-		}
-		Instant fim = c.servicoId() == null ? mover.inicio().plus(java.time.Duration.between(c.inicio(), c.fim())) : null;
-		return new PedidoDeMarcacao(ctx.agendaId(), c.servicoId(), c.servicoId() == null ? c.titulo() : null, mover.inicio(), fim, recursos,
-				new PedidoDeMarcacao.Contato(c.conversaId(), c.contatoNome(), c.contatoTelefone()), Origem.PAINEL, false, false, "", null, ctx.autor());
 	}
 
 	// --- cancelar, com ou sem aviso ao contato (DAG3.11) ---
@@ -255,7 +211,7 @@ class CompromissosDaAgendaController {
 	@SoNoAtendimento
 	@ExigePermissao(funcao = "agenda", nivel = "editar")
 	@ComCorpoJson
-	Map<String, Object> cancelar(@PathVariable("id") String idBruto, HttpServletRequest requisicao) {
+	Object cancelar(@PathVariable("id") String idBruto, HttpServletRequest requisicao) {
 		Contexto ctx = contexto(requisicao);
 		var erros = new Erros();
 		Long id = Pydantic.inteiroDoCaminho(erros, "id", idBruto, 1, MAIOR_ID);
@@ -265,31 +221,13 @@ class CompromissosDaAgendaController {
 		if (avisar && !"editar".equals(CalendarioDaAgendaController.funcoes(permissoes, ctx.sessao()).get("atendimento_envio"))) {
 			throw new ErroHttp(403, "atendimento_envio");
 		}
-		CompromissoVisto antes = consultas.compromisso(compromissoId);
-		// Primeiro o cancelamento grava (a transação da AG1); só depois, fora dela, a mensagem sai: se o envio falhar, o cancelamento vale e a tela diz o desfecho
-		operacoes.cancelar(compromissoId, ctx.autor());
-		String aviso = null;
-		Long conversaId = antes.compromisso().conversaId();
-		if (avisar && conversaId != null) {
-			aviso = avisoAoContato.avisar(conversaId, textoDoCancelamento(antes, ctx.fuso()), PREFIXO_DA_CHAVE + compromissoId, ctx.autor().usuarioId());
-		}
-		var m = new LinkedHashMap<String, Object>();
-		m.put("compromisso", saida(ctx, compromissoId));
-		m.put("aviso", aviso);
-		return m;
-	}
-
-	/** A mensagem padrão, sem observação e sem nada de saúde; {dia} e {hora} são os do texto da opção (DA14). */
-	static String textoDoCancelamento(CompromissoVisto visto, ZoneId fuso) {
-		Compromisso c = visto.compromisso();
-		String oque = visto.servicoNome() != null ? visto.servicoNome() : c.titulo();
-		return "Olá, " + c.contatoNome() + "! Seu horário de " + oque + " " + TextoDaOpcao.de(c.inicio(), fuso, null, 0)
-				+ " foi cancelado. Se quiser marcar outro, é só responder aqui.";
+		var feito = equipe.cancelar(compromissoId, ctx.autor(), avisar);
+		return new CalendarioOut.CancelamentoOut(saida(ctx, consultas.compromisso(feito.compromisso().id())), feito.aviso());
 	}
 
 	// --- aprovar, confirmar, atendido, falta ---
 
-	private Map<String, Object> mudar(String idBruto, HttpServletRequest requisicao, BiFunction<Long, Autor, Compromisso> acao) {
+	private Object mudar(String idBruto, HttpServletRequest requisicao, BiFunction<Long, Autor, Compromisso> acao) {
 		Contexto ctx = contexto(requisicao);
 		var erros = new Erros();
 		Long id = Pydantic.inteiroDoCaminho(erros, "id", idBruto, 1, MAIOR_ID);
@@ -302,7 +240,7 @@ class CompromissosDaAgendaController {
 	@PostMapping(BASE + "/compromissos/{id}/aprovar")
 	@SoNoAtendimento
 	@ExigePermissao(funcao = "agenda", nivel = "editar")
-	Map<String, Object> aprovar(@PathVariable("id") String idBruto, HttpServletRequest requisicao) {
+	Object aprovar(@PathVariable("id") String idBruto, HttpServletRequest requisicao) {
 		// Aprovar pelo painel só muda a situação: a mensagem ao contato é da AG4 (DAG3.10)
 		return mudar(idBruto, requisicao, operacoes::aprovar);
 	}
@@ -310,21 +248,21 @@ class CompromissosDaAgendaController {
 	@PostMapping(BASE + "/compromissos/{id}/confirmar")
 	@SoNoAtendimento
 	@ExigePermissao(funcao = "agenda", nivel = "editar")
-	Map<String, Object> confirmar(@PathVariable("id") String idBruto, HttpServletRequest requisicao) {
+	Object confirmar(@PathVariable("id") String idBruto, HttpServletRequest requisicao) {
 		return mudar(idBruto, requisicao, operacoes::confirmar);
 	}
 
 	@PostMapping(BASE + "/compromissos/{id}/atendido")
 	@SoNoAtendimento
 	@ExigePermissao(funcao = "agenda", nivel = "editar")
-	Map<String, Object> atendido(@PathVariable("id") String idBruto, HttpServletRequest requisicao) {
+	Object atendido(@PathVariable("id") String idBruto, HttpServletRequest requisicao) {
 		return mudar(idBruto, requisicao, operacoes::marcarAtendido);
 	}
 
 	@PostMapping(BASE + "/compromissos/{id}/falta")
 	@SoNoAtendimento
 	@ExigePermissao(funcao = "agenda", nivel = "editar")
-	Map<String, Object> falta(@PathVariable("id") String idBruto, HttpServletRequest requisicao) {
+	Object falta(@PathVariable("id") String idBruto, HttpServletRequest requisicao) {
 		return mudar(idBruto, requisicao, operacoes::marcarFalta);
 	}
 
@@ -346,19 +284,17 @@ class CompromissosDaAgendaController {
 	@SoNoAtendimento
 	@ExigePermissao(funcao = "agenda", nivel = "editar")
 	@ComCorpoJson
-	Map<String, Object> previaDoBloqueio(HttpServletRequest requisicao) {
+	Object previaDoBloqueio(HttpServletRequest requisicao) {
 		Contexto ctx = contexto(requisicao);
 		var pedido = pedidoDeBloqueio(ctx, requisicao);
-		var m = new LinkedHashMap<String, Object>();
-		m.put("compromissos", consultas.previaDoBloqueio(pedido).stream().map(c -> saida(ctx, c)).toList());
-		return m;
+		return new CalendarioOut.PreviaDoBloqueioOut(consultas.previaDoBloqueio(pedido).stream().map(c -> saida(ctx, c)).toList());
 	}
 
 	@PostMapping(BASE + "/bloqueios")
 	@SoNoAtendimento
 	@ExigePermissao(funcao = "agenda", nivel = "editar")
 	@ComCorpoJson
-	ResponseEntity<Map<String, Object>> bloquear(HttpServletRequest requisicao) {
+	ResponseEntity<Object> bloquear(HttpServletRequest requisicao) {
 		Contexto ctx = contexto(requisicao);
 		var pedido = pedidoDeBloqueio(ctx, requisicao);
 		try {
@@ -366,7 +302,7 @@ class CompromissosDaAgendaController {
 			return ResponseEntity.status(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON).body(CalendarioJson.bloqueio(criado, ctx.fuso()));
 		}
 		catch (ErroDaAgenda erro) {
-			throw traduzir(erro, ctx.fuso(), List::of, "recurso_id");
+			throw traduzir(erro, ctx.fuso(), "recurso_id");
 		}
 	}
 

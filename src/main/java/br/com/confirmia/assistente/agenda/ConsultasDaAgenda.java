@@ -37,6 +37,9 @@ public interface ConsultasDaAgenda {
 	/** Os compromissos não cancelados dos recursos afetados no período do bloqueio (o que a tela avisa antes de gravar). */
 	List<CompromissoVisto> previaDoBloqueio(PedidoDeBloqueio pedido);
 
+	/** Os ids dos recursos desativados que ainda têm compromisso (não cancelado) de 31 dias atrás em diante: a grade os mantém, marcados como inativos. */
+	List<Long> recursosInativosComCompromisso();
+
 	/** Os números da agenda no Início. */
 	ResumoDeHoje hoje();
 }
