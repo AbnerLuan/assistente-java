@@ -545,6 +545,9 @@
   "GET /api/cliente/agenda/numeros/{numero_id}/grupos": {
    "classe": "por_id"
   },
+  "GET /api/cliente/agenda/numeros/{numero_id}/grupo": {
+   "classe": "por_id"
+  },
   "PUT /api/cliente/agenda/numeros/{numero_id}/grupo": {
    "classe": "por_id"
   },
