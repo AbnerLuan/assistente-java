@@ -7,8 +7,8 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.canal.CanalDoNumero;
 import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.canal.NumeroDoCanal;
+import br.com.confirmia.assistente.numeros.NumerosDoPerfil;
 import br.com.confirmia.assistente.numeros.banco.Numero;
-import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
 
 /**
  * O único ponto em que o agendador lê o número do bot (módulo {@code numeros}): se está parado e o canal dele. Cada pergunta é uma
@@ -18,29 +18,29 @@ import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
 @NoPerfilAtendimento
 public class NumerosDoAgendador {
 
-	private final RepositorioDeNumeros numeros;
+	private final NumerosDoPerfil raiz;
 	private final Canais canais;
 
-	NumerosDoAgendador(RepositorioDeNumeros numeros, Canais canais) {
-		this.numeros = numeros;
+	NumerosDoAgendador(NumerosDoPerfil raiz, Canais canais) {
+		this.raiz = raiz;
 		this.canais = canais;
 	}
 
 	/** Número desativado (o webhook ignora tudo dele), desconectado ou inexistente: a IA não responde às cegas por ele. */
 	public boolean parado(long numeroId) {
-		Numero numero = numeros.achar(numeroId).orElse(null);
+		Numero numero = raiz.achar(numeroId).orElse(null);
 		return numero == null || !numero.ativo() || "desconectado".equals(numero.status());
 	}
 
 	/** O número ainda existe (parado ou não)? Número parado é temporário; removido não volta. */
 	public boolean existe(long numeroId) {
-		return numeros.achar(numeroId).isPresent();
+		return raiz.existe(numeroId);
 	}
 
 	/** O canal do número, ou {@code null} se ele não existe mais. */
 	@Nullable
 	public CanalDoNumero canal(long numeroId) {
-		Numero n = numeros.achar(numeroId).orElse(null);
+		Numero n = raiz.achar(numeroId).orElse(null);
 		if (n == null) {
 			return null;
 		}
