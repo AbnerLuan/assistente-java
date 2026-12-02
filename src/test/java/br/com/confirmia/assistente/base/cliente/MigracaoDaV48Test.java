@@ -55,7 +55,7 @@ class MigracaoDaV48Test {
 	}
 
 	@Test
-	void com_uma_versao_propria_do_dono_a_v2_da_spec_ganha_o_numero_seguinte() {
+	void com_uma_versao_propria_do_dono_a_v2_da_spec_nao_e_publicada_por_cima() {
 		var banco = PostgresDeTeste.vazio();
 		var dono = banco.comoDonoSemCliente();
 		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "47");
@@ -68,6 +68,8 @@ class MigracaoDaV48Test {
 		SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP);
 		var s = banco.comoSuperusuario();
 		assertThat(um(s, "SELECT texto FROM equipe.ia_regras_da_agenda_versao WHERE versao = 2")).as("o histórico guarda a dele").isEqualTo("- do dono");
-		assertThat(um(s, "SELECT motivo FROM equipe.ia_regras_da_agenda_versao WHERE versao = 3")).isEqualTo("AG5: confirmação");
+		assertThat(um(s, "SELECT count(*) FROM equipe.ia_regras_da_agenda_versao")).as("decisão do dono: só publica a v2 se a última é a carga inicial")
+				.isEqualTo("2");
+		assertThat(um(s, "SELECT r_versao FROM equipe.ia_regras_da_agenda_publicada()")).isEqualTo("2");
 	}
 }
