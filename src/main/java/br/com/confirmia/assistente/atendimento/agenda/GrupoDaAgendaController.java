@@ -63,6 +63,14 @@ class GrupoDaAgendaController {
 		this.evolution = evolution;
 	}
 
+	/** A validação do modelo da agenda vira o 422 de sempre ({@code loc ["body", campo]}); o advice da agenda só vale para {@code agenda.api}. */
+	@org.springframework.web.bind.annotation.ExceptionHandler(ErrosDeValidacao.class)
+	ResponseEntity<Map<String, List<Map<String, Object>>>> validacao(ErrosDeValidacao erro) {
+		var itens = new java.util.ArrayList<Map<String, Object>>();
+		erro.campos().forEach((campo, mensagem) -> itens.add(Map.of("loc", List.of("body", campo), "msg", mensagem)));
+		return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).contentType(MediaType.APPLICATION_JSON).body(Map.of("detail", itens));
+	}
+
 	private static ErroHttp naoEncontrado() {
 		return new ErroHttp(404, "Not Found");
 	}
@@ -93,7 +101,7 @@ class GrupoDaAgendaController {
 
 	@GetMapping(BASE + "/numeros/{numero_id}/grupos")
 	@SoNoAtendimento
-	@ExigePermissao(funcao = "cliente_config", nivel = "editar")
+	@ExigePermissao(funcao = "cliente_config", nivel = "ver")
 	List<Map<String, Object>> grupos(@PathVariable("numero_id") String idBruto) {
 		long numeroId = numeroDaAgenda(idBruto);
 		return evolution.listarGrupos(doPerfil.numeroDoPerfil(numeroId, "listar os grupos").instancia());

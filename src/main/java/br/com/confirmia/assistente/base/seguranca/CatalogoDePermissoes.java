@@ -173,14 +173,18 @@ public final class CatalogoDePermissoes {
 		adicionar(funcoes, "cliente_config", "Configurar a IA", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
 						"GET /api/cliente/atendimento/{numero_id}", "GET /api/atendimento/numeros/{numero_id}/memoria",
-						"GET /api/cliente/agenda/configuracao"),
+						"GET /api/cliente/agenda/configuracao",
+						// Spec AG7: os grupos do número, os avisos e os telefones do dono
+						"GET /api/cliente/agenda/numeros/{numero_id}/grupos", "GET /api/cliente/agenda/avisos"),
 				rotas(
 						"PUT /api/cliente/atendimento/{numero_id}", "POST /api/cliente/atendimento/{numero_id}/copiar-de/{origem_id}",
 						"POST /api/cliente/primeiros-passos", "PUT /api/atendimento/numeros/{numero_id}/memoria",
 						// Spec AG2 (DAG2.2): configurar a agenda é cliente_config; a função de painel "agenda" (AG3) cobre o calendário
 						"PUT /api/cliente/agenda/configuracao", "POST /api/cliente/agenda/recursos", "PUT /api/cliente/agenda/recursos/{id}",
 						"POST /api/cliente/agenda/servicos", "PUT /api/cliente/agenda/servicos/{id}", "POST /api/cliente/agenda/servicos/sugestao",
-						"POST /api/cliente/agenda/ligar", "POST /api/cliente/agenda/desligar"));
+						"POST /api/cliente/agenda/ligar", "POST /api/cliente/agenda/desligar",
+						"PUT /api/cliente/agenda/numeros/{numero_id}/grupo", "PUT /api/cliente/agenda/avisos", "POST /api/cliente/agenda/avisos/telefones",
+						"DELETE /api/cliente/agenda/avisos/telefones/{id}"));
 		// Spec AG3 (DAG3.1): o calendário da agenda. Ver = as leituras; editar = marcar, mover, cancelar, as mudanças de situação e os bloqueios. Configurar a agenda segue em cliente_config (AG2)
 		adicionar(funcoes, "agenda", "Agenda", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(

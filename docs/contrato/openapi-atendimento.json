@@ -18476,6 +18476,307 @@
      "required": true
     }
    }
+  },
+  "/api/cliente/agenda/avisos": {
+   "get": {
+    "description": "Os avisos ligados, a hora do resumo da manhã e os telefones do dono (spec AG7, DG7.10).",
+    "operationId": "ver_avisos_da_agenda_api_cliente_agenda_avisos_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     }
+    },
+    "summary": "Ver Avisos Da Agenda"
+   },
+   "put": {
+    "description": "Liga ou desliga os avisos e muda a hora do resumo (parcial). 422 por campo (spec AG7, DG7.8 e DG7.9).",
+    "operationId": "gravar_avisos_da_agenda_api_cliente_agenda_avisos_put",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Gravar Avisos Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/avisos/telefones": {
+   "post": {
+    "description": "Cadastra um telefone do dono (até 3) que recebe o resumo e os avisos; o telefone entra na lista de ignorados dos números (spec AG7, DG7.10). 409 repetido, 422 lista cheia ou telefone inválido.",
+    "operationId": "adicionar_telefone_do_dono_api_cliente_agenda_avisos_telefones_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Adicionar Telefone Do Dono"
+   }
+  },
+  "/api/cliente/agenda/avisos/telefones/{id}": {
+   "delete": {
+    "description": "Remove um telefone do dono; sai da lista de ignorados só a linha criada pela agenda. 404 se não existe.",
+    "operationId": "remover_telefone_do_dono_api_cliente_agenda_avisos_telefones__id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     }
+    },
+    "summary": "Remover Telefone Do Dono"
+   }
+  },
+  "/api/cliente/agenda/numeros/{numero_id}/grupo": {
+   "put": {
+    "description": "Grava o grupo da equipe do número (o grupo_interno_jid da transferência) com a mesma validação do painel; null desliga (spec AG7, DG7.11). 422 se o grupo não está na lista do número.",
+    "operationId": "escolher_grupo_da_agenda_api_cliente_agenda_numeros__numero_id__grupo_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Escolher Grupo Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/numeros/{numero_id}/grupos": {
+   "get": {
+    "description": "Os grupos de que o número participa (spec AG7, DG7.11), para escolher o grupo da equipe. 404 com a agenda desligada ou número que não é da agenda.",
+    "operationId": "listar_grupos_da_agenda_api_cliente_agenda_numeros__numero_id__grupos_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     }
+    },
+    "summary": "Listar Grupos Da Agenda"
+   }
   }
  }
 }
