@@ -294,6 +294,106 @@
     "title": "BloqueioDoCalendarioIn",
     "type": "object"
    },
+   "EntradaDaEsperaIn": {
+    "properties": {
+     "conversa_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Conversa Id"
+     },
+     "nome": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nome"
+     },
+     "telefone": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Telefone"
+     },
+     "servico_id": {
+      "title": "Servico Id",
+      "type": "integer"
+     },
+     "recurso_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recurso Id"
+     },
+     "dias": {
+      "anyOf": [
+       {
+        "items": {
+         "enum": [
+          "seg",
+          "ter",
+          "qua",
+          "qui",
+          "sex",
+          "sab",
+          "dom"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dias"
+     },
+     "periodos": {
+      "anyOf": [
+       {
+        "items": {
+         "enum": [
+          "manha",
+          "tarde",
+          "noite"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Periodos"
+     }
+    },
+    "required": [
+     "servico_id"
+    ],
+    "title": "EntradaDaEsperaIn",
+    "type": "object",
+    "additionalProperties": false
+   },
    "BloqueioIn": {
     "properties": {
      "jid": {
@@ -6663,6 +6763,148 @@
      }
     },
     "summary": "Faltas Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/espera": {
+   "get": {
+    "description": "Lista de espera da agenda: as entradas ativas e ofertadas (por ordem de chegada, com a preferencia em portugues e, se ofertada, o horario e ate quando vale) e o indicador de horarios recuperados pela lista nos ultimos 30 dias. Funcao agenda (ver).",
+    "operationId": "lista_de_espera_da_agenda_api_cliente_agenda_espera_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     }
+    },
+    "summary": "Lista De Espera Da Agenda"
+   },
+   "post": {
+    "description": "Inclui uma pessoa na lista de espera: a conversa (conversa_id) ou o nome e o telefone (acha a conversa nos numeros da agenda ou abre uma), o servico, o profissional preferido (opcional) e a preferencia (dias seg a dom e periodos manha, tarde, noite; vazios: qualquer). 409 ja_na_lista e lista_de_espera_desligada. Funcao agenda (editar).",
+    "operationId": "incluir_na_lista_de_espera_da_agenda_api_cliente_agenda_espera_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EntradaDaEsperaIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Incluir Na Lista De Espera Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/espera/{id}": {
+   "delete": {
+    "description": "Tira da lista de espera. Uma oferta em aberto e cancelada e o horario volta a quem esperava. 404 para a entrada de outro cliente, ja encerrada ou inexistente. Funcao agenda (editar).",
+    "operationId": "tirar_da_lista_de_espera_da_agenda_api_cliente_agenda_espera_id_delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Tirar Da Lista De Espera Da Agenda"
    }
   },
   "/api/cliente/agenda/hoje": {
