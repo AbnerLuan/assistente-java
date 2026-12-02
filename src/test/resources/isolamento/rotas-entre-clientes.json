@@ -560,6 +560,15 @@
   "GET /api/cliente/agenda/faltas": {
    "classe": "global"
   },
+  "GET /api/cliente/agenda/espera": {
+   "classe": "global"
+  },
+  "POST /api/cliente/agenda/espera": {
+   "classe": "escrita"
+  },
+  "DELETE /api/cliente/agenda/espera/{id}": {
+   "classe": "por_id"
+  },
   "POST /api/cliente/agenda/compromissos/previa": {
    "classe": "escrita"
   },
