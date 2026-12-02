@@ -9,9 +9,9 @@ final class TextosDaEspera {
 	private TextosDaEspera() {
 	}
 
-	/** A oferta ao contato (DG6.4): {@code horario} é o texto da opção, "quinta, 12/12, às 15:00, com Carla" (o profissional só com mais de um ativo, DA14). */
+	/** A oferta ao contato (DG6.4): {@code horario} é o texto da opção, "quinta, 12/12, às 15:00, com Carla" (DG6.4: "Abriu um horário de Corte quinta, 12/12, às 15:00, com Carla. Quer...") (o profissional só com mais de um ativo, DA14). */
 	static String oferta(String servico, String horario) {
-		return "Abriu um horário de " + servico + ": " + horario + ". Quer que eu marque para você?";
+		return "Abriu um horário de " + servico + " " + horario + ". Quer que eu marque para você?";
 	}
 
 	/** A resposta da ferramenta ao entrar na lista (DG6.7); {@code preferencia} vazia: qualquer horário. */

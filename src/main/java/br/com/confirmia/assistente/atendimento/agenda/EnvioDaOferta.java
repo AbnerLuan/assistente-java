@@ -85,7 +85,16 @@ class EnvioDaOferta {
 
 	/** Envia a oferta; devolve o desfecho. Nunca lança (exceto o cancelamento do desligamento). */
 	String enviar(Oferta oferta, long numeroId, String jid) {
-		String texto = texto(oferta);
+		String texto;
+		try {
+			texto = texto(oferta);
+		}
+		catch (RuntimeException semTexto) {
+			// o horário não pôde ser lido (apagado, erro de leitura): sem mensagem não se segura horário
+			log.error("Agenda: texto da oferta da entrada {} não montado; a oferta é desfeita ({})", oferta.esperaId(), semTexto.getClass().getSimpleName());
+			espera.desfazerOferta(oferta);
+			return DESFEITA;
+		}
 		var reservaId = new AtomicLong();
 		Runnable reservar = () -> {
 			if (!aindaVale(oferta, numeroId, jid)) {

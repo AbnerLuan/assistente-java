@@ -85,7 +85,7 @@ class TratadorDosErrosDaAgenda {
 			}
 			case "lista_de_espera_desligada" -> {
 				var corpo = new LinkedHashMap<String, Object>();
-				corpo.put("detail", "A lista de espera está desligada nesta agenda.");
+				corpo.put("detail", "A lista de espera não está ligada nesta agenda.");
 				corpo.put("codigo", "lista_de_espera_desligada");
 				yield ResponseEntity.status(HttpStatus.CONFLICT).contentType(MediaType.APPLICATION_JSON).body(corpo);
 			}

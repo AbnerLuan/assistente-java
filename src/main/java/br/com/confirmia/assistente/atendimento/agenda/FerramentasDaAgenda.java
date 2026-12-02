@@ -378,11 +378,17 @@ public class FerramentasDaAgenda {
 		if (anterior != null && (anterior.servicoId() != servicoId || !anterior.inicio().equals(inicio))) {
 			return Resultado.erro("uma_marcacao_por_vez");
 		}
-		if (s.agenda().listaDeEspera()) {
-			var daEspera = espera.ofertaAberta(s.conversaId(), servicoId, inicio);
-			if (daEspera.isPresent()) {
-				return aceitarOferta(s, daEspera.get());
+		if (anterior != null && !s.sombra()) {
+			// o mesmo "sim" repetido na volta, depois de aceitar a oferta: devolve o compromisso que já é desta conversa (idempotente, como a AG4), sem tentar ocupar o horário de novo
+			var jaMarcado = consultas.compromisso(anterior.compromissoId()).compromisso();
+			if (ListaDeEspera.ehOferta(jaMarcado) && jaMarcado.conversaId() != null && jaMarcado.conversaId() == s.conversaId() && jaMarcado.situacao() != Situacao.CANCELADO) {
+				return saidaDaMarcacao(jaMarcado);
 			}
+		}
+		// A oferta já enviada vale mesmo com a lista desligada depois (o "sim" dentro do prazo a aceita); com a lista desligada nenhuma oferta nova sai
+		var daEspera = espera.ofertaAberta(s.conversaId(), servicoId, inicio);
+		if (daEspera.isPresent()) {
+			return aceitarOferta(s, daEspera.get());
 		}
 		var pedido = new PedidoDeMarcacao(s.agenda().agendaId(), servicoId, null, inicio, null, recurso(recurso),
 				new PedidoDeMarcacao.Contato(s.conversaId(), nome, Jids.telefoneDoJid(s.jid())), Origem.IA, false, s.sugere(), "", s.chave(), Autor.ia());
@@ -401,6 +407,10 @@ public class FerramentasDaAgenda {
 		}
 		s.marcou(new SessaoDaAgenda.Marcacao(c.id(), servicoId, inicio));
 		registrarEfeito(s, "marcar", c);
+		return saidaDaMarcacao(c);
+	}
+
+	private Resultado saidaDaMarcacao(Compromisso c) {
 		var saida = new LinkedHashMap<String, Object>();
 		saida.put("ok", true);
 		saida.put("compromisso_id", c.id());
@@ -540,7 +550,7 @@ public class FerramentasDaAgenda {
 
 	// --- agenda_lista_de_espera ---
 
-	private static <T> java.util.Set<T> lista(JsonNode entrada, String campo, java.util.function.Function<String, @Nullable T> traduz, Class<T> tipo) {
+	private static <T> java.util.Set<T> lista(JsonNode entrada, String campo, java.util.function.Function<String, @Nullable T> traduz) {
 		JsonNode v = entrada.get(campo);
 		if (v == null || v.isNull()) {
 			return java.util.Set.of();
@@ -580,8 +590,8 @@ public class FerramentasDaAgenda {
 		soCampos(entrada, Set.of("servico_id", "recurso_id", "dias", "periodos", "sair"));
 		long servicoId = inteiro(entrada, "servico_id");
 		Long recurso = inteiroOpcional(entrada, "recurso_id");
-		java.util.Set<DayOfWeek> dias = lista(entrada, "dias", FerramentasDaAgenda::dia, DayOfWeek.class);
-		java.util.Set<Periodo> periodos = lista(entrada, "periodos", FerramentasDaAgenda::periodoDe, Periodo.class);
+		java.util.Set<DayOfWeek> dias = lista(entrada, "dias", FerramentasDaAgenda::dia);
+		java.util.Set<Periodo> periodos = lista(entrada, "periodos", FerramentasDaAgenda::periodoDe);
 		boolean sair = false;
 		JsonNode campoSair = entrada.get("sair");
 		if (campoSair != null && !campoSair.isNull()) {

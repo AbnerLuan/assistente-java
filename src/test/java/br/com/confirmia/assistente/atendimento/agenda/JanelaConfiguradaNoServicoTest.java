@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.agenda.application;
+package br.com.confirmia.assistente.atendimento.agenda;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -10,7 +10,6 @@ import org.springframework.test.context.TestPropertySource;
 import br.com.confirmia.assistente.agenda.Agenda;
 import br.com.confirmia.assistente.agenda.ConfiguracaoDaAgenda;
 import br.com.confirmia.assistente.agenda.ErrosDeValidacao;
-import br.com.confirmia.assistente.atendimento.agenda.BaseDaConfirmacao;
 
 /**
  * A4 (quarta volta da AG5), no serviço: com a janela de envio configurada em 09:00 a 20:00, a agenda gravada com o aviso das 08:30 (o padrão da V48) não recebe 422 ao salvar outro campo; só

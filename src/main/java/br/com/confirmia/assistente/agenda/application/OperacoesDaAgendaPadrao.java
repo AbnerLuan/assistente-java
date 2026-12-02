@@ -463,7 +463,12 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 
 	@Override
 	public Compromisso cancelar(long compromissoId, Autor autor) {
-		return mudar(compromissoId, Acao.CANCELAR, autor, "cancelado");
+		return mudar(compromissoId, Acao.CANCELAR, autor, "cancelado", false);
+	}
+
+	@Override
+	public Compromisso cancelarSePendente(long compromissoId, Autor autor) {
+		return mudar(compromissoId, Acao.CANCELAR, autor, "cancelado", true);
 	}
 
 	@Override
@@ -504,10 +509,17 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 	}
 
 	private Compromisso mudar(long compromissoId, Acao acao, Autor autor, String evento) {
+		return mudar(compromissoId, acao, autor, evento, false);
+	}
+
+	private Compromisso mudar(long compromissoId, Acao acao, Autor autor, String evento, boolean soSePendente) {
 		portao.exigir();
 		return Objects.requireNonNull(transacao.execute(status -> {
 			Instant agora = relogio.instant();
 			Compromisso c = repositorio.compromisso(compromissoId, true).orElseThrow(OperacoesDaAgendaPadrao::naoEncontrado);
+			if (soSePendente && c.situacao() != Situacao.PENDENTE) {
+				throw new ErroDaAgenda("transicao_invalida");
+			}
 			Situacao nova = MaquinaDeEstados.transicao(c.situacao(), acao);
 			if (MaquinaDeEstados.exigeInicioPassado(c.situacao(), acao) && c.inicio().isAfter(agora)) {
 				throw new ErroDaAgenda("transicao_invalida");

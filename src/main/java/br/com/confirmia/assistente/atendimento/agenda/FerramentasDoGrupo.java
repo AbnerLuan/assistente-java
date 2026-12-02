@@ -285,6 +285,9 @@ class FerramentasDoGrupo {
 				saida.put("alternativas", opcoes(c, erro.alternativas().stream().limit(5).toList()));
 			}
 		}
+		if ("transicao_invalida".equals(codigo)) {
+			saida.put("dica", "Não dá para fazer isso agora: o compromisso já está marcado ou foi encerrado (por exemplo, a oferta da lista de espera já foi aceita). Se for cancelar, use o painel. Diga isso à equipe.");
+		}
 		if ("horario_ocupado".equals(codigo) && !erro.conflitos().isEmpty()) {
 			var k = erro.conflitos().getFirst();
 			String linha = "⚠️ Horário ocupado (" + nomeSeguro(k.contatoNome()) + " · " + TextosDoGrupo.periodo(k.inicio(), k.fim(), ZoneId.of(c.agenda().fuso()))
