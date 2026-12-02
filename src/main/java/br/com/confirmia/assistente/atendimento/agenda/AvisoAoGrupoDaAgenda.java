@@ -59,7 +59,7 @@ class AvisoAoGrupoDaAgenda {
 				envios.concluir(id, "falhou", null);
 				return "falhou";
 			}
-			Envio envio = locks.comLock(numeroId, grupo, () -> travas.comTrava(grupo, numeroId, texto, () -> canal.enviarTexto(grupo, texto, null)));
+			Envio envio = locks.comLock(numeroId, grupo, () -> travas.comTrava(grupo, numeroId, texto, () -> enviarAoGrupo(canal, grupo, texto)));
 			String desfecho = envio.ok() ? "enviada" : envio.incerto() ? "incerta" : "falhou";
 			envios.concluir(id, desfecho, envio.ok() ? envio.waMsgId() : null);
 			return desfecho;
@@ -69,5 +69,11 @@ class AvisoAoGrupoDaAgenda {
 			envios.concluir(id, "incerta", null);
 			return "incerta";
 		}
+	}
+
+	/** O aviso ao grupo não tem conversa: {@code conversa_id} nulo em {@code mensagem_enviada}, como no {@code Transferencias#avisar}. */
+	@SuppressWarnings("NullAway") // o contrato do canal aceita conversa nula (grupo interno sem linha em conversa)
+	private static Envio enviarAoGrupo(CanalDoNumero canal, String grupo, String texto) {
+		return canal.enviarTexto(grupo, texto, null);
 	}
 }

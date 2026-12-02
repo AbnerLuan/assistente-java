@@ -1,5 +1,6 @@
 package br.com.confirmia.assistente.atendimento.agenda;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -13,7 +14,7 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 @NoPerfilAtendimento
 class ChaveDoPedido {
 
-	private record Linha(long id, Long ultima) {
+	private record Linha(long id, @Nullable Long ultima) {
 	}
 
 	private final JdbcClient jdbc;
@@ -38,10 +39,11 @@ class ChaveDoPedido {
 	}
 
 	private Linha linha(java.sql.ResultSet rs, int i) throws java.sql.SQLException {
-		return new Linha(rs.getLong("id"), rs.getObject("ultima_msg_cliente_id") == null ? null : rs.getLong("ultima_msg_cliente_id"));
+		long ultima = rs.getLong("ultima_msg_cliente_id");
+		return new Linha(rs.getLong("id"), rs.wasNull() ? null : ultima);
 	}
 
-	private String daLinha(Linha pedido, String padrao) {
+	private String daLinha(@Nullable Linha pedido, String padrao) {
 		if (pedido == null) {
 			return padrao;
 		}

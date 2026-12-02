@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -55,7 +56,10 @@ public class AgendaNaIa {
 	 * A sessão do pedido, se a agenda vale para o número. Uma falha ao montar (nunca com o portão fechado) cai no caminho sem agenda, com a classe da exceção no log: a IA segue
 	 * respondendo como antes.
 	 */
-	public Optional<SessaoDaAgenda> abrir(long numeroId, long conversaId, String pedidoId, boolean sombra) {
+	public Optional<SessaoDaAgenda> abrir(long numeroId, long conversaId, @Nullable String pedidoId, boolean sombra) {
+		if (pedidoId == null) {
+			return Optional.empty();
+		}
 		Optional<AgendaDoNumero> vale = portao.valeParaNumero(numeroId);
 		if (vale.isEmpty()) {
 			return Optional.empty();

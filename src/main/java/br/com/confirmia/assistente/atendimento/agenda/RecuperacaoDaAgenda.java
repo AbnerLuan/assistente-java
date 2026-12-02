@@ -1,5 +1,6 @@
 package br.com.confirmia.assistente.atendimento.agenda;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -73,7 +74,7 @@ public class RecuperacaoDaAgenda {
 	}
 
 	/** O evento da escrita não simulada do pedido: do {@code agenda_json}, ou da marcação com a chave do pedido. */
-	private Long eventoDoEfeito(long pedidoDbId, long conversaId) {
+	private @Nullable Long eventoDoEfeito(long pedidoDbId, long conversaId) {
 		String json = jdbc.sql("SELECT agenda_json FROM atendimento_pedido WHERE id = ?").param(pedidoDbId).query(String.class).optional().orElse(null);
 		if (json != null) {
 			JsonNode efeitos = JSON.readTree(json).path("efeitos");
@@ -90,7 +91,7 @@ public class RecuperacaoDaAgenda {
 	}
 
 	/** A mensagem padrão do efeito (DG4.12), com o compromisso como está. */
-	private String texto(EventoDaAgenda ev) {
+	private @Nullable String texto(EventoDaAgenda ev) {
 		String horario = consultas.textoDoCompromisso(ev.compromisso());
 		return switch (ev.tipo()) {
 			case "criado" -> ev.compromisso().situacao() == Situacao.PENDENTE ? TextosDaAgenda.reservado(horario) : TextosDaAgenda.marcado(horario);

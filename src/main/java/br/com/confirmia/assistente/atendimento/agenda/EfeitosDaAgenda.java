@@ -7,6 +7,7 @@ import java.time.ZoneId;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
@@ -76,7 +77,8 @@ public class EfeitosDaAgenda {
 	@EventListener
 	void aoMudar(CompromissoMudou mudou) {
 		try {
-			EXECUTOR.submit(ContextoDoCliente.propagar(() -> aplicar(mudou.eventoId())));
+			Runnable tarefa = () -> aplicar(mudou.eventoId());
+			EXECUTOR.execute(ContextoDoCliente.propagar(tarefa));
 		}
 		catch (RuntimeException falha) {
 			// O varredor pega o evento: a queda entre o commit e o ouvinte é o caso dele
@@ -106,11 +108,15 @@ public class EfeitosDaAgenda {
 			return false;
 		}
 		EventoDaAgenda ev = envios.evento(eventoId).orElse(null);
-		if (ev == null || ev.compromisso().conversaId() == null) {
+		if (ev == null) {
 			return false;
 		}
 		Compromisso c = ev.compromisso();
-		long conversaId = Long.valueOf(c.conversaId());
+		Long daConversa = c.conversaId();
+		if (daConversa == null) {
+			return false;
+		}
+		long conversaId = daConversa;
 		Conversa conversa = jdbc.sql("SELECT numero_id, jid FROM conversa WHERE id = ?").param(conversaId)
 				.query((rs, i) -> new Conversa(rs.getLong("numero_id"), rs.getString("jid"))).optional().orElse(null);
 		if (conversa == null) {
@@ -171,7 +177,7 @@ public class EfeitosDaAgenda {
 	}
 
 	/** O profissional do compromisso (o recurso do tipo profissional), para o texto do horário. */
-	private static String profissional(Compromisso c) {
+	private static @Nullable String profissional(Compromisso c) {
 		return c.recursos().stream().filter(r -> r.tipo() == Tipo.PROFISSIONAL).map(RecursoEscolhido::nome).findFirst().orElse(null);
 	}
 

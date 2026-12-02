@@ -331,7 +331,7 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 			var saida = new ArrayList<ServicoParaIa>();
 			for (Servico s : repositorio.servicosAtivos(id)) {
 				var quem = s.recursoIds().stream().map(profissionais::get).filter(Objects::nonNull).toList();
-				saida.add(new ServicoParaIa(s.id(), s.nome(), s.duracaoMin(), s.iaPodeMarcar(), s.notaParaIa(), quem));
+				saida.add(new ServicoParaIa(Objects.requireNonNull(s.id()), s.nome(), s.duracaoMin(), s.iaPodeMarcar(), s.notaParaIa(), quem));
 			}
 			return saida;
 		});

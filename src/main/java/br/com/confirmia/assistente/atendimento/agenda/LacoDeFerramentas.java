@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
@@ -85,7 +86,7 @@ class LacoDeFerramentas {
 	}
 
 	/** A única chamada de ferramenta da agenda da resposta, ou nulo se a resposta é outra coisa (decidir, texto, corte, duas chamadas, nome desconhecido). */
-	private static JsonNode umaFerramentaDaAgenda(JsonNode resposta) {
+	private static @Nullable JsonNode umaFerramentaDaAgenda(JsonNode resposta) {
 		JsonNode parada = resposta.get("stop_reason");
 		if (parada != null && parada.isString() && "max_tokens".equals(parada.asString())) {
 			return null;
@@ -94,6 +95,7 @@ class LacoDeFerramentas {
 		if (conteudo == null || !conteudo.isArray()) {
 			return null;
 		}
+		@Nullable
 		JsonNode achado = null;
 		int chamadas = 0;
 		for (JsonNode bloco : conteudo) {
@@ -103,7 +105,8 @@ class LacoDeFerramentas {
 				achado = bloco;
 			}
 		}
-		if (chamadas != 1 || achado.get("name") == null || !achado.get("name").isString() || achado.get("id") == null || !achado.get("id").isString()
+		if (achado == null || chamadas != 1 || achado.get("name") == null || !achado.get("name").isString() || achado.get("id") == null
+				|| !achado.get("id").isString()
 				|| !FerramentasDaAgenda.NOMES.contains(achado.get("name").asString()) || achado.get("input") == null || !achado.get("input").isObject()) {
 			return null;
 		}

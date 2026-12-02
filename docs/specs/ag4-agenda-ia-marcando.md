@@ -3,7 +3,7 @@
 Origem: pedido do dono de 01/12/2026, `docs/pedidos/2026-12-01-agenda/spec-ag-agenda.md` (Princípios, D1 a D15, Motor e a seção
 "AG4 — A IA marcando"). Quarta das oito entregas da agenda; depende da AG1 (banco, motor, `PortaoDaAgenda`, `OperacoesDaAgenda`) e usa a
 configuração da AG2 e o calendário da AG3 (aprovar pendente pelo painel). Branch `spec-ag4-agenda-ia-marcando`, a partir da `main` com a
-AG3 mergeada. Migração: **a próxima livre no momento da entrega** (estimada V47, depois da V45 da AG2 e da V46 da AG3; reservar ao abrir a branch e corrigir aqui).
+AG3 mergeada. Migração: **V47** (reservada; a V45 é da AG2 e a V46 da AG3).
 
 ## Objetivo
 Com a agenda ligada para o número, a IA deixa de só pré-agendar: consulta horários livres de verdade, oferece, marca, remarca e cancela na
@@ -58,7 +58,7 @@ Valem D1 a D15, os Princípios e as decisões da AG1 (DA1 a DA22). **[código]**
 - **DG4.8 [recomendação] — Migração da AG4.** (a) `agenda_envio.evento_id bigint NULL` (FK composta para `agenda_evento`, CASCADE), índice único
   parcial `(tenant_id, evento_id, tipo) WHERE evento_id IS NOT NULL`, e o único da AG1 `(tenant_id, compromisso_id, tipo, referencia_inicio)` passa
   a valer só `WHERE compromisso_id IS NOT NULL AND evento_id IS NULL` (aviso de "marcado" e de "cancelado" do mesmo horário não colidem);
-  (b) `agenda_envio.tipo` ganha `resposta_da_agenda` (recuperação, DG4.12) e `expirado` (mensagem ao contato no pendente vencido);
+  (b) `agenda_envio.tipo` ganha `resposta_da_agenda` (recuperação, DG4.12), `expirado` (mensagem ao contato no pendente vencido) e `efeitos_aplicados` (a marca de que os efeitos de um evento já foram aplicados: é por ela que o varredor acha o evento sem efeito);
   (c) `agenda_envio.estado text NOT NULL DEFAULT 'enviada'` ∈ `reservada|enviada|falhou|incerta|pulada` (o modelo da `retomada_envio`, V13);
   (d) `atendimento_pedido.agenda_json text NULL` (efeitos e métricas do laço, DG4.11); (e) camada `equipe.ia_regras_da_agenda_versao` (DG4.9).
   Só acrescenta: elo `N) echo N-1` em `atualizar-java.sh`, label do `Dockerfile`, `MigracaoDaVNTest` e `VoltaDaVNParaVN-1Test`.
@@ -107,7 +107,7 @@ Valem D1 a D15, os Princípios e as decisões da AG1 (DA1 a DA22). **[código]**
   que há grupo.
 - **DG4.17 [recomendação, D13] — `proximo_passo`.** Marcação pela IA: linha com `situacao = 'marcado'` (em `sugere`: `pre_agendado`), `inicio`,
   `evento_id = 'agenda:<compromisso_id>'`, `nome = contato_nome`, `procedimento = nome do serviço`, `preferencia_horario = texto da opção`, chave
-  `(conversa_id, wa_msg_id)` de DG4.6. Aprovado → `marcado`; remarcado → novo `inicio` e texto; cancelado/expirado → `cancelado`. Linha do tempo:
+  `(conversa_id, wa_msg_id)` de DG4.6. Aprovado → `marcado`; remarcado → novo `inicio` e texto; cancelado → `cancelado`; expirado → `pre_agendado` (a conversa é transferida com `pre_agendamento`, DG4.14). Linha do tempo:
   `atendimento_evento` tipo `agenda` (`origem` = a do evento da agenda, `dados_json` = `{acao, compromisso_id, inicio}`), mostrado no detalhe da conversa.
 - **DG4.18 [recomendação] — Nome do contato.** `agenda_marcar` exige `nome` (1–120). A regra manda pedir o nome se a IA não souber; o nome do
   WhatsApp só serve de sugestão ("o nome no WhatsApp não confirma quem é", regra fixa). Telefone do compromisso = o do `jid` da conversa (só dígitos;

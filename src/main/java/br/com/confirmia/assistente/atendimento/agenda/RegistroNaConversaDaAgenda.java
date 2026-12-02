@@ -52,7 +52,7 @@ class RegistroNaConversaDaAgenda {
 		jdbc.sql(
 				"UPDATE proximo_passo SET situacao = ?, inicio = COALESCE(?, inicio), preferencia_horario = COALESCE(?, preferencia_horario), atualizado_em = ? "
 						+ "WHERE evento_id = ?")
-				.params(situacao, inicio == null ? null : ts(inicio), texto, agora, "agenda:" + compromissoId).update();
+				.params(java.util.Arrays.asList(situacao, inicio == null ? null : ts(inicio), texto, agora, "agenda:" + compromissoId)).update();
 	}
 
 	/** O evento {@code agenda} da linha do tempo, uma vez por evento da agenda. */
