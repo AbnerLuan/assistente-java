@@ -544,12 +544,14 @@ public class RepositorioDaAgenda {
 	}
 
 	public void concluirEnvio(long reservaId, String estado, @Nullable String waMsgId, Instant agora) {
-		jdbc.sql("UPDATE agenda_envio SET estado = ?, enviada_em = CASE WHEN ? = 'enviada' THEN CAST(? AS timestamptz) ELSE NULL END, wa_msg_id = ? WHERE id = ?")
+		jdbc.sql(
+				"UPDATE agenda_envio SET estado = ?, enviada_em = CASE WHEN ? = 'enviada' THEN CAST(? AS timestamptz) ELSE NULL END, wa_msg_id = ? WHERE id = ?")
 				.params(Arrays.asList(estado, estado, ts(agora), waMsgId, reservaId)).update();
 	}
 
 	public Optional<EventoDaAgenda> evento(long eventoId) {
-		var linha = jdbc.sql("SELECT compromisso_id, tipo, origem, " + ms("de_inicio") + " AS de, " + ms("para_inicio") + " AS para FROM agenda_evento WHERE id = ?")
+		var linha = jdbc
+				.sql("SELECT compromisso_id, tipo, origem, " + ms("de_inicio") + " AS de, " + ms("para_inicio") + " AS para FROM agenda_evento WHERE id = ?")
 				.param(eventoId).query((rs, i) -> new Object[]{rs.getLong("compromisso_id"), rs.getString("tipo"), rs.getString("origem"), instante(rs, "de"),
 						instante(rs, "para")})
 				.optional();
@@ -557,7 +559,8 @@ public class RepositorioDaAgenda {
 			return Optional.empty();
 		}
 		Object[] l = linha.get();
-		return compromisso((Long) l[0], false).map(c -> new EventoDaAgenda(eventoId, c, (String) l[1], Origem.de((String) l[2]), (Instant) l[3], (Instant) l[4]));
+		return compromisso((Long) l[0], false)
+				.map(c -> new EventoDaAgenda(eventoId, c, (String) l[1], Origem.de((String) l[2]), (Instant) l[3], (Instant) l[4]));
 	}
 
 	public Optional<Long> ultimoEventoDoCompromisso(long compromissoId) {

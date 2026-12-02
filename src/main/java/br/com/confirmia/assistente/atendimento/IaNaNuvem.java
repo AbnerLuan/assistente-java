@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.TimeoutException;
 
 import org.jspecify.annotations.Nullable;
@@ -19,6 +20,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.atendimento.agenda.AgendaNaIa;
+import br.com.confirmia.assistente.atendimento.agenda.SessaoDaAgenda;
 import br.com.confirmia.assistente.ia.ClienteAnthropic;
 import br.com.confirmia.assistente.ia.ErroDaAnthropic;
 import br.com.confirmia.assistente.atendimento.ContratoDaResposta.Resultado;
@@ -158,6 +161,13 @@ public class IaNaNuvem {
 	private final boolean proximoPasso;
 	private final MontagemDoContexto contexto;
 	private final MemoriaDoContato memoria;
+	private AgendaNaIa agenda;
+
+	/** Por método (não pelo construtor): a agenda (AG4) é de uma fatia e o construtor segue o de sempre. */
+	@org.springframework.beans.factory.annotation.Autowired
+	void agenda(AgendaNaIa agenda) {
+		this.agenda = agenda;
+	}
 
 	IaNaNuvem(@Qualifier("clienteDaNuvem") ClienteAnthropic cliente, RegistroDeUso uso, JdbcClient jdbc, Monotonico monotonico,
 			@Value("${assistente.atendimento.prazo-total:300s}") Duration prazoTotal, PropriedadesDaRetomada retomada, ContatosDaRetomada contatos,
@@ -232,6 +242,11 @@ public class IaNaNuvem {
 
 	/** O pedido como um único conteúdo do usuário: o contexto e a conversa; as do cliente que pedem resposta levam nova="sim". */
 	public static List<Map<String, Object>> montarMensagens(Map<String, Object> pedido) {
+		return montarMensagens(pedido, null);
+	}
+
+	/** O mesmo, com o bloco {@code <agenda>} (AG4) depois de {@code </contexto>} e antes de {@code <conversa>}; sem ele, o de sempre, byte a byte. */
+	public static List<Map<String, Object>> montarMensagens(Map<String, Object> pedido, @Nullable String blocoDaAgenda) {
 		Map<?, ?> contexto = mapa(pedido.get("contexto"));
 		var linhas = new ArrayList<String>();
 		linhas.add("<contexto>");
@@ -243,6 +258,10 @@ public class IaNaNuvem {
 		}
 		linhas.add("</contexto>");
 		linhas.add("");
+		if (blocoDaAgenda != null) {
+			linhas.add(blocoDaAgenda);
+			linhas.add("");
+		}
 		linhas.add("<conversa>");
 		boolean novas = false;
 		Object lista = pedido.get("mensagens");
@@ -408,14 +427,31 @@ public class IaNaNuvem {
 				Map<String, Object> ferramenta = retomada.ativo() ? FERRAMENTA_COM_SEM_INTERESSE : FERRAMENTA;
 				parametros.put("tools", List.of(proximoPasso ? ProximoPasso.naFerramenta(ferramenta) : ferramenta));
 			}
-			JsonNode corpo = JSON.valueToTree(parametros);
-			JsonNode resposta = PrazoTotal.executar(prazoTotal, () -> cliente.criar(corpo, cancelavel), cancelavel::cancelar);
-			usage = resposta.get("usage");
-			// uso não tem FK: o jid é lido depois da chamada. Conversa apagada no meio: o custo fica com o jid anonimizado
-			String jid = jdbc.sql("SELECT jid FROM conversa WHERE id = ?").param(conversaId).query(String.class).optional()
-					.orElse(Retencao.JID_APAGADO);
-			// O custo já aconteceu, mesmo se a decisão vier fora do contrato
-			uso.registrar(conversaId, jid, null, modelo, tipo, usage, versoes);
+			JsonNode resposta;
+			Optional<SessaoDaAgenda> daAgenda = agenda == null ? Optional.empty()
+					: agenda.abrir(config.numeroId(), conversaId, pedidoId, "sombra".equals(modo));
+			if (daAgenda.isPresent()) {
+				// AG4: com a agenda valendo, o laço de ferramentas; cada chamada ao modelo grava a linha de uso dela (o custo aconteceu)
+				SessaoDaAgenda sessao = daAgenda.get();
+				parametros.put("messages", montarMensagens(pedido, sessao.bloco()));
+				agenda.preparar(parametros, sessao);
+				String jid = sessao.jid();
+				VersoesDaIa usadas = versoes;
+				resposta = PrazoTotal.executar(prazoTotal, () -> agenda.laco(sessao, parametros, modelo, c -> {
+					JsonNode r = cliente.criar(c, cancelavel);
+					uso.registrar(conversaId, jid, null, modelo, tipo, r.get("usage"), usadas);
+					return r;
+				}), cancelavel::cancelar);
+				usage = resposta.get("usage");
+			}
+			else {
+				JsonNode corpo = JSON.valueToTree(parametros);
+				resposta = PrazoTotal.executar(prazoTotal, () -> cliente.criar(corpo, cancelavel), cancelavel::cancelar);
+				usage = resposta.get("usage");
+				// uso não tem FK: o jid é lido depois da chamada. Conversa apagada no meio: o custo fica com o jid anonimizado
+				// O custo já aconteceu, mesmo se a decisão vier fora do contrato
+				uso.registrar(conversaId, jidDaConversa(conversaId), null, modelo, tipo, usage, versoes);
+			}
 			resultado = interpretar(resposta, pedidoId, proximoPasso);
 			if (resultado.semInteresse()) {
 				contatos.marcarSemInteresseDaIa(conversaId);
@@ -473,6 +509,10 @@ public class IaNaNuvem {
 			log.error("IA na nuvem: falha ao ler a memória do contato da conversa {} ({})", conversaId, falha.getClass().getSimpleName());
 			return system;
 		}
+	}
+
+	private String jidDaConversa(long conversaId) {
+		return jdbc.sql("SELECT jid FROM conversa WHERE id = ?").param(conversaId).query(String.class).optional().orElse(Retencao.JID_APAGADO);
 	}
 
 	private static Resultado interno(String pedidoId, Exception erro) {

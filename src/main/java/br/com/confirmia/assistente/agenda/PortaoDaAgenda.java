@@ -60,7 +60,8 @@ public class PortaoDaAgenda {
 				.query((rs, i) -> {
 					int lido = rs.getInt("sugerir_apos_faltas");
 					Integer faltas = rs.wasNull() ? null : lido;
-					return new AgendaDoNumero(rs.getLong("id"), rs.getString("fuso"), rs.getString("modo_ia"), rs.getInt("ia_altera_ate_horas"), rs.getInt("ofertas"),
+					return new AgendaDoNumero(rs.getLong("id"), rs.getString("fuso"), rs.getString("modo_ia"), rs.getInt("ia_altera_ate_horas"),
+							rs.getInt("ofertas"),
 							faltas, rs.getInt("pendente_validade_min"), rs.getBoolean("lista_de_espera"));
 				}).optional();
 	}

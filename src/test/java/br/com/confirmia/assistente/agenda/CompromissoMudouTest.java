@@ -34,7 +34,8 @@ class CompromissoMudouTest {
 		t.relogio.avancar(Duration.ofHours(13));
 		t.operacoes.expirarVencidos();
 		assertThat(t.eventos).contains(new CompromissoMudou(q.id(), eventoId(t, q.id(), "expirado"), "expirado", Origem.SISTEMA));
-		assertThat(t.eventos.stream().filter(e -> e instanceof CompromissoMudou).count()).as("criado, remarcado, cancelado, criado, aprovado, criado, expirado").isEqualTo(7);
+		assertThat(t.eventos.stream().filter(e -> e instanceof CompromissoMudou).count()).as("criado, remarcado, cancelado, criado, aprovado, criado, expirado")
+				.isEqualTo(7);
 	}
 
 	@Test

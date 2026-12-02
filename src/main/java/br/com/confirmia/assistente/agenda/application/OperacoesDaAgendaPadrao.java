@@ -449,7 +449,8 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 		repositorio.atualizarHorario(compromissoId, novoInicio, novoFim, nova, pendenteAte, agora);
 		// o encaixe vale só para o horário novo: sem pedir de novo, o encaixe antigo não passa para ele (DAG3.5)
 		repositorio.definirEncaixe(compromissoId, encaixe);
-		registrar(compromissoId, repositorio.inserirEvento(compromissoId, "remarcado", autor.origem(), c.inicio(), novoInicio, autor.usuarioId(), agora), "remarcado",
+		registrar(compromissoId, repositorio.inserirEvento(compromissoId, "remarcado", autor.origem(), c.inicio(), novoInicio, autor.usuarioId(), agora),
+				"remarcado",
 				autor.origem());
 		return repositorio.compromisso(compromissoId, false).orElseThrow();
 	}
@@ -494,7 +495,8 @@ public class OperacoesDaAgendaPadrao implements OperacoesDaAgenda {
 				repositorio.apagarOcupacoes(compromissoId);
 			}
 			repositorio.atualizarSituacao(compromissoId, nova, null, agora);
-			registrar(compromissoId, repositorio.inserirEvento(compromissoId, evento, autor.origem(), null, null, autor.usuarioId(), agora), evento, autor.origem());
+			registrar(compromissoId, repositorio.inserirEvento(compromissoId, evento, autor.origem(), null, null, autor.usuarioId(), agora), evento,
+					autor.origem());
 			return repositorio.compromisso(compromissoId, false).orElseThrow();
 		}));
 	}
