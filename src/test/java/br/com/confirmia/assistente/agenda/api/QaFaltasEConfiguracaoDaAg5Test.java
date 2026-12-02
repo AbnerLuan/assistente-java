@@ -51,8 +51,10 @@ class QaFaltasEConfiguracaoDaAg5Test extends BaseDoCalendario {
 
 	@Test
 	void qa_cag5_9_texto_invalido_e_422_com_a_mensagem_no_campo_e_nunca_500_nem_grava() {
-		List<String> ruins = List.of("{dia} só", "só {hora}", "sem chaves nenhumas", "{dia} {hora} {telefone}", "{dia} {hora} {Nome}", "{dia} {hora} {}", "{dia} {hora} { nome}",
-				"{dia} {hora} {nome", "{dia} {hora} nome}", "{dia} {hora} {{nome}}", "{dia}{dia}", "{dia} {hora} " + "x".repeat(300), "{dia}{hora}" + "😀".repeat(290));
+		List<String> ruins = List.of("{dia} só", "só {hora}", "sem chaves nenhumas", "{dia} {hora} {telefone}", "{dia} {hora} {Nome}", "{dia} {hora} {}",
+				"{dia} {hora} { nome}",
+				"{dia} {hora} {nome", "{dia} {hora} nome}", "{dia} {hora} {{nome}}", "{dia}{dia}", "{dia} {hora} " + "x".repeat(300),
+				"{dia}{hora}" + "😀".repeat(290));
 		for (String ruim : ruins) {
 			for (String campo : List.of("texto_confirmacao", "texto_lembrete")) {
 				var r = pedirFora("PUT", B + "/configuracao", responsavel, "{\"" + campo + "\":" + json(ruim) + "}");
@@ -117,11 +119,12 @@ class QaFaltasEConfiguracaoDaAg5Test extends BaseDoCalendario {
 
 	@Test
 	void qa_cag5_9_aviso_sem_confirmacao_hora_invalida_e_422() {
-		for (String ruim : List.of("\"25:00\"", "\"8:30\"", "\"08:60\"", "\"abc\"", "\"\"", "\"08:30:00\"", "\"24:00\"")) {
+		for (String ruim : List.of("\"25:00\"", "\"8:30\"", "\"08:60\"", "\"abc\"", "\"\"", "\"08:30:00\"", "\"24:00\"", "\"07:59\"", "\"20:00\"",
+				"\"23:59\"")) {
 			assertThat(salvar("aviso_sem_confirmacao_hora", ruim)).as(ruim).isEqualTo(422);
 		}
-		assertThat(salvar("aviso_sem_confirmacao_hora", "\"23:59\"")).isEqualTo(200);
-		assertThat(configuracao("aviso_sem_confirmacao_hora")).isEqualTo("23:59");
+		assertThat(salvar("aviso_sem_confirmacao_hora", "\"19:59\"")).as("a hora do aviso cabe na janela de envio, 08:00 a 20:00").isEqualTo(200);
+		assertThat(configuracao("aviso_sem_confirmacao_hora")).isEqualTo("19:59");
 		assertThat(salvar("aviso_sem_confirmacao_hora", "\"08:30\"")).isEqualTo(200);
 	}
 
@@ -148,8 +151,9 @@ class QaFaltasEConfiguracaoDaAg5Test extends BaseDoCalendario {
 
 	/** Um compromisso futuro da conversa: é por ele que a lista da conversa devolve o contador do cartão. */
 	private void marcarFuturoDa(long conversa) {
-		var r = post(recepcao, "/compromissos", "{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-10-20T10:00\",\"recursos\":{},\"contato\":{\"nome\":\"Ana\",\"conversa_id\":"
-				+ conversa + "},\"observacao\":\"\",\"encaixe\":false}");
+		var r = post(recepcao, "/compromissos",
+				"{\"servico_id\":" + limpeza + ",\"inicio\":\"2026-10-20T10:00\",\"recursos\":{},\"contato\":{\"nome\":\"Ana\",\"conversa_id\":"
+						+ conversa + "},\"observacao\":\"\",\"encaixe\":false}");
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
 	}
 
@@ -246,7 +250,8 @@ class QaFaltasEConfiguracaoDaAg5Test extends BaseDoCalendario {
 				"INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (390, 'resp.c', 'resp.c', 'x', false, now(), now())",
 				"INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (390, 'agenda', 'editar')");
 		String deC = tokenDoUsuario(390);
-		assertThat(status(pedirFora("GET", B + "/faltas?de=2026-10-01&ate=2026-10-15", deC, null))).as("cliente 3 sem a função extra ligada: o portão fecha").isEqualTo(404);
+		assertThat(status(pedirFora("GET", B + "/faltas?de=2026-10-01&ate=2026-10-15", deC, null))).as("cliente 3 sem a função extra ligada: o portão fecha")
+				.isEqualTo(404);
 		// com a função ligada e uma agenda própria, o cliente 3 vê só o dele
 		var liga = pedirFora("PUT", "/api/equipe/clientes/3/acessos/agenda", tokenDoDonoDaEquipe(), "{\"ligada\":true,\"motivo\":\"teste da agenda\"}");
 		assertThat(status(liga)).as(texto(liga)).isEqualTo(200);
@@ -258,8 +263,9 @@ class QaFaltasEConfiguracaoDaAg5Test extends BaseDoCalendario {
 		assertThat(meu.get("total").asInt()).isEqualTo(1);
 		// e o do 3 não vaza para o 2
 		var agendaC = comoSuperusuario("SELECT id FROM agenda WHERE tenant_id = 3");
-		comoSuperusuarioExecutar("INSERT INTO agenda_compromisso (tenant_id, agenda_id, servico_id, titulo, contato_nome, inicio, fim, situacao, origem, criado_em, atualizado_em) VALUES (3, "
-				+ agendaC + ", NULL, 'Livre', 'Dele', '2026-10-09T13:00:00Z', '2026-10-09T14:00:00Z', 'faltou', 'painel', now(), now())");
+		comoSuperusuarioExecutar(
+				"INSERT INTO agenda_compromisso (tenant_id, agenda_id, servico_id, titulo, contato_nome, inicio, fim, situacao, origem, criado_em, atualizado_em) VALUES (3, "
+						+ agendaC + ", NULL, 'Livre', 'Dele', '2026-10-09T13:00:00Z', '2026-10-09T14:00:00Z', 'faltou', 'painel', now(), now())");
 		meu = corpo(get(soVer, "/faltas?de=2026-10-01&ate=2026-10-15"));
 		assertThat(meu.get("faltas").asInt()).as("a falta do cliente 3 não entra no relatório do 2").isEqualTo(1);
 		assertThat(corpo(get(deC, "/faltas?de=2026-10-01&ate=2026-10-15")).get("faltas").asInt()).isEqualTo(1);

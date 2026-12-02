@@ -59,8 +59,17 @@ public interface EnviosDaAgenda {
 	/** Depois de um envio do número: o próximo só em {@code proximo}; {@code pausaApos} falhas seguidas o pausam até {@code pausadoAte}. */
 	void registrarDesfechoDoNumero(long numeroId, boolean ok, Instant proximo, int pausaApos, Instant pausadoAte);
 
+	/** Reivindica a vez do número de uma vez só: marca {@code proximo} como o próximo envio se o número não esperava um para depois de {@code agora}; falso para o laço que chegou depois. */
+	boolean reivindicarVez(long numeroId, Instant agora, Instant proximo);
+
+	/** Devolve a vez reivindicada e não usada ({@code proximo} é o que foi marcado); não mexe se outro envio já remarcou. */
+	void devolverVez(long numeroId, Instant proximo);
+
 	/** Reserva o aviso do dia ({@code sem_confirmacao}, {@code teto}): verdadeiro só para quem reservou (uma vez por dia por número). */
 	boolean reservarAvisoDoDia(long numeroId, java.time.LocalDate dia, String tipo);
+
+	/** Solta a reserva do aviso do dia: o envio falhou (nada saiu) e a próxima volta tenta de novo. Aviso {@code incerta} não se solta (pode ter saído). */
+	void liberarAvisoDoDia(long numeroId, java.time.LocalDate dia, String tipo);
 
 	/** Quantas mensagens ao contato o número já reservou desde {@code desde} (o teto por número e dia, D11); não conta o aviso à equipe nem a marca de efeitos. */
 	int mensagensAoContatoDesde(long numeroId, Instant desde);

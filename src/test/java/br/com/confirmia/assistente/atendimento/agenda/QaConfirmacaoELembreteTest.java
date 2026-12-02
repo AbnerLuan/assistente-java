@@ -108,7 +108,8 @@ class QaConfirmacaoELembreteTest extends BaseDaConfirmacao {
 	private void semearEnvios(long numeroId, String tipo, String estado, Instant quando, int n) {
 		for (int i = 0; i < n; i++) {
 			long dummy = compromisso("Antigo " + i, null, null, emSp(1, 8, 0).plus(Duration.ofMinutes(i)), "atendido");
-			semearAg("INSERT INTO agenda_envio (numero_id, compromisso_id, tipo, referencia_inicio, reservada_em, estado) VALUES (" + numeroId + ", " + dummy + ", '"
+			semearAg("INSERT INTO agenda_envio (numero_id, compromisso_id, tipo, referencia_inicio, reservada_em, estado) VALUES (" + numeroId + ", " + dummy
+					+ ", '"
 					+ tipo + "', '" + ts(emSp(1, 8, 0).plus(Duration.ofMinutes(i))) + "', '" + ts(quando) + "', '" + estado + "')");
 		}
 	}
@@ -118,8 +119,10 @@ class QaConfirmacaoELembreteTest extends BaseDaConfirmacao {
 	}
 
 	private long reservadasDoNumeroHoje(long numeroId) {
-		return jdbc.sql("SELECT count(*) FROM agenda_envio WHERE numero_id = ? AND estado IN ('reservada', 'enviada', 'incerta') AND tipo IN ('confirmacao', 'lembrete') "
-				+ "AND reservada_em >= ?").params(numeroId, java.time.OffsetDateTime.ofInstant(emSp(15, 0, 0), java.time.ZoneOffset.UTC)).query(Long.class).single();
+		return jdbc.sql(
+				"SELECT count(*) FROM agenda_envio WHERE numero_id = ? AND estado IN ('reservada', 'enviada', 'incerta') AND tipo IN ('confirmacao', 'lembrete') "
+						+ "AND reservada_em >= ?")
+				.params(numeroId, java.time.OffsetDateTime.ofInstant(emSp(15, 0, 0), java.time.ZoneOffset.UTC)).query(Long.class).single();
 	}
 
 	// --- CAG5.1: quatro laços em paralelo e reinício no meio ---
@@ -228,7 +231,8 @@ class QaConfirmacaoELembreteTest extends BaseDaConfirmacao {
 	void qa_cag5_3_resposta_da_agenda_nao_e_mensagem_ativa_e_nao_conta_para_o_teto() {
 		semearEnvios(numA, "resposta_da_agenda", "enviada", emSp(15, 9, 0), 40);
 		compromisso("Ana", null, conversaDe(CLI, "Ana"), sexta(10, 0), "marcado");
-		assertThat(laco.voltarEmCadaCliente()).as("DG5.3: o teto conta confirmacao, lembrete, oferta_da_espera, aprovado e expirado; a resposta a quem pediu não").isEqualTo(1);
+		assertThat(laco.voltarEmCadaCliente())
+				.as("DG5.3: o teto conta confirmacao, lembrete, oferta_da_espera, aprovado e expirado; a resposta a quem pediu não").isEqualTo(1);
 	}
 
 	// --- CAG5.5: remarcado ou cancelado entre a reserva e o envio ---
@@ -257,7 +261,8 @@ class QaConfirmacaoELembreteTest extends BaseDaConfirmacao {
 		long c = compromisso("Cris", null, conversaDe(CLI3, "Cris"), sexta(11, 0), "marcado");
 		semearAg("UPDATE agenda_compromisso SET situacao = 'cancelado' WHERE id = " + a);
 		semearAg("UPDATE agenda_compromisso SET situacao = 'confirmado' WHERE id = " + b);
-		semearAg("UPDATE agenda_compromisso SET situacao = 'pendente', pendente_ate = '" + ts(relogio.instant().plus(Duration.ofDays(1))) + "' WHERE id = " + c);
+		semearAg(
+				"UPDATE agenda_compromisso SET situacao = 'pendente', pendente_ate = '" + ts(relogio.instant().plus(Duration.ofDays(1))) + "' WHERE id = " + c);
 		for (int i = 0; i < 4; i++) {
 			passarEVoltar(200);
 		}
@@ -269,7 +274,8 @@ class QaConfirmacaoELembreteTest extends BaseDaConfirmacao {
 	void qa_cag5_5_a_regra_das_24_horas_na_borda_do_criado_e_do_remarcado() {
 		// exatamente 24 h entre a criação e o início: sai; 1 s a menos: não sai
 		long exato = compromissoCriadoEm("Ana", null, conversaDe(CLI, "Ana"), sexta(17, 0), "marcado", sexta(17, 0).minus(Duration.ofHours(24)));
-		long quase = compromissoCriadoEm("Bia", null, conversaDe(CLI2, "Bia"), sexta(18, 0), "marcado", sexta(18, 0).minus(Duration.ofHours(24)).plusSeconds(1));
+		long quase = compromissoCriadoEm("Bia", null, conversaDe(CLI2, "Bia"), sexta(18, 0), "marcado",
+				sexta(18, 0).minus(Duration.ofHours(24)).plusSeconds(1));
 		// remarcado há 1 h para amanhã: a "criação" é a remarcação
 		long remarcado = compromisso("Cris", null, conversaDe(CLI3, "Cris"), sexta(9, 0), "marcado");
 		semearAg("INSERT INTO agenda_evento (compromisso_id, tipo, origem, de_inicio, para_inicio, em) VALUES (" + remarcado + ", 'remarcado', 'painel', '"
@@ -294,7 +300,8 @@ class QaConfirmacaoELembreteTest extends BaseDaConfirmacao {
 		relogio.definir(LocalDateTime.of(2026, 10, 15, 20, 0, 0));
 		assertThat(laco.voltarEmCadaCliente()).isZero();
 		assertThat(estadoDoEnvio(c2, "confirmacao")).isEqualTo("pulada");
-		assertThat(motivoDoEnvio(c2, "confirmacao")).isEqualTo("janela");
+		assertThat(motivoDoEnvio(c2, "confirmacao")).as("sem o teto atingido, o que não coube até as 20:00 fica pulado com o motivo janela")
+				.isEqualTo("janela");
 		assertThat(enviadasAo(CLI2)).isEmpty();
 	}
 
@@ -356,7 +363,8 @@ class QaConfirmacaoELembreteTest extends BaseDaConfirmacao {
 		relogioEm(mao, 2026, 10, 15, 20, 0, 0);
 		assertThat(laco.voltarEmCadaCliente()).isZero();
 		assertThat(estadoDoEnvio(c1, "confirmacao")).isEqualTo("enviada");
-		assertThat(motivoDoEnvio(c2, "confirmacao")).isEqualTo("janela");
+		assertThat(motivoDoEnvio(c2, "confirmacao")).as("sem o teto atingido, o que não coube até as 20:00 fica pulado com o motivo janela")
+				.isEqualTo("janela");
 	}
 
 	@Test
@@ -575,7 +583,8 @@ class QaConfirmacaoELembreteTest extends BaseDaConfirmacao {
 
 	@Test
 	void qa_modelo_de_lembrete_editado_sai_com_hoje_e_a_hora() {
-		semearAg("UPDATE agenda SET texto_lembrete = 'Hoje tem {servico}: {dia} às {hora} 😉', lembrete_min_antes = 120, confirmacao_ativa = false WHERE id = 1");
+		semearAg(
+				"UPDATE agenda SET texto_lembrete = 'Hoje tem {servico}: {dia} às {hora} 😉', lembrete_min_antes = 120, confirmacao_ativa = false WHERE id = 1");
 		compromisso("Ana", null, conversaDe(CLI, "Ana"), sexta(14, 0), "marcado");
 		sextaAs(12, 0);
 		assertThat(laco.voltarEmCadaCliente()).isEqualTo(1);
@@ -599,7 +608,8 @@ class QaConfirmacaoELembreteTest extends BaseDaConfirmacao {
 			Instant inicio = sexta(9, 0).plus(Duration.ofMinutes(15L * i));
 			long c = compromisso("Pessoa " + String.format("%02d", i), null, null, inicio, "marcado");
 			semearAg("UPDATE agenda_compromisso SET observacao = 'OBS-SECRETA-" + i + "' WHERE id = " + c);
-			semearAg("INSERT INTO agenda_envio (numero_id, compromisso_id, tipo, referencia_inicio, reservada_em, estado) VALUES (" + numA + ", " + c + ", 'confirmacao', '"
+			semearAg("INSERT INTO agenda_envio (numero_id, compromisso_id, tipo, referencia_inicio, reservada_em, estado) VALUES (" + numA + ", " + c
+					+ ", 'confirmacao', '"
 					+ ts(inicio) + "', '" + ts(ontem) + "', 'enviada')");
 		}
 		relogio.definir(LocalDateTime.of(2026, 10, 16, 8, 29, 59));
@@ -618,7 +628,8 @@ class QaConfirmacaoELembreteTest extends BaseDaConfirmacao {
 	void qa_agenda_desligada_as_08_30_nao_manda_o_aviso() {
 		config(numA, "grupo_interno_jid", GRUPO_INTERNO);
 		long c = compromisso("Ana", null, conversaDe(CLI, "Ana"), sexta(10, 0), "marcado");
-		semearAg("INSERT INTO agenda_envio (numero_id, compromisso_id, tipo, referencia_inicio, reservada_em, estado) VALUES (" + numA + ", " + c + ", 'confirmacao', '"
+		semearAg("INSERT INTO agenda_envio (numero_id, compromisso_id, tipo, referencia_inicio, reservada_em, estado) VALUES (" + numA + ", " + c
+				+ ", 'confirmacao', '"
 				+ ts(sexta(10, 0)) + "', '" + ts(relogio.instant()) + "', 'enviada')");
 		semearAg("UPDATE agenda SET ativa = false WHERE id = 1");
 		relogio.definir(LocalDateTime.of(2026, 10, 16, 8, 30, 0));
@@ -679,7 +690,8 @@ class QaConfirmacaoELembreteTest extends BaseDaConfirmacao {
 		assertThat(estadoDoEnvio(c, "confirmacao")).isNotEqualTo("enviada");
 		semearAg("UPDATE agenda SET ativa = true WHERE id = 1");
 		long c2 = compromisso("Beto", null, conversaDe(CLI2, "Beto"), sexta(11, 0), "marcado");
-		var c2Candidato = consultas.paraConfirmar(agenda.idGravado(), java.time.LocalDate.of(2026, 10, 16)).stream().filter(x -> x.id() == c2).findFirst().orElseThrow();
+		var c2Candidato = consultas.paraConfirmar(agenda.idGravado(), java.time.LocalDate.of(2026, 10, 16)).stream().filter(x -> x.id() == c2).findFirst()
+				.orElseThrow();
 		semearAg("UPDATE agenda SET confirmacao_ativa = false WHERE id = 1");
 		assertThat(envioDoCompromisso.tentar(c2Candidato, "confirmacao", numA, ctx)).isFalse();
 		assertThat(envios()).as("confirmação desligada entre a leitura e o envio").isEmpty();

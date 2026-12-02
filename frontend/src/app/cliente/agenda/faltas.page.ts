@@ -98,7 +98,7 @@ export function percentual(taxa: number): string {
                 </tr>
               </thead>
               <tbody>
-                @for (s of r.por_servico; track s.nome) {
+                @for (s of r.por_servico; track s.servico_id ?? 'sem-servico') {
                   <tr data-servico-linha>
                     <th scope="row">{{ s.nome }}</th>
                     <td>{{ s.total }}</td>

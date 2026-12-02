@@ -1,5 +1,6 @@
 package br.com.confirmia.assistente.agenda.domain;
 
+import java.time.LocalTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,12 +23,28 @@ import br.com.confirmia.assistente.base.tempo.HorarioSemanal;
 public final class ValidacaoDaAgenda {
 
 	static final List<Integer> PASSOS = List.of(5, 10, 15, 20, 30, 60);
+	/** A janela de envio padrão da agenda (08:00 a 20:00, 20:00 fora): a hora do aviso "sem confirmação" tem de caber nela. */
+	public static final LocalTime JANELA_INICIO_PADRAO = LocalTime.of(8, 0);
+	public static final LocalTime JANELA_FIM_PADRAO = LocalTime.of(20, 0);
 	private static final Pattern HORA = Pattern.compile("([01][0-9]|2[0-3]):[0-5][0-9]");
 
 	private ValidacaoDaAgenda() {
 	}
 
 	public static Agenda validar(Agenda a) {
+		return validar(a, null);
+	}
+
+	/**
+	 * Valida a agenda. Com a agenda {@code anterior} (a gravada), um texto de confirmação ou de lembrete que não mudou não é conferido de novo: o texto gravado antes das regras da AG5
+	 * (sem {@code {dia}} ou {@code {hora}}) não pode travar o salvamento de outros campos.
+	 */
+	public static Agenda validar(Agenda a, @Nullable Agenda anterior) {
+		return validar(a, anterior, JANELA_INICIO_PADRAO, JANELA_FIM_PADRAO);
+	}
+
+	/** O mesmo, com a janela de envio configurada ({@code assistente.agenda.envios.janela-inicio/fim}): a hora do aviso "sem confirmação" tem de estar dentro dela. */
+	public static Agenda validar(Agenda a, @Nullable Agenda anterior, LocalTime janelaInicio, LocalTime janelaFim) {
 		var erros = new LinkedHashMap<String, String>();
 		texto(erros, "nome", a.nome(), 1, 60);
 		String fuso = a.fuso();
@@ -65,8 +82,17 @@ public final class ValidacaoDaAgenda {
 		if (!HORA.matcher(a.avisoSemConfirmacaoHora()).matches()) {
 			erros.put("aviso_sem_confirmacao_hora", "informe a hora no formato HH:MM, de 00:00 a 23:59");
 		}
-		String textoConfirmacao = modelo(erros, "texto_confirmacao", a.textoConfirmacao());
-		String textoLembrete = modelo(erros, "texto_lembrete", a.textoLembrete());
+		else if (anterior == null || !a.avisoSemConfirmacaoHora().equals(anterior.avisoSemConfirmacaoHora())) {
+			// Como nos textos, só se confere o que mudou: a hora gravada antes de a janela mudar não trava o salvamento de outros campos
+			LocalTime hora = LocalTime.parse(a.avisoSemConfirmacaoHora());
+			if (hora.isBefore(janelaInicio) || !hora.isBefore(janelaFim)) {
+				// Fora da janela de envio o aviso nunca sairia (CAG5.6)
+				erros.put("aviso_sem_confirmacao_hora",
+						"informe uma hora entre " + janelaInicio + " e " + janelaFim.minusMinutes(1) + ", dentro da janela de envio");
+			}
+		}
+		String textoConfirmacao = modelo(erros, "texto_confirmacao", a.textoConfirmacao(), anterior == null ? null : anterior.textoConfirmacao());
+		String textoLembrete = modelo(erros, "texto_lembrete", a.textoLembrete(), anterior == null ? null : anterior.textoLembrete());
 		if (!erros.isEmpty()) {
 			throw new ErrosDeValidacao(erros);
 		}
@@ -144,9 +170,12 @@ public final class ValidacaoDaAgenda {
 	}
 
 	/** O modelo de texto da confirmação ou do lembrete (AG5, DG5.11): nulo vale o padrão; senão aparado e conferido por {@link ModeloDeTexto}. */
-	private static @Nullable String modelo(Map<String, String> erros, String campo, @Nullable String valor) {
+	private static @Nullable String modelo(Map<String, String> erros, String campo, @Nullable String valor, @Nullable String gravado) {
 		if (valor == null) {
 			return null;
+		}
+		if (valor.equals(gravado)) {
+			return valor;
 		}
 		if (temNulo(valor)) {
 			erros.put(campo, "não pode conter o caractere nulo");

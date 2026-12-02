@@ -77,8 +77,23 @@ public class EnviosDaAgendaPadrao implements EnviosDaAgenda {
 	}
 
 	@Override
+	public boolean reivindicarVez(long numeroId, Instant agora, Instant proximo) {
+		return repositorio.reivindicarVezDoNumero(numeroId, agora, proximo);
+	}
+
+	@Override
+	public void devolverVez(long numeroId, Instant proximo) {
+		repositorio.devolverVezDoNumero(numeroId, proximo);
+	}
+
+	@Override
 	public boolean reservarAvisoDoDia(long numeroId, java.time.LocalDate dia, String tipo) {
 		return repositorio.reservarAvisoDoDia(numeroId, dia, tipo, relogio.instant());
+	}
+
+	@Override
+	public void liberarAvisoDoDia(long numeroId, java.time.LocalDate dia, String tipo) {
+		repositorio.liberarAvisoDoDia(numeroId, dia, tipo);
 	}
 
 	@Override

@@ -23,6 +23,7 @@ import br.com.confirmia.assistente.agenda.Agenda;
 import br.com.confirmia.assistente.agenda.Aviso;
 import br.com.confirmia.assistente.agenda.Bloqueio;
 import br.com.confirmia.assistente.agenda.Compromisso;
+import br.com.confirmia.assistente.agenda.ConfirmacaoPulada;
 import br.com.confirmia.assistente.agenda.CompromissoVisto;
 import br.com.confirmia.assistente.agenda.Conflito;
 import br.com.confirmia.assistente.agenda.ConsultasDaAgenda;
@@ -405,6 +406,21 @@ public class ConsultasDaAgendaPadrao implements ConsultasDaAgenda {
 			Agenda agenda = agendaDaId(agendaId);
 			ZoneId fuso = ZoneId.of(agenda.fuso());
 			return vistos(agenda, repositorio.semConfirmacao(agendaId, comecoDoDia(dia, fuso), comecoDoDia(dia.plusDays(1), fuso)));
+		});
+	}
+
+	@Override
+	public List<ConfirmacaoPulada> confirmacoesPuladas(long agendaId, long numeroId, LocalDate dia, Instant inicioApos) {
+		return lendo(() -> {
+			Agenda agenda = agendaDaId(agendaId);
+			ZoneId fuso = ZoneId.of(agenda.fuso());
+			var puladas = repositorio.confirmacoesPuladas(agendaId, numeroId, comecoDoDia(dia, fuso), comecoDoDia(dia.plusDays(1), fuso), inicioApos);
+			var vistos = vistos(agenda, puladas.stream().map(p -> p.compromisso()).toList());
+			var saida = new java.util.ArrayList<ConfirmacaoPulada>();
+			for (int i = 0; i < vistos.size(); i++) {
+				saida.add(new ConfirmacaoPulada(vistos.get(i), puladas.get(i).motivo()));
+			}
+			return saida;
 		});
 	}
 

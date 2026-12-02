@@ -69,6 +69,12 @@ public interface ConsultasDaAgenda {
 	/** Os compromissos {@code marcado} do {@code dia} que receberam a confirmação do início atual e não confirmaram, com o nome do serviço (AG5, DG5.8), pelo início. */
 	List<CompromissoVisto> semConfirmacao(long agendaId, LocalDate dia);
 
+	/**
+	 * As confirmações do número que ficaram {@code pulada} no fechamento da janela do {@code dia} (no fuso da agenda), de compromissos {@code marcado} que ainda começam depois de
+	 * {@code inicioApos}, com o nome do serviço e o motivo (AG5, DG5.8): a base do aviso à equipe, pelo início.
+	 */
+	List<ConfirmacaoPulada> confirmacoesPuladas(long agendaId, long numeroId, LocalDate dia, Instant inicioApos);
+
 	/** Quando a confirmação do início atual de cada compromisso foi pedida; só os que foram (o bloco {@code <agenda>} da IA, AG5 DG5.9). */
 	java.util.Map<Long, Instant> confirmacoesPedidas(java.util.Collection<Long> compromissoIds);
 
