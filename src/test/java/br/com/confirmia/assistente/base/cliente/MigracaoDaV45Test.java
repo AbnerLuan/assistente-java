@@ -19,6 +19,7 @@ class MigracaoDaV45Test {
 		var dono = banco.comoDonoSemCliente();
 		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "44");
 		banco.semearComoDono(1, "INSERT INTO agenda (id, nome, fuso, criado_em, atualizado_em) VALUES (1, 'Agenda', 'America/Sao_Paulo', now(), now())",
+				"INSERT INTO agenda (id, nome, fuso, ativa, criado_em, atualizado_em) VALUES (2, 'Ligada', 'America/Sao_Paulo', true, now(), '2026-11-30T10:00:00Z')",
 				USO.formatted("extracao"));
 		var s = banco.comoSuperusuario();
 		assertThat(MigracaoDaV44Test.um(s, "SELECT count(*) FROM information_schema.columns WHERE table_name = 'agenda' AND column_name = 'ligada_em'"))
@@ -27,7 +28,9 @@ class MigracaoDaV45Test {
 
 		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V45 é nova sobre a V44").isEqualTo(1);
 		assertThat(MigracaoDaV44Test.um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("45");
-		assertThat(MigracaoDaV44Test.um(s, "SELECT count(*) FROM agenda WHERE ligada_em IS NULL")).as("a agenda de antes fica com ligada_em nula")
+		assertThat(MigracaoDaV44Test.um(s, "SELECT count(*) FROM agenda WHERE id = 1 AND ligada_em IS NULL")).as("a agenda desligada de antes fica com ligada_em nula")
+				.isEqualTo("1");
+		assertThat(MigracaoDaV44Test.um(s, "SELECT count(*) FROM agenda WHERE id = 2 AND ligada_em = atualizado_em AND ligada_em IS NOT NULL")).as("a agenda ativa de antes já foi ligada: abre as abas")
 				.isEqualTo("1");
 		assertThat(MigracaoDaV44Test.um(s, "SELECT is_nullable FROM information_schema.columns WHERE table_name = 'agenda' AND column_name = 'ligada_em'"))
 				.isEqualTo("YES");

@@ -98,11 +98,12 @@ public class SugestaoDeServicosDaBase implements SugestaoDeServicos {
 		return new ResultadoDaSugestao(limpar(resposta), null);
 	}
 
-	/** A seção "Serviços e preços" do número de menor id, apontado para a agenda, que a tenha preenchida; nulo se nenhum. */
+	/** A seção "Serviços e preços" do número de menor id, apontado para a agenda do cliente (a que a tela edita), que a tenha preenchida; nulo se nenhum. */
 	private @org.jspecify.annotations.Nullable String secaoDosServicos() {
 		var bases = jdbc.sql(
 				"SELECT c.ia_base FROM atendimento_config c JOIN agenda_numero an ON an.numero_id = c.numero_id WHERE c.papel = 'atendimento' AND c.ia_base IS NOT NULL "
-						+ "ORDER BY c.numero_id")
+						// só os números da agenda que a tela edita: a criada pelo padrão, ou a de menor id (a mesma escolha de RepositorioDaAgenda#agendaDoCliente)
+						+ "AND an.agenda_id = (SELECT id FROM agenda ORDER BY criada_pelo_padrao DESC, id LIMIT 1) ORDER BY c.numero_id")
 				.query(String.class).list();
 		for (String base : bases) {
 			String secao = SecoesDaBase.ler(base).get(Secao.SERVICOS);

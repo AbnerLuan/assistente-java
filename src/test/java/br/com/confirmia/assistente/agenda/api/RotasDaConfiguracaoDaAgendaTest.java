@@ -418,4 +418,18 @@ class RotasDaConfiguracaoDaAgendaTest extends TesteDaEquipe {
 		org.mockito.Mockito.verifyNoInteractions(nuvem);
 		assertThat(comoSuperusuario("SELECT count(*) FROM uso WHERE tenant_id = 2 AND tipo = 'agenda_sugestao'")).isEqualTo("0");
 	}
+
+	@Test
+	void texto_so_de_espacos_limpa_o_texto_em_vez_de_virar_vazio() {
+		configuracao();
+		var r = put(responsavel, "/configuracao", "{\"texto_confirmacao\":\"Olá\",\"texto_lembrete\":\"Oi\"}");
+		assertThat(status(r)).as(texto(r)).isEqualTo(200);
+		var limpo = put(responsavel, "/configuracao", "{\"texto_confirmacao\":\"   \",\"texto_lembrete\":\"\"}");
+		assertThat(status(limpo)).as(texto(limpo)).isEqualTo(200);
+		assertThat(corpo(limpo).get("agenda").get("texto_confirmacao").isNull()).isTrue();
+		assertThat(corpo(limpo).get("agenda").get("texto_lembrete").isNull()).isTrue();
+		var nota = post(responsavel, "/servicos", "{\"nome\":\"X\",\"duracao_min\":30,\"nota_para_ia\":\"  \"}");
+		assertThat(status(nota)).isEqualTo(201);
+		assertThat(corpo(nota).get("nota_para_ia").isNull()).isTrue();
+	}
 }

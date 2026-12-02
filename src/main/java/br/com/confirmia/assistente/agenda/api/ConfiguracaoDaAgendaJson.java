@@ -165,7 +165,8 @@ final class ConfiguracaoDaAgendaJson {
 			return null;
 		}
 		String t = Pydantic.texto(erros, loc(campo), no, true, null, null, null);
-		return t == null ? null : t;
+		// Só espaços (vazio depois do strip) limpa o texto: o CHECK do banco recusa texto vazio
+		return t == null || t.isEmpty() ? null : t;
 	}
 
 	/** O expediente (objeto no formato do horario_json) como JSON; nulo se o campo é null (só permitido quando {@code aceitaNulo}). */

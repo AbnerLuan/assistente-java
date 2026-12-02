@@ -67,7 +67,10 @@ public class RegistroDeUso {
 		}
 	}
 
-	/** O custo de uma chamada que não é de conversa nenhuma (spec AG2, DAG2.12): {@code conversa_id} nulo e {@code jid} "-". Nunca lança, como {@link #registrar}. */
+	/**
+	 * O custo de uma chamada que não é de conversa nenhuma (spec AG2, DAG2.12): {@code conversa_id} nulo e {@code jid} "-". Nunca lança, como {@link #registrar}. Grava uma linha depois da
+	 * chamada: não serve para tipo com limite por hora, que reserva a vaga antes (a sugestão da agenda, {@code agenda_sugestao}, usa {@link ReservaDeUso}); a AG7 a reusa nos tipos sem limite.
+	 */
 	public void registrarSemConversa(String modelo, String tipo, JsonNode usage) {
 		try {
 			ContagensDeUso n = ContagensDeUso.de(usage);
