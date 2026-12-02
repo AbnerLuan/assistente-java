@@ -277,8 +277,8 @@ public class RecuperacaoNaSubida {
 		memoria.avisosDaSubida(recuperarTransferencias());
 		for (RepositorioDePedidos.Aberto p : abertos) {
 			boolean reagendar = !"real".equals(p.modo()) || (!quedaLonga && p.iniciadoEm().compareTo(abertoRecente) >= 0);
-			// AG4, DG4.12: o pedido que já escreveu na agenda não volta à IA; o contato recebe a mensagem padrão do efeito, uma vez
-			if (reagendar && "real".equals(p.modo()) && agenda != null && agenda.recuperar(p.id(), p.conversaId(), pedidos.numeroDaConversa(p.conversaId()))) {
+			// AG4, DG4.12: o pedido que já escreveu na agenda não volta à IA (nem depois de queda longa); o contato recebe a mensagem padrão do efeito, uma vez
+			if ("real".equals(p.modo()) && agenda != null && agenda.recuperar(p.id(), p.conversaId(), pedidos.numeroDaConversa(p.conversaId()))) {
 				reagendar = false;
 			}
 			if (!reagendar) {
