@@ -131,14 +131,18 @@ class AjustesFinaisDaAg5Test extends BaseDaConfirmacao {
 		long invalido = compromisso("Telefone Ruim", "12345678", null, sexta(9, 0), "marcado");
 		long semTelefone = compromisso("Sem Telefone", null, null, sexta(10, 0), "marcado");
 		long normal = compromisso("Ana Normal", null, conversaDe(CLI, "Ana"), sexta(11, 0), "marcado");
+		long grupoDoZap = conversaDe("120363000000000001@g.us", "Grupo");
+		semearAg("UPDATE conversa SET tipo_jid = 'grupo' WHERE id = " + grupoDoZap);
+		long deGrupo = compromisso("Conversa Grupo", null, grupoDoZap, sexta(12, 0), "marcado");
 		as(15, 20, 0);
 		laco.voltarEmCadaCliente();
 		assertThat(motivoDoEnvio(invalido, "confirmacao")).isEqualTo("telefone_invalido");
 		assertThat(motivoDoEnvio(semTelefone, "confirmacao")).isEqualTo("sem_telefone");
 		assertThat(motivoDoEnvio(normal, "confirmacao")).isEqualTo("janela");
+		assertThat(motivoDoEnvio(deGrupo, "confirmacao")).isEqualTo("conversa_indisponivel");
 		var grupo = enviadasAo(GRUPO_INTERNO);
 		assertThat(grupo).hasSize(1);
-		assertThat(grupo.getFirst()).contains("Ana Normal").doesNotContain("Telefone Ruim").doesNotContain("Sem Telefone");
+		assertThat(grupo.getFirst()).contains("Ana Normal").doesNotContain("Telefone Ruim").doesNotContain("Sem Telefone").doesNotContain("Conversa Grupo");
 	}
 
 	// --- CAG5b.4: laço parado no fechamento: a primeira volta antes da abertura fecha o dia ---
@@ -158,6 +162,33 @@ class AjustesFinaisDaAg5Test extends BaseDaConfirmacao {
 		laco.voltarEmCadaCliente();
 		assertThat(enviadasAo(GRUPO_INTERNO)).hasSize(1);
 		assertThat(enviadasAo(GRUPO_INTERNO).getFirst()).contains("Ana").doesNotContain("Bia");
+	}
+
+	@Test
+	void cag5b_4_o_aviso_do_fechamento_atrasado_nao_consome_o_aviso_das_20h_do_mesmo_dia() {
+		config(numA, "grupo_interno_jid", GRUPO_INTERNO);
+		as(16, 3, 0);
+		long hoje = compromisso("Ana", null, conversaDe(CLI, "Ana"), sexta(10, 0), "marcado");
+		long amanha = compromisso("Caio", null, conversaDe(CLI2, "Caio"), emSp(17, 10, 0), "marcado");
+		laco.voltarEmCadaCliente();
+		assertThat(estadoDoEnvio(hoje, "confirmacao")).isEqualTo("pulada");
+		assertThat(jdbc.sql("SELECT reservada_em FROM agenda_envio WHERE compromisso_id = ? AND tipo = 'confirmacao'").param(hoje)
+				.query((rs, i) -> rs.getTimestamp("reservada_em").toInstant()).single()).as("o pulo vale na hora de fechar da véspera")
+				.isEqualTo(emSp(15, 20, 0));
+		as(16, 8, 0);
+		laco.voltarEmCadaCliente();
+		assertThat(enviadasAo(GRUPO_INTERNO)).hasSize(1);
+		assertThat(enviadasAo(GRUPO_INTERNO).getLast()).contains("Ana").doesNotContain("Caio");
+		as(16, 20, 0);
+		laco.voltarEmCadaCliente();
+		assertThat(estadoDoEnvio(amanha, "confirmacao")).isEqualTo("pulada");
+		assertThat(enviadasAo(GRUPO_INTERNO)).as("o aviso das 20:00 sai, o da abertura não o consumiu").hasSize(2);
+		assertThat(enviadasAo(GRUPO_INTERNO).getLast()).contains("Caio").doesNotContain("Ana");
+		as(16, 20, 1);
+		laco.voltarEmCadaCliente();
+		as(16, 21, 0);
+		laco.voltarEmCadaCliente();
+		assertThat(enviadasAo(GRUPO_INTERNO)).as("cada aviso uma vez só").hasSize(2);
 	}
 
 	// --- CAG5b.5: exceção no aviso não tira a vez do número ---

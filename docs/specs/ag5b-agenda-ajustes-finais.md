@@ -27,11 +27,14 @@ agenda a um cliente real sem esses riscos.
 - **DAG5b.4 [recomendação] — Motivo real no fechamento (achado 3).** Para cada compromisso, o fechamento resolve o alvo (`ConversaParaOEnvio.resolver`): se o motivo
   do resultado é de compromisso sem alvo (`telefone_invalido`, `sem_telefone`, `conversa_indisponivel`, `lid`), grava `pulada` com esse motivo (que não entra no aviso
   de limite, porque o aviso só lista `teto`, `janela` e `numero_parado`); `sem_numero` e os demais seguem a regra do número (`numero_parado`, `teto`, `janela`).
-- **DAG5b.5 [recomendação] — Fechamento atrasado (achado 4).** Antes da abertura da janela (da meia-noite até `freios.abre()`), o laço fecha o dia que ficou aberto: os
-  compromissos de **hoje** que ainda não tiveram confirmação reservada e a regra das 24 h da confirmação teria incluído (`paraConfirmar(hoje)`) viram `pulada` com o
-  motivo da regra do número, como no fechamento das 20:00 (`pular` é idempotente, então o laço que já fechou às 20:00 não repete). Só nessa faixa, e não o dia todo, para
-  não pular o que o dono acabou de configurar durante o expediente. O aviso sai a partir da abertura (DAG5b.2). Cobre paradas de até cerca de 12 h; parada maior que
-  isso não é tratada (fora do escopo).
+- **DAG5b.5 [recomendação] — Fechamento atrasado (achado 4).** Antes da abertura da janela (da meia-noite até `freios.abre()`), o laço fecha o dia que ficou aberto como se
+  fosse o fechamento das 20:00 da véspera que não rodou: os compromissos de **hoje** que ainda não tiveram confirmação reservada e a regra das 24 h teria incluído
+  (`paraConfirmar(hoje)`) viram `pulada`, e `pular` é idempotente (o laço que já fechou às 20:00 não repete). Os pulos gravam `reservada_em` = a hora de fechar da janela da
+  véspera, no fuso da agenda (`EnviosDaAgenda.registrarPulado(..., quando)`): o aviso agrupa por esse instante e a trava `(número, dia, 'teto')` é a do dia anterior, então o aviso
+  do fechamento atrasado (que sai na abertura) não consome o do fechamento das 20:00 de hoje. O teto é avaliado no dia da véspera (o de hoje ainda é zero). Gravar `reservada_em`
+  no passado é seguro: o pulo não conta no teto nem no espaçamento (só `reservada`, `enviada`, `incerta`), a marcação de incertas só olha `reservada`, a retenção só apaga linhas
+  sem compromisso e os indicadores da AG8 contam o pulo no dia em que ele valeria. Só nessa faixa, e não o dia todo, para não pular o que o dono acabou de configurar durante
+  o expediente. Cobre paradas de até cerca de 12 h; parada maior que isso não é tratada (fora do escopo).
 - **DAG5b.6 [recomendação] — Aviso não tira a vez (achado 5).** `puladosDoDia` roda num `try` próprio dentro da volta do número: a exceção vai ao log só com a classe e a
   volta do número segue.
 - **DAG5b.7 [código] — Testes que faltavam.** Quatro caminhos ganham teste: aviso `incerta` nunca reenviado, texto misto do aviso (teto e número parado),
@@ -66,7 +69,7 @@ agenda a um cliente real sem esses riscos.
 - **CAG5b.3** Dado um compromisso de amanhã com telefone inválido (ou conversa de grupo) no fechamento, então fica `pulada` com `telefone_invalido` (ou
   `conversa_indisponivel`), e o aviso de limite não o lista; os demais seguem `janela`/`teto`/`numero_parado`.
 - **CAG5b.4** Dado o laço parado das 19:30 às 03:00, e um compromisso de hoje às 10:00 criado há 5 dias sem confirmação, quando a primeira volta roda às 03:00, então ele fica
-  `pulada` (`janela`); às 08:00 o aviso sai ao grupo; um compromisso de hoje criado há 2 h não é pulado.
+  `pulada` (`janela`); às 08:00 o aviso sai ao grupo; um compromisso de hoje criado há 2 h não é pulado. O pulo grava `reservada_em` às 20:00 da véspera; o aviso das 20:00 de hoje, para os compromissos de amanhã, sai mesmo depois do da abertura, cada um uma vez. O teto batido às 18:00 da véspera dá o motivo `teto`.
 - **CAG5b.5** Dado `puladosDoDia` lançando exceção, quando a volta roda dentro da janela com uma confirmação devida, então a confirmação sai (a vez do número não se perde).
 - **CAG5b.6** Dado o aviso do fechamento que ficou `incerta` (resposta 500 da Evolution), quando as voltas seguintes rodam, então nada é reenviado ao grupo e a linha de
   `agenda_aviso_do_dia` continua uma só.

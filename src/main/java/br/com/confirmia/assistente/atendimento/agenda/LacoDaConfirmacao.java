@@ -140,11 +140,13 @@ public class LacoDaConfirmacao implements SmartLifecycle {
 		boolean antesDaAbertura = agora.atZone(fuso).toLocalTime().isBefore(freios.abre());
 		try {
 			if (freios.passouDaJanela(agora, fuso)) {
-				fecharODia(ctx, agora, agora.atZone(fuso).toLocalDate().plusDays(1));
+				fecharODia(ctx, agora.atZone(fuso).toLocalDate().plusDays(1), agora);
 			}
 			else if (antesDaAbertura) {
 				// Fechamento atrasado: o laço parado entre o fim da janela e a meia-noite (deploy, queda) deixou o dia de hoje sem fechar
-				fecharODia(ctx, agora, agora.atZone(fuso).toLocalDate());
+				// ... e os pulos valem na hora de fechar da véspera (o aviso deles é do dia anterior, e o fechamento das 20:00 de hoje mantém o dele)
+				Instant daVespera = agora.atZone(fuso).toLocalDate().minusDays(1).atTime(freios.fecha()).atZone(fuso).toInstant();
+				fecharODia(ctx, agora.atZone(fuso).toLocalDate(), daVespera);
 			}
 		}
 		catch (CancellationException parando) {
@@ -292,7 +294,7 @@ public class LacoDaConfirmacao implements SmartLifecycle {
 	 * {@code lid}); senão {@code teto} se o teto do número foi atingido, {@code numero_parado} se ele está parado ou desconectado, senão {@code janela}. Portão fechado para o número não pula
 	 * (CAG5.4). O aviso à equipe é à parte ({@link AvisosDoDia#puladosDoDia}) e não condiciona o pulo.
 	 */
-	private void fecharODia(EnvioDoCompromisso.Contexto ctx, Instant agora, LocalDate dia) {
+	private void fecharODia(EnvioDoCompromisso.Contexto ctx, LocalDate dia, Instant quando) {
 		Agenda agenda = ctx.agenda();
 		if (!agenda.confirmacaoAtiva()) {
 			return;
@@ -306,12 +308,12 @@ public class LacoDaConfirmacao implements SmartLifecycle {
 			var resolvido = conversas.resolver(c, ctx.numeros());
 			String semAlvo = resolvido.alvo() == null ? resolvido.motivo() : null;
 			if (semAlvo != null && SEM_ALVO.contains(semAlvo)) {
-				envioDoCompromisso.pular(c, dono, EnviosDaAgenda.CONFIRMACAO, semAlvo);
+				envioDoCompromisso.pular(c, dono, EnviosDaAgenda.CONFIRMACAO, semAlvo, quando);
 				continue;
 			}
 			String motivo = motivoDoNumero.computeIfAbsent(dono,
-					n -> numeros.parado(n) ? NUMERO_PARADO : freios.tetoAtingido(agora, ctx.fuso(), n) ? TETO : JANELA);
-			envioDoCompromisso.pular(c, dono, EnviosDaAgenda.CONFIRMACAO, motivo);
+					n -> numeros.parado(n) ? NUMERO_PARADO : freios.tetoAtingido(quando, ctx.fuso(), n) ? TETO : JANELA);
+			envioDoCompromisso.pular(c, dono, EnviosDaAgenda.CONFIRMACAO, motivo, quando);
 		}
 	}
 
