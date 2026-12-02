@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.agenda.ConsultasDaAgenda;
@@ -114,7 +115,7 @@ public class AgendaNosIndicadores {
 		linhas.add(linha(indicador, "grupo", o.grupo()));
 	}
 
-	private static List<Object> linha(String indicador, String detalhe, Object valor) {
+	private static List<Object> linha(String indicador, String detalhe, @Nullable Object valor) {
 		return java.util.Arrays.asList("agenda", indicador, detalhe, valor);
 	}
 }

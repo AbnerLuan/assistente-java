@@ -15,6 +15,8 @@ import org.jspecify.annotations.Nullable;
 public record OcupacaoDoRecurso(long minutosDeExpediente, long minutosOcupados) {
 
 	/**
+	 * Calcula a ocupação do recurso no período.
+	 *
 	 * @param de primeiro dia do período (no fuso do expediente)
 	 * @param ate último dia do período, inclusive
 	 * @param bloqueios bloqueios que tocam o período (do recurso ou da agenda inteira)

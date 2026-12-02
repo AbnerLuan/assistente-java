@@ -46,10 +46,6 @@ public class GravadorDeLogs extends AppenderBase<ILoggingEvent> {
 	public static final Duration PRAZO_LOGS_NO_DESLIGAMENTO = Duration.ofSeconds(5);
 
 	private static final String PACOTE_DA_APLICACAO = "br.com.confirmia.assistente";
-	private static final String PACOTE_DA_AGENDA = PACOTE_DA_APLICACAO + ".agenda";
-	private static final String PACOTE_DA_AGENDA_NO_ATENDIMENTO = PACOTE_DA_APLICACAO + ".atendimento.agenda";
-	/** A origem dos logs da agenda (spec AG8, DG8.7). */
-	public static final String ORIGEM_DA_AGENDA = "agenda";
 	private static final DateTimeFormatter MILISSEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSS");
 	private static final String AVISO_DO_TETO = "teto diário de logs atingido (" + TETO_DIARIO
 			+ " registros); o resto do dia só vai para o console";
@@ -85,6 +81,10 @@ public class GravadorDeLogs extends AppenderBase<ILoggingEvent> {
 	private volatile boolean parar;
 	private volatile boolean abandonar;
 	private volatile Thread thread;
+	private static final String PACOTE_DA_AGENDA = PACOTE_DA_APLICACAO + ".agenda";
+	private static final String PACOTE_DA_AGENDA_NO_ATENDIMENTO = PACOTE_DA_APLICACAO + ".atendimento.agenda";
+	/** A origem dos logs da agenda (spec AG8, DG8.7). */
+	public static final String ORIGEM_DA_AGENDA = "agenda";
 
 	/** @param dados o banco (um {@code DataSource} próprio de uma conexão, só da thread de gravação) */
 	public GravadorDeLogs(DataSource dados, MascaraDoRegistro mascara, Clock relogio, Config config) {

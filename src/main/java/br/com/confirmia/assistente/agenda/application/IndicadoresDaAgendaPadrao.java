@@ -110,8 +110,13 @@ public class IndicadoresDaAgendaPadrao implements IndicadoresDaAgenda {
 				continue;
 			}
 			ForaDoHorario.Categoria categoria = regra.categoria(m.numeroId(), m.em());
-			if (categoria != null) {
-				contagem[categoria.ordinal()]++;
+			if (categoria == null) {
+				continue;
+			}
+			switch (categoria) {
+				case FERIADO -> contagem[0]++;
+				case FIM_DE_SEMANA -> contagem[1]++;
+				case NOITE -> contagem[2]++;
 			}
 		}
 		return contagem;

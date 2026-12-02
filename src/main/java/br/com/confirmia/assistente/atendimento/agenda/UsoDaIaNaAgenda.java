@@ -79,14 +79,14 @@ class UsoDaIaNaAgenda {
 		var envios = indicadores.enviosAtivos(desde, ate).stream().map(e -> new UsoDaIaNaAgendaOut.Envio(e.tipo(), e.estado(), e.quantos())).toList();
 		return new UsoDaIaNaAgendaOut(new UsoDaIaNaAgendaOut.Periodo(desde.toString(), ate.toString(), (int) ChronoUnit.DAYS.between(desde, ate) + 1), voltas.size(),
 				new UsoDaIaNaAgendaOut.Voltas(media(voltas), p90(voltas)), foraDoContrato, marcacoes, custoDasMarcacoes.setScale(CASAS, RoundingMode.HALF_UP), porMarcacao,
-				comandosDoGrupo(inicio, fim), envios);
+				comandosDoGrupo(), envios);
 	}
 
 	/**
-	 * O custo dos comandos do grupo (AG7, {@code agenda_comando.custo_usd}, por comando). TODO(AG7): consultar a tabela da AG7 quando ela existir; até lá, {@code null} (o campo some da
+	 * O custo dos comandos do grupo (AG7, {@code agenda_comando.custo_usd}, por comando). TODO(AG7): consultar a tabela da AG7 no período (recebe o início e o fim) quando ela existir; até lá, {@code null} (o campo some da
 	 * resposta).
 	 */
-	private UsoDaIaNaAgendaOut.@Nullable Comandos comandosDoGrupo(Instant inicio, Instant fim) {
+	private UsoDaIaNaAgendaOut.@Nullable Comandos comandosDoGrupo() {
 		return null;
 	}
 
