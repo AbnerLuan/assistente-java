@@ -78,10 +78,16 @@ public class ConfiguracaoDaAgendaPadrao implements ConfiguracaoDaAgenda {
 		});
 	}
 
-	/** O expediente e o fuso copiados do número; se não valem (JSON antigo, fuso estranho), a agenda nasce com o expediente vazio e o fuso da instalação. */
+	/** O expediente e o fuso copiados do número; fuso estranho troca só o fuso pelo da instalação (o horário fica); se o horário também não vale, a agenda nasce com o expediente vazio. */
 	private Agenda padraoValido(String horario, String fuso) {
 		try {
 			return ValidacaoDaAgenda.validar(Agenda.padrao(NOME_PADRAO, fuso, horario));
+		}
+		catch (ErrosDeValidacao invalido) {
+			// segue com o fuso da instalação
+		}
+		try {
+			return ValidacaoDaAgenda.validar(Agenda.padrao(NOME_PADRAO, fusoDaInstalacao, horario));
 		}
 		catch (ErrosDeValidacao invalido) {
 			return ValidacaoDaAgenda.validar(Agenda.padrao(NOME_PADRAO, fusoDaInstalacao, "{}"));
