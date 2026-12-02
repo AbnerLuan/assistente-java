@@ -258,8 +258,6 @@ atendimento/EstadoDoAgendador.java | NullAway | assigning @Nullable expression t
 atendimento/EstadoDoAgendador.java | NullAway | initializer method does not guarantee @NonNull field 'ultimoBatimento' (line 30) is initialized along all control-flow paths (remember to check for exceptions or early returns).
 atendimento/ExplicacaoDoErro.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/ExplicacaoDoErro.java | NullAway | returning @Nullable expression from method with @NonNull return type
-atendimento/HorarioComercial.java | NullAway | returning @Nullable expression from method with @NonNull return type
-atendimento/HorarioComercial.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/HttpDaEmpresa.java | ArrayRecordComponent | Record components should not be arrays.
 atendimento/HttpDaEmpresa.java | NullAway | @NonNull field 'HttpDaEmpresa$Cancelavel.atual' not initialized
 atendimento/HttpDaEmpresa.java | NullAway | returning @Nullable expression from method with @NonNull return type

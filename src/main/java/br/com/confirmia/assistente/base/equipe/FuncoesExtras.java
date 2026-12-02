@@ -37,13 +37,18 @@ public final class FuncoesExtras {
 
 	public static final String ENVIO_EM_MASSA = "envio_em_massa";
 	public static final String NUMEROS_DE_WHATSAPP = "numeros_whatsapp";
+	public static final String AGENDA = "agenda";
 
 	public static final List<Funcao> CATALOGO = List.of(
 			new Funcao(ENVIO_EM_MASSA, "Envio em massa",
 					"Mandar a mesma mensagem a uma lista de contatos, com intervalo aleatório, janela de horário e as travas de proteção do número.", Tipo.LIGA,
 					0, 0,
 					"atendimento_envio_massa"),
-			new Funcao(NUMEROS_DE_WHATSAPP, "Números de WhatsApp", "Quantos números de WhatsApp o cliente pode conectar.", Tipo.LIMITE, 1, 100, null));
+			new Funcao(NUMEROS_DE_WHATSAPP, "Números de WhatsApp", "Quantos números de WhatsApp o cliente pode conectar.", Tipo.LIMITE, 1, 100, null),
+			new Funcao(AGENDA, "Agenda",
+					"Marcar, remarcar e cancelar horários de verdade, com profissionais, salas e serviços, pela IA, pelo painel e pelo grupo da equipe.",
+					Tipo.LIGA, 0, 0,
+					null));
 
 	private FuncoesExtras() {
 	}

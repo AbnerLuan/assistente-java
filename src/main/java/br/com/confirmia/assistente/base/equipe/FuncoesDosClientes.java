@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -32,10 +33,12 @@ public class FuncoesDosClientes {
 
 	private final JdbcClient jdbc;
 	private final Clock relogio;
+	private final ApplicationEventPublisher eventos;
 
-	FuncoesDosClientes(JdbcClient jdbc, Clock relogio) {
+	FuncoesDosClientes(JdbcClient jdbc, Clock relogio, ApplicationEventPublisher eventos) {
 		this.jdbc = jdbc;
 		this.relogio = relogio;
+		this.eventos = eventos;
 	}
 
 	/** O estado de hoje de cada função do catálogo para o cliente, com o último registro (quem, quando, por quê); 404 se o cliente não existe. */
@@ -105,10 +108,10 @@ public class FuncoesDosClientes {
 	 */
 	public Map<String, Object> mudar(long clienteId, String chave, @Nullable Boolean ligada, @Nullable Integer limite, String motivo, long membroId) {
 		Funcao funcao = FuncoesExtras.achar(chave).orElseThrow(() -> new ErroHttp(404, "Função não encontrada"));
-		return ContextoDoCliente.naCamadaDaEquipe(() -> {
+		boolean doTipoLimite = funcao.tipo() == FuncoesExtras.Tipo.LIMITE;
+		boolean novaLigada = doTipoLimite || Boolean.TRUE.equals(ligada);
+		var resultado = ContextoDoCliente.naCamadaDaEquipe(() -> {
 			exigirCliente(clienteId);
-			boolean doTipoLimite = funcao.tipo() == FuncoesExtras.Tipo.LIMITE;
-			boolean novaLigada = doTipoLimite || Boolean.TRUE.equals(ligada);
 			Integer novoLimite = doTipoLimite ? limite : null;
 			var atual = listar(clienteId).stream().filter(i -> chave.equals(i.get("funcao"))).findFirst().orElseThrow();
 			if (Boolean.valueOf(novaLigada).equals(atual.get("ligada")) && java.util.Objects.equals(novoLimite, atual.get("limite"))) {
@@ -118,6 +121,9 @@ public class FuncoesDosClientes {
 					.params(java.util.Arrays.asList(clienteId, chave, novaLigada, novoLimite, motivo, membroId, OffsetDateTime.now(relogio))).update();
 			return listar(clienteId).stream().filter(i -> chave.equals(i.get("funcao"))).findFirst().orElseThrow();
 		});
+		// Já fora da camada da equipe e com a linha gravada (um 409 acima nunca chega aqui): quem precisa reagir ouve o evento (a agenda cria a agenda padrão ao ligar)
+		eventos.publishEvent(new FuncaoDoClienteMudou(clienteId, chave, novaLigada));
+		return resultado;
 	}
 
 	private void exigirCliente(long clienteId) {

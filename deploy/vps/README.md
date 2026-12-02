@@ -260,6 +260,8 @@ tocado). Idempotente: o que já existe fica como está, e a segunda rodada não 
 **recusado** antes de criar qualquer coisa (renomeie-o e rode de novo). Sem uma das senhas (ausente, vazia, curta ou com algo além de letras e
 dígitos), para com erro **antes** de criar qualquer coisa. Nenhuma senha vai para a saída.
 
+A migração V44 (agenda) cria a extensão `btree_gist` pelo dono do banco, sem passo manual: ela é extensão confiável (*trusted*) desde o PostgreSQL 13 e o Flyway roda como `assistente_<inst>_dono`, que é dono do banco (`postgres-assistente.sh` não muda). Se um banco for restaurado com outro dono e a subida falhar com `permission denied to create extension "btree_gist"`, crie a extensão como superusuário no banco afetado (`CREATE EXTENSION btree_gist;`) e suba de novo.
+
 ### A troca (feita pelo `atualizar-java.sh`, uma vez)
 
 A imagem nova tem o label `br.com.confirmia.banco=pg1`. Quando o deploy a vê e uma instalação ainda está no SQLite (sem a linha dela em
