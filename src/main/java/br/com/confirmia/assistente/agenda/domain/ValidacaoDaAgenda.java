@@ -64,7 +64,7 @@ public final class ValidacaoDaAgenda {
 		if (!erros.isEmpty()) {
 			throw new ErrosDeValidacao(erros);
 		}
-		return new Agenda(a.id(), a.nome(), fuso, expediente, a.ativa(), a.modoIa(), a.antecedenciaMin(), a.horizonteDias(), a.passoMin(), a.ofertas(), a.maxFuturosPorContato(),
+		return new Agenda(a.id(), a.nome().strip(), fuso, expediente, a.ativa(), a.modoIa(), a.antecedenciaMin(), a.horizonteDias(), a.passoMin(), a.ofertas(), a.maxFuturosPorContato(),
 				a.iaAlteraAteHoras(), a.distribuicao(), a.sugerirAposFaltas(), a.pendenteValidadeMin(), a.confirmacaoAtiva(), a.confirmacaoHora(), a.lembreteMinAntes(),
 				a.listaDeEspera(), a.textoConfirmacao(), a.textoLembrete());
 	}
@@ -79,7 +79,7 @@ public final class ValidacaoDaAgenda {
 		if (!erros.isEmpty()) {
 			throw new ErrosDeValidacao(erros);
 		}
-		return new Recurso(r.id(), r.agendaId(), r.tipo(), r.nome(), expediente, r.ordem(), r.ativo());
+		return new Recurso(r.id(), r.agendaId(), r.tipo(), r.nome().strip(), expediente, r.ordem(), r.ativo());
 	}
 
 	public static Servico validar(Servico s) {
@@ -87,7 +87,10 @@ public final class ValidacaoDaAgenda {
 		texto(erros, "nome", s.nome(), 1, 80);
 		faixa(erros, "duracao_min", s.duracaoMin(), 5, 480, "minutos");
 		faixa(erros, "intervalo_depois_min", s.intervaloDepoisMin(), 0, 120, "minutos");
-		if (s.notaParaIa().length() > 200) {
+		if (temNulo(s.notaParaIa())) {
+			erros.put("nota_para_ia", "não pode conter o caractere nulo");
+		}
+		else if (s.notaParaIa().codePointCount(0, s.notaParaIa().length()) > 200) {
 			erros.put("nota_para_ia", "use até 200 caracteres");
 		}
 		if ((s.pausaInicioMin() == null) != (s.pausaMin() == null)) {
@@ -109,18 +112,33 @@ public final class ValidacaoDaAgenda {
 		if (!erros.isEmpty()) {
 			throw new ErrosDeValidacao(erros);
 		}
-		return s;
+		return new Servico(s.id(), s.agendaId(), s.nome().strip(), s.duracaoMin(), s.pausaInicioMin(), s.pausaMin(), s.intervaloDepoisMin(), s.iaPodeMarcar(), s.notaParaIa(), s.ativo(),
+				s.recursoIds());
 	}
 
+	/** O texto tem o caractere nulo (que o PostgreSQL não grava em texto)? */
+	public static boolean temNulo(String valor) {
+		return valor != null && valor.indexOf('\u0000') >= 0;
+	}
+
+	/** O tamanho em pontos de código do texto sem os espaços das pontas: nome só de espaços não vale. */
 	private static void texto(Map<String, String> erros, String campo, String valor, int min, int max) {
-		int tamanho = valor.codePointCount(0, valor.length());
+		if (temNulo(valor)) {
+			erros.put(campo, "não pode conter o caractere nulo");
+			return;
+		}
+		String limpo = valor.strip();
+		int tamanho = limpo.codePointCount(0, limpo.length());
 		if (tamanho < min || tamanho > max) {
 			erros.put(campo, "informe de " + min + " a " + max + " caracteres");
 		}
 	}
 
 	private static void opcional(Map<String, String> erros, String campo, String valor, int max) {
-		if (valor != null && (valor.isEmpty() || valor.codePointCount(0, valor.length()) > max)) {
+		if (temNulo(valor)) {
+			erros.put(campo, "não pode conter o caractere nulo");
+		}
+		else if (valor != null && (valor.isEmpty() || valor.codePointCount(0, valor.length()) > max)) {
 			erros.put(campo, "informe de 1 a " + max + " caracteres, ou deixe em branco");
 		}
 	}
