@@ -217,7 +217,8 @@ class AjustesFinaisDaAg5Test extends BaseDaConfirmacao {
 		var enviosQuebrados = mock(EnviosDaAgenda.class, delegatesTo(enviosDaAgenda));
 		doThrow(new IllegalStateException("falha do banco")).when(enviosQuebrados).concluirDoCompromisso(anyLong(), any(), any(), any());
 		var freiosEspiao = spy(freios);
-		var envio = new EnvioDoCompromisso(consultas, enviosQuebrados, operacoes, envioNaConversa, estadoDaConversa, conversas, elegibilidade, freiosEspiao, portao, dados,
+		var envio = new EnvioDoCompromisso(consultas, enviosQuebrados, operacoes, envioNaConversa, estadoDaConversa, conversas, elegibilidade, freiosEspiao,
+				portao, dados,
 				relogio);
 		var quebrado = novoLaco(consultas, envio, avisos);
 		assertThat(quebrado.voltar()).as("a mensagem foi ao POST").isEqualTo(1);
