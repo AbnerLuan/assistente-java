@@ -34,12 +34,16 @@ agenda a um cliente real sem esses riscos.
   isso não é tratada (fora do escopo).
 - **DAG5b.6 [recomendação] — Aviso não tira a vez (achado 5).** `puladosDoDia` roda num `try` próprio dentro da volta do número: a exceção vai ao log só com a classe e a
   volta do número segue.
-- **DAG5b.7 [código] — Testes que faltavam, sem mudar código.** Quatro caminhos já corretos ganham teste: aviso `incerta` nunca reenviado, texto misto do aviso
-  (teto e número parado), `garantirPadrao` com a janela configurada e `depoisDoEnvio` no `finally` de `fechar`. Se algum desses falhar, a falha vira correção desta spec.
+- **DAG5b.7 [código] — Testes que faltavam.** Quatro caminhos ganham teste: aviso `incerta` nunca reenviado, texto misto do aviso (teto e número parado),
+  `garantirPadrao` com a janela configurada e `depoisDoEnvio` no `finally` de `fechar`. Se algum falhar, a falha vira correção desta spec.
+- **DAG5b.8 [código] — Achado novo, do teste de `garantirPadrao` (CAG5b.8).** O teste falhou: `RepositorioDaAgenda.inserirAgendaPadraoSeFaltar` não gravava
+  `aviso_sem_confirmacao_hora`, então a agenda padrão nascia sempre com o padrão do banco (08:30), ignorando a janela configurada (A4 da quarta volta da AG5). Corrigido
+  no mesmo `INSERT` (uma coluna e um parâmetro); os outros três testes de DAG5b.7 passaram sem mudar código.
 
 ## Escopo
 - Corrigir os achados 1 a 5 em `LacoDaConfirmacao` (e, só se preciso, `FreiosDaAgenda`), seguindo DAG5b.2 a DAG5b.6.
-- Um teste por CA, escrito antes da correção e visto falhar (CAG5b.1 a CAG5b.5); os de CAG5b.6 a CAG5b.9 já passam com o código atual.
+- Um teste por CA, escrito antes da correção e visto falhar (CAG5b.1 a CAG5b.5 e CAG5b.8); CAG5b.6, 7 e 9 já passam com o código atual.
+- Corrigir o `INSERT` da agenda padrão para gravar a hora do aviso (DAG5b.8).
 
 ## Fora do escopo
 - Mudar o texto dos avisos, o teto, o espaçamento, a janela ou o contrato da API; mudar `EnvioDoCompromisso` além do que o achado 3 exigir (nada se espera dele).
@@ -51,6 +55,7 @@ agenda a um cliente real sem esses riscos.
   próprio, fechamento atrasado) e `fecharODia` (alvo resolvido, dia como parâmetro).
 - Testes novos em `src/test/java/br/com/confirmia/assistente/atendimento/agenda/AjustesFinaisDaAg5Test.java` (estende `BaseDaConfirmacao`) e
   `src/test/java/br/com/confirmia/assistente/agenda/AgendaPadraoNaJanelaTest.java` (estende `TesteDaEquipe`).
+- `src/main/java/br/com/confirmia/assistente/agenda/infra/RepositorioDaAgenda.java`: `inserirAgendaPadraoSeFaltar` grava `aviso_sem_confirmacao_hora`.
 - `docs/pendencias.md`: o acompanhamento da AG5 fica resolvido pela AG5b.
 
 ## Critérios de aceite
@@ -65,9 +70,9 @@ agenda a um cliente real sem esses riscos.
 - **CAG5b.5** Dado `puladosDoDia` lançando exceção, quando a volta roda dentro da janela com uma confirmação devida, então a confirmação sai (a vez do número não se perde).
 - **CAG5b.6** Dado o aviso do fechamento que ficou `incerta` (resposta 500 da Evolution), quando as voltas seguintes rodam, então nada é reenviado ao grupo e a linha de
   `agenda_aviso_do_dia` continua uma só.
-- **CAG5b.7** Dados teto atingido em um número e outro compromisso de número parado no mesmo fechamento, então o texto do aviso é o misto ("limite diário, janela de envio
+- **CAG5b.7** Dadas duas confirmações do mesmo número puladas no fechamento, uma por `teto` e outra por `numero_parado`, então o texto do aviso é o misto ("limite diário, janela de envio
   fechada ou número fora do ar") e traz as duas linhas.
-- **CAG5b.8** Dada a janela configurada em 10:00 a 20:00, quando `garantirPadrao` cria a agenda padrão, então `aviso_sem_confirmacao_hora` é `10:30`.
+- **CAG5b.8** Dada a janela configurada em 10:00 a 20:00, quando `garantirPadrao` cria a agenda padrão, então `aviso_sem_confirmacao_hora` é `10:30` (gravado, não só calculado).
 - **CAG5b.9** Dada a falha do banco ao concluir a reserva do envio, quando a confirmação foi ao POST, então `depoisDoEnvio` é chamado mesmo assim (espaçamento e falha do
   número registrados).
 
