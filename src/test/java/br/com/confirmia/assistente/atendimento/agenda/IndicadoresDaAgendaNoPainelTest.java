@@ -136,4 +136,33 @@ class IndicadoresDaAgendaNoPainelTest extends BaseDaAgendaNoPainel {
 		assertThat(status(vazio)).isEqualTo(200);
 		assertThat(corpo(vazio).get("conteudo").has("agenda")).as("a chave nem aparece").isFalse();
 	}
+
+	@Test
+	void cag8_4_o_relatorio_de_um_periodo_sem_movimento_nao_ganha_a_chave_mesmo_com_a_funcao_ligada_agora() {
+		var anterior = get(responsavel, "/api/cliente/relatorios/previa?desde=2026-06-01&ate=2026-06-07");
+
+		assertThat(status(anterior)).isEqualTo(200);
+		assertThat(corpo(anterior).get("conteudo").has("agenda")).as("antes da função ligada não há bloco").isFalse();
+		assertThat(previa(responsavel).get("conteudo").has("agenda")).as("a semana com movimento tem").isTrue();
+	}
+
+	@Test
+	void cag8_4_pendente_da_ia_recusado_pela_equipe_nao_conta_como_marcado_nem_como_fora_do_horario() {
+		// nasceu pendente às 22h (noite), a equipe recusou: nunca virou aprovado
+		compromisso(305, "ia", conversa, "cancelado", "2026-12-19T10:00", "2026-12-19T11:00", "criado|ia|2026-12-09T22:00|pendente", "cancelado|painel|2026-12-10T09:00");
+
+		JsonNode s = secao(responsavel, "?" + PERIODO);
+
+		assertThat(s.get("marcados").get("ia").asLong()).isEqualTo(3);
+		assertThat(s.get("fora_do_horario").get("total").asLong()).isEqualTo(2);
+		assertThat(s.get("cancelados").get("painel").asLong()).as("o cancelamento continua contado").isEqualTo(1);
+	}
+
+	@Test
+	void cag8_4_o_csv_filtrado_por_numero_nao_traz_as_linhas_da_agenda() {
+		var r = get(soIndicadores, "/api/cliente/indicadores.csv?" + PERIODO + "&numero_id=" + NUMERO);
+
+		assertThat(status(r)).as(texto(r)).isEqualTo(200);
+		assertThat(new String(bytes(r), StandardCharsets.UTF_8)).doesNotContain("agenda;");
+	}
 }

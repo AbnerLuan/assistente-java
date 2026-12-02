@@ -108,14 +108,16 @@ abstract class BaseDaAgendaNoPainel extends TesteDaEquipe {
 		return "'" + t.toLocalDate() + " " + t.toLocalTime() + "-03'::timestamptz";
 	}
 
-	/** Um compromisso do serviço de limpeza, da conversa dada (ou sem), e os eventos dele (tipo, origem, momento local). */
+	/** Um compromisso do serviço de limpeza, da conversa dada (ou sem), e os eventos dele (tipo, origem, momento local e, no criado de quem nasceu pendente, o quarto campo "pendente"). */
 	void compromisso(long id, String origem, Long conversaId, String situacao, String inicio, String fim, String... eventos) {
 		var comandos = new ArrayList<String>();
 		comandos.add("INSERT INTO agenda_compromisso (id, agenda_id, servico_id, conversa_id, contato_nome, inicio, fim, situacao, origem, criado_em, atualizado_em) VALUES (" + id
 				+ ", " + agendaId + ", " + limpeza + ", " + conversaId + ", 'Contato " + id + "', " + l(inicio) + ", " + l(fim) + ", '" + situacao + "', '" + origem + "', now(), now())");
 		for (String e : eventos) {
 			String[] p = e.split("\\|");
-			comandos.add("INSERT INTO agenda_evento (compromisso_id, tipo, origem, em) VALUES (" + id + ", '" + p[0] + "', '" + p[1] + "', " + l(p[2]) + ")");
+			// o quarto campo "pendente" é a marca do criado de quem nasceu pendente (de_inicio = início), como a operação real grava
+			String deInicio = p.length > 3 && p[3].equals("pendente") ? l(inicio) : "NULL";
+			comandos.add("INSERT INTO agenda_evento (compromisso_id, tipo, origem, de_inicio, em) VALUES (" + id + ", '" + p[0] + "', '" + p[1] + "', " + deInicio + ", " + l(p[2]) + ")");
 		}
 		PostgresDeTeste.compartilhado().semearComoDono(CLIENTE, comandos.toArray(String[]::new));
 	}

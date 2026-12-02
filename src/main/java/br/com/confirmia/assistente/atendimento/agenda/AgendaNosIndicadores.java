@@ -44,11 +44,12 @@ public class AgendaNosIndicadores {
 	}
 
 	/**
-	 * O relatório mensal mostra o bloco da agenda (AG8, DG8.5)? Com a chave geral ligada e a função ligada agora, ou com movimento da agenda no período (as tabelas só ganham linha enquanto a
-	 * função está ligada). O histórico de {@code equipe.funcao_do_cliente} não se lê aqui: a camada da equipe não se abre dentro da sessão do cliente que gera o relatório.
+	 * O relatório mostra o bloco da agenda (AG8, DG8.5)? Só com a chave geral ligada e movimento da agenda no período (as tabelas só ganham linha enquanto a função está ligada), então um
+	 * período anterior à função, ou sem nenhum evento, não ganha a chave. Limitação: o histórico de {@code equipe.funcao_do_cliente} não se lê aqui (a camada da equipe não se abre dentro da
+	 * sessão do cliente que gera o relatório), então um período com a função ligada e sem nenhum evento também fica sem o bloco.
 	 */
 	public boolean noPeriodo(LocalDate de, LocalDate ate) {
-		return portao.chaveLigada() && (portao.valeParaCliente() || indicadores.temMovimento(de, ate));
+		return portao.chaveLigada() && indicadores.temMovimento(de, ate);
 	}
 
 	/** O dia de hoje no fuso da agenda do cliente; vazio sem agenda ou com o portão fechado. */

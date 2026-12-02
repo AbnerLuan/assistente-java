@@ -185,7 +185,8 @@ public class IndicadoresDoCliente {
 			}
 		}
 		// Spec AG8 (DG8.4): com a função da agenda ligada, as linhas da agenda vêm depois de uma linha em branco; sem ela o CSV é o de sempre, byte a byte
-		var daAgenda = agenda.linhasDoCsv(periodo.desde(), periodo.ate());
+		// (só sem filtro de número: os indicadores da agenda são do cliente inteiro e não têm recorte por número)
+		var daAgenda = numeroId == null ? agenda.linhasDoCsv(periodo.desde(), periodo.ate()) : java.util.List.<java.util.List<Object>>of();
 		if (!daAgenda.isEmpty()) {
 			corpo.append("\r\n");
 			daAgenda.forEach(linha -> escrever(corpo, linha));

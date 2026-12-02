@@ -72,14 +72,13 @@ public class RepositorioDosIndicadores {
 
 	/**
 	 * Os compromissos que a IA marcou no período: o {@code criado} dela (menos o do que nasceu pendente: o que depois foi aprovado ou expirou, e o que ainda está pendente) e o
-	 * {@code aprovado} de compromisso da IA (pelo momento da aprovação, de quem for). Um pendente da IA cancelado antes de qualquer aprovação não se distingue de um marcado e cancelado:
-	 * conta como marcado.
+	 * {@code aprovado} de compromisso da IA (pelo momento da aprovação, de quem for). O que nasceu pendente (o {@code criado} leva {@code de_inicio}) só conta pelo {@code aprovado}: o pendente recusado pela equipe não conta.
 	 */
 	public List<MarcadoPelaIa> marcadosPelaIa(long agendaId, Instant de, Instant ate) {
 		return jdbc.sql("""
 				SELECT cv.numero_id, %s AS em_ms FROM (
 				  SELECT e.compromisso_id, e.em FROM agenda_evento e JOIN agenda_compromisso c ON c.id = e.compromisso_id
-				   WHERE c.agenda_id = ? AND e.tipo = 'criado' AND e.origem = 'ia' AND c.origem = 'ia' AND e.em >= ? AND e.em < ? AND c.situacao <> 'pendente'
+				   WHERE c.agenda_id = ? AND e.tipo = 'criado' AND e.origem = 'ia' AND c.origem = 'ia' AND e.em >= ? AND e.em < ? AND c.situacao <> 'pendente' AND e.de_inicio IS NULL
 				     AND NOT EXISTS (SELECT 1 FROM agenda_evento x WHERE x.compromisso_id = c.id AND x.tipo IN ('aprovado', 'expirado'))
 				  UNION ALL
 				  SELECT e.compromisso_id, e.em FROM agenda_evento e JOIN agenda_compromisso c ON c.id = e.compromisso_id
