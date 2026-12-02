@@ -26,7 +26,7 @@ export function validarServico(s: DadosDoServico): ErrosDeCampo {
   const erros: ErrosDeCampo = {};
   const nome = s.nome.trim();
   if (!nome) erros['nome'] = 'Digite o nome do serviço.';
-  else if (nome.length > LIMITE_DO_NOME_DO_SERVICO)
+  else if ([...nome].length > LIMITE_DO_NOME_DO_SERVICO)
     erros['nome'] = `O nome pode ter até ${LIMITE_DO_NOME_DO_SERVICO} letras.`;
 
   const d = s.duracao;
@@ -53,7 +53,7 @@ export function validarServico(s: DadosDoServico): ErrosDeCampo {
   if (!inteiro(intervalo) || intervalo < 0 || intervalo > 120)
     erros['intervalo_depois_min'] = 'O tempo de arrumação vai de 0 a 120 minutos.';
 
-  if (s.nota.length > LIMITE_DA_NOTA)
+  if ([...s.nota].length > LIMITE_DA_NOTA)
     erros['nota_para_ia'] = `A nota para a IA pode ter até ${LIMITE_DA_NOTA} letras.`;
   return erros;
 }
@@ -61,7 +61,7 @@ export function validarServico(s: DadosDoServico): ErrosDeCampo {
 export function validarNomeDaPessoa(nome: string, rotulo = 'o nome'): string | null {
   const limpo = nome.trim();
   if (!limpo) return `Digite ${rotulo}.`;
-  if (limpo.length > LIMITE_DO_NOME_DA_PESSOA)
+  if ([...limpo].length > LIMITE_DO_NOME_DA_PESSOA)
     return `O nome pode ter até ${LIMITE_DO_NOME_DA_PESSOA} letras.`;
   return null;
 }
