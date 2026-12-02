@@ -237,6 +237,59 @@
     "title": "AvaliacaoIn",
     "type": "object"
    },
+   "BloqueioDoCalendarioIn": {
+    "properties": {
+     "recurso_id": {
+      "anyOf": [
+       {
+        "minimum": 1,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recurso Id"
+     },
+     "dia_inteiro": {
+      "title": "Dia Inteiro",
+      "type": "boolean"
+     },
+     "de": {
+      "description": "AAAA-MM-DD",
+      "title": "De",
+      "type": "string"
+     },
+     "ate": {
+      "description": "AAAA-MM-DD (dia inteiro)",
+      "title": "Ate",
+      "type": "string"
+     },
+     "inicio": {
+      "description": "HH:MM (intervalo)",
+      "title": "Inicio",
+      "type": "string"
+     },
+     "fim": {
+      "description": "HH:MM (intervalo)",
+      "title": "Fim",
+      "type": "string"
+     },
+     "motivo": {
+      "default": "",
+      "maxLength": 80,
+      "title": "Motivo",
+      "type": "string"
+     }
+    },
+    "required": [
+     "dia_inteiro",
+     "de"
+    ],
+    "additionalProperties": false,
+    "title": "BloqueioDoCalendarioIn",
+    "type": "object"
+   },
    "BloqueioIn": {
     "properties": {
      "jid": {
@@ -260,6 +313,18 @@
      "jid"
     ],
     "title": "BloqueioIn",
+    "type": "object"
+   },
+   "CancelarCompromissoIn": {
+    "properties": {
+     "avisar_contato": {
+      "default": false,
+      "title": "Avisar Contato",
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false,
+    "title": "CancelarCompromissoIn",
     "type": "object"
    },
    "ConfigDoClienteIn": {
@@ -964,6 +1029,152 @@
     "title": "LoteIn",
     "type": "object"
    },
+   "MarcacaoDoCalendarioIn": {
+    "properties": {
+     "servico_id": {
+      "anyOf": [
+       {
+        "minimum": 1,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Servico Id"
+     },
+     "titulo": {
+      "anyOf": [
+       {
+        "maxLength": 80,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Titulo"
+     },
+     "duracao_min": {
+      "anyOf": [
+       {
+        "maximum": 480,
+        "minimum": 5,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duracao Min"
+     },
+     "inicio": {
+      "description": "AAAA-MM-DDTHH:MM no fuso da agenda",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$",
+      "title": "Inicio",
+      "type": "string"
+     },
+     "recursos": {
+      "properties": {
+       "profissional": {
+        "anyOf": [
+         {
+          "minimum": 1,
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Profissional"
+       },
+       "sala": {
+        "anyOf": [
+         {
+          "minimum": 1,
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Sala"
+       },
+       "equipamento": {
+        "anyOf": [
+         {
+          "minimum": 1,
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Equipamento"
+       }
+      },
+      "additionalProperties": false,
+      "title": "RecursosEscolhidosIn",
+      "type": "object"
+     },
+     "contato": {
+      "properties": {
+       "conversa_id": {
+        "anyOf": [
+         {
+          "maximum": 9223372036854775807,
+          "minimum": 1,
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Conversa Id"
+       },
+       "nome": {
+        "maxLength": 120,
+        "minLength": 1,
+        "title": "Nome",
+        "type": "string"
+       },
+       "telefone": {
+        "anyOf": [
+         {
+          "maxLength": 40,
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Telefone"
+       }
+      },
+      "additionalProperties": false,
+      "title": "ContatoDoCompromissoIn",
+      "type": "object"
+     },
+     "observacao": {
+      "default": "",
+      "maxLength": 300,
+      "title": "Observacao",
+      "type": "string"
+     },
+     "encaixe": {
+      "default": false,
+      "title": "Encaixe",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "inicio",
+     "contato"
+    ],
+    "additionalProperties": false,
+    "title": "MarcacaoDoCalendarioIn",
+    "type": "object"
+   },
    "MemoriaDoNumeroIn": {
     "additionalProperties": false,
     "properties": {
@@ -1055,6 +1266,78 @@
      "texto"
     ],
     "title": "MensagemIn",
+    "type": "object"
+   },
+   "MoverCompromissoIn": {
+    "properties": {
+     "inicio": {
+      "description": "AAAA-MM-DDTHH:MM no fuso da agenda",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$",
+      "title": "Inicio",
+      "type": "string"
+     },
+     "recursos": {
+      "anyOf": [
+       {
+        "properties": {
+         "profissional": {
+          "anyOf": [
+           {
+            "minimum": 1,
+            "type": "integer"
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "title": "Profissional"
+         },
+         "sala": {
+          "anyOf": [
+           {
+            "minimum": 1,
+            "type": "integer"
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "title": "Sala"
+         },
+         "equipamento": {
+          "anyOf": [
+           {
+            "minimum": 1,
+            "type": "integer"
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "title": "Equipamento"
+         }
+        },
+        "additionalProperties": false,
+        "title": "RecursosEscolhidosIn",
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recursos"
+     },
+     "encaixe": {
+      "default": false,
+      "title": "Encaixe",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "inicio"
+    ],
+    "additionalProperties": false,
+    "title": "MoverCompromissoIn",
     "type": "object"
    },
    "MudancaDaEquipeIn": {
@@ -1194,6 +1477,164 @@
      "pergunta"
     ],
     "title": "PerguntaIn",
+    "type": "object"
+   },
+   "PreviaDaMarcacaoIn": {
+    "properties": {
+     "servico_id": {
+      "anyOf": [
+       {
+        "minimum": 1,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Servico Id"
+     },
+     "titulo": {
+      "anyOf": [
+       {
+        "maxLength": 80,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Titulo"
+     },
+     "duracao_min": {
+      "anyOf": [
+       {
+        "maximum": 480,
+        "minimum": 5,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duracao Min"
+     },
+     "inicio": {
+      "description": "AAAA-MM-DDTHH:MM no fuso da agenda",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$",
+      "title": "Inicio",
+      "type": "string"
+     },
+     "recursos": {
+      "properties": {
+       "profissional": {
+        "anyOf": [
+         {
+          "minimum": 1,
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Profissional"
+       },
+       "sala": {
+        "anyOf": [
+         {
+          "minimum": 1,
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Sala"
+       },
+       "equipamento": {
+        "anyOf": [
+         {
+          "minimum": 1,
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Equipamento"
+       }
+      },
+      "additionalProperties": false,
+      "title": "RecursosEscolhidosIn",
+      "type": "object"
+     },
+     "contato": {
+      "properties": {
+       "conversa_id": {
+        "anyOf": [
+         {
+          "maximum": 9223372036854775807,
+          "minimum": 1,
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Conversa Id"
+       },
+       "nome": {
+        "maxLength": 120,
+        "minLength": 1,
+        "title": "Nome",
+        "type": "string"
+       },
+       "telefone": {
+        "anyOf": [
+         {
+          "maxLength": 40,
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Telefone"
+       }
+      },
+      "additionalProperties": false,
+      "title": "ContatoDoCompromissoIn",
+      "type": "object"
+     },
+     "observacao": {
+      "default": "",
+      "maxLength": 300,
+      "title": "Observacao",
+      "type": "string"
+     },
+     "encaixe": {
+      "default": false,
+      "title": "Encaixe",
+      "type": "boolean"
+     },
+     "compromisso_id": {
+      "anyOf": [
+       {
+        "minimum": 1,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Compromisso Id"
+     }
+    },
+    "required": [
+     "inicio",
+     "contato"
+    ],
+    "additionalProperties": false,
+    "title": "PreviaDaMarcacaoIn",
     "type": "object"
    },
    "PreviaIn": {
@@ -5778,6 +6219,943 @@
      }
     },
     "summary": "Trocar A Propria Senha"
+   }
+  },
+  "/api/cliente/agenda": {
+   "get": {
+    "description": "Calendario da agenda no painel do cliente (spec AG3, DAG3.2): fuso, regras de exibicao, recursos e servicos ativos, o que a pessoa pode (pode_configurar, pode_avisar_contato, pode_abrir_conversa) e a data de hoje no fuso da agenda. Cria a agenda padrao se faltar. Funcao agenda (ver); 404 com a chave assistente.agenda.ativo ou a funcao extra agenda desligada.",
+    "operationId": "obter_calendario_da_agenda_api_cliente_agenda_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     }
+    },
+    "summary": "Obter Calendario Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/compromissos": {
+   "get": {
+    "description": "Compromissos de um periodo (de e ate (AAAA-MM-DD, no fuso da agenda, inclusivas) com ate - de de no maximo 31 dias; fora disso, 422.) ou, com conversa_id, os proximos da conversa (ate 5, nao cancelados; 404 se a conversa nao e de um numero apontado para a agenda). Instantes no deslocamento do fuso da agenda, com data_local e hora_local; cada compromisso traz as acoes validas agora (aprovar, confirmar, mover, cancelar, atendido, falta). Funcao agenda (ver).",
+    "operationId": "listar_compromissos_da_agenda_api_cliente_agenda_compromissos_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "de",
+      "required": false,
+      "schema": {
+       "title": "De",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ate",
+      "required": false,
+      "schema": {
+       "title": "Ate",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "recurso_id",
+      "required": false,
+      "schema": {
+       "title": "Recurso Id",
+       "type": "integer",
+       "maximum": 9223372036854775807,
+       "minimum": 1
+      }
+     },
+     {
+      "in": "query",
+      "name": "cancelados",
+      "required": false,
+      "schema": {
+       "title": "Cancelados",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "conversa_id",
+      "required": false,
+      "schema": {
+       "title": "Conversa Id",
+       "type": "integer",
+       "maximum": 9223372036854775807,
+       "minimum": 1
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Compromissos Da Agenda"
+   },
+   "post": {
+    "description": "Marca um horario pelo painel (origem painel, mesmas operacoes da IA). 201 com o compromisso; 409 horario_ocupado com os conflitos e as alternativas do motor (so grava com encaixe); 422 por campo (inclusive hora local inexistente no fuso). Funcao agenda (editar).",
+    "operationId": "marcar_compromisso_da_agenda_api_cliente_agenda_compromissos_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MarcacaoDoCalendarioIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Marcar Compromisso Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/bloqueios": {
+   "get": {
+    "description": "Bloqueios que tocam o periodo (de e ate (AAAA-MM-DD, no fuso da agenda, inclusivas) com ate - de de no maximo 31 dias; fora disso, 422.) Funcao agenda (ver).",
+    "operationId": "listar_bloqueios_da_agenda_api_cliente_agenda_bloqueios_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "de",
+      "required": true,
+      "schema": {
+       "title": "De",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ate",
+      "required": true,
+      "schema": {
+       "title": "Ate",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Bloqueios Da Agenda"
+   },
+   "post": {
+    "description": "Bloqueia a agenda toda ou um recurso: dia inteiro (de uma data ate outra, no maximo 60 dias) ou intervalo (uma data, hora de inicio e de fim). 422 junto do campo. Funcao agenda (editar).",
+    "operationId": "bloquear_horario_da_agenda_api_cliente_agenda_bloqueios_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BloqueioDoCalendarioIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Bloquear Horario Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/horarios": {
+   "get": {
+    "description": "Ate 8 horarios livres do dia para o servico, pelo mesmo motor da IA (sem o limite de 2 por dia); recurso_id prefere quem atende. Funcao agenda (ver). 404 para o servico de outro cliente.",
+    "operationId": "sugerir_horarios_da_agenda_api_cliente_agenda_horarios_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "servico_id",
+      "required": true,
+      "schema": {
+       "title": "Servico Id",
+       "type": "integer",
+       "maximum": 9223372036854775807,
+       "minimum": 1
+      }
+     },
+     {
+      "in": "query",
+      "name": "data",
+      "required": true,
+      "schema": {
+       "title": "Data",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "recurso_id",
+      "required": false,
+      "schema": {
+       "title": "Recurso Id",
+       "type": "integer",
+       "maximum": 9223372036854775807,
+       "minimum": 1
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Sugerir Horarios Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/hoje": {
+   "get": {
+    "description": "Os numeros da agenda no Inicio (DAG3.13): total, confirmados e sem confirmacao do dia, pendentes de aprovacao (ate 5, de qualquer dia) e marcados pela IA nos ultimos 7 dias. Funcao agenda (ver).",
+    "operationId": "resumo_de_hoje_da_agenda_api_cliente_agenda_hoje_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     }
+    },
+    "summary": "Resumo De Hoje Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/compromissos/previa": {
+   "post": {
+    "description": "Previa de marcar ou mover (compromisso_id): o fim, os recursos que a marcacao usaria, os conflitos e os avisos (fora_do_expediente, em_bloqueio, fora_do_expediente_de_quem_atende). Nao grava. Funcao agenda (editar).",
+    "operationId": "previa_da_marcacao_api_cliente_agenda_compromissos_previa_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PreviaDaMarcacaoIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Previa Da Marcacao"
+   }
+  },
+  "/api/cliente/agenda/compromissos/{id}/mover": {
+   "post": {
+    "description": "Move o compromisso para outro horario (e, se pedido, outros recursos); encaixe so da equipe. 409 horario_ocupado ou transicao_invalida; 404 para o compromisso de outro cliente. Funcao agenda (editar).",
+    "operationId": "mover_compromisso_da_agenda_api_cliente_agenda_compromissos_id_mover_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MoverCompromissoIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Mover Compromisso Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/compromissos/{id}/cancelar": {
+   "post": {
+    "description": "Cancela o compromisso e, com avisar_contato, manda a mensagem padrao pela conversa (aviso enviado, incerto ou falhou; o cancelamento vale mesmo se o envio falhar). 403 avisar_contato sem atendimento_envio editar; 409 transicao_invalida. Funcao agenda (editar).",
+    "operationId": "cancelar_compromisso_da_agenda_api_cliente_agenda_compromissos_id_cancelar_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CancelarCompromissoIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Cancelar Compromisso Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/compromissos/{id}/aprovar": {
+   "post": {
+    "description": "Aprova o pendente (so muda a situacao; a mensagem ao contato e da AG4). 409 transicao_invalida pela maquina de estados; 404 para o compromisso de outro cliente. Funcao agenda (editar).",
+    "operationId": "aprovar_compromisso_da_agenda_api_cliente_agenda_compromissos_id_aprovar_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Aprovar Compromisso Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/compromissos/{id}/confirmar": {
+   "post": {
+    "description": "Confirma a presenca. 409 transicao_invalida pela maquina de estados; 404 para o compromisso de outro cliente. Funcao agenda (editar).",
+    "operationId": "confirmar_compromisso_da_agenda_api_cliente_agenda_compromissos_id_confirmar_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Confirmar Compromisso Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/compromissos/{id}/atendido": {
+   "post": {
+    "description": "Marca como atendido (so a partir do inicio; corrige faltou). 409 transicao_invalida pela maquina de estados; 404 para o compromisso de outro cliente. Funcao agenda (editar).",
+    "operationId": "atendido_compromisso_da_agenda_api_cliente_agenda_compromissos_id_atendido_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Atendido Compromisso Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/compromissos/{id}/falta": {
+   "post": {
+    "description": "Marca a falta (so a partir do inicio; corrige atendido). 409 transicao_invalida pela maquina de estados; 404 para o compromisso de outro cliente. Funcao agenda (editar).",
+    "operationId": "falta_compromisso_da_agenda_api_cliente_agenda_compromissos_id_falta_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Falta Compromisso Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/bloqueios/previa": {
+   "post": {
+    "description": "Os compromissos nao cancelados do periodo (dos recursos afetados) que o bloqueio deixaria como estao. Nao grava. Funcao agenda (editar).",
+    "operationId": "previa_do_bloqueio_da_agenda_api_cliente_agenda_bloqueios_previa_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BloqueioDoCalendarioIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Previa Do Bloqueio Da Agenda"
+   }
+  },
+  "/api/cliente/agenda/bloqueios/{id}": {
+   "delete": {
+    "description": "Remove o bloqueio. 404 para o bloqueio de outro cliente ou inexistente. Funcao agenda (editar).",
+    "operationId": "remover_bloqueio_da_agenda_api_cliente_agenda_bloqueios_id_delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     }
+    },
+    "summary": "Remover Bloqueio Da Agenda"
    }
   },
   "/api/cliente/agenda/configuracao": {
