@@ -114,7 +114,8 @@ export interface ServicoDoCalendario {
 
 // GET /api/cliente/agenda
 export interface CalendarioDaAgenda {
-  agenda: { fuso: string; ativa: boolean; passo_min: number; expediente: HorarioDoCliente | null };
+  // Spec AG9: modo_ia para avisar quando a agenda está ligada e a IA não usa
+  agenda: { fuso: string; ativa: boolean; modo_ia: ModoDaIa; passo_min: number; expediente: HorarioDoCliente | null };
   recursos: RecursoDoCalendario[];
   servicos: ServicoDoCalendario[];
   pode_configurar: boolean;
@@ -223,6 +224,7 @@ export interface PreviaDoBloqueio {
 export interface HojeNaAgenda {
   data: string;
   ativa: boolean;
+  modo_ia: ModoDaIa;
   total: number;
   confirmados: number;
   sem_confirmacao: number;

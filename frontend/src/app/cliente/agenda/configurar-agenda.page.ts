@@ -31,6 +31,8 @@ export const ABAS_DA_AGENDA: { nome: EtapaDaAgenda; rotulo: string }[] = [
   { nome: 'ia', rotulo: 'IA e avisos' },
 ];
 
+export const AVISO_SEM_IA = 'A agenda está ligada, mas a IA não usa: ela não oferece nem marca horários e passa os pedidos para a equipe.';
+
 export const AVISO_DO_TELEFONE = 'Com a agenda ligada, marque aqui também o que combinar por telefone, para a IA não oferecer horário ocupado.';
 
 // Configurar a agenda (spec AG2): na primeira vez (agenda nunca ligada) um assistente em 4 passos; depois, as mesmas telas em abas, com o liga/desliga no topo.
@@ -94,6 +96,15 @@ export const AVISO_DO_TELEFONE = 'Com a agenda ligada, marque aqui também o que
               <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/agenda" data-ver-calendario>Ver o calendário</a>
             }
           </div>
+          @if (ativa() && c.agenda.modo_ia === 'desligada') {
+            <!-- Spec AG9: ligada, mas a IA em "Não usar a agenda" -->
+            <div class="otz-mensagem otz-mensagem--alerta" data-agenda-sem-ia>
+              <i class="pi pi-info-circle" aria-hidden="true"></i><span>{{ avisoSemIa }}</span>
+              @if (etapa() !== 'ia') {
+                <button type="button" class="otz-botao otz-botao--secundario cliente-alvo" data-ir-para-ia (click)="irPara('ia')">Abrir IA e avisos</button>
+              }
+            </div>
+          }
           @if (!ativa() && !podeLigar(c)) {
             <p class="otz-mensagem otz-mensagem--aviso" data-motivo-ligar>
               <i class="pi pi-info-circle" aria-hidden="true"></i><span>{{ motivoDeNaoLigar }}</span>
@@ -186,6 +197,7 @@ export class ConfigurarAgendaPage implements ComAlteracoesPendentes {
   protected readonly passos = PASSOS_DO_ASSISTENTE;
   protected readonly abas = ABAS_DA_AGENDA;
   protected readonly avisoDoTelefone = AVISO_DO_TELEFONE;
+  protected readonly avisoSemIa = AVISO_SEM_IA;
   protected readonly motivoDeNaoLigar = MOTIVO_DE_NAO_LIGAR;
   protected readonly podeLigar = podeLigar;
 
@@ -296,8 +308,21 @@ export class ConfigurarAgendaPage implements ComAlteracoesPendentes {
       );
       if (!ok) return voltarAoEstado();
     }
+    // Spec AG9 (DAG9.3): ligar com a IA em "Não usar a agenda" pergunta se ela já passa a marcar sozinha; recusar (ou fechar) só liga
+    const semIa = ligar && this.config()?.agenda.modo_ia === 'desligada';
+    const marcarSozinha =
+      semIa &&
+      (await firstValueFrom(
+        this.confirmacao.perguntar({
+          titulo: 'A IA ainda não usa a agenda',
+          mensagem: 'Com a IA em "Não usar a agenda", ela não oferece nem marca horários e passa os pedidos para a equipe. Quer que ela marque sozinha?',
+          confirmar: 'Ligar e deixar a IA marcar sozinha',
+          cancelar: 'Só ligar',
+        }),
+      ));
     this.mudandoALigacao.set(true);
     try {
+      if (marcarSozinha) this.config.set(await firstValueFrom(this.servico.gravar({ modo_ia: 'marca' })));
       const situacao = await firstValueFrom(ligar ? this.servico.ligar() : this.servico.desligar());
       this.ativa.set(situacao.ativa);
     } catch (e) {
