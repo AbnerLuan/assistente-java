@@ -120,10 +120,10 @@ final class CalendarioJson {
 				p.conflitos().stream().map(c -> conflito(c, fuso)).toList(), p.avisos().stream().map(Aviso::valor).toList());
 	}
 
-	static CalendarioOut.HojeOut hoje(ResumoDeHoje h, ZoneId fuso) {
+	static CalendarioOut.HojeOut hoje(ResumoDeHoje h, String modoIa, ZoneId fuso) {
 		var itens = h.pendentes().stream().map(p -> new CalendarioOut.PendenteOut(p.id(), instante(p.inicio(), fuso), horaLocal(p.inicio(), fuso),
 				dataLocal(p.inicio(), fuso), p.contatoNome(), p.servicoNome())).toList();
-		return new CalendarioOut.HojeOut(h.data().toString(), h.ativa(), h.total(), h.confirmados(), h.semConfirmacao(),
+		return new CalendarioOut.HojeOut(h.data().toString(), h.ativa(), modoIa, h.total(), h.confirmados(), h.semConfirmacao(),
 				new CalendarioOut.PendentesOut(h.pendentesTotal(), itens), h.marcadosPelaIa7Dias());
 	}
 
