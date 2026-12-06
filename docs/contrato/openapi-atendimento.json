@@ -6327,7 +6327,7 @@
   },
   "/api/cliente/agenda": {
    "get": {
-    "description": "Calendario da agenda no painel do cliente (spec AG3, DAG3.2): fuso, regras de exibicao, recursos e servicos ativos, o que a pessoa pode (pode_configurar, pode_avisar_contato, pode_abrir_conversa) e a data de hoje no fuso da agenda. Cria a agenda padrao se faltar. Funcao agenda (ver); 404 com a chave assistente.agenda.ativo ou a funcao extra agenda desligada.",
+    "description": "Calendario da agenda no painel do cliente (spec AG3, DAG3.2): fuso, ativa, modo_ia (marca, sugere ou desligada; AG9, DAG9.4), regras de exibicao, recursos e servicos ativos, o que a pessoa pode (pode_configurar, pode_avisar_contato, pode_abrir_conversa) e a data de hoje no fuso da agenda. Cria a agenda padrao se faltar. Funcao agenda (ver); 404 com a chave assistente.agenda.ativo ou a funcao extra agenda desligada.",
     "operationId": "obter_calendario_da_agenda_api_cliente_agenda_get",
     "parameters": [
      {
@@ -7020,7 +7020,7 @@
   },
   "/api/cliente/agenda/hoje": {
    "get": {
-    "description": "Os numeros da agenda no Inicio (DAG3.13): total, confirmados e sem confirmacao do dia, pendentes de aprovacao (ate 5, de qualquer dia) e marcados pela IA nos ultimos 7 dias. Funcao agenda (ver).",
+    "description": "Os numeros da agenda no Inicio (DAG3.13): total, confirmados e sem confirmacao do dia, pendentes de aprovacao (ate 5, de qualquer dia) e marcados pela IA nos ultimos 7 dias; ativa e modo_ia (marca, sugere ou desligada; AG9, DAG9.4). Funcao agenda (ver).",
     "operationId": "resumo_de_hoje_da_agenda_api_cliente_agenda_hoje_get",
     "parameters": [
      {

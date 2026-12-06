@@ -33,6 +33,10 @@ import { FILTRO_INDICADORES_PADRAO, periodoDoFiltro } from '../../atendimento/in
             <p class="cliente-destaque__numero" data-total>{{ inteiro(h.total) }}</p>
             <p class="otz-kpi__referencia" data-confirmados>{{ inteiro(h.confirmados) }} confirmados</p>
             <p class="otz-kpi__referencia" data-sem-confirmacao>{{ inteiro(h.sem_confirmacao) }} sem confirmação</p>
+            @if (h.modo_ia === 'desligada') {
+              <!-- Spec AG9: ligada, mas a IA em "Não usar a agenda" -->
+              <p class="otz-kpi__referencia" data-agenda-sem-ia>A IA não marca horários nesta agenda.</p>
+            }
             <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/agenda" data-ver-agenda>Ver a agenda</a>
           </article>
           <article class="otz-card cliente-caixa" aria-labelledby="ag-inicio-pendentes" data-cartao="pendentes">

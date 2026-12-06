@@ -40,7 +40,7 @@ export function recursoCal(parte: Partial<RecursoDoCalendario> = {}): RecursoDoC
 
 export function calendario(parte: Partial<CalendarioDaAgenda> = {}, agenda: Partial<CalendarioDaAgenda['agenda']> = {}): CalendarioDaAgenda {
   return {
-    agenda: { fuso: FUSO, ativa: true, passo_min: 30, expediente: EXPEDIENTE_AG3 as never, ...agenda },
+    agenda: { fuso: FUSO, ativa: true, modo_ia: 'marca', passo_min: 30, expediente: EXPEDIENTE_AG3 as never, ...agenda },
     recursos: [recursoCal(), recursoCal({ id: 2, nome: 'Davi', ordem: 1 })],
     servicos: [
       { id: 10, nome: 'Limpeza de pele', duracao_min: 60, recurso_ids: [1, 2] },

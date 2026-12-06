@@ -79,7 +79,7 @@ describe('Indicadores da agenda (CAG8.4)', () => {
 });
 
 describe('Agenda no Início: fora do horário (CAG8.4)', () => {
-  const HOJE: HojeNaAgenda = { data: '2026-12-10', ativa: true, total: 1, confirmados: 1, sem_confirmacao: 0, pendentes: { total: 0, itens: [] }, marcados_pela_ia_7_dias: 3 };
+  const HOJE: HojeNaAgenda = { data: '2026-12-10', ativa: true, modo_ia: 'marca', total: 1, confirmados: 1, sem_confirmacao: 0, pendentes: { total: 0, itens: [] }, marcados_pela_ia_7_dias: 3 };
 
   async function abrir(menu: string[], ativa = true) {
     const { http } = preparar({ painel: { ...PAINEL_AG3, menu: menu as never } });

@@ -84,6 +84,17 @@ export function desfechoDoAviso(saida: CancelarOut): string {
             <i class="pi pi-info-circle" aria-hidden="true"></i
             ><span>A agenda não está ligada: a IA não marca horários. O que você marcar aqui continua valendo.</span>
           </p>
+        } @else if (c.agenda.modo_ia === 'desligada') {
+          <!-- Spec AG9: ligada, mas a IA em "Não usar a agenda" -->
+          <p class="otz-mensagem otz-mensagem--alerta" data-agenda-sem-ia>
+            <i class="pi pi-info-circle" aria-hidden="true"></i
+            ><span
+              >A agenda está ligada, mas a IA não usa: ela não oferece nem marca horários e passa os pedidos para a equipe.
+              @if (c.pode_configurar) {
+                Para mudar, vá em <a routerLink="/cliente/agenda/configurar" [queryParams]="{ etapa: 'ia' }">Configurar › IA e avisos</a>.
+              }
+            </span>
+          </p>
         }
         @if (visao() !== 'lista') {
           <a class="otz-pular" href="#" data-ver-em-lista (click)="$event.preventDefault(); mudarVisao('lista')">Ver em lista</a>

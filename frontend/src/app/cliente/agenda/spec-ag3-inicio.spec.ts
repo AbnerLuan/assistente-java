@@ -10,6 +10,7 @@ function hoje(parte: Partial<HojeNaAgenda> = {}): HojeNaAgenda {
   return {
     data: '2026-12-10',
     ativa: true,
+    modo_ia: 'marca',
     total: 8,
     confirmados: 5,
     sem_confirmacao: 3,

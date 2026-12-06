@@ -66,8 +66,9 @@ final class CalendarioOut {
 	record PendentesOut(int total, List<PendenteOut> itens) {
 	}
 
-	@JsonPropertyOrder({"data", "ativa", "total", "confirmados", "sem_confirmacao", "pendentes", "marcados_pela_ia_7_dias"})
-	record HojeOut(String data, boolean ativa, int total, int confirmados, @JsonProperty("sem_confirmacao") int semConfirmacao, PendentesOut pendentes,
+	@JsonPropertyOrder({"data", "ativa", "modo_ia", "total", "confirmados", "sem_confirmacao", "pendentes", "marcados_pela_ia_7_dias"})
+	record HojeOut(String data, boolean ativa, @JsonProperty("modo_ia") String modoIa, int total, int confirmados,
+			@JsonProperty("sem_confirmacao") int semConfirmacao, PendentesOut pendentes,
 			@JsonProperty("marcados_pela_ia_7_dias") int marcadosPelaIa7Dias) {
 	}
 
@@ -79,8 +80,9 @@ final class CalendarioOut {
 	record PreviaDoBloqueioOut(List<CompromissoOut> compromissos) {
 	}
 
-	@JsonPropertyOrder({"fuso", "ativa", "passo_min", "expediente"})
-	record DadosDaAgendaOut(String fuso, boolean ativa, @JsonProperty("passo_min") int passoMin, Map<String, Object> expediente) {
+	@JsonPropertyOrder({"fuso", "ativa", "modo_ia", "passo_min", "expediente"})
+	record DadosDaAgendaOut(String fuso, boolean ativa, @JsonProperty("modo_ia") String modoIa, @JsonProperty("passo_min") int passoMin,
+			Map<String, Object> expediente) {
 	}
 
 	/** {@code ativo} é falso para o recurso desativado que ainda tem compromisso no período: a coluna segue na grade (marcada como inativa). */

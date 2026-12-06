@@ -90,7 +90,7 @@ class CalendarioDaAgendaController {
 						s.servico().nome(), s.servico().duracaoMin(), s.servico().recursoIds()))
 				.toList();
 		return new CalendarioOut.CalendarioDaAgendaOut(
-				new CalendarioOut.DadosDaAgendaOut(agenda.fuso(), agenda.ativa(), agenda.passoMin(),
+				new CalendarioOut.DadosDaAgendaOut(agenda.fuso(), agenda.ativa(), agenda.modoIa(), agenda.passoMin(),
 						ConfiguracaoDaAgendaJson.expediente(agenda.expedienteJson())),
 				recursos, servicos,
 				"editar".equals(funcoes.get("cliente_config")),
@@ -198,7 +198,7 @@ class CalendarioDaAgendaController {
 	CalendarioOut.HojeOut hoje() {
 		portao.exigir();
 		configuracao.garantirPadrao();
-		ZoneId fuso = ZoneId.of(consultas.agenda().fuso());
-		return CalendarioJson.hoje(consultas.hoje(), fuso);
+		var agenda = consultas.agenda();
+		return CalendarioJson.hoje(consultas.hoje(), agenda.modoIa(), ZoneId.of(agenda.fuso()));
 	}
 }

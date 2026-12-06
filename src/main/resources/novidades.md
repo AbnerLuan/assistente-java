@@ -1,5 +1,12 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-12-02 — A agenda avisa quando a IA não está marcando
+- Para: clientes
+- Se a agenda está ligada mas a IA está em "Não usar a agenda", o calendário, o Início e Configurar agora avisam: a IA não oferece nem marca horários e passa os pedidos para a equipe. Quem pode configurar tem o atalho para Configurar › IA e avisos.
+- Ao ligar a agenda nesse estado, o painel pergunta se a IA já passa a marcar sozinha.
+- O que fazer: nada.
+<!-- pr: 126 -->
+
 ## 2026-12-01 — Um nome para cada coisa
 - Para: clientes e equipe
 - O painel passa a falar a mesma língua em todas as telas: "IA pausada" no lugar de "Desligado (só registra)", "equipe" no lugar de colaborador, atendente e pessoa (o modo "Colaborador primeiro" virou "Equipe primeiro"), e "a IA" no lugar de "a empresa" ou "IA na nuvem". O modelo da IA padrão aparece como "Modelo padrão" e "Ouvido: Ativo" como "Recebendo mensagens: Sim".
