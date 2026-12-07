@@ -38,6 +38,7 @@
     "@angular/build": "^22.2.0",
     "@angular/cli": "^22.2.0",
     "@angular/compiler-cli": "^22.2.0",
+    "@playwright/test": "^1.65.2",
     "@spartan-ng/cli": "^1.5.0",
     "@tailwindcss/postcss": "^4.3.3",
     "jsdom": "^30.0.0",
