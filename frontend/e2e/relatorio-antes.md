@@ -1,7 +1,7 @@
 # Relatório da rodada "antes" (vistoria X1 e X2)
 
 Gerado pelos testes `rolagem-da-conversa.e2e.ts` e `rotas-sem-rolagem-extra.e2e.ts` contra o build sem a correção (Chromium, API simulada).
-Cobertura: as 94 rotas dos dois painéis lidas de `src/app/app.routes.ts` (30 do cliente, 64 da equipe), em 1920x889 e 390x844.
+Cobertura: as 93 rotas dos dois painéis lidas de `src/app/app.routes.ts` (30 do cliente, 63 da equipe), em 1920x889 e 390x844.
 
 ## X1: conversa do painel do cliente (45 mensagens, com áudios transcritos)
 - CAX1.1: 9 de 9 falham (3 tamanhos x 3 temas). `main.scrollHeight` 3936 px contra `clientHeight` 825 (1920x889) e 704 (1366x768); 4944 contra 772 em 390x844.
