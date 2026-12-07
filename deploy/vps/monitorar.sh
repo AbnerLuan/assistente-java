@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Confere se o Assistente em Java está de pé e avisa o healthchecks.io (cron do deploy, a cada 5 min):
-#   */5 * * * * /opt/assistente-java/deploy/vps/monitorar.sh >> /var/backups/assistente/monitor.log 2>&1
+# Confere se o Assistente em Java está de pé e avisa o healthchecks.io (cron do deploy, a cada minuto, spec vistoria X4):
+#   * * * * * /opt/assistente-java/deploy/vps/monitorar.sh >> /var/backups/assistente/monitor.log 2>&1
 # Derivado do monitorar.sh do Python (spec 18d, D15): mesmos WhatsApp, webhook, laço 440 e painel. O atendimento só entra com o
 # marcador /opt/assistente-java/.atendimento (spec 19a, D9): ligado ou aberto confere o serviço; aberto também confere o domínio.
 # Com tudo ok, pinga HC_MONITOR_URL; com problema, pinga HC_MONITOR_URL/fail com o motivo.
-# Se a VPS cair, os pings param e o healthchecks.io avisa do mesmo jeito (por silêncio).
+# Se a VPS cair, os pings param e o healthchecks.io avisa do mesmo jeito (por silêncio): o check dele fica com período de 1 min e tolerância de 1 min
+# (ajuste do dono na conta; deploy/vps/README.md), para o aviso chegar em até 2 min.
+# Contêiner do app em laço de reinício (spec vistoria X3, DX3.3): com LIMITE_REINICIOS ou mais reinícios desde a última criação, o monitor o para e avisa.
 # Sem HC_MONITOR_URL no .env, só registra no log quando algo falha.
 set -uo pipefail
 source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/comum.sh"
@@ -23,6 +25,24 @@ atendimento=$(atendimento_estado)
 for servico in "${servicos[@]}"; do
     estado=$(saude "$servico")
     [[ ${estado:-} == healthy ]] || problemas+=("$servico: ${estado:-parado}")
+done
+
+# Laço de reinício (spec vistoria X3, DX3.3): o app que cai e volta sozinho (restart: unless-stopped) sem nunca ficar de pé. RestartCount vale desde a última
+# criação do contêiner (um deploy o zera). Para o serviço (a política do compose segue unless-stopped: ele volta com a VPS, ou à mão com `compose up -d`)
+LIMITE_REINICIOS=${LIMITE_REINICIOS:-5}
+for servico in assistente-java assistente-java-atendimento; do
+    [[ $servico == assistente-java || $atendimento != desligado ]] || continue
+    cid=$(compose ps -q "$servico" 2>/dev/null || true)
+    [[ -n $cid ]] || continue
+    reinicios=$(docker inspect -f '{{.RestartCount}}' "$cid" 2>/dev/null || true)
+    [[ $reinicios =~ ^[0-9]+$ ]] || continue
+    if ((reinicios >= LIMITE_REINICIOS)); then
+        if compose stop "$servico" >/dev/null 2>&1; then
+            problemas+=("$servico: parado depois de $reinicios reinícios (laço de reinício; veja os logs e suba à mão: compose up -d $servico)")
+        else
+            problemas+=("$servico: $reinicios reinícios e não consegui parar o serviço")
+        fi
+    fi
 done
 
 # A sessão do WhatsApp cai sem derrubar container nenhum: é o caso mais traiçoeiro
@@ -44,13 +64,19 @@ fi
 LIMITE_440=${LIMITE_440:-50}
 INTERVALO_RESTART_SEGUNDOS=${INTERVALO_RESTART_SEGUNDOS:-1800}
 MARCA_RESTART=${MARCA_RESTART:-/var/backups/assistente/evolution-restart.marca}
-conflitos=$(compose logs --since 5m evolution 2>/dev/null | grep -c 'statusCode: 440')
+# Roda a cada minuto (spec vistoria X4): logo depois de um restart os 440 de antes dele ainda estão na janela de 5 min. A janela passa a começar na marca do
+# restart quando ela é mais recente que 5 min: o mesmo conflito não é contado de novo (nem reiniciaria outra vez: o intervalo de 30 min também vale)
+agora=$(date +%s)
+ultimo=$(cat "$MARCA_RESTART" 2>/dev/null)
+# Marca no futuro (relógio da VPS voltou) não vale: senão o restart ficaria travado até ela chegar
+[[ $ultimo =~ ^[0-9]+$ ]] && ((ultimo <= agora)) || ultimo=0
+janela=5m
+if ((ultimo > 0 && agora - ultimo < 300)); then
+    janela=$(date -u -d "@$ultimo" +%Y-%m-%dT%H:%M:%SZ)
+fi
+conflitos=$(compose logs --since "$janela" evolution 2>/dev/null | grep -c 'statusCode: 440')
 conflitos=${conflitos:-0}
 if ((conflitos >= LIMITE_440)); then
-    agora=$(date +%s)
-    ultimo=$(cat "$MARCA_RESTART" 2>/dev/null)
-    # Marca no futuro (relógio da VPS voltou) não vale: senão o restart ficaria travado até ela chegar
-    [[ $ultimo =~ ^[0-9]+$ ]] && ((ultimo <= agora)) || ultimo=0
     if ((agora - ultimo >= INTERVALO_RESTART_SEGUNDOS)); then
         if compose restart evolution >/dev/null 2>&1; then
             mkdir -p "$(dirname "$MARCA_RESTART")" && echo "$agora" > "$MARCA_RESTART"

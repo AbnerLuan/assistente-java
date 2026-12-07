@@ -124,6 +124,13 @@ principal() {
         bash "$PASTA/deploy/vps/postgres-assistente.sh" || { recusar "postgres-assistente.sh falhou (papel assistente_resolvedor): nada foi trocado"; return 1; }
     fi
 
+    # Spec vistoria X3: o pré-voo (migrações e conferência do isolamento contra o banco de produção, pela imagem nova) vem ANTES de qualquer tag e de parar
+    # qualquer coisa. Reprovou: a versão no ar não é tocada e o deploy reprova. Só as instalações que já estão no PostgreSQL (a que vai migrar do SQLite
+    # ainda não tem banco: a troca do banco roda o Flyway e a conferência dela)
+    if ((pg1)); then
+        pre_voo "$sha" || return 1
+    fi
+
     # A imagem do SQLite é guardada fora do :anterior (que o próximo deploy troca): é a da volta (voltar-para-sqlite.sh, D9)
     if ((${#A_MIGRAR[@]} > 0)) && [[ $(rotulo_do_banco "$IMG_JAVA_LOCAL:atual") != "$BANCO_ESPERADO" ]]; then
         docker image tag "$IMG_JAVA_LOCAL:atual" "$IMG_JAVA_LOCAL:pre-pg" 2>/dev/null || true
@@ -171,6 +178,38 @@ principal() {
     fi
     rollback_para_anterior 1 || true
     return 1
+}
+
+# --- O pré-voo (spec vistoria X3, DX3.1) -------------------------------------------------------------------------------------------
+PREVOO_CLASSE=br.com.confirmia.assistente.base.cliente.PreVooCli
+
+# A imagem nova, num contêiner de uso único com o ambiente do serviço da instalação (mesmo env_file e mesmas senhas, pelo compose), roda o PreVooCli:
+# aplica as migrações como o dono e confere o isolamento como a aplicação, sem servidor web e sem tarefas de fundo (nada de lembrete nem envio). A imagem
+# vai por uma tag auxiliar (:pre-voo), que o compose lê por ASSISTENTE_JAVA_TAG: o :atual e o :anterior ficam como estão. `compose run` não usa os
+# aliases do serviço (o Caddy nunca resolve "assistente" para este contêiner) e não toca no que está rodando
+pre_voo() {
+    local sha=$1 inst servico saida rc
+    docker image tag "$IMG_JAVA_GHCR:$sha" "$IMG_JAVA_LOCAL:pre-voo" || { recusar "não consegui preparar a imagem do pré-voo"; return 1; }
+    for inst in pessoal atendimento; do
+        banco_pg_tem "$inst" || continue
+        [[ $inst == pessoal || $(atendimento_estado) != desligado ]] || continue
+        servico=$(servico_da_instalacao "$inst")
+        echo "==> pré-voo de $inst (imagem nova, banco de produção, sem subir o app)"
+        rc=0
+        saida=$(
+            export ASSISTENTE_JAVA_TAG=pre-voo
+            compose run --rm --no-deps -T --entrypoint java "$servico" -Xmx192m                 -cp /app/assistente.jar "-Dloader.main=$PREVOO_CLASSE"                 org.springframework.boot.loader.launch.PropertiesLauncher 2>&1 </dev/null
+        ) || rc=$?
+        printf '%s
+' "$saida"
+        if ((rc != 0)); then
+            docker image rm "$IMG_JAVA_LOCAL:pre-voo" >/dev/null 2>&1 || true
+            echo "ERRO: o pré-voo de $inst reprovou (saída $rc): a versão no ar não foi tocada e nenhuma tag foi trocada. Siga o runbook (deploy/vps/README.md, \"Pré-voo recusado\")"
+            echo "ESTADO=recusado-no-pre-voo"
+            return 1
+        fi
+    done
+    docker image rm "$IMG_JAVA_LOCAL:pre-voo" >/dev/null 2>&1 || true
 }
 
 # As funções da troca do banco vêm depois da principal (que só roda na última linha): quem lê o script de cima para baixo vê primeiro o fluxo do deploy

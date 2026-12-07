@@ -132,8 +132,9 @@ services:
     mem_limit: 256m
 
   assistente-java:
-    # Só a imagem local (:atual / :anterior): o atualizar-java.sh baixa do GHCR e retagueia. A VPS nunca constrói
-    image: assistente-java:atual
+    # Só a imagem local (:atual / :anterior): o atualizar-java.sh baixa do GHCR e retagueia. A VPS nunca constrói. ASSISTENTE_JAVA_TAG só existe
+    # no pré-voo do deploy (spec vistoria X3: roda a imagem nova pelo `compose run`, com este mesmo ambiente, antes de trocar o :atual); sem ela é o :atual
+    image: assistente-java:${ASSISTENTE_JAVA_TAG:-atual}
     pull_policy: never
     restart: unless-stopped
     # PIOR_CASO do desligamento (60 s) mais 15 s
@@ -185,7 +186,7 @@ services:
   # "atendimento" de propósito: o .env do Java é cópia do Python e traz a variável de profiles dele (vps,atendimento), que ligaria o
   # serviço no primeiro up. Só o atendimento.sh (ligar) o sobe; o caddy não depende dele.
   assistente-java-atendimento:
-    image: assistente-java:atual
+    image: assistente-java:${ASSISTENTE_JAVA_TAG:-atual}
     pull_policy: never
     profiles:
       - atendimento-java
@@ -261,6 +262,8 @@ services:
       # O domínio do atendimento: 503 de manutenção ou o proxy, conforme o estado em deploy/vps/caddy/estado/ (dentro da pasta montada acima; spec 19a, D4)
       - ATENDIMENTO_ENDERECO=${ATENDIMENTO_ENDERECO:-http://atendimento.localhost}
       - SITE_ENDERECO=${SITE_ENDERECO:-http://site.localhost}
+      # O WhatsApp do suporte da página de manutenção (spec vistoria X4): o mesmo número do painel (SUPORTE_WHATSAPP do .env.atendimento); aqui lê do .env do projeto. Vazio: a página sai sem o link
+      - SUPORTE_WHATSAPP=${SUPORTE_WHATSAPP:-}
     # A pasta, não o arquivo: o git reset troca o Caddyfile por outro inode
     command: ["caddy", "run", "--config", "/etc/caddy/deploy/Caddyfile", "--adapter", "caddyfile"]
     volumes:

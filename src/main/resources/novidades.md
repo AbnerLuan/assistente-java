@@ -1,5 +1,11 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-12-07 — Deploy mais seguro e aviso de queda mais rápido
+- Para: equipe
+- Antes de trocar a versão no ar, o deploy confere o banco de produção com a versão nova (migrações e isolamento por cliente). Se algo estiver errado, como uma tabela criada à mão sem isolamento, o deploy para ali e a versão que está no ar continua intacta.
+- Durante uma queda, quem acessa o painel ou o atendimento vê uma página "Voltamos em instantes" na marca Deu Retorno (as chamadas da API respondem o mesmo aviso). O monitor passa a rodar a cada minuto, para o serviço que reinicia em laço (5 reinícios ou mais) e avisa por e-mail em até 2 minutos.
+- O que fazer: pôr o monitor no cron a cada minuto e o número do suporte (SUPORTE_WHATSAPP) no .env do projeto; no healthchecks.io, período de 1 minuto e tolerância de 1 minuto (passo a passo em deploy/vps/README.md).
+
 ## 2026-12-02 — A agenda avisa quando a IA não está marcando
 - Para: clientes
 - Se a agenda está ligada mas a IA está em "Não usar a agenda", o calendário, o Início e Configurar agora avisam: a IA não oferece nem marca horários e passa os pedidos para a equipe. Quem pode configurar tem o atalho para Configurar › IA e avisos.

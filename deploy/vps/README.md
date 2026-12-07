@@ -9,7 +9,7 @@ o deploy é do CI (merge na `main`) e a volta de um deploy ruim é o rollback da
 | Script | Para quê |
 |---|---|
 | `atualizar-java.sh` | deploy do CI (por SSH, `deploy <sha>`): baixa a imagem testada, sobe e confere a saúde, com rollback para `:anterior`; na primeira imagem `pg1` migra o SQLite para o PostgreSQL (seção "PostgreSQL do Assistente") |
-| `monitorar.sh` | cron de 5 em 5 min: saúde, WhatsApp, webhook, laço 440 e painel; avisa o `HC_MONITOR_URL` |
+| `monitorar.sh` | cron a cada minuto: saúde, WhatsApp, webhook, laço 440 e painel; avisa o `HC_MONITOR_URL` |
 | `backup.sh` | cron diário: `assistente-<data>.tar.gz` (banco consistente; no PostgreSQL só `memoria/`, e o `pg_dump` sai em `assistente-pg-<data>.sql.gz[.age]`) e `evolution-<data>.sql.gz.age` (cifrado com `BACKUP_AGE_RECIPIENT` do `.env`; sem a variável sai `.sql.gz` aberto com WARNING no log) em `/var/backups/assistente`, 14 dias |
 | `atendimento.sh ligar\|conferir\|abrir\|desligar` | o ATENDIMENTO do Java (spec 19a, seção "Atendimento" abaixo): liga sem tráfego público, confere, abre o domínio e desliga |
 | `restaurar.sh` | restaura um backup (`.age` com `AGE_IDENTIDADE=<chave privada>`); o que estava em `/dados` vai para `/dados/anterior-<data>/` |
@@ -118,11 +118,40 @@ O `restaurar.sh` desta pasta só serve com a pilha do Java de pé (ele recusa se
 ## Cron do Java
 
 ```
-*/5 * * * * /opt/assistente-java/deploy/vps/monitorar.sh >> /var/backups/assistente/monitor.log 2>&1
+* * * * * /opt/assistente-java/deploy/vps/monitorar.sh >> /var/backups/assistente/monitor.log 2>&1
 30 3 * * * /opt/assistente-java/deploy/vps/backup.sh
 ```
 
 `HC_MONITOR_URL`, `HC_BACKUP_URL` e `HC_NUMEROS_URL` (spec 07) continuam no `.env`.
+
+Para o cron passar de 5 em 5 minutos para a cada minuto: `crontab -e` como `deploy` e trocar `*/5` por `*` na linha do `monitorar.sh` (o resto da linha não muda).
+
+### O período do check no healthchecks.io (spec vistoria X4, DX4.1)
+
+Com o monitor a cada minuto, o check do healthchecks.io (o do `HC_MONITOR_URL`) passa a **Period: 1 minute** e **Grace Time: 1 minute** (ajuste do dono na conta, em
+Settings do check). Assim o aviso por silêncio (VPS fora do ar, cron parado) chega por e-mail em até 2 minutos. O aviso por falha (`/fail`) chega na hora.
+
+## Pré-voo, serviço parado pelo monitor e página de manutenção (spec vistoria X3 e X4)
+
+**Pré-voo recusado.** Antes de trocar qualquer tag ou parar o que está no ar, o `atualizar-java.sh` roda a imagem nova num contêiner de uso único
+(`PreVooCli`, pelo `docker compose run`, com o ambiente de cada instalação que já está no PostgreSQL: PESSOAL e, se ligado, ATENDIMENTO). Ele aplica as migrações
+como o dono do schema e confere o isolamento por cliente como a aplicação, sem subir o servidor web nem as tarefas de fundo. Se reprovar, o log traz
+`pré-voo reprovado: <motivo>` e `ESTADO=recusado-no-pre-voo` (saída 1): **a versão no ar não foi tocada**, nenhuma tag mudou. Causa comum: uma tabela criada à mão no banco de
+produção sem RLS (foi o caso de `zz_backup_config_c4_20261202`, em 06/12). Backup nunca é tabela no banco: ele vai para arquivo (`backup.sh`).
+O motivo diz a tabela; corrija o banco (`DROP` da tabela solta, ou `ENABLE`/`FORCE ROW LEVEL SECURITY` com a política `isolamento_por_cliente`, se for dado que importa:
+antes, `pg_dump` dela para arquivo) e rode o deploy de novo (re-run do job `deploy` ou `atualizar-java.sh <sha>`). Migrações pendentes que o pré-voo já aplicou ficam aplicadas
+(só acrescentam; a versão no ar as ignora).
+
+**Serviço parado pelo monitor.** O `monitorar.sh` olha o `RestartCount` do contêiner do app (`assistente-java` e, se ligado, `assistente-java-atendimento`). Com 5 ou mais
+reinícios desde a última criação, ele para o serviço (`compose stop`), registra `parado depois de N reinícios` no `monitor.log` e avisa o healthchecks.io (`/fail`). Para
+voltar: veja `docker compose ... logs --tail 200 <serviço>`, corrija a causa (muitas vezes o banco: ver "Pré-voo recusado") e `docker compose ... up -d <serviço>`
+(o `restart: unless-stopped` não muda: o serviço volta sozinho quando a VPS reinicia). Um deploy (que recria o contêiner) zera a contagem.
+
+**Página de manutenção.** Com o app parado ou reiniciando, o Caddy (`handle_errors` para 502, 503 e 504, nos blocos do painel e do atendimento) responde 503 com a página
+`deploy/vps/caddy/manutencao/manutencao.html` ("Voltamos em instantes", na marca Deu Retorno) e `Retry-After`; `/api/*` responde `503 {"detail": "Voltamos em instantes."}`.
+O link do WhatsApp do suporte sai do ambiente do Caddy: **`SUPORTE_WHATSAPP` no `.env` do projeto** (`/opt/assistente-java/.env`; só dígitos com o código do país, o mesmo
+valor do `.env.atendimento`), que o compose passa ao serviço `caddy`. Sem a variável a página sai sem o link. Depois de pôr ou mudar a variável: `docker compose ... up -d caddy` (recria só o Caddy).
+Uma mudança só no Caddyfile ou na página vale com `docker compose ... exec caddy caddy reload --config /etc/caddy/deploy/Caddyfile --adapter caddyfile` (o deploy não recria o Caddy).
 
 ## Atendimento (spec 19)
 

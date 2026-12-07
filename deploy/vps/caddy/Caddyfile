@@ -7,6 +7,32 @@
 	default_sni {$IP_PUBLICO:localhost}
 }
 
+# Página de manutenção (spec vistoria X4, DX4.3): com o app parado, reiniciando ou sem responder, o proxy devolve 502, 503 ou 504 e o handle_errors responde no
+# lugar. A API (/api/*) recebe 503 com {"detail": ...} (o painel já trata o detail); o resto, a página manutencao.html (marca Deu Retorno, autocontida) com status
+# 503 e Retry-After. O número do suporte vem do ambiente do Caddy (SUPORTE_WHATSAPP, na diretiva templates), nunca do repositório. Só vale para erro do proxy: o
+# 404 do Caddy e o 503 do atendimento fechado (respond) não passam por aqui. A condição é a expressão (502, 503 e 504) porque ela vale em toda versão do Caddy 2
+(manutencao) {
+	handle_errors {
+		@indisponivel expression `{err.status_code} in [502, 503, 504]`
+		handle @indisponivel {
+			header Retry-After 30
+			@api path /api/*
+			handle @api {
+				header Content-Type application/json
+				respond `{"detail": "Voltamos em instantes."}` 503
+			}
+			handle {
+				root * /etc/caddy/deploy/manutencao
+				rewrite * /manutencao.html
+				templates
+				file_server {
+					status 503
+				}
+			}
+		}
+	}
+}
+
 {$PAINEL_ENDERECO} {
 	tls {
 		issuer acme {
@@ -35,6 +61,8 @@
 	handle {
 		respond 404
 	}
+
+	import manutencao
 }
 
 # Atendimento da empresa (spec 18c, D6; spec 19a, D4). O bloco continua para o domínio manter o certificado e não dar 502; o miolo é
@@ -44,6 +72,8 @@
 # relendo este Caddyfile depois do deploy) o Caddy sobe igual, e não cai o painel nem os sites dos outros projetos
 {$ATENDIMENTO_ENDERECO:http://atendimento.localhost} {
 	import /etc/caddy/deploy/estado/atendimento*.caddy
+	# O aberto faz proxy para o atendimento: app parado, a página de manutenção (o fechado já responde 503 por conta própria)
+	import manutencao
 }
 
 # Página informativa sobre IA na raiz do domínio (spec 44): SITE_ENDERECO="confirmia.com.br, www.confirmia.com.br"

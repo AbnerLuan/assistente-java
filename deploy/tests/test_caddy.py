@@ -166,7 +166,7 @@ class CAX4_1_PaginaDeManutencao(unittest.TestCase):
         self.assertIn("manutencao.html", s)
         self.assertIn("templates", s)
         self.assertRegex(s, r"status 503")
-        self.assertGreaterEqual(s.count("Retry-After"), 2)  # a pagina e o JSON
+        self.assertIn("header Retry-After", s)  # o cabecalho vale para a pagina e para o JSON
 
     def test_o_numero_do_suporte_vem_do_ambiente_do_caddy_sem_numero_no_repositorio(self):
         c = ler(VPS / "docker-compose.yml")
