@@ -109,6 +109,20 @@ class CAX3_2_PreVoo(Troca):
         self.assertLess(corpo.index("pre_voo"), corpo.index("compose up"))
 
 
+class Achado5_Formato(unittest.TestCase):
+    """O pre_voo usa continuacao de linha e barra-n de verdade (nada de quebra literal dentro do printf nem espacos no lugar da barra)."""
+
+    def test_pre_voo_sem_quebra_literal_nem_continuacao_perdida(self):
+        b = chr(92)
+        t = ler(VPS / "atualizar-java.sh")
+        corpo = t[t.index("pre_voo() {"):t.index("# As funções da troca do banco")]
+        self.assertIn("printf '%s" + b + "n' \"$saida\"", corpo)
+        self.assertNotIn("printf '%s'", corpo)
+        self.assertNotIn("printf '%s" + chr(10) + "'", corpo)
+        self.assertNotRegex(corpo, r"\S {8,}\S")
+        self.assertIn("-Xmx192m " + b + chr(10), corpo)
+
+
 class CAX3_2_NaProva(unittest.TestCase):
     def test_a_prova_das_imagens_roda_o_pre_voo_na_imagem(self):
         t = ler(WORKFLOW)
