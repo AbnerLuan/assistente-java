@@ -198,10 +198,11 @@ pre_voo() {
         rc=0
         saida=$(
             export ASSISTENTE_JAVA_TAG=pre-voo
-            compose run --rm --no-deps -T --entrypoint java "$servico" -Xmx192m                 -cp /app/assistente.jar "-Dloader.main=$PREVOO_CLASSE"                 org.springframework.boot.loader.launch.PropertiesLauncher 2>&1 </dev/null
+            compose run --rm --no-deps -T --entrypoint java "$servico" -Xmx192m \
+                -cp /app/assistente.jar "-Dloader.main=$PREVOO_CLASSE" \
+                org.springframework.boot.loader.launch.PropertiesLauncher 2>&1 </dev/null
         ) || rc=$?
-        printf '%s
-' "$saida"
+        printf '%s\n' "$saida"
         if ((rc != 0)); then
             docker image rm "$IMG_JAVA_LOCAL:pre-voo" >/dev/null 2>&1 || true
             echo "ERRO: o pré-voo de $inst reprovou (saída $rc): a versão no ar não foi tocada e nenhuma tag foi trocada. Siga o runbook (deploy/vps/README.md, \"Pré-voo recusado\")"
