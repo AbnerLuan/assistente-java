@@ -147,6 +147,7 @@ describe('Agenda ligada sem a IA: Configurar (CAG9.3, CAG9.5, CAG9b.1 a CAG9b.4)
     caixa.checked = true;
     caixa.dispatchEvent(new Event('change', { bubbles: true }));
     await responder(t, 'POST', URL_LIGAR, { ativa: true, ligada_em: '2026-12-01T10:00:00-03:00' });
+    t.http.expectNone((r) => r.method === 'PUT');
     expect(t.confirmacao.perguntas.length).toBe(0);
   });
 });
