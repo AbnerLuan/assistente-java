@@ -322,13 +322,21 @@ export class ConfigurarAgendaPage implements ComAlteracoesPendentes {
       ));
     this.mudandoALigacao.set(true);
     try {
-      if (marcarSozinha) this.config.set(await firstValueFrom(this.servico.gravar({ modo_ia: 'marca' })));
+      // Spec AG9b (DAG9b.1): liga primeiro; o modo da IA só é gravado depois, para uma falha ao ligar não deixar o modo mudado
       const situacao = await firstValueFrom(ligar ? this.servico.ligar() : this.servico.desligar());
       this.ativa.set(situacao.ativa);
     } catch (e) {
       voltarAoEstado();
       const detalhe = e instanceof HttpErrorResponse ? (e.error as { detail?: unknown } | null)?.detail : null;
       this.erroDaLigacao.set(typeof detalhe === 'string' ? detalhe : mensagemErro(e, 'Não foi possível mudar. Tente de novo.'));
+      this.mudandoALigacao.set(false);
+      return;
+    }
+    try {
+      if (marcarSozinha) this.config.set(await firstValueFrom(this.servico.gravar({ modo_ia: 'marca' })));
+    } catch {
+      // DAG9b.2: a agenda já está ligada; sem o modo novo fica como em "Só ligar", e o aviso de IA sem usar continua
+      this.erroDaLigacao.set('A agenda foi ligada, mas a IA continua sem marcar horários. Mude em IA e avisos.');
     } finally {
       this.mudandoALigacao.set(false);
     }
