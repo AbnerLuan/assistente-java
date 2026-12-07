@@ -70,9 +70,9 @@
 # (atendimento-fechado.caddy) ou o proxy para atendimento:8000 e o retorno do gateway (atendimento-aberto.caddy). Quem troca é o
 # deploy/vps/atendimento.sh, que roda "caddy validate" antes do "caddy reload". O import é um glob: sem o arquivo (container antigo
 # relendo este Caddyfile depois do deploy) o Caddy sobe igual, e não cai o painel nem os sites dos outros projetos
+# O "import manutencao" (spec vistoria X4) dá a página de manutenção ao estado aberto, que faz proxy: app parado, 503 com a página (o fechado já responde 503 por conta própria)
 {$ATENDIMENTO_ENDERECO:http://atendimento.localhost} {
 	import /etc/caddy/deploy/estado/atendimento*.caddy
-	# O aberto faz proxy para o atendimento: app parado, a página de manutenção (o fechado já responde 503 por conta própria)
 	import manutencao
 }
 
