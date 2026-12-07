@@ -142,10 +142,11 @@ O motivo diz a tabela; corrija o banco (`DROP` da tabela solta, ou `ENABLE`/`FOR
 antes, `pg_dump` dela para arquivo) e rode o deploy de novo (re-run do job `deploy` ou `atualizar-java.sh <sha>`). Migrações pendentes que o pré-voo já aplicou ficam aplicadas
 (só acrescentam; a versão no ar as ignora).
 
-**Serviço parado pelo monitor.** O `monitorar.sh` olha o `RestartCount` do contêiner do app (`assistente-java` e, se ligado, `assistente-java-atendimento`). Com 5 ou mais
-reinícios desde a última criação, ele para o serviço (`compose stop`), registra `parado depois de N reinícios` no `monitor.log` e avisa o healthchecks.io (`/fail`). Para
+**Quando o pré-voo roda (e quando é pulado).** O pré-voo aplica as migrações com a versão antiga ainda no ar, então só roda para a instalação em que isso é seguro: a cadeia `versao_compativel_com` do `atualizar-java.sh` precisa descer do rótulo do Flyway da imagem nova até a versão do banco dela, o que vale para migrações **aditivas** (só acrescentam; a versão no ar as ignora). Se a cadeia não fecha (migração que a versão anterior não entenderia, ou banco ilegível), o deploy **não roda o pré-voo** daquela instalação: imprime `AVISO: pré-voo pulado: migração não compatível com a versão no ar` e segue o fluxo antigo (a migração roda no `up`, com a versão antiga parada, e o rollback de sempre). Quem cria migração decide: aditiva, acrescenta a linha em `versao_compativel_com`; não aditiva, põe o número em `MIGRACOES_NAO_COMPATIVEIS` (o `test_subida_segura.py` falha se faltar uma ou outra).
+
+**Serviço parado pelo monitor.** O `monitorar.sh` olha o `RestartCount` do contêiner do app (`assistente-java` e, se ligado, `assistente-java-atendimento`). Só com as três condições juntas (app que não está `healthy`, `RestartCount` de 5 ou mais e `StartedAt` há menos de 10 minutos, ou seja, o laço em curso) ele para o serviço (`compose stop`), registra `parado depois de N reinícios` no `monitor.log` e avisa o healthchecks.io (`/fail`). Para
 voltar: veja `docker compose ... logs --tail 200 <serviço>`, corrija a causa (muitas vezes o banco: ver "Pré-voo recusado") e `docker compose ... up -d <serviço>`
-(o `restart: unless-stopped` não muda: o serviço volta sozinho quando a VPS reinicia). Um deploy (que recria o contêiner) zera a contagem.
+(o `restart: unless-stopped` não muda, mas um contêiner parado por `compose stop` não volta sozinho: reiniciar a VPS não basta, é preciso o `compose up -d <serviço>`). Um deploy (que recria o contêiner) zera a contagem.
 
 **Página de manutenção.** Com o app parado ou reiniciando, o Caddy (`handle_errors` para 502, 503 e 504, nos blocos do painel e do atendimento) responde 503 com a página
 `deploy/vps/caddy/manutencao/manutencao.html` ("Voltamos em instantes", na marca Deu Retorno) e `Retry-After`; `/api/*` responde `503 {"detail": "Voltamos em instantes."}`.

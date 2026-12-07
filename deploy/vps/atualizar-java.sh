@@ -126,7 +126,8 @@ principal() {
 
     # Spec vistoria X3: o pré-voo (migrações e conferência do isolamento contra o banco de produção, pela imagem nova) vem ANTES de qualquer tag e de parar
     # qualquer coisa. Reprovou: a versão no ar não é tocada e o deploy reprova. Só as instalações que já estão no PostgreSQL (a que vai migrar do SQLite
-    # ainda não tem banco: a troca do banco roda o Flyway e a conferência dela)
+    # ainda não tem banco: a troca do banco roda o Flyway e a conferência dela). Ele aplica as migrações com a versão antiga ainda no ar: por isso só roda
+    # onde a cadeia versao_compativel_com fecha (só migrações aditivas); nas outras o deploy segue o fluxo antigo (migra no up, com a antiga parada)
     if ((pg1)); then
         pre_voo "$sha" || return 1
     fi
@@ -188,12 +189,18 @@ PREVOO_CLASSE=br.com.confirmia.assistente.base.cliente.PreVooCli
 # vai por uma tag auxiliar (:pre-voo), que o compose lê por ASSISTENTE_JAVA_TAG: o :atual e o :anterior ficam como estão. `compose run` não usa os
 # aliases do serviço (o Caddy nunca resolve "assistente" para este contêiner) e não toca no que está rodando
 pre_voo() {
-    local sha=$1 inst servico saida rc
+    local sha=$1 inst servico saida rc aplicada rotulo_novo
+    rotulo_novo=$(rotulo_do_flyway "$IMG_JAVA_GHCR:$sha")
     docker image tag "$IMG_JAVA_GHCR:$sha" "$IMG_JAVA_LOCAL:pre-voo" || { recusar "não consegui preparar a imagem do pré-voo"; return 1; }
     for inst in pessoal atendimento; do
         banco_pg_tem "$inst" || continue
         [[ $inst == pessoal || $(atendimento_estado) != desligado ]] || continue
         servico=$(servico_da_instalacao "$inst")
+        aplicada=$(versao_flyway_do_banco "$inst") || aplicada=
+        if ! cadeia_fecha "$rotulo_novo" "$aplicada"; then
+            echo "AVISO: pré-voo pulado: migração não compatível com a versão no ar ($inst: banco na V${aplicada:-?}, imagem nova na V$rotulo_novo; a migração roda no up, com a versão antiga parada, como antes)"
+            continue
+        fi
         echo "==> pré-voo de $inst (imagem nova, banco de produção, sem subir o app)"
         rc=0
         saida=$(
@@ -211,6 +218,25 @@ pre_voo() {
         fi
     done
     docker image rm "$IMG_JAVA_LOCAL:pre-voo" >/dev/null 2>&1 || true
+}
+
+# A versão no ar (o banco em $2, a versão que ela entende) aguenta o schema que a imagem nova ($1) vai aplicar? Sim se a cadeia versao_compativel_com desce do
+# rótulo da imagem nova até a versão do banco (só migrações aditivas) e nenhuma versão do caminho está em MIGRACOES_NAO_COMPATIVEIS. Banco ilegível: não
+MIGRACOES_NAO_COMPATIVEIS=()
+cadeia_fecha() {
+    local atual=$1 aplicada=$2 proximo n
+    [[ $atual =~ ^[0-9]+$ && $aplicada =~ ^[0-9]+$ ]] || return 1
+    atual=$((10#$atual))
+    aplicada=$((10#$aplicada))
+    while ((atual > aplicada)); do
+        for n in ${MIGRACOES_NAO_COMPATIVEIS[@]+"${MIGRACOES_NAO_COMPATIVEIS[@]}"}; do
+            ((atual == n)) && return 1
+        done
+        proximo=$(versao_compativel_com "$atual")
+        [[ -n $proximo ]] || return 1
+        atual=$proximo
+    done
+    return 0
 }
 
 # As funções da troca do banco vêm depois da principal (que só roda na última linha): quem lê o script de cima para baixo vê primeiro o fluxo do deploy
@@ -484,6 +510,7 @@ volta_do_schema() {
         # Tabela de compatibilidade (spec F3, D18; F4, D8): a V6 (F2b), a V7 (F3a), a V9 (F3c), a V10 (F4a), a V11 e a V12 (F4b), a V13 (VR, retomada), a V14 (C1), a V15 (VE, modelo do nicho), a V16 (VP, próximo passo), a V17 (C2, cadastro por e-mail), a V18 (S1, resumo do cliente) e a V19 (S2, atendimento de suporte) e a V20 (P2, painel do cliente), a V21 (R1, relatório emitido) a V22 (C3, formulário de ativação) a V23 (P3, logo e nome do cliente) a V24 (P4, usuários por cliente) a V25 (S4, alerta da equipe) a V26 (R3, valor médio da conta) e a V27 (J, avisos jurídicos e registro de acesso) e a V28 (auditoria só inclusão) e a V29 (A, cobrança no Asaas) e a V30 (T, tema do painel do cliente) e a V31 (E, convite da equipe por e-mail) e a V32 (Q1, nome da clínica na aprovação) e a V37 (M, memória do contato: só tabelas novas) e a V38 (I2c, permissão de publicar a IA: só tabela nova) e a V39 (O5, funções do cliente: só tabela nova) e a V40 (O6, cliente de cada registro do log: só coluna nula e índice) e a V41 (O7, preço do número adicional do plano: só coluna anulável) e a V43 (U5 lote 6, marca de não lida por pessoa: só tabela nova com tenant_id e política) e a V44 (AG1, agenda: só a extensão btree_gist e onze tabelas novas com tenant_id e política) e a V45 (AG2, agenda: só uma coluna nula e um CHECK relaxado) e a V46 (AG3, agenda: só linhas em painel_permissao, função que a imagem anterior ignora) e a V47 (AG4, agenda: só colunas anuláveis ou com padrão, um CHECK que ganha valores e uma tabela nova de regras da agenda no schema equipe) e a V48 (AG5, agenda: só duas tabelas novas com tenant_id e política, colunas anuláveis ou com padrão e uma linha nova de regras da agenda) e a V49 (AG6, agenda: só uma tabela nova com tenant_id e política, colunas anuláveis ou com padrão, um índice e uma linha nova de regras da agenda) e a V50 (AG7, agenda: só duas tabelas novas com tenant_id e política, colunas anuláveis ou com padrão e um CHECK que ganha um valor) e a V34 (I1, camadas da IA; o elo 34 -> 33 só fecha a cadeia quando a V33 da spec D, dados cadastrais, entrar antes dela) só acrescentam (funções e permissões ao papel assistente_resolvedor, o schema equipe), a V8 (F3b) só tabelas novas com tenant_id e
         # política, e o Flyway da imagem anterior ignora a migração futura ("future"): o banco na 50 vale como na 49, o banco na 49 vale como na 48, o banco na 48 vale como na 47, o banco na 47 vale como na 46, o banco na 46 vale como na 45, na 45 como na 44, na 44 como na 43, na 43 como na 42 (a V42 é do lote 4 da U5), na 41 como na 40, na 40 como na 39, na 39 como na 38, na 38 como na 37, na 37 como na 36, na 36 como na 35, na 35 como na 34, na 34 como na 33, na 32 como na 31, na 31 como na 30, na 30 como na 29, na 29 como na 28, na 28 como na 27, na 27 como na 26, na 26 como na 25, na 25 como na 24, na 24 como na 23, na 23 como na 22, na 22 como na 21, na 21 como na 20, na 20 como na 19, na 19 como na 18, na 18 como na 17, na 17 como na 16, na 16 como na 15, na 15 como na 14, na 14 como na 13, na 13 como na 12, na 12 como na 11, na 11 como na 10, na 10 como na 9, na 9 como na 8, na 8 como na 7, na 7 como na 6 e na 6, como na 5 (a F2a). Quem cria migração aditiva nova
         # acrescenta a linha em versao_compativel_com (o test_flyway_no_rollback.py confere a tabela contra db/migration)
+        # Migração que a versão anterior NÃO entende (não aditiva) vai em MIGRACOES_NAO_COMPATIVEIS (acima): o pré-voo é pulado e a migração roda no up (test_subida_segura.py obriga a decidir)
         while ((aplicada > alvo)) && [[ -n $(versao_compativel_com "$aplicada") ]]; do
             anterior_compativel=$(versao_compativel_com "$aplicada")
             echo "Schema de $inst na versão $aplicada (só acrescenta, compatível com a $anterior_compativel): conta como $anterior_compativel para a volta"
