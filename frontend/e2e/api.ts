@@ -1,7 +1,7 @@
 // A API do painel inteira simulada com page.route: dados de exemplo, nenhuma rede, nenhum backend. Pedido sem simulação devolve lista vazia (GET) ou {} (o resto) e fica
 // registrado em `semSimulacao`, para o teste mostrar o que faltou.
 import type { Page, Route } from '@playwright/test';
-import { exemplo } from './dados/exemplos';
+import { DOCUMENTACAO_DE_EXEMPLO, exemplo } from './dados/exemplos';
 import { mensagensDeExemplo } from './dados/mensagens';
 
 export type TemaDoCliente = 'deu-retorno' | 'deu-retorno-escuro' | 'otimiza';
@@ -21,12 +21,14 @@ export interface Cenario {
   uso?: 'normal' | 'alto';
   // Um número desconectado liga a faixa "Reconectar" e o aviso no topo do painel do cliente
   numeroDesconectado?: boolean;
+  // O número 1 é o de comandos (só nele existe a aba Comandos da página do número)
+  numeroDeComandos?: boolean;
 }
 
 const FUNCOES = [
   'numeros', 'conversas', 'agentes', 'servicos', 'custos', 'admins_whatsapp', 'atendimento_indicadores', 'atendimento_conversas', 'atendimento_envio',
   'atendimento_envio_massa', 'atendimento_fila', 'atendimento_sombra', 'atendimento_config', 'atendimento_bloqueios', 'atendimento_exclusao',
-  'atendimento_integracao', 'atendimento_assistente', 'cliente_config', 'cliente_equipe', 'agenda', 'logs',
+  'atendimento_integracao', 'atendimento_assistente', 'cliente_config', 'cliente_equipe', 'cliente_relatorio', 'agenda', 'logs',
 ];
 
 const AGORA = () => new Date().toISOString();
@@ -87,6 +89,9 @@ export function simularApi(pagina: Page, cenario: Cenario): { semSimulacao: Set<
         : { modo: 'cliente', cliente: { nome: 'Clínica Exemplo', nome_exibicao: null, tem_logo: false }, responsavel: true, ver_como: cenario.verComo ? { modo: 'editar' } : null, menu: cenario.menu ?? MENU, primeiros_passos: null, suporte: { whatsapp: '5511900000000', link: 'https://wa.me/5511900000000' }, numeros_limite: 3, ia_por_numero: [] });
     if (caminho === '/api/equipe/acesso-atual')
       return cenario.verComo ? json(rota, { acesso_id: 1, cliente_id: 1, cliente_nome: 'Clínica Exemplo', modo: 'editar', expira_em: new Date(Date.now() + 3_600_000).toISOString() }) : json(rota, { detail: 'sem acesso' }, 404);
+    if (caminho === '/api/docs') return rota.fulfill({ status: 200, contentType: 'text/markdown; charset=utf-8', body: DOCUMENTACAO_DE_EXEMPLO });
+    if (cenario.numeroDeComandos && caminho === '/api/atendimento/comandos') return json(rota, { numero_id: 1, gateway_ativo: false });
+    if (cenario.numeroDeComandos && /^\/api\/atendimento\/numeros\/1\/config$/.test(caminho)) return json(rota, { ...(exemplo(caminho, url.searchParams) as object), papel: 'comandos', modo: 'desligado' });
     if (caminho === '/api/cliente/uso') return json(rota, { mes: new Date().toISOString().slice(0, 7), respostas_da_ia: cenario.uso === 'alto' ? 900 : 320, franquia: 1000, situacao: cenario.uso === 'alto' ? 'alto' : 'normal' });
     if (caminho === '/api/numeros' && !cenario.numeroDesconectado) return json(rota, (exemplo(caminho, url.searchParams) as { status: string; conexao: string; motivo: string | null }[]).map((n) => ({ ...n, status: 'conectado', conexao: 'conectado', motivo: null })));
     if (caminho === '/api/conta/cobranca') return json(rota, { detail: 'sem cobrança' }, 404);
@@ -121,13 +126,15 @@ export function simularApi(pagina: Page, cenario: Cenario): { semSimulacao: Set<
 }
 
 // A sessão fica no localStorage (nada de login pela tela): o token vale uma hora e o servidor simulado aceita qualquer um
-export async function entrarComoSessao(pagina: Page, tema?: string): Promise<void> {
+// acesso: a aba é um "Ver como" da equipe (o acesso fica só na sessionStorage da aba)
+export async function entrarComoSessao(pagina: Page, tema?: string, acesso = false): Promise<void> {
   await pagina.addInitScript(
-    ([expira, temaDaEquipe]) => {
+    ([expira, temaDaEquipe, comoAcesso]) => {
       localStorage.setItem('assistente.token', 'token-de-exemplo');
       localStorage.setItem('assistente.expira_em', expira);
       if (temaDaEquipe) localStorage.setItem('assistente.tema-da-equipe', temaDaEquipe);
+      if (comoAcesso) sessionStorage.setItem('assistente.acesso', JSON.stringify({ token: 'token-de-acesso', cliente_id: 1, modo: 'editar', expira_em: expira, tema: 'deu-retorno' }));
     },
-    [new Date(Date.now() + 3_600_000).toISOString(), tema ?? ''],
+    [new Date(Date.now() + 3_600_000).toISOString(), tema ?? '', acesso] as const,
   );
 }

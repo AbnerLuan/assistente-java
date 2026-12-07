@@ -69,9 +69,10 @@ async function abrir(pagina: Page, rota: RotaDoPainel, tamanho: (typeof TAMANHOS
     perfil: rota.soPessoal ? 'PESSOAL' : 'ATENDIMENTO',
     verComo: rota.soVerComo || rota.url.startsWith('/equipe/clientes/1/'),
     mensagens: 45,
+    numeroDeComandos: rota.url.endsWith('/comandos'),
     ...extras,
   });
-  await entrarComoSessao(pagina, rota.painel === 'equipe' ? tema : undefined);
+  await entrarComoSessao(pagina, rota.painel === 'equipe' ? tema : undefined, rota.painel === 'cliente' && rota.soVerComo);
   await pagina.goto(`/admin${rota.url}`);
   await pagina.waitForLoadState('networkidle');
   // Os componentes carregam por partes (lazy) e o app termina de montar logo depois
@@ -96,7 +97,12 @@ test.describe('CAX2.1: nenhuma área rola além do próprio conteúdo', () => {
   for (const rota of rotas) {
     for (const tamanho of TAMANHOS) {
       test(`${rota.painel} ${rota.modelo} ${tamanho.nome}`, async ({ page }) => {
-        await abrir(page, rota, tamanho, 'deu-retorno');
+        const semDados = await abrir(page, rota, tamanho, 'deu-retorno');
+        // A tela abre no endereço pedido (sem redirecionar para o login nem para a página de erro) e todo pedido dela tem dado de exemplo
+        // (uma rota que só leva à aba padrão, como /conversas/1/memoria, termina numa filha dela)
+        const final = new URL(page.url()).pathname;
+        expect(final === `/admin${rota.url}` || final.startsWith(`/admin${rota.url}/`), `endereço final ${final}`).toBe(true);
+        expect(semDados, 'pedidos sem dado de exemplo (complete e2e/dados/exemplos.ts)').toEqual([]);
         const excessos = await page.evaluate(medirExcessos, TOLERANCIA_PX);
         if (excessos.length) await capturar(page, `rota-${rota.painel}${rota.modelo}-${tamanho.nome}-claro`);
         expect(excessos, `${rota.url}: ${excessos.map((e) => `${e.elemento} ${e.motivo ?? `rola ${e.rolagem} px para ${e.conteudo} px de conteúdo`}`).join('; ')}`).toEqual([]);

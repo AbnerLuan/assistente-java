@@ -24,3 +24,12 @@ Cobertura: as 93 rotas dos dois painéis lidas de `src/app/app.routes.ts` (30 do
 
 ## CAX2.2: menu lateral do cliente (1920x889, aberto pela equipe, 11 itens)
 `nav[data-menu=lateral]`: `scrollHeight` 773 px contra `clientHeight` 760 px (13 px a mais, a medida da vistoria).
+
+## Segunda rodada (completou os dados de exemplo e passou a exigir endereço final e pedidos sem simulação)
+A primeira rodada rodou com várias telas sem dados (lista vazia). Com todas as 93 rotas abrindo com dados de exemplo, no endereço pedido e sem pedido sem simulação, apareceu **uma rota a mais**:
+
+| Rota (painel) | Elemento | O que está errado |
+|---|---|---|
+| `/conversas/:id/memoria/mensagens` (equipe, perfil PESSOAL) | `.mensagens__rolagem` | contém `.otz-sr-only` e não tem `position` (corrigido com `position: relative` em `mensagens.tab.css`) |
+
+As demais rotas da primeira rodada continuam como estavam; nenhuma outra rota nova rolou além do conteúdo.
