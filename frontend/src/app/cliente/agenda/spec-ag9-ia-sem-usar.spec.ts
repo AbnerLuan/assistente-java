@@ -78,7 +78,7 @@ describe('Agenda ligada sem a IA: Início (CAG9.4)', () => {
   });
 });
 
-describe('Agenda ligada sem a IA: Configurar (CAG9.3, CAG9.5)', () => {
+describe('Agenda ligada sem a IA: Configurar (CAG9.3, CAG9.5, CAG9b.1 a CAG9b.4)', () => {
   it('aviso ao lado do interruptor com o botão que abre a aba IA e avisos; com a IA marcando, sem aviso', async () => {
     const t = await abrirConfig(configuracaoLigada({}, { modo_ia: 'desligada' }));
     expect(texto(t.el.querySelector('[data-agenda-sem-ia]'))).toContain(AVISO);
@@ -88,14 +88,15 @@ describe('Agenda ligada sem a IA: Configurar (CAG9.3, CAG9.5)', () => {
     expect(marca.el.querySelector('[data-agenda-sem-ia]')).toBeNull();
   });
 
-  it('CAG9.5: ligar com a IA sem usar pergunta; "Ligar e deixar a IA marcar sozinha" grava modo_ia marca e liga', async () => {
+  it('CAG9.5, CAG9b.1: ligar com a IA sem usar pergunta; "Ligar e deixar a IA marcar sozinha" grava modo_ia marca e liga', async () => {
     const t = await abrirConfig(configuracaoLigada({}, { ativa: false, modo_ia: 'desligada' }));
     const caixa = t.el.querySelector('[data-agenda-ligada]') as HTMLInputElement;
     caixa.checked = true;
     caixa.dispatchEvent(new Event('change', { bubbles: true }));
-    const gravou = await responder(t, 'PUT', URL_CONFIG, configuracaoLigada({}, { ativa: false, modo_ia: 'marca' }));
-    expect(gravou.request.body).toEqual({ modo_ia: 'marca' });
+    // CAG9b.1: liga primeiro; o modo da IA só é gravado depois que ligar deu certo
     await responder(t, 'POST', URL_LIGAR, { ativa: true, ligada_em: '2026-12-01T10:00:00-03:00' });
+    const gravou = await responder(t, 'PUT', URL_CONFIG, configuracaoLigada({}, { ativa: true, modo_ia: 'marca' }));
+    expect(gravou.request.body).toEqual({ modo_ia: 'marca' });
     const p = t.confirmacao.perguntas[0];
     expect(p.confirmar).toBe('Ligar e deixar a IA marcar sozinha');
     expect(p.cancelar).toBe('Só ligar');
@@ -103,7 +104,7 @@ describe('Agenda ligada sem a IA: Configurar (CAG9.3, CAG9.5)', () => {
     expect(t.el.querySelector('[data-agenda-sem-ia]')).toBeNull();
   });
 
-  it('CAG9.5: "Só ligar" liga sem mudar o modo da IA, e o aviso continua', async () => {
+  it('CAG9.5, CAG9b.4: "Só ligar" liga sem mudar o modo da IA, e o aviso continua', async () => {
     const t = await abrirConfig(configuracaoLigada({}, { ativa: false, modo_ia: 'desligada' }));
     t.confirmacao.resposta = false;
     const caixa = t.el.querySelector('[data-agenda-ligada]') as HTMLInputElement;
@@ -115,7 +116,32 @@ describe('Agenda ligada sem a IA: Configurar (CAG9.3, CAG9.5)', () => {
     expect(texto(t.el.querySelector('[data-agenda-sem-ia]'))).toContain(AVISO);
   });
 
-  it('ligar com a IA já marcando não pergunta nada', async () => {
+  it('CAG9b.2: se ligar falha, o modo da IA não é gravado e o interruptor volta', async () => {
+    const t = await abrirConfig(configuracaoLigada({}, { ativa: false, modo_ia: 'desligada' }));
+    const caixa = t.el.querySelector('[data-agenda-ligada]') as HTMLInputElement;
+    caixa.checked = true;
+    caixa.dispatchEvent(new Event('change', { bubbles: true }));
+    await responder(t, 'POST', URL_LIGAR, { detail: 'Para ligar, falta configurar os horários.' }, 422);
+    t.http.expectNone((r) => r.method === 'PUT');
+    expect(caixa.checked).toBe(false);
+    expect(texto(t.el.querySelector('[data-erro="ligar"]'))).toBe('Para ligar, falta configurar os horários.');
+  });
+
+  it('CAG9b.3: se ligar dá certo e o modo falha, a agenda fica ligada, avisa o erro e o aviso de IA sem usar continua', async () => {
+    const t = await abrirConfig(configuracaoLigada({}, { ativa: false, modo_ia: 'desligada' }));
+    const caixa = t.el.querySelector('[data-agenda-ligada]') as HTMLInputElement;
+    caixa.checked = true;
+    caixa.dispatchEvent(new Event('change', { bubbles: true }));
+    await responder(t, 'POST', URL_LIGAR, { ativa: true, ligada_em: '2026-12-01T10:00:00-03:00' });
+    await responder(t, 'PUT', URL_CONFIG, { detail: 'erro' }, 500);
+    expect(caixa.checked).toBe(true);
+    expect(texto(t.el.querySelector('[data-erro="ligar"]'))).toBe(
+      'A agenda foi ligada, mas a IA continua sem marcar horários. Mude em IA e avisos.',
+    );
+    expect(texto(t.el.querySelector('[data-agenda-sem-ia]'))).toContain(AVISO);
+  });
+
+  it('CAG9b.4: ligar com a IA já marcando não pergunta nada', async () => {
     const t = await abrirConfig(configuracaoLigada({}, { ativa: false }));
     const caixa = t.el.querySelector('[data-agenda-ligada]') as HTMLInputElement;
     caixa.checked = true;
