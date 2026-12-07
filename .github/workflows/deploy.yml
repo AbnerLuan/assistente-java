@@ -298,7 +298,8 @@ jobs:
       - run: npx ng test --watch=false
       - run: npx ng build
       # Vistoria X1/X2: testes em navegador (Chromium) contra o build acima, com a API simulada (frontend/e2e). Nos runners do GitHub instala também as bibliotecas do
-      # sistema; no runner do PC só o navegador (as bibliotecas ficam por conta da imagem do runner).
+      # sistema; no runner do PC só o navegador, porque as bibliotecas já estão na imagem (deploy/runner/Dockerfile) e o job não tem root.
+      # Depois de mudar o Dockerfile é preciso reconstruir o runner (docker compose build) para o job passar.
       - uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
