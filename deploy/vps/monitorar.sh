@@ -6,7 +6,7 @@
 # Com tudo ok, pinga HC_MONITOR_URL; com problema, pinga HC_MONITOR_URL/fail com o motivo.
 # Se a VPS cair, os pings param e o healthchecks.io avisa do mesmo jeito (por silêncio): o check dele fica com período de 1 min e tolerância de 1 min
 # (ajuste do dono na conta; deploy/vps/README.md), para o aviso chegar em até 2 min.
-# Contêiner do app em laço de reinício (spec vistoria X3, DX3.3): com LIMITE_REINICIOS ou mais reinícios desde a última criação, o monitor o para e avisa.
+# Contêiner do app em laço de reinício (spec vistoria X3, DX3.3): com app não saudável, LIMITE_REINICIOS ou mais reinícios e início recente (10 min), o monitor o para e avisa.
 # Sem HC_MONITOR_URL no .env, só registra no log quando algo falha.
 set -uo pipefail
 source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/comum.sh"
@@ -28,20 +28,25 @@ for servico in "${servicos[@]}"; do
 done
 
 # Laço de reinício (spec vistoria X3, DX3.3): o app que cai e volta sozinho (restart: unless-stopped) sem nunca ficar de pé. RestartCount vale desde a última
-# criação do contêiner (um deploy o zera). Para o serviço (a política do compose segue unless-stopped: ele volta com a VPS, ou à mão com `compose up -d`)
+# criação do contêiner e acumula por dias (um OOM de semanas atrás não é laço): só se para o serviço com as TRÊS condições juntas, app que não está healthy,
+# RestartCount >= LIMITE_REINICIOS e StartedAt há menos de JANELA_DO_LACO segundos (o laço em curso). Parado por compose stop, ele NÃO volta sozinho (nem
+# reiniciando a VPS): sobe à mão com `compose up -d <serviço>` (deploy/vps/README.md)
 LIMITE_REINICIOS=${LIMITE_REINICIOS:-5}
+JANELA_DO_LACO=${JANELA_DO_LACO:-600}
 for servico in assistente-java assistente-java-atendimento; do
     [[ $servico == assistente-java || $atendimento != desligado ]] || continue
-    cid=$(compose ps -q "$servico" 2>/dev/null || true)
+    cid=$(cid_do_servico "$servico")
     [[ -n $cid ]] || continue
     reinicios=$(docker inspect -f '{{.RestartCount}}' "$cid" 2>/dev/null || true)
     [[ $reinicios =~ ^[0-9]+$ ]] || continue
-    if ((reinicios >= LIMITE_REINICIOS)); then
-        if compose stop "$servico" >/dev/null 2>&1; then
-            problemas+=("$servico: parado depois de $reinicios reinícios (laço de reinício; veja os logs e suba à mão: compose up -d $servico)")
-        else
-            problemas+=("$servico: $reinicios reinícios e não consegui parar o serviço")
-        fi
+    ((reinicios >= LIMITE_REINICIOS)) || continue
+    [[ $(saude "$servico") != healthy ]] || continue
+    inicio=$(date -d "$(docker inspect -f '{{.State.StartedAt}}' "$cid" 2>/dev/null)" +%s 2>/dev/null || true)
+    [[ $inicio =~ ^[0-9]+$ ]] && (($(date +%s) - inicio < JANELA_DO_LACO)) || continue
+    if compose stop "$servico" >/dev/null 2>&1; then
+        problemas+=("$servico: parado depois de $reinicios reinícios (laço de reinício; veja os logs e suba à mão: compose up -d $servico)")
+    else
+        problemas+=("$servico: $reinicios reinícios e não consegui parar o serviço")
     fi
 done
 

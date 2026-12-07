@@ -231,9 +231,9 @@ class CAX3_4_LacoDeReinicio(BaseMonitor):
         self.assertEqual(len(paradas), 1, paradas)
         self.assertTrue(paradas[0].rstrip().endswith("stop assistente-java"), paradas)
         self.assertIn("assistente-java: parado depois de 5 reinícios", r.stdout)
-        fail = self.fails(a)
+        # o motivo tem varias linhas (o app doente e o laco): o registro do curl falso quebra, o /fail fica na ultima
+        fail = [l for l in a.chamadas() if "parado depois de 5 reinícios" in l and f"{HC_MONITOR}/fail" in l]
         self.assertTrue(fail, a.chamadas())
-        self.assertIn("parado depois de 5 reinícios", fail[0])
 
     def test_achado2_5_reinicios_com_o_app_saudavel_nao_para(self):
         # RestartCount acumulado de dias (OOM antigo) com o app healthy nunca pode derrubar o servico

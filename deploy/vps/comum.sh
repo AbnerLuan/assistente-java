@@ -66,8 +66,25 @@ pegar_trava() {
     flock -w 600 9 || { echo "outro deploy em andamento"; return 1; }
 }
 
+# O ID do contêiner do serviço. Enquanto um `compose run` está de pé (o pré-voo do deploy), o `compose ps -q` pode listar também o contêiner de run (rótulo
+# com.docker.compose.oneoff=True): o do serviço de verdade é o primeiro que não é de run. Com um ID só (o normal), devolve ele mesmo, sem consulta a mais
+cid_do_servico() {
+    local ids id
+    ids=$(compose ps -q "$1" 2>/dev/null || true)
+    if [[ $ids != *$'\n'* ]]; then
+        printf '%s' "$ids"
+        return 0
+    fi
+    while read -r id; do
+        [[ -n $id ]] || continue
+        [[ $(docker inspect -f '{{index .Config.Labels "com.docker.compose.oneoff"}}' "$id" 2>/dev/null) == True ]] && continue
+        printf '%s' "$id"
+        return 0
+    done <<<"$ids"
+}
+
 saude() {
-    docker inspect -f '{{.State.Health.Status}}' "$(compose ps -q "$1" 2>/dev/null)" 2>/dev/null || true
+    docker inspect -f '{{.State.Health.Status}}' "$(cid_do_servico "$1")" 2>/dev/null || true
 }
 
 # Espera todos os serviços pedidos ficarem healthy, dentro do mesmo prazo
