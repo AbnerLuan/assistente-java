@@ -96,3 +96,44 @@ test.describe('CAX1.3: "Ver mensagens anteriores" mantém a posição de leitura
     });
   }
 });
+
+// O main não rola na conversa (overflow: hidden): o que não coubesse seria cortado. Com "Opções da conversa" aberto e o aviso de "Esperando você" (a conversa 2 está com a equipe),
+// o painel de opções encolhe (com rolagem própria) e o campo de resposta continua na tela, também numa tela baixa como a do celular com o teclado aberto (resizes-content).
+test.describe('CAX1.5: com Opções e o aviso de espera abertos, o campo de resposta fica na tela', () => {
+  const TELAS = [
+    { nome: '390x844', largura: 390, altura: 844 },
+    { nome: '390x500 (teclado aberto)', largura: 390, altura: 500 },
+    { nome: '1366x768', largura: 1366, altura: 768 },
+    { nome: '1366x500', largura: 1366, altura: 500 },
+  ];
+  for (const tela of TELAS) {
+    test(tela.nome, async ({ page }) => {
+      await page.setViewportSize({ width: tela.largura, height: tela.altura });
+      simularApi(page, { painel: 'cliente', tema: 'deu-retorno', mensagens: 45 });
+      await entrarComoSessao(page);
+      await page.goto('/admin/cliente/conversas/2');
+      await expect(page.locator('[data-mensagens] > li')).toHaveCount(45);
+      // Em tela baixa (teclado aberto) o aviso sai e a etiqueta do cabeçalho segue dizendo que a conversa espera a equipe
+      if (tela.altura > 576) await expect(page.locator('[data-espera]')).toBeVisible();
+      else await expect(page.locator('.conversa-chat__topo [data-situacao]')).toContainText('Esperando você');
+      await page.locator('[data-opcoes]').click();
+      await expect(page.locator('[data-opcoes-painel]')).toBeVisible();
+      await page.waitForTimeout(300);
+      await capturar(page, `conversa-opcoes-${tela.nome.split(' ')[0]}`);
+      const campo = await page.locator('#cliente-resposta').evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        return { y: r.top, height: r.height };
+      });
+      expect(campo.y, 'topo do campo dentro da tela').toBeGreaterThanOrEqual(0);
+      expect(campo.y + campo.height, 'fim do campo dentro da tela').toBeLessThanOrEqual(tela.altura);
+      const main = await page.locator('main.cliente-conteudo').evaluate((m) => ({ rolagem: m.scrollHeight, altura: m.clientHeight }));
+      expect(main.rolagem, 'main.scrollHeight == clientHeight').toBe(main.altura);
+      // O campo não fica sob a barra de baixo do celular
+      const barra = page.locator('nav[data-menu="barra"]');
+      if (await barra.count()) {
+        const topoDaBarra = await barra.evaluate((n) => n.getBoundingClientRect().top);
+        expect(campo.y + campo.height, 'campo acima da barra de baixo').toBeLessThanOrEqual(topoDaBarra + 1);
+      }
+    });
+  }
+});
