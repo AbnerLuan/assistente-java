@@ -85,6 +85,53 @@ class CAX3_2_PreVoo(Troca):
         for senha in ("sintetica",):
             self.assertNotIn(senha, "\n".join(runs))
 
+    def test_achado1_cadeia_que_fecha_roda_o_pre_voo(self):
+        # a imagem nova traz a V12 e o banco esta na V10: 12 -> 11 -> 10 so acrescentam, a versao no ar entende o schema novo
+        a = self.no_postgres(atendimento=False)
+        r = self.deploy(a, FAKE_FLYWAY_ROTULO_NOVA="12", FAKE_FLYWAY_APLICADA="10")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual([e for e in self.eventos(a) if e.startswith("PREVOO")], ["PREVOO assistente-java tag=pre-voo"])
+        self.assertNotIn("pré-voo pulado", r.stdout)
+
+    def test_achado1_cadeia_que_nao_fecha_pula_o_pre_voo_avisa_e_segue_o_fluxo_antigo(self):
+        # a imagem nova traz a V7 e o banco esta na V4: o elo 5 nao existe na tabela (a V5 e a F2a), a versao no ar nao entenderia o schema
+        a = self.no_postgres(atendimento=False)
+        r = self.deploy(a, FAKE_FLYWAY_ROTULO_NOVA="7", FAKE_FLYWAY_APLICADA="4")
+        self.assertEqual([e for e in self.eventos(a) if e.startswith("PREVOO")], [])
+        self.assertIn("pré-voo pulado: migração não compatível com a versão no ar", r.stdout)
+        # o fluxo antigo segue (a migracao roda no up, com a versao antiga parada)
+        self.assertIn("ESTADO=trocado", r.stdout, r.stdout + r.stderr)
+        self.assertEqual(len(sobes(a)), 1)
+
+    def test_achado1_banco_ja_na_versao_da_imagem_roda_o_pre_voo(self):
+        a = self.no_postgres(atendimento=False)
+        r = self.deploy(a, FAKE_FLYWAY_ROTULO_NOVA="7", FAKE_FLYWAY_APLICADA="7")
+        self.assertEqual([e for e in self.eventos(a) if e.startswith("PREVOO")], ["PREVOO assistente-java tag=pre-voo"], r.stdout)
+
+    def test_achado1_cada_instalacao_decide_pelo_seu_banco(self):
+        a = self.no_postgres()
+        # o PESSOAL esta na V10 (fecha ate a V12); o ATENDIMENTO na V4 (nao fecha): so o PESSOAL roda o pre-voo
+        (a.dir / "flyway_assistente_pessoal").write_text("10", encoding="utf-8")
+        (a.dir / "flyway_assistente_atendimento").write_text("4", encoding="utf-8")
+        r = self.deploy(a, FAKE_FLYWAY_ROTULO_NOVA="12")
+        self.assertEqual([e for e in self.eventos(a) if e.startswith("PREVOO")], ["PREVOO assistente-java tag=pre-voo"], r.stdout)
+        self.assertIn("pré-voo pulado: migração não compatível com a versão no ar", r.stdout)
+        self.assertIn("atendimento", r.stdout.split("pré-voo pulado")[1].splitlines()[0])
+
+    def test_achado1_toda_migracao_esta_na_tabela_ou_na_lista_de_nao_compativeis(self):
+        t = ler(VPS / "atualizar-java.sh")
+        tabela = re.search(r"versao_compativel_com\(\) \{\s+case \$1 in(.*?)esac", t, re.S)
+        self.assertIsNotNone(tabela)
+        na_tabela = {int(m.group(1)) for m in re.finditer(r"^\s+(\d+)\) echo \d+ ;;", tabela.group(1), re.M)}
+        lista = re.search(r"^MIGRACOES_NAO_COMPATIVEIS=\(([^)]*)\)", t, re.M)
+        self.assertIsNotNone(lista, "falta MIGRACOES_NAO_COMPATIVEIS=(...) no atualizar-java.sh (a lista explicita das migracoes que a versao anterior nao entende)")
+        nao = {int(x) for x in lista.group(1).split()}
+        self.assertFalse(na_tabela & nao, "uma versao nao pode estar na tabela e na lista de nao compativeis")
+        versoes = {int(m.group(1)) for f in (RAIZ / "src" / "main" / "resources" / "db" / "migration").glob("V*__*.sql") if (m := re.match(r"V(\d+)__", f.name))}
+        # a V1 a V5 sao o schema herdado e a F2a (a volta delas tem script proprio, voltar-f2a.sql)
+        faltam = sorted(v for v in versoes if v > 5 and v not in na_tabela and v not in nao)
+        self.assertEqual(faltam, [], f"migracao(oes) {faltam} sem decisao: acrescente em versao_compativel_com (aditiva) ou em MIGRACOES_NAO_COMPATIVEIS")
+
     def test_CAX3_2_atendimento_desligado_nao_roda_pre_voo_dele(self):
         a = self.no_postgres(atendimento=False)
         self.assertEqual(self.deploy(a).returncode, 0)
@@ -109,6 +156,16 @@ class CAX3_2_PreVoo(Troca):
         self.assertLess(corpo.index("pre_voo"), corpo.index("compose up"))
 
 
+class Achado1_Runbook(unittest.TestCase):
+    def test_o_readme_diz_que_o_pre_voo_vale_para_as_aditivas_e_o_que_acontece_com_as_outras(self):
+        readme = ler(VPS / "README.md")
+        trecho = readme[readme.index("**Pré-voo recusado.**"):readme.index("**Serviço parado pelo monitor.**")]
+        self.assertIn("versao_compativel_com", trecho)
+        self.assertIn("aditivas", trecho)
+        self.assertIn("pré-voo pulado", trecho)
+        self.assertIn("MIGRACOES_NAO_COMPATIVEIS", trecho)
+
+
 class Achado5_Formato(unittest.TestCase):
     """O pre_voo usa continuacao de linha e barra-n de verdade (nada de quebra literal dentro do printf nem espacos no lugar da barra)."""
 
@@ -130,8 +187,22 @@ class CAX3_2_NaProva(unittest.TestCase):
         # depois de a aplicacao estar de pe (o EquipeCli da prova) e antes do stop de 75 s
         self.assertLess(t.index("EquipeCli"), t.index("PreVooCli"))
         self.assertLess(t.index("PreVooCli"), t.index("docker stop -t 75"))
-        linha = next(l for l in t.splitlines() if "PreVooCli" in l)
+        linha = next(l for l in t.splitlines() if "PreVooCli" in l and "-Dloader.main" in l)
         self.assertIn("|| falhou", linha)
+
+    def test_achado4_a_prova_roda_o_pre_voo_num_conteiner_proprio_e_nao_dentro_do_app(self):
+        t = ler(WORKFLOW)
+        i = t.index("-Dloader.main=br.com.confirmia.assistente.base.cliente.PreVooCli")
+        linhas = t[:i].splitlines()
+        trecho = " ".join(linhas[-3:]) + " " + t[i:].splitlines()[0]
+        self.assertIn("docker run --rm", trecho)
+        self.assertNotIn('docker exec "$J" java', trecho)
+        self.assertIn('--network "$REDE"', trecho)
+        self.assertRegex(trecho, r"--memory 512m")
+        self.assertIn("--entrypoint java", trecho)
+        for var in ("ASSISTENTE_DB_URL", "ASSISTENTE_DB_USUARIO", "ASSISTENTE_DB_SENHA", "ASSISTENTE_DB_DONO_USUARIO", "ASSISTENTE_DB_DONO_SENHA"):
+            self.assertIn(var, trecho)
+        self.assertIn('"assistente-java:prova-$S"', trecho)
 
 
 class BaseMonitor(TesteComBash):
@@ -154,7 +225,7 @@ class BaseMonitor(TesteComBash):
 class CAX3_4_LacoDeReinicio(BaseMonitor):
     def test_5_reinicios_param_o_servico_registram_e_pingam_fail(self):
         a = self.preparar()
-        r = self.rodar(a, FAKE_REINICIOS="assistente-java/assistente-java=5")
+        r = self.rodar(a, FAKE_REINICIOS="assistente-java/assistente-java=5", FAKE_UNHEALTHY="assistente-java/assistente-java")
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         paradas = self.paradas(a)
         self.assertEqual(len(paradas), 1, paradas)
@@ -164,9 +235,49 @@ class CAX3_4_LacoDeReinicio(BaseMonitor):
         self.assertTrue(fail, a.chamadas())
         self.assertIn("parado depois de 5 reinícios", fail[0])
 
+    def test_achado2_5_reinicios_com_o_app_saudavel_nao_para(self):
+        # RestartCount acumulado de dias (OOM antigo) com o app healthy nunca pode derrubar o servico
+        a = self.preparar()
+        r = self.rodar(a, FAKE_REINICIOS="assistente-java/assistente-java=5")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.paradas(a), [])
+        self.assertEqual(self.fails(a), [])
+
+    def test_achado2_5_reinicios_sem_saude_mas_iniciado_ha_muito_tempo_nao_para(self):
+        for estado in ("FAKE_UNHEALTHY", "FAKE_STARTING"):
+            with self.subTest(estado=estado):
+                a = self.preparar()
+                r = self.rodar(a, FAKE_REINICIOS="assistente-java/assistente-java=5", FAKE_INICIO_ANTIGO="assistente-java/assistente-java",
+                               **{estado: "assistente-java/assistente-java"})
+                self.assertEqual(self.paradas(a), [], r.stdout)
+                # o servico segue reportado como doente, so nao e parado
+                self.assertEqual(r.returncode, 1)
+                self.assertNotIn("parado depois de", r.stdout)
+
+    def test_achado2_5_reinicios_starting_e_iniciado_agora_para(self):
+        a = self.preparar()
+        r = self.rodar(a, FAKE_REINICIOS="assistente-java/assistente-java=6", FAKE_STARTING="assistente-java/assistente-java")
+        self.assertEqual(len(self.paradas(a)), 1, r.stdout)
+        self.assertIn("parado depois de 6 reinícios", r.stdout)
+
+    def test_achado2_a_decisao_esta_no_script(self):
+        t = ler(VPS / "monitorar.sh")
+        self.assertIn("StartedAt", t)
+
+    def test_achado3_nada_diz_que_o_servico_parado_volta_com_a_vps(self):
+        for nome in ("monitorar.sh", "README.md"):
+            t = ler(VPS / nome)
+            self.assertNotIn("ele volta com a VPS", t)
+            self.assertNotIn("volta sozinho quando a VPS reinicia", t)
+        readme = ler(VPS / "README.md")
+        trecho = readme[readme.index("**Serviço parado pelo monitor.**"):readme.index("**Página de manutenção.**")]
+        self.assertIn("compose", trecho)
+        self.assertIn("up -d", trecho)
+        self.assertRegex(trecho, r"(?i)reiniciar a VPS n[aã]o (basta|volta|sobe)")
+
     def test_mais_de_5_tambem_para(self):
         a = self.preparar()
-        r = self.rodar(a, FAKE_REINICIOS="assistente-java/assistente-java=12")
+        r = self.rodar(a, FAKE_REINICIOS="assistente-java/assistente-java=12", FAKE_UNHEALTHY="assistente-java/assistente-java")
         self.assertEqual(r.returncode, 1)
         self.assertIn("parado depois de 12 reinícios", r.stdout)
         self.assertEqual(len(self.paradas(a)), 1)
@@ -181,14 +292,15 @@ class CAX3_4_LacoDeReinicio(BaseMonitor):
     def test_o_atendimento_ligado_tambem_e_vigiado(self):
         a = self.preparar()
         (a.pasta / ".atendimento").write_text(f"ligado {datetime.now().astimezone().isoformat()} abc\n", encoding="utf-8", newline="\n")
-        r = self.rodar(a, FAKE_REINICIOS=f"assistente-java/{ATEND}=7")
+        r = self.rodar(a, FAKE_REINICIOS=f"assistente-java/{ATEND}=7", FAKE_UNHEALTHY=f"assistente-java/{ATEND}")
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertTrue(self.paradas(a)[0].rstrip().endswith(f"stop {ATEND}"), self.paradas(a))
         self.assertIn(f"{ATEND}: parado depois de 7 reinícios", r.stdout)
 
     def test_so_o_app_e_parado_nao_a_evolution_nem_o_postgres(self):
         a = self.preparar()
-        r = self.rodar(a, FAKE_REINICIOS="assistente-java/evolution=9,assistente-java/postgres=9,assistente-java/transcritor=9")
+        r = self.rodar(a, FAKE_REINICIOS="assistente-java/evolution=9,assistente-java/postgres=9,assistente-java/transcritor=9",
+                       FAKE_UNHEALTHY="assistente-java/evolution,assistente-java/postgres,assistente-java/transcritor")
         self.assertEqual(self.paradas(a), [], r.stdout)
 
     def test_o_script_diz_o_limite_e_o_cron_e_de_um_minuto(self):
@@ -199,6 +311,27 @@ class CAX3_4_LacoDeReinicio(BaseMonitor):
         readme = ler(VPS / "README.md")
         self.assertRegex(readme, r"(?m)^\* \* \* \* \* /opt/assistente-java/deploy/vps/monitorar\.sh")
         self.assertNotIn("*/5 * * * * /opt/assistente-java/deploy/vps/monitorar.sh", readme)
+
+
+class Achado6_ConteinerDeRun(BaseMonitor):
+    """Durante o pre-voo o `compose ps` pode listar tambem o conteiner de `run` do servico (oneoff): o monitor so vale o do servico."""
+
+    def test_saude_ignora_o_conteiner_de_run(self):
+        a = self.preparar()
+        r = self.rodar(a, FAKE_RUN_EXTRA="assistente-java/assistente-java")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.fails(a), [])
+
+    def test_restart_count_tambem_ignora_o_conteiner_de_run(self):
+        a = self.preparar()
+        r = self.rodar(a, FAKE_RUN_EXTRA="assistente-java/assistente-java", FAKE_REINICIOS="assistente-java/assistente-java-run1=9")
+        self.assertEqual(self.paradas(a), [], r.stdout)
+
+    def test_o_servico_de_verdade_doente_continua_sendo_reportado(self):
+        a = self.preparar()
+        r = self.rodar(a, FAKE_RUN_EXTRA="assistente-java/assistente-java", FAKE_UNHEALTHY="assistente-java/assistente-java")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("assistente-java: unhealthy", r.stdout)
 
 
 class CAX3_5_Conflito440ACadaMinuto(BaseMonitor):

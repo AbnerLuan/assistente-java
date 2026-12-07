@@ -9,7 +9,7 @@ Variaveis de roteiro (todas opcionais):
   FAKE_UP_FALHA    basename do projeto cujo `up` falha               FAKE_SCHEMA_BANCO (padrao 17)
   FAKE_EM_USO      volumes "em uso" ate o `down` do Java (FAKE_EM_USO_SEMPRE: mesmo depois)             FAKE_PORTA_OCUPADA  porta ocupada ate o `down`
   FAKE_CONEXAO     estado da Evolution (padrao open)                 FAKE_WEBHOOK_URL / FAKE_PAINEL_CODIGO / FAKE_RAIZ
-  FAKE_REINICIOS   "proj/servico=N,..." RestartCount do container   FAKE_440         linhas "statusCode: 440" nos logs da Evolution    FAKE_RESTART_FALHA / FAKE_DUMP_FALHA / FAKE_BACKUP_FALHA
+  FAKE_REINICIOS   "proj/servico=N,..." RestartCount do container   FAKE_STARTING/FAKE_INICIO_ANTIGO  saude starting / StartedAt de 2 h atras   FAKE_440         linhas "statusCode: 440" nos logs da Evolution    FAKE_RESTART_FALHA / FAKE_DUMP_FALHA / FAKE_BACKUP_FALHA
 """
 import shutil
 import sys
@@ -68,8 +68,15 @@ case "$1" in
     if [[ "$*" == *Health* ]]; then
       n=$(cat "$FAKE_DIR/saude-n" 2>/dev/null || echo 0); echo $((n + 1)) > "$FAKE_DIR/saude-n"
       if (( n < ${FAKE_SAUDE_LENTA:-0} )); then echo unhealthy
-      elif lista_tem "${FAKE_UNHEALTHY:-}" "$id"; then echo unhealthy; else echo healthy; fi
+      elif lista_tem "${FAKE_UNHEALTHY:-}" "$id"; then echo unhealthy
+      elif lista_tem "${FAKE_STARTING:-}" "$id"; then echo starting
+      elif [[ $id == *-run1 ]]; then echo starting; else echo healthy; fi
     elif [[ "$*" == *Running* ]]; then echo true
+    elif [[ "$*" == *oneoff* ]]; then
+      if [[ $id == *-run1 ]]; then echo True; else echo False; fi
+    elif [[ "$*" == *StartedAt* ]]; then
+      # FAKE_INICIO_ANTIGO="proj/servico,...": iniciado ha 2 h; os demais, agora
+      if lista_tem "${FAKE_INICIO_ANTIGO:-}" "$id"; then date -u -d '2 hours ago' +%Y-%m-%dT%H:%M:%S.000000000Z; else date -u +%Y-%m-%dT%H:%M:%S.000000000Z; fi
     elif [[ "$*" == *RestartCount* ]]; then
       # FAKE_REINICIOS="proj/servico=N,...": o RestartCount do container (padrao 0)
       n=0; for par in ${FAKE_REINICIOS//,/ }; do [[ ${par%%=*} == "$id" ]] && n="${par#*=}"; done; echo "$n"
@@ -92,6 +99,8 @@ case "$1" in
       ps)
         svc="${@: -1}"
         if lista_tem "${FAKE_PARADO:-}" "$base/$svc"; then exit 0; fi
+        # FAKE_RUN_EXTRA="proj/servico": o `ps` lista tambem o conteiner de `run` (oneoff) do servico, ANTES do de verdade
+        if lista_tem "${FAKE_RUN_EXTRA:-}" "$base/$svc"; then echo "cid:$base/$svc-run1"; fi
         echo "cid:$base/$svc"; exit 0 ;;
       logs) for ((i=0; i<${FAKE_440:-0}; i++)); do echo "evolution | error statusCode: 440"; done; exit 0 ;;
       restart) [[ -z "${FAKE_RESTART_FALHA:-}" ]] || exit 1; exit 0 ;;
