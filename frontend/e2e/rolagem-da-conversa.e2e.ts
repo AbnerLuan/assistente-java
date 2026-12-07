@@ -81,10 +81,11 @@ test.describe('CAX1.3: "Ver mensagens anteriores" mantém a posição de leitura
       const lista = page.locator('[data-rolagem]');
       await lista.evaluate((l) => (l.scrollTop = 0));
       await page.waitForTimeout(100);
-      // A primeira mensagem inteira visível na lista (guarda o elemento para achá-la de novo depois)
+      // A primeira mensagem inteira visível na lista (guarda o elemento para achá-la de novo depois). Mede a bolha, não o item: o item leva o separador do dia, que some da
+      // mensagem que deixa de abrir a lista quando as anteriores chegam
       const primeira = await lista.evaluateHandle((l) => {
         const area = l.getBoundingClientRect();
-        return [...l.querySelectorAll('[data-mensagens] > li')].find((li) => li.getBoundingClientRect().top >= area.top) ?? null;
+        return [...l.querySelectorAll('[data-mensagens] app-bolha-mensagem')].find((b) => b.getBoundingClientRect().top >= area.top) ?? null;
       });
       const topoAntes = await primeira.evaluate((li) => (li as HTMLElement).getBoundingClientRect().top);
       await page.locator('[data-anteriores]').click();

@@ -36,7 +36,10 @@
   min-height: 12rem;
   margin: 0;
   padding: 0 var(--otz-space-2xs) 0 0;
+  /* Bloco de referência dos .otz-sr-only (absolutos) das mensagens: sem ele eles entram na rolagem do conteúdo da página */
+  position: relative;
   overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
 }
 .atendimento-conversa__mensagens > li {
