@@ -138,7 +138,8 @@ class CAF1c_4_Troca(Troca):
         r = self.deploy(a)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("ESTADO=trocado", r.stdout)
-        chamadas = "\n".join(a.chamadas("docker"))
+        # o pre-voo (spec X3) roda a imagem nova por `compose run`, sem parar nada nem trocar tag: so ele pode ser `run` aqui
+        chamadas = chr(10).join(l for l in a.chamadas("docker") if "PreVooCli" not in l)
         for proibido in (" run ", " stop "):
             self.assertNotIn(proibido, chamadas)
         # nenhum psql de troca (criar banco, migrar); so a leitura da versao do Flyway que o deploy faz antes de trocar a tag (F4a: a volta abaixo da V10 pede a ADMIN_PASSWORD)

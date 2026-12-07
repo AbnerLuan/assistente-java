@@ -128,5 +128,90 @@ class CA19_3_ContainerAntigoRelendoOCaddyfileNovo(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
+MANUTENCAO = VPS / "caddy" / "manutencao" / "manutencao.html"
+
+
+def bloco_do_painel(texto: str) -> str:
+    m = re.search(r"(?ms)^\{\$PAINEL_ENDERECO\} \{$.*?^\}", texto)
+    return m.group(0) if m else ""
+
+
+def snippet(texto: str, nome: str) -> str:
+    m = re.search(rf"(?ms)^\({nome}\) \{{$.*?^\}}", texto)
+    return m.group(0) if m else ""
+
+
+class CAX4_1_PaginaDeManutencao(unittest.TestCase):
+    """Spec vistoria X4 (DX4.3): app parado (502, 503, 504 do proxy) -> pagina na marca com 503 e Retry-After; /api/* -> 503 com {"detail"}."""
+
+    def test_o_painel_e_o_atendimento_importam_o_snippet(self):
+        t = ler(CADDYFILE)
+        self.assertIn("import manutencao", bloco_do_painel(t))
+        self.assertIn("import manutencao", bloco_do_atendimento(t))
+        # o site estatico nao fala com o app: nao tem pagina de manutencao
+        self.assertNotIn("import manutencao", t[t.index("{$SITE_ENDERECO"):])
+
+    def test_o_snippet_trata_502_503_504_com_pagina_e_json(self):
+        s = snippet(ler(CADDYFILE), "manutencao")
+        self.assertTrue(s, "falta o snippet (manutencao) no Caddyfile")
+        self.assertIn("handle_errors", s)
+        for codigo in ("502", "503", "504"):
+            self.assertIn(codigo, s)
+        # a API responde JSON com `detail` (o painel ja trata) e 503
+        self.assertIn("@api path /api/*", s)
+        self.assertIn('respond `{"detail": "Voltamos em instantes."}` 503', s)
+        self.assertIn("application/json", s)
+        # a pagina: arquivo da pasta montada, com `templates` (o numero do suporte vem do ambiente), status 503 e Retry-After
+        self.assertIn("/etc/caddy/deploy/manutencao", s)
+        self.assertIn("manutencao.html", s)
+        self.assertIn("templates", s)
+        self.assertRegex(s, r"status 503")
+        self.assertGreaterEqual(s.count("Retry-After"), 2)  # a pagina e o JSON
+
+    def test_o_numero_do_suporte_vem_do_ambiente_do_caddy_sem_numero_no_repositorio(self):
+        c = ler(VPS / "docker-compose.yml")
+        caddy = c[c.index("\n  caddy:"):]
+        self.assertIn("SUPORTE_WHATSAPP=${SUPORTE_WHATSAPP:-}", caddy)
+        self.assertNotRegex(ler(MANUTENCAO), r"wa\.me/\d")
+        self.assertNotRegex(ler(CADDYFILE), r"wa\.me")
+
+    def test_a_pagina_e_na_marca_autocontida_e_com_o_link_do_suporte(self):
+        self.assertTrue(MANUTENCAO.exists(), "falta deploy/vps/caddy/manutencao/manutencao.html")
+        h = ler(MANUTENCAO)
+        self.assertIn('lang="pt-BR"', h)
+        self.assertIn("Deu Retorno", h)
+        self.assertIn("Voltamos em instantes", h)
+        self.assertIn("#ff5a36", h.lower())  # coral da marca
+        self.assertIn("#0f2a30", h.lower())  # petroleo da marca
+        # o link do WhatsApp so existe com o numero configurado
+        self.assertIn('https://wa.me/{{env "SUPORTE_WHATSAPP"}}', h)
+        self.assertRegex(h, r'\{\{-? ?if env "SUPORTE_WHATSAPP"')
+        # nada de recurso externo: CSS inline, sem script, fonte, imagem ou folha de estilo de fora
+        self.assertNotRegex(h, r"(?i)<script")
+        self.assertNotRegex(h, r"(?i)<link\b")
+        self.assertNotRegex(h, r"(?i)@import")
+        self.assertNotRegex(h, r"(?i)url\(\s*['\"]?https?:")
+        self.assertNotRegex(h, r"(?i)<img[^>]+src=['\"]https?:")
+        self.assertIn("<style>", h)
+        externos = set(re.findall(r"https?://[^\s\"'<>)]+", h))
+        self.assertLessEqual({u.split("/")[2] for u in externos}, {"wa.me"})
+
+    def test_caddy_validate_com_a_pagina_de_manutencao_com_docker(self):
+        try:
+            tem = subprocess.run(["docker", "image", "inspect", "caddy:2-alpine"], capture_output=True, timeout=30)
+        except (FileNotFoundError, subprocess.TimeoutExpired):
+            self.skipTest("sem docker")
+        if tem.returncode != 0:
+            self.skipTest("imagem caddy:2-alpine ausente (sem rede nos testes: nao baixa)")
+        tmp = Path(tempfile.mkdtemp(prefix="tx4-caddy-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        shutil.copytree(VPS / "caddy", tmp / "deploy")
+        (tmp / "sites").mkdir()
+        (tmp / "deploy" / "estado").mkdir()
+        shutil.copy(VPS / "caddy" / "atendimento-aberto.caddy", tmp / "deploy" / "estado" / "atendimento.caddy")
+        r = caddy_validate(self, tmp)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

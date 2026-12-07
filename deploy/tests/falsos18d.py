@@ -9,7 +9,7 @@ Variaveis de roteiro (todas opcionais):
   FAKE_UP_FALHA    basename do projeto cujo `up` falha               FAKE_SCHEMA_BANCO (padrao 17)
   FAKE_EM_USO      volumes "em uso" ate o `down` do Java (FAKE_EM_USO_SEMPRE: mesmo depois)             FAKE_PORTA_OCUPADA  porta ocupada ate o `down`
   FAKE_CONEXAO     estado da Evolution (padrao open)                 FAKE_WEBHOOK_URL / FAKE_PAINEL_CODIGO / FAKE_RAIZ
-  FAKE_440         linhas "statusCode: 440" nos logs da Evolution    FAKE_RESTART_FALHA / FAKE_DUMP_FALHA / FAKE_BACKUP_FALHA
+  FAKE_REINICIOS   "proj/servico=N,..." RestartCount do container   FAKE_440         linhas "statusCode: 440" nos logs da Evolution    FAKE_RESTART_FALHA / FAKE_DUMP_FALHA / FAKE_BACKUP_FALHA
 """
 import shutil
 import sys
@@ -70,6 +70,9 @@ case "$1" in
       if (( n < ${FAKE_SAUDE_LENTA:-0} )); then echo unhealthy
       elif lista_tem "${FAKE_UNHEALTHY:-}" "$id"; then echo unhealthy; else echo healthy; fi
     elif [[ "$*" == *Running* ]]; then echo true
+    elif [[ "$*" == *RestartCount* ]]; then
+      # FAKE_REINICIOS="proj/servico=N,...": o RestartCount do container (padrao 0)
+      n=0; for par in ${FAKE_REINICIOS//,/ }; do [[ ${par%%=*} == "$id" ]] && n="${par#*=}"; done; echo "$n"
     fi; exit 0 ;;
   compose)
     shift; proj=""

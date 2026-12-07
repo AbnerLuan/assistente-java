@@ -107,6 +107,12 @@ class CA18_22_Compose(Base):
         self.assertEqual([(str(p["published"]), p["target"]) for p in evo], [("8080", 8080)])
         self.assertIn('"${EVOLUTION_PORTA:-8080}:8080"', ler(COMPOSE))
 
+    def test_X3_a_imagem_do_java_pode_ser_trocada_so_pelo_pre_voo(self):
+        # Spec X3: o pre-voo roda a imagem nova sem mexer no :atual (ASSISTENTE_JAVA_TAG=pre-voo); sem a variavel e sempre o :atual
+        c = ler(COMPOSE)
+        self.assertEqual(c.count("image: assistente-java:${ASSISTENTE_JAVA_TAG:-atual}"), 2)
+        self.assertNotIn("image: assistente-java:atual", c)
+
     def test_CA18_22_8_assistente_java_rede_imagem_e_ambiente(self):
         j = self.s["assistente-java"]
         self.assertIn("assistente", j["networks"]["default"]["aliases"])

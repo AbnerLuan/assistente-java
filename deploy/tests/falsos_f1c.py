@@ -133,6 +133,14 @@ run_falso() {
       # `--entrypoint test <servico> -f /dados/memoria.db`: o SQLite esta no volume do servico?
       [[ -z "${FAKE_VOLUME_SEM_SQLITE:-}" && -f "$volumes/$servico/memoria.db" ]]; return $? ;;
     java)
+      # Spec X3: o pre-voo (PreVooCli) pela imagem nova, com o env do servico; FAKE_PREVOO_FALHA lista os servicos que reprovam
+      if [[ "$*" == *PreVooCli* ]]; then
+        echo "PREVOO $servico tag=${ASSISTENTE_JAVA_TAG:-}" >> "$FAKE_DIR/eventos"
+        if lista_tem "${FAKE_PREVOO_FALHA:-}" "$servico"; then
+          echo "pré-voo reprovado: O isolamento por cliente está desligado no banco: tabela(s) sem RLS ligada e forçada: zz_backup_sintetica" >&2; return 1
+        fi
+        echo "pré-voo aprovado"; return 0
+      fi
       local url="" sqlite="" modo
       modo=$(por_servico "${FAKE_MIGRADOR:-}" "$servico"); modo=${modo:-ok}
       while [[ $# -gt 0 ]]; do
