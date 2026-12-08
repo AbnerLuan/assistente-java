@@ -262,7 +262,8 @@ public final class CatalogoDePermissoes {
 		SO_EQUIPE = conjunto(
 				"DELETE /api/equipe/acessos/{id}", "GET /api/equipe/clientes", "POST /api/equipe/clientes", "POST /api/equipe/clientes/{id}/aceites",
 				"POST /api/equipe/clientes/{id}/acesso", "GET /api/equipe/suporte/clientes", "GET /api/equipe/suporte/clientes/{id}",
-				"POST /api/equipe/suporte/clientes/{id}/atendimentos", "PUT /api/equipe/clientes/{id}/ativacao/etapas/{etapa}", "GET /api/equipe/cadastros", "GET /api/equipe/cadastros/aprovados",
+				"POST /api/equipe/suporte/clientes/{id}/atendimentos", "PUT /api/equipe/clientes/{id}/ativacao/etapas/{etapa}", "GET /api/equipe/cadastros",
+				"GET /api/equipe/cadastros/aprovados",
 				"GET /api/equipe/atualizacoes",
 				// Spec O, O4: a fila única de conversas esperando a equipe, de todos os clientes
 				"GET /api/equipe/esperando",

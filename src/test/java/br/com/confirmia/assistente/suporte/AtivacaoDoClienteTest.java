@@ -57,7 +57,8 @@ class AtivacaoDoClienteTest extends BaseDoSuporte {
 
 	private static void numeroComModo(long cliente, long id, String status, String modo) {
 		semear(cliente,
-				"INSERT INTO numero (id, instancia, apelido, telefone, status, status_em, criado_em, principal) VALUES (" + id + ", 'inst-" + id + "', 'Recepcao', '550000000"
+				"INSERT INTO numero (id, instancia, apelido, telefone, status, status_em, criado_em, principal) VALUES (" + id + ", 'inst-" + id
+						+ "', 'Recepcao', '550000000"
 						+ id + "', '" + status + "', now(), now(), true)",
 				"INSERT INTO atendimento_config (numero_id, modo, atualizado_em) VALUES (" + id + ", '" + modo + "', now())");
 	}
@@ -117,7 +118,8 @@ class AtivacaoDoClienteTest extends BaseDoSuporte {
 		assertThat(marcar(B, "servicos_conferidos", "{\"estado\":\"pronto\"}")).isEqualTo(422);
 		assertThat(marcar(B, "servicos_conferidos", "{}")).isEqualTo(422);
 		assertThat(marcar(B, "servicos_conferidos", "{\"estado\":\"feito\",\"extra\":1}")).isEqualTo(422);
-		assertThat(marcar(B, "servicos_conferidos", "{\"estado\":\"feito\",\"marcada_para\":\"2026-10-20T14:30:00-03:00\"}")).as("data só da conversa").isEqualTo(422);
+		assertThat(marcar(B, "servicos_conferidos", "{\"estado\":\"feito\",\"marcada_para\":\"2026-10-20T14:30:00-03:00\"}")).as("data só da conversa")
+				.isEqualTo(422);
 		assertThat(marcar(B, "conversa_de_ativacao", "{\"estado\":\"andamento\",\"marcada_para\":\"amanhã\"}")).isEqualTo(422);
 		assertThat(comoSuperusuario("SELECT count(*) FROM ativacao_etapa")).as("nada gravado pelas recusas").isEqualTo("0");
 	}

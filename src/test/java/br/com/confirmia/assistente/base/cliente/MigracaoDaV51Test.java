@@ -24,7 +24,8 @@ class MigracaoDaV51Test {
 
 		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V51 é nova sobre a V50").isEqualTo(1);
 		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("51");
-		assertThat(um(s, "SELECT count(*) FROM pg_class WHERE relname = 'ativacao_etapa' AND relrowsecurity AND relforcerowsecurity")).as("RLS ligada e forçada")
+		assertThat(um(s, "SELECT count(*) FROM pg_class WHERE relname = 'ativacao_etapa' AND relrowsecurity AND relforcerowsecurity"))
+				.as("RLS ligada e forçada")
 				.isEqualTo("1");
 		assertThat(um(s, "SELECT count(*) FROM pg_policies WHERE tablename = 'ativacao_etapa' AND policyname = 'isolamento_por_cliente'")).isEqualTo("1");
 		assertThat(um(s, "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'ativacao_etapa'::regclass AND contype = 'p'"))

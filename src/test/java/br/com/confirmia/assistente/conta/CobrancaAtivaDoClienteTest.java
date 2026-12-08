@@ -61,7 +61,8 @@ class CobrancaAtivaDoClienteTest extends BaseDaCobranca {
 		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
 		assinar(c.clienteId(), "2026-12-22");
 		ligadaNoAsaas(c.clienteId(), null);
-		String acesso = corpo(enviar("POST", "/api/equipe/clientes/" + c.clienteId() + "/acesso", tokenDaEquipe(), json("modo", "ver"))).get("token").asString();
+		String acesso = corpo(enviar("POST", "/api/equipe/clientes/" + c.clienteId() + "/acesso", tokenDaEquipe(), json("modo", "ver"))).get("token")
+				.asString();
 		var corpo = corpo(obter("/api/conta/cobranca", acesso));
 		assertThat(corpo.get("plano").asString()).isEqualTo("Essencial de teste");
 		assertThat(corpo.get("valor_centavos").asLong()).isEqualTo(MENSAL);

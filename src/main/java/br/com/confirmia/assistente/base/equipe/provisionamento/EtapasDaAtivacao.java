@@ -1,5 +1,6 @@
 package br.com.confirmia.assistente.base.equipe.provisionamento;
 
+import java.sql.Types;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -89,7 +90,8 @@ public class EtapasDaAtivacao {
 			jdbc.sql("INSERT INTO ativacao_etapa (etapa, estado, marcada_para, atualizado_em, atualizado_por) VALUES (?, ?, ?, ?, ?) "
 					+ "ON CONFLICT (tenant_id, etapa) DO UPDATE SET estado = EXCLUDED.estado, marcada_para = EXCLUDED.marcada_para, "
 					+ "atualizado_em = EXCLUDED.atualizado_em, atualizado_por = EXCLUDED.atualizado_por")
-					.params(etapa, estado, marcadaPara, OffsetDateTime.now(relogio), membroId).update();
+					.param(1, etapa).param(2, estado).param(3, marcadaPara, Types.TIMESTAMP_WITH_TIMEZONE).param(4, OffsetDateTime.now(relogio))
+					.param(5, membroId).update();
 			return true;
 		}));
 	}
