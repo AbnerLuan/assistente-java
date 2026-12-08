@@ -147,13 +147,15 @@ public class ResumoDosNumeros {
 	/** O modo e o papel de todos os números (spec 32). Número sem linha é desligado/atendimento, sem escrever nada. */
 	List<Map<String, Object>> modos() {
 		return jdbc.sql("SELECT n.id AS numero_id, coalesce(c.modo, 'desligado') AS modo, "
-				+ "coalesce(c.papel, 'atendimento') AS papel FROM numero n LEFT JOIN atendimento_config c ON c.numero_id = n.id "
+				+ "coalesce(c.papel, 'atendimento') AS papel, c.acompanhado_ate FROM numero n LEFT JOIN atendimento_config c ON c.numero_id = n.id "
 				+ "ORDER BY n.id")
 				.query((rs, i) -> {
 					var m = new LinkedHashMap<String, Object>();
 					m.put("numero_id", rs.getLong("numero_id"));
 					m.put("modo", rs.getString("modo"));
 					m.put("papel", rs.getString("papel"));
+					// O término previsto do acompanhado (spec X lote 3): nulo fora dele
+					m.put("acompanhado_ate", rs.getString("acompanhado_ate"));
 					return (Map<String, Object>) m;
 				}).list();
 	}

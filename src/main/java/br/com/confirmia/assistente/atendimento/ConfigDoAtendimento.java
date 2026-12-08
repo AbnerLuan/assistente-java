@@ -3,6 +3,7 @@ package br.com.confirmia.assistente.atendimento;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +29,7 @@ public class ConfigDoAtendimento {
 	/** Padrão de número novo (spec 43): não fala em atendente, transferência nem IA. */
 	public static final String MENSAGEM_TRANSFERENCIA_PADRAO = "Vou verificar os detalhes com atenção e já te retorno.";
 	static final String COMANDOS = "comandos";
+	static final long DIAS_DO_ACOMPANHADO = 7;
 
 	private static final Set<String> COLUNAS = Set.of("modo", "agente_id", "limite_diario_usd", "agrupamento_s", "carencia_s",
 			"retorno_ia_min", "horario_json", "fuso", "max_respostas_hora", "max_turnos_ia", "grupo_interno_jid",
@@ -111,7 +113,32 @@ public class ConfigDoAtendimento {
 		return saida;
 	}
 
-	/** O número com papel 'comandos' (spec 27): no máximo um, pelo índice único da migração 0011. */
+	private @Nullable String modoGravado(long numeroId) {
+		return jdbc.sql("SELECT modo FROM atendimento_config WHERE numero_id = ?").param(numeroId).query(String.class).optional()
+				.orElse(null);
+	}
+
+	/** O término previsto do acompanhado (ISO local), nulo fora do modo acompanhado (spec X lote 3). */
+	public @Nullable String acompanhadoAte(long numeroId) {
+		return jdbc.sql("SELECT acompanhado_ate FROM atendimento_config WHERE numero_id = ?").param(numeroId).query(String.class)
+				.optional().orElse(null);
+	}
+
+	/** O término do acompanhado na hora local do fuso do número (o que o cliente lê como "termina em dd/mm"); fuso inválido deixa a hora da instalação. */
+	public @Nullable String acompanhadoAteNoFuso(long numeroId, @Nullable String fuso) {
+		String ate = acompanhadoAte(numeroId);
+		if (ate == null || fuso == null) {
+			return ate;
+		}
+		try {
+			return Tempo.formatar(java.time.LocalDateTime.parse(ate).atZone(relogio.getZone()).withZoneSameInstant(java.time.ZoneId.of(fuso)).toLocalDateTime());
+		}
+		catch (java.time.DateTimeException invalido) {
+			return ate;
+		}
+	}
+
+		/** O número com papel 'comandos' (spec 27): no máximo um, pelo índice único da migração 0011. */
 	public Long numeroDeComandosId() {
 		return jdbc.sql("SELECT numero_id FROM atendimento_config WHERE papel = ?").param(COMANDOS).query(Long.class).optional()
 				.orElse(null);
@@ -155,9 +182,22 @@ public class ConfigDoAtendimento {
 				}
 				atribuicoes.add(nome + " = ?");
 			}
+			var valores = new ArrayList<Object>(campos.values());
+			// O acompanhado (sombra) dura uma semana a contar de quando o número entra nele; o modo nunca muda sozinho na data (DXL3.2)
+			if (campos.containsKey("modo")) {
+				boolean estavaEmSombra = "sombra".equals(modoGravado(numeroId));
+				boolean vaiParaSombra = "sombra".equals(campos.get("modo"));
+				if (vaiParaSombra && !estavaEmSombra) {
+					atribuicoes.add("acompanhado_ate = ?");
+					valores.add(Tempo.mais(Tempo.agora(relogio), Duration.ofDays(DIAS_DO_ACOMPANHADO)));
+				}
+				else if (!vaiParaSombra && estavaEmSombra) {
+					atribuicoes.add("acompanhado_ate = NULL");
+				}
+			}
 			var comando = jdbc.sql("UPDATE atendimento_config SET " + String.join(", ", atribuicoes)
 					+ ", atualizado_em = ? WHERE numero_id = ?");
-			for (Object valor : campos.values()) {
+			for (Object valor : valores) {
 				comando = comando.param(valor);
 			}
 			comando.param(Tempo.agora(relogio)).param(numeroId).update();

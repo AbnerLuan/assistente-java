@@ -3,10 +3,12 @@
   "corpo" : [ {
     "numero_id" : 1,
     "modo" : "ia_primeiro",
-    "papel" : "atendimento"
+    "papel" : "atendimento",
+    "acompanhado_ate" : null
   }, {
     "numero_id" : 2,
     "modo" : "desligado",
-    "papel" : "atendimento"
+    "papel" : "atendimento",
+    "acompanhado_ate" : null
   } ]
 }

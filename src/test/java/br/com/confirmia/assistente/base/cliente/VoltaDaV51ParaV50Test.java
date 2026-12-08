@@ -20,8 +20,8 @@ class VoltaDaV51ParaV50Test {
 		var placeholders = java.util.Map.of("usuario_app", PostgresDeTeste.APP, "usuario_resolvedor", SchemaDoPostgres.PAPEL_RESOLVEDOR);
 		var anterior = Flyway.configure().dataSource(banco.comoDonoSemCliente()).locations("classpath:db/migration").target("50").placeholders(placeholders)
 				.load();
-		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 51 é de versão futura para a imagem anterior").isZero();
+		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 51 e a 52 são de versão futura para a imagem anterior").isZero();
 		anterior.validate();
-		assertThat(anterior.info().current().getVersion().getVersion()).as("a V51 segue aplicada").isEqualTo("51");
+		assertThat(anterior.info().current().getVersion().getVersion()).as("a V51 e a V52 seguem aplicadas").isEqualTo("52");
 	}
 }
