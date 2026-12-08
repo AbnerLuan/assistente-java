@@ -65,7 +65,7 @@ public class PainelDoCliente {
 	}
 
 	/** {@code numeros_limite} (spec O, O7): quantos números de WhatsApp o cliente pode ter; só no modo {@code cliente} (na operação a chave nem aparece). */
-	@JsonPropertyOrder({"modo", "cliente", "responsavel", "ver_como", "menu", "primeiros_passos", "ativacao", "suporte", "numeros_limite", "ia_por_numero"})
+	@JsonPropertyOrder({"modo", "cliente", "responsavel", "ver_como", "menu", "primeiros_passos", "suporte", "numeros_limite", "ia_por_numero", "ativacao"})
 	public record Painel(String modo, @Nullable DadosDoCliente cliente, boolean responsavel, @JsonProperty("ver_como") @Nullable VerComo verComo,
 			List<String> menu, @JsonProperty("primeiros_passos") @Nullable List<Passo> primeirosPassos,
 			@JsonInclude(JsonInclude.Include.NON_NULL) @Nullable List<EtapasDaAtivacao.Etapa> ativacao, @Nullable Suporte suporte,

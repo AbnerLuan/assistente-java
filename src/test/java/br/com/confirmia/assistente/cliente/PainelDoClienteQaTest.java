@@ -102,7 +102,7 @@ class PainelDoClienteQaTest extends BaseDoPainelDoCliente {
 		var chaves = new java.util.ArrayList<String>();
 		painel(tokenDeB).propertyNames().forEach(chaves::add);
 		assertThat(chaves).containsExactly("modo", "cliente", "responsavel", "ver_como", "menu", "primeiros_passos", "suporte",
-				"numeros_limite", "ia_por_numero");
+				"numeros_limite", "ia_por_numero", "ativacao");
 	}
 
 	@Test
