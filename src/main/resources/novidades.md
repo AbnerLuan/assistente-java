@@ -1,5 +1,13 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-12-07 — Acompanhe a configuração do seu atendimento
+- Para: clientes e equipe
+- Enquanto a equipe configura o seu atendimento, o Início mostra "Estamos configurando o seu atendimento" com as seis etapas: cadastro aprovado, serviços, preços e horários conferidos, conversa de ativação (com a data e a hora combinadas), WhatsApp conectado, primeira semana em modo acompanhado e IA respondendo. O único botão é "Falar com a gente". Quando a IA começa a responder, o Início volta ao normal.
+- Configurar a IA, Conversas e Indicadores dizem a mesma coisa antes de o WhatsApp ser conectado: "Aparece aqui depois que o seu WhatsApp for conectado na conversa de ativação". Em Configurar a IA dá para ler o que a equipe já preencheu.
+- Em Plano e pagamento, o teste mostra "Dia N de 30 · termina em dd/mm", o plano e o valor. Se a cobrança ainda não foi ativada, o painel diz "A gente fala com você antes do fim do teste" e não mostra data de cobrança. Em Minha conta, quem não é o responsável lê "Só o responsável pela conta edita estes dados.", e um CPF ou CNPJ com número inválido passa a ser pedido de novo. O cadastro diz "A gente configura e conecta o WhatsApp junto com você." e quem já está logado e abre o cadastro vai direto para o próprio painel.
+- Para a equipe: o cartão "Próximo passo da equipe" mostra as mesmas seis etapas, com os botões para marcar os serviços como conferidos e a data e hora da conversa de ativação.
+- O que fazer: equipe, marcar as duas etapas manuais na ficha de cada cliente novo.
+
 ## 2026-12-07 — Deploy mais seguro e aviso de queda mais rápido
 - Para: equipe
 - Antes de trocar a versão no ar, o deploy confere o banco de produção com a versão nova (migrações e isolamento por cliente). Se algo estiver errado, como uma tabela criada à mão sem isolamento, o deploy para ali e a versão que está no ar continua intacta.
