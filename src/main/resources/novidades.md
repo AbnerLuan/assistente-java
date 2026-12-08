@@ -1,5 +1,11 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-12-07 — Página de venda só promete o que já funciona
+- Para: equipe
+- A página de venda (deuretorno.com.br) não fala mais em Google Agenda: a avaliação é marcada na agenda do Deu Retorno, que a clínica vê no painel. "Resposta em 1 minuto" ganhou a nota "meta de resposta; depende do WhatsApp e da conexão", e o passo 3 de "Como funciona" diz "A gente configura e conecta o WhatsApp junto com você", igual ao cadastro.
+- O WhatsApp de suporte aparece no rodapé e ao lado de cada "Cancela com uma mensagem", e os Termos e a Política de privacidade passam a mostrar o e-mail e o WhatsApp de contato. No computador, o botão "Testar 30 dias grátis" fica fixo no alto ao rolar.
+- O que fazer: responder pelo WhatsApp de suporte quem chegar pela página. Ela segue fora do Google e sem medição até o lançamento.
+
 ## 2026-12-02 — A agenda avisa quando a IA não está marcando
 - Para: clientes
 - Se a agenda está ligada mas a IA está em "Não usar a agenda", o calendário, o Início e Configurar agora avisam: a IA não oferece nem marca horários e passa os pedidos para a equipe. Quem pode configurar tem o atalho para Configurar › IA e avisos.
