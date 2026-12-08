@@ -4313,7 +4313,7 @@
   },
   "/api/atendimento/indicadores": {
    "get": {
-    "description": "Os indicadores do período (padrão: os últimos 7 dias), com os totais do período anterior de\nmesmo tamanho. Com so_saude, só a saúde do sistema e o sombra (a atualização automática do painel).",
+    "description": "Os indicadores do período (padrão: os últimos 7 dias), com os totais do período anterior de\nmesmo tamanho. Com so_saude, só a saúde do sistema e o sombra (a atualização automática do painel). Spec X lote 3: transferencias.assumidas_pela_equipe ({total, conversas}) conta à parte o que a equipe assumiu escrevendo ou pelo painel; por_motivo e total só têm o que a IA ou o sistema passou.",
     "operationId": "obter_indicadores_api_atendimento_indicadores_get",
     "parameters": [
      {
@@ -4652,7 +4652,7 @@
   },
   "/api/atendimento/modos": {
    "get": {
-    "description": "O modo e o papel de todos os números (spec 32), para Números e a Visão geral. Número sem linha em\natendimento_config é desligado/atendimento, sem escrever nada.",
+    "description": "O modo e o papel de todos os números (spec 32), para Números e a Visão geral. Número sem linha em\natendimento_config é desligado/atendimento, sem escrever nada. Spec X lote 3: acompanhado_ate por número (ISO local, null fora do modo sombra).",
     "operationId": "modos_dos_numeros_api_atendimento_modos_get",
     "parameters": [
      {
@@ -8031,7 +8031,7 @@
   },
   "/api/cliente/atendimento/{numero_id}": {
    "get": {
-    "description": "A configuração da IA que o cliente edita sozinho (spec P, P2, D6): como_responde (ia_primeiro, humano_primeiro, so_fora_do_horario, desligado; a sombra configurada pela equipe volta como acompanhado), instrucoes, informacoes, horario, fuso, mensagem_ao_passar e avisar_sem_resposta_min, mais exemplos_das_secoes (spec U5, lote 7, U19c): os exemplos do modelo do segmento da conta, por seção da base (servicos, perguntas, endereco, pagamento, outras), no formato de SecoesDaBase, só as seções que o modelo escreve; {} quando não há modelo (a tela usa os exemplos que já tem). Só o GET devolve esse campo (o PUT e a cópia, não). Nenhum dado técnico. 404 para número de outro cliente ou inexistente, e com a chave assistente.painel-cliente.ativo desligada (antes da permissão).",
+    "description": "A configuração da IA que o cliente edita sozinho (spec P, P2, D6): como_responde (ia_primeiro, humano_primeiro, so_fora_do_horario, desligado; a sombra configurada pela equipe volta como acompanhado), instrucoes, informacoes, horario, fuso, mensagem_ao_passar e avisar_sem_resposta_min, mais exemplos_das_secoes (spec U5, lote 7, U19c): os exemplos do modelo do segmento da conta, por seção da base (servicos, perguntas, endereco, pagamento, outras), no formato de SecoesDaBase, só as seções que o modelo escreve; {} quando não há modelo (a tela usa os exemplos que já tem). Só o GET devolve esse campo (o PUT e a cópia, não). Nenhum dado técnico. 404 para número de outro cliente ou inexistente, e com a chave assistente.painel-cliente.ativo desligada (antes da permissão). Spec X lote 3: acompanhado_ate (ISO local no fuso do número, ou null) só com como_responde = acompanhado: o término previsto do acompanhamento; vencida a data o modo segue o mesmo (nada o muda sozinho). retomada (só leitura, só o GET): {estado: ligada|pausada|desligada, tentativas_dias: int[], enviadas_30_dias, responderam_30_dias} (as contagens são do cliente inteiro), ou null com a chave assistente.retomada.ativo desligada. O cliente não tem rota para gravar a retomada.",
     "operationId": "obter_atendimento_do_cliente_api_cliente_atendimento__numero_id__get",
     "parameters": [
      {
@@ -8370,7 +8370,7 @@
   },
   "/api/cliente/inicio": {
    "get": {
-    "description": "Os números da promessa do Início do painel do cliente (spec P, D7): atendidas, fora do horário, mediana da primeira resposta, quem espera agora, o período anterior. esperando_agora é a conversa passada para a equipe e sem resposta dela (definição única, sem contato ignorado nem bloqueado); sem_resposta_agora é outro indicador (a última mensagem é do contato há mais de 15 min). fora_do_horario conta conversas (não rodadas) atendidas fora do horário, no mesmo período e filtro de número, nunca mais que atendidas; passadas_para_a_equipe conta passagens e passadas_em_conversas, as conversas distintas delas; anterior.existe diz se o período anterior teve alguma conversa atendida (sem ele, as telas dizem que não há com o que comparar) (spec U5 lote 4, U9 a U12). dias: só 7 (padrão) e 30 são aceitos (outro valor, 422). fora_do_horario é null quando algum número do cliente não tem horário configurado. 404 (antes da permissão) com a chave assistente.painel-cliente.ativo desligada.",
+    "description": "Os números da promessa do Início do painel do cliente (spec P, D7): atendidas, fora do horário, mediana da primeira resposta, quem espera agora, o período anterior. esperando_agora é a conversa passada para a equipe e sem resposta dela (definição única, sem contato ignorado nem bloqueado); sem_resposta_agora é outro indicador (a última mensagem é do contato há mais de 15 min). fora_do_horario conta conversas (não rodadas) atendidas fora do horário, no mesmo período e filtro de número, nunca mais que atendidas; passadas_para_a_equipe conta passagens e passadas_em_conversas, as conversas distintas delas; anterior.existe diz se o período anterior teve alguma conversa atendida (sem ele, as telas dizem que não há com o que comparar) (spec U5 lote 4, U9 a U12). dias: só 7 (padrão) e 30 são aceitos (outro valor, 422). fora_do_horario é null quando algum número do cliente não tem horário configurado. 404 (antes da permissão) com a chave assistente.painel-cliente.ativo desligada. Spec X lote 3: ia_pausada_no_periodo (boolean) é verdadeiro quando todos os números ativos de atendimento do filtro estão desligados e sem mudança de configuração desde antes do período; passadas_para_a_equipe conta só o que a IA ou o sistema passou (a equipe escrever ou assumir pelo painel não conta); proximos_passos conta no período.",
     "operationId": "inicio_do_cliente_api_cliente_inicio_get",
     "parameters": [
      {
@@ -8450,7 +8450,7 @@
   },
   "/api/cliente/indicadores": {
    "get": {
-    "description": "Os indicadores do painel do cliente (spec O, O4): mapa por dia da semana e hora, conversas por dia, quanto a IA resolveu sozinha, motivos de transferência na língua do dono e espera depois da transferência (transferencias.total conta passagens e transferencias.conversas, as conversas distintas), no período (sem datas, os últimos 7 dias) e só dos números do cliente. Nunca traz saúde do sistema, p90, falhas nem custo. 404 com a chave assistente.painel-cliente.ativo desligada; 422 para data ou período inválido; 404 para número que não é do cliente.",
+    "description": "Os indicadores do painel do cliente (spec O, O4): mapa por dia da semana e hora, conversas por dia, quanto a IA resolveu sozinha, motivos de transferência na língua do dono e espera depois da transferência (transferencias.total conta passagens e transferencias.conversas, as conversas distintas), no período (sem datas, os últimos 7 dias) e só dos números do cliente. Nunca traz saúde do sistema, p90, falhas nem custo. 404 com a chave assistente.painel-cliente.ativo desligada; 422 para data ou período inválido; 404 para número que não é do cliente. Spec X lote 3: transferencias.assumidas_pela_equipe ({total, conversas}) conta à parte as conversas em que a equipe escreveu ou assumiu pelo painel (não são passagens e saem de por_motivo); retomadas ({enviadas, responderam}) e avaliacoes ({marcados, pre_agendados}) são do período e do cliente inteiro, e ficam null com a função desligada ou com numero_id.",
     "operationId": "indicadores_do_cliente_api_cliente_indicadores_get",
     "parameters": [
      {

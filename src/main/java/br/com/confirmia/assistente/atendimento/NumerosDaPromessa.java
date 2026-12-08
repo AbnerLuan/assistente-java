@@ -53,12 +53,13 @@ public class NumerosDaPromessa {
 	}
 
 	@JsonPropertyOrder({"periodo", "atendidas", "fora_do_horario", "primeira_resposta_mediana_s", "esperando_agora", "sem_resposta_agora",
-			"passadas_para_a_equipe", "passadas_em_conversas", "anterior",
+			"passadas_para_a_equipe", "passadas_em_conversas", "ia_pausada_no_periodo", "anterior",
 			"retomadas", "proximos_passos"})
 	public record Inicio(Janela periodo, long atendidas, @JsonProperty("fora_do_horario") @Nullable Long foraDoHorario,
 			@JsonProperty("primeira_resposta_mediana_s") @Nullable Double primeiraRespostaMedianaS, @JsonProperty("esperando_agora") long esperandoAgora,
 			@JsonProperty("sem_resposta_agora") long semRespostaAgora, @JsonProperty("passadas_para_a_equipe") long passadasParaAEquipe,
-			@JsonProperty("passadas_em_conversas") long passadasEmConversas, Periodos anterior,
+			@JsonProperty("passadas_em_conversas") long passadasEmConversas,
+			@JsonProperty("ia_pausada_no_periodo") boolean iaPausadaNoPeriodo, Periodos anterior,
 			@Nullable Retomadas retomadas, @JsonProperty("proximos_passos") @Nullable ProximosPassosDoInicio proximosPassos) {
 	}
 
@@ -104,9 +105,10 @@ public class NumerosDaPromessa {
 		boolean contaOForaDoHorario = !comHorario.isEmpty();
 		return new Inicio(new Janela(periodo.desde().toString(), periodo.ate().toString()), atendidas(atual), contaOForaDoHorario ? foraDoHorario(atual) : null,
 				mediana(atual), esperando, semResposta, transferencias(atual), conversasTransferidas(atual),
+				iaPausadaNoPeriodo(periodo, numeroId),
 				new Periodos(atendidas(anterior), contaOForaDoHorario ? foraDoHorario(anterior) : null, mediana(anterior), atendidas(anterior) > 0),
 				numeroId == null ? retomadas(periodo) : null,
-				numeroId == null ? proximosPassos() : null);
+				numeroId == null ? proximosPassos(periodo) : null);
 	}
 
 	private @Nullable Retomadas retomadas(Periodo periodo) {
@@ -118,11 +120,27 @@ public class NumerosDaPromessa {
 		return new Retomadas(contagem.enviadas(), contagem.responderam());
 	}
 
-	private @Nullable ProximosPassosDoInicio proximosPassos() {
+	/**
+	 * Verdadeiro quando todos os números ativos de atendimento do filtro estão em {@code desligado} e sem mudança de configuração desde antes do período (qualquer troca de modo atualiza
+	 * {@code atualizado_em}): o período inteiro esteve pausado. Na dúvida, falso: nunca se afirma pausa sem prova (spec X lote 3, DXL3.6).
+	 */
+	private boolean iaPausadaNoPeriodo(Periodo periodo, @Nullable Long numeroId) {
+		var sql = "SELECT count(*) AS total, count(*) FILTER (WHERE c.modo = 'desligado' AND c.atualizado_em < ?) AS pausados "
+				+ "FROM atendimento_config c JOIN numero n ON n.id = c.numero_id WHERE n.ativo AND c.papel = 'atendimento'";
+		var consulta = jdbc.sql(sql + (numeroId == null ? "" : " AND n.id = ?")).param(PeriodoDosIndicadores.limites(periodo).inicio());
+		if (numeroId != null) {
+			consulta = consulta.param(numeroId);
+		}
+		long[] contagem = consulta.query((rs, i) -> new long[]{rs.getLong("total"), rs.getLong("pausados")}).single();
+		return contagem[0] > 0 && contagem[0] == contagem[1];
+	}
+
+	private @Nullable ProximosPassosDoInicio proximosPassos(Periodo periodo) {
 		if (!proximoPassoAtivo) {
 			return null;
 		}
-		var contagem = proximosPassos.contar();
+		var limites = PeriodoDosIndicadores.limites(periodo);
+		var contagem = proximosPassos.contar(limites.inicio(), limites.fim());
 		return new ProximosPassosDoInicio(contagem.preAgendados(), contagem.marcados());
 	}
 

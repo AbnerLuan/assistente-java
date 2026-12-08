@@ -29,6 +29,12 @@ public class ContagemDeTransferencias {
 	/** Na ordem do painel: a pedida pela empresa, as automáticas, o colaborador e o painel. */
 	public static final Map<String, String> ROTULOS = rotulos();
 
+	/**
+	 * Os motivos de passagem: só o que a IA ou o sistema passou (spec X lote 3, DXL3.5). Quando a equipe escreve ou assume pelo painel não é passagem
+	 * ({@link #assumidaPelaEquipe}), e esses dois grupos ficam fora daqui.
+	 */
+	public static final Map<String, String> ROTULOS_DE_PASSAGEM = rotulosDePassagem();
+
 	/** As que deixam o cliente aguardando um atendente: entram na espera depois da transferência. */
 	public static final List<String> ESPERAM_ATENDENTE = List.of("ia", "sistema");
 
@@ -39,6 +45,18 @@ public class ContagemDeTransferencias {
 		m.put(PELO_ATENDENTE, "o colaborador assumiu escrevendo");
 		m.put(PELO_PAINEL, "passada pelo painel");
 		return Collections.unmodifiableMap(m);
+	}
+
+	private static Map<String, String> rotulosDePassagem() {
+		var m = new LinkedHashMap<>(ROTULOS);
+		m.remove(PELO_ATENDENTE);
+		m.remove(PELO_PAINEL);
+		return Collections.unmodifiableMap(m);
+	}
+
+	/** A equipe escreveu ou assumiu pelo painel: a conversa foi para o humano, mas ninguém "passou" (DXL3.5). */
+	public static boolean assumidaPelaEquipe(String grupo) {
+		return PELO_ATENDENTE.equals(grupo) || PELO_PAINEL.equals(grupo);
 	}
 
 	private final JdbcClient jdbc;

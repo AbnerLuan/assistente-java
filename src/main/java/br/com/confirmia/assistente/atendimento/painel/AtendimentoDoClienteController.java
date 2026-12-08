@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
+import br.com.confirmia.assistente.atendimento.retomada.RetomadaParaOCliente;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.erro.Erros;
@@ -45,9 +47,13 @@ class AtendimentoDoClienteController {
 	private final PainelDoCliente painel;
 	private final FormularioDeAtivacao formulario;
 	private final ExemplosDasSecoes exemplos;
+	private final ConfigDoAtendimento configs;
+	private final RetomadaParaOCliente retomada;
 
 	AtendimentoDoClienteController(GravacaoDaConfig gravacao, NumerosDoPerfil doPerfil, PainelDoCliente painel, FormularioDeAtivacao formulario,
-			ExemplosDasSecoes exemplos) {
+			ExemplosDasSecoes exemplos, ConfigDoAtendimento configs, RetomadaParaOCliente retomada) {
+		this.configs = configs;
+		this.retomada = retomada;
 		this.gravacao = gravacao;
 		this.doPerfil = doPerfil;
 		this.painel = painel;
@@ -67,6 +73,11 @@ class AtendimentoDoClienteController {
 		var saida = comRespostasDoCadastro(doCliente(config), config.get("ia_base"));
 		// U19c: os exemplos em cinza vêm do modelo do segmento da conta (só na leitura; o PUT e a cópia não os devolvem)
 		saida.put("exemplos_das_secoes", exemplos.de(id));
+		// Spec X lote 3: o término previsto do acompanhado (só nele) e a retomada em leitura (nula com a função desligada)
+		if (ACOMPANHADO.equals(saida.get("como_responde"))) {
+			saida.put("acompanhado_ate", configs.acompanhadoAteNoFuso(id, (String) config.get("fuso")));
+		}
+		saida.put("retomada", retomada.doNumero(id));
 		return saida;
 	}
 
