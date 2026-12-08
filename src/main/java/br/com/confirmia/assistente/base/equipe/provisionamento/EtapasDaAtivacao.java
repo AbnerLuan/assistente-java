@@ -88,7 +88,7 @@ public class EtapasDaAtivacao {
 				return false;
 			}
 			jdbc.sql("INSERT INTO ativacao_etapa (etapa, estado, marcada_para, atualizado_em, atualizado_por) VALUES (?, ?, ?, ?, ?) "
-					+ "ON CONFLICT (tenant_id, etapa) DO UPDATE SET estado = EXCLUDED.estado, "
+					+ "ON CONFLICT(tenant_id, etapa) DO UPDATE SET estado = EXCLUDED.estado, "
 			// Sem data nova, a combinada continua; "falta" (desfazer) é o que apaga a data
 					+ "marcada_para = CASE WHEN EXCLUDED.estado = 'falta' THEN NULL ELSE COALESCE(EXCLUDED.marcada_para, ativacao_etapa.marcada_para) END, "
 					+ "atualizado_em = EXCLUDED.atualizado_em, atualizado_por = EXCLUDED.atualizado_por")
