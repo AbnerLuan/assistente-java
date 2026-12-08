@@ -776,6 +776,9 @@
   "POST /api/equipe/suporte/clientes/{id}/atendimentos": {
    "classe": "equipe"
   },
+  "PUT /api/equipe/clientes/{id}/ativacao/etapas/{etapa}": {
+   "classe": "equipe"
+  },
   "GET /api/equipe/esperando": {
    "classe": "equipe"
   },

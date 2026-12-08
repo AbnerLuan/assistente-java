@@ -2,6 +2,7 @@ package br.com.confirmia.assistente.suporte;
 
 import java.time.Clock;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Component;
 import br.com.confirmia.assistente.atendimento.ProximoPassoDaEquipe;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.equipe.provisionamento.Aprovacao;
+import br.com.confirmia.assistente.base.equipe.provisionamento.EtapasDaAtivacao;
 import br.com.confirmia.assistente.base.equipe.provisionamento.FormularioDeAtivacao;
 import br.com.confirmia.assistente.base.equipe.suporte.AtendimentosDeSuporte;
 import br.com.confirmia.assistente.base.equipe.suporte.FichasDosClientes;
@@ -41,10 +43,12 @@ public class FichaDoCliente {
 	private final Aprovacao aprovacao;
 	private final ProximoPassoDaEquipe proximoPasso;
 	private final BasesEmBlocoUnico blocoUnico;
+	private final EtapasDaAtivacao etapas;
 	private final Clock relogio;
 
 	FichaDoCliente(ResumosDosClientes resumos, FichasDosClientes fichas, AtendimentosDeSuporte atendimentos, ListaDeClientes lista, Aprovacao aprovacao,
-			ProximoPassoDaEquipe proximoPasso, BasesEmBlocoUnico blocoUnico, Clock relogio) {
+			ProximoPassoDaEquipe proximoPasso, BasesEmBlocoUnico blocoUnico, EtapasDaAtivacao etapas, Clock relogio) {
+		this.etapas = etapas;
 		this.blocoUnico = blocoUnico;
 		this.relogio = relogio;
 		this.aprovacao = aprovacao;
@@ -75,6 +79,8 @@ public class FichaDoCliente {
 		var cadastro = aprovacao.doCliente(clienteId);
 		ficha.put("cadastro", cadastro.map(c -> cadastro(c, fichas.telefoneDoResponsavelNosDados(clienteId))).orElse(null));
 		ficha.put("proximo_passo", cadastro.map(proximoPasso::de).orElse(null));
+		// Spec X, lote 2 (DXL2.3): as seis etapas da ativação, só para o cadastro já aprovado
+		ficha.put("ativacao", cadastro.filter(c -> c.aprovadoEm() != null).map(c -> etapas.doCliente(clienteId, "ativo".equals(c.situacao()))).orElse(null));
 		ficha.put("assinatura", fichas.assinatura(clienteId));
 		ficha.put("resumo", resumo == null ? null : lista.medidas(resumo, lista.atencao(resumo)));
 		ficha.put("avisos", avisos(resumo));
@@ -86,6 +92,13 @@ public class FichaDoCliente {
 		suporte.put("ultimos", atendimentos.ultimos(clienteId, ULTIMOS).stream().map(FichaDoCliente::atendimento).toList());
 		ficha.put("suporte", suporte);
 		return Optional.of(ficha);
+	}
+
+	/** As seis etapas da ativação do cliente, para a resposta da rota que a equipe usa para marcá-las. */
+	public List<EtapasDaAtivacao.Etapa> etapasDe(long clienteId) {
+		boolean aprovado = aprovacao.doCliente(clienteId).map(c -> c.aprovadoEm() != null && "ativo".equals(c.situacao()))
+				.orElseGet(() -> resumos.doCliente(clienteId).map(c -> "ativo".equals(c.situacao())).orElse(false));
+		return etapas.doCliente(clienteId, aprovado);
 	}
 
 	/**

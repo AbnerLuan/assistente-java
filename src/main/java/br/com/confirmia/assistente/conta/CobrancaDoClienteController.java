@@ -38,7 +38,9 @@ class CobrancaDoClienteController {
 		var equipe = sessao.equipe();
 		boolean soVe = equipe != null && equipe.comAcesso() && "ver".equals(equipe.modo().valor());
 		Map<String, String> funcoes = sessao.dono() ? permissoes.doMaster() : permissoes.efetivas(sessao.usuarioId());
-		boolean responsavel = !soVe && Permissoes.ehResponsavel(funcoes);
+		// Spec X, lote 2 (DXL2.6): a equipe no "Ver como" lê o que o responsável lê (a rota é só de leitura)
+		boolean verComo = equipe != null && equipe.comAcesso();
+		boolean responsavel = verComo || (!soVe && Permissoes.ehResponsavel(funcoes));
 		return cobranca.ler(ContextoDoCliente.exigir().valor(), responsavel);
 	}
 }

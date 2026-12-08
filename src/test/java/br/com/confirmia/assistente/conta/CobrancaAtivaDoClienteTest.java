@@ -18,7 +18,7 @@ class CobrancaAtivaDoClienteTest extends BaseDaCobranca {
 	}
 
 	private void ligadaNoAsaas(long cliente, String id) {
-		naCamada("UPDATE equipe.assinatura SET asaas_assinatura_id = " + (id == null ? "NULL" : "'" + id + "'") + " WHERE cliente_id = " + cliente);
+		naCamada(j -> j.sql("UPDATE equipe.assinatura SET asaas_assinatura_id = ? WHERE cliente_id = ?").params(id, cliente).update());
 	}
 
 	@Test
@@ -61,7 +61,7 @@ class CobrancaAtivaDoClienteTest extends BaseDaCobranca {
 		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
 		assinar(c.clienteId(), "2026-12-22");
 		ligadaNoAsaas(c.clienteId(), null);
-		String acesso = tokenDaResposta(abrirAcesso(tokenDaEquipe(), c.clienteId(), "ver", null));
+		String acesso = corpo(enviar("POST", "/api/equipe/clientes/" + c.clienteId() + "/acesso", tokenDaEquipe(), json("modo", "ver"))).get("token").asString();
 		var corpo = corpo(obter("/api/conta/cobranca", acesso));
 		assertThat(corpo.get("plano").asString()).isEqualTo("Essencial de teste");
 		assertThat(corpo.get("valor_centavos").asLong()).isEqualTo(MENSAL);

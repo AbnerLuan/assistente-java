@@ -17,6 +17,7 @@ import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.limites.PortaoDoNumeroNovo;
 import br.com.confirmia.assistente.base.equipe.FuncoesExtras;
 import br.com.confirmia.assistente.base.equipe.FuncoesLiberadas;
+import br.com.confirmia.assistente.base.equipe.provisionamento.EtapasDaAtivacao;
 import br.com.confirmia.assistente.base.seguranca.Permissoes;
 import br.com.confirmia.assistente.base.seguranca.Sessao;
 import br.com.confirmia.assistente.base.termos.RegistroDeAceites;
@@ -64,9 +65,10 @@ public class PainelDoCliente {
 	}
 
 	/** {@code numeros_limite} (spec O, O7): quantos números de WhatsApp o cliente pode ter; só no modo {@code cliente} (na operação a chave nem aparece). */
-	@JsonPropertyOrder({"modo", "cliente", "responsavel", "ver_como", "menu", "primeiros_passos", "suporte", "numeros_limite", "ia_por_numero"})
+	@JsonPropertyOrder({"modo", "cliente", "responsavel", "ver_como", "menu", "primeiros_passos", "ativacao", "suporte", "numeros_limite", "ia_por_numero"})
 	public record Painel(String modo, @Nullable DadosDoCliente cliente, boolean responsavel, @JsonProperty("ver_como") @Nullable VerComo verComo,
-			List<String> menu, @JsonProperty("primeiros_passos") @Nullable List<Passo> primeirosPassos, @Nullable Suporte suporte,
+			List<String> menu, @JsonProperty("primeiros_passos") @Nullable List<Passo> primeirosPassos,
+			@JsonInclude(JsonInclude.Include.NON_NULL) @Nullable List<EtapasDaAtivacao.Etapa> ativacao, @Nullable Suporte suporte,
 			@JsonProperty("numeros_limite") @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Integer numerosLimite,
 			@JsonProperty("ia_por_numero") @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable List<IaDoNumero> iaPorNumero) {
 	}
@@ -78,15 +80,17 @@ public class PainelDoCliente {
 	private final boolean relatorios;
 	private final RegistroDeAceites aceites;
 	private final FuncoesLiberadas liberadas;
+	private final EtapasDaAtivacao ativacao;
 	private final RespostaDaIaPorNumero leitor;
 	private final org.springframework.beans.factory.ObjectProvider<br.com.confirmia.assistente.base.cliente.ItemDoMenuDoCliente> itensDoMenu;
 
 	PainelDoCliente(PainelDoClienteProperties propriedades, Permissoes permissoes, RepositorioDoPainel repositorio, RegistroDeAceites aceites,
-			FuncoesLiberadas liberadas, RespostaDaIaPorNumero leitor,
+			FuncoesLiberadas liberadas, RespostaDaIaPorNumero leitor, EtapasDaAtivacao ativacao,
 			org.springframework.beans.factory.ObjectProvider<br.com.confirmia.assistente.base.cliente.ItemDoMenuDoCliente> itensDoMenu,
 			@Value("${assistente.relatorios.ativo:false}") boolean relatorios) {
 		this.itensDoMenu = itensDoMenu;
 		this.liberadas = liberadas;
+		this.ativacao = ativacao;
 		this.leitor = leitor;
 		this.propriedades = propriedades;
 		this.permissoes = permissoes;
@@ -112,7 +116,7 @@ public class PainelDoCliente {
 
 	public Painel painel(Sessao sessao) {
 		if (!modoCliente()) {
-			return new Painel(MODO_OPERACAO, null, false, null, List.of(), null, null, null, null);
+			return new Painel(MODO_OPERACAO, null, false, null, List.of(), null, null, null, null, null);
 		}
 		Map<String, String> funcoes = sessao.dono() ? permissoes.doMaster() : permissoes.efetivas(sessao.usuarioId());
 		var equipe = sessao.equipe();
@@ -121,7 +125,7 @@ public class PainelDoCliente {
 		var ia = leitor.doClienteAtual();
 		return new Painel(MODO_CLIENTE, new DadosDoCliente(repositorio.nomeDoCliente(), identidade.nomeExibicao(), identidade.temLogo()), responsavel(sessao),
 				verComo, menu(funcoes),
-				primeirosPassos(ia), suporte(), liberadas.limite(FuncoesExtras.NUMEROS_DE_WHATSAPP),
+				primeirosPassos(ia), ativacaoEmAndamento(), suporte(), liberadas.limite(FuncoesExtras.NUMEROS_DE_WHATSAPP),
 				ia.stream()
 						.map(n -> new IaDoNumero(n.numeroId(), n.apelido(), n.principal(), n.conexao(), n.comServicos(), n.responde(), n.motivo(), n.frase()))
 						.toList());
@@ -187,6 +191,12 @@ public class PainelDoCliente {
 				new Passo("ia", principal != null && principal.fatosDuradouros()), new Passo("teste", repositorio.temEnvioDaIa()));
 		boolean todosFeitos = passos.stream().allMatch(p -> p.feito() == null || p.feito());
 		return todosFeitos ? null : passos;
+	}
+
+	/** As seis etapas da ativação feita pela equipe (spec X, lote 2); {@code null} (a chave some) quando a IA já responde e o Início volta ao normal. */
+	private @Nullable List<EtapasDaAtivacao.Etapa> ativacaoEmAndamento() {
+		var etapas = ativacao.doClienteAtual();
+		return EtapasDaAtivacao.concluida(etapas) ? null : etapas;
 	}
 
 	private @Nullable Suporte suporte() {

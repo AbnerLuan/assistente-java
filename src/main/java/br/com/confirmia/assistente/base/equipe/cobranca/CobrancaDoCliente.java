@@ -53,6 +53,8 @@ public class CobrancaDoCliente {
 		if (!responsavel) {
 			return saida;
 		}
+		// Spec X, lote 2 (DXL2.6): a cobrança está ligada no Asaas? Sem isso a data do primeiro vencimento é só um cálculo, não uma cobrança marcada (o id nunca sai)
+		saida.put("cobranca_ativa", a.asaasAssinaturaId() != null);
 		saida.put("plano", a.planoNome());
 		LocalDate proximo = f.proximoVencimento(hoje);
 		saida.put("valor_centavos", f.valorDoVencimento(proximo));
