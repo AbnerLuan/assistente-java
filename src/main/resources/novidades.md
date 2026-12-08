@@ -6,6 +6,12 @@
 - Durante uma queda, quem acessa o painel ou o atendimento vê uma página "Voltamos em instantes" na marca Deu Retorno (as chamadas da API respondem o mesmo aviso). O monitor passa a rodar a cada minuto, para o serviço que reinicia em laço (5 reinícios ou mais) e avisa por e-mail em até 2 minutos.
 - O que fazer: pôr o monitor no cron a cada minuto e o número do suporte (SUPORTE_WHATSAPP) no .env do projeto; no healthchecks.io, período de 1 minuto e tolerância de 1 minuto (passo a passo em deploy/vps/README.md).
 
+## 2026-12-07 — A conversa não rola mais a página inteira
+- Para: clientes e equipe
+- Na conversa aberta, só a lista de mensagens rola: o nome, os botões e o campo de resposta ficam parados, mesmo com a roda do mouse no começo ou no fim da lista e com o teclado do celular aberto. Antes, a página toda rolava junto e deixava um vazio enorme depois da última mensagem. Ao carregar as mensagens anteriores, você continua lendo no mesmo ponto.
+- O mesmo defeito foi corrigido na conversa do atendimento e nas tabelas das telas de Indicadores e de Clientes da equipe. No computador, o menu lateral do painel do cliente cabe sem barra de rolagem própria.
+- O que fazer: nada.
+
 ## 2026-12-02 — A agenda avisa quando a IA não está marcando
 - Para: clientes
 - Se a agenda está ligada mas a IA está em "Não usar a agenda", o calendário, o Início e Configurar agora avisam: a IA não oferece nem marca horários e passa os pedidos para a equipe. Quem pode configurar tem o atalho para Configurar › IA e avisos.

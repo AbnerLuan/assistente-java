@@ -141,9 +141,8 @@
 .cliente-lateral {
   display: flex;
   flex-direction: column;
-  gap: var(--otz-space-2xs);
   width: 15rem;
-  padding: var(--otz-space-md) var(--otz-space-xs);
+  padding: var(--otz-space-sm) var(--otz-space-xs);
   background-color: var(--otz-color-bg-surface);
   /* W5: o menu ocupa o resto da altura, abaixo do topo; o pé (Fale com a gente e Sair) fica no fim */
   flex: none;

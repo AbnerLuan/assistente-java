@@ -3,7 +3,7 @@
 :host(.atendimento-lista__host--com-detalhe) .otz-cabecalho-pagina__subtitulo { display: none; }
 .atendimento-lista__corpo--com-detalhe { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
 .atendimento-lista__corpo--com-detalhe .atendimento-lista__detalhe { min-height: 0; }
-.atendimento-lista__corpo--com-detalhe .atendimento-lista__lista { min-height: 0; overflow-y: auto; }
+.atendimento-lista__corpo--com-detalhe .atendimento-lista__lista { position: relative; min-height: 0; overflow-y: auto; }
 /* Spec U5 (CAU5.1): com a conversa aberta, o título da página e o botão "Sugestões da IA" ocupam uma linha baixa. */
 :host(.atendimento-lista__host--com-detalhe) { gap: var(--otz-space-sm); }
 :host(.atendimento-lista__host--com-detalhe) .otz-cabecalho-pagina__titulo { font: var(--otz-typography-section-title); }

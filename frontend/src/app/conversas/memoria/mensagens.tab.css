@@ -5,8 +5,9 @@
   min-width: 0;
 }
 
-/* A linha do tempo rola por dentro do cartão, sem empurrar o resto da página. */
+/* A linha do tempo rola por dentro do cartão, sem empurrar o resto da página. O position é o bloco de referência dos .otz-sr-only (absolutos) das mensagens. */
 .mensagens__rolagem {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--otz-space-sm);
