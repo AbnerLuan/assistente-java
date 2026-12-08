@@ -84,6 +84,15 @@ class AtivacaoDoClienteTest extends BaseDoSuporte {
 	}
 
 	@Test
+	void caxl2_2_marcar_a_conversa_como_feita_sem_data_nova_mantem_a_data_combinada() {
+		assertThat(marcar(B, "conversa_de_ativacao", "{\"estado\":\"andamento\",\"marcada_para\":\"2026-10-20T14:30:00-03:00\"}")).isEqualTo(200);
+		assertThat(marcar(B, "conversa_de_ativacao", "{\"estado\":\"feito\"}")).isEqualTo(200);
+		var p = painel(tokenDeB);
+		assertThat(p.get("ativacao").get(2).get("estado").asString()).isEqualTo("feito");
+		assertThat(p.get("ativacao").get(2).get("marcada_para").asString()).startsWith("2026-10-20T17:30");
+	}
+
+	@Test
 	void caxl2_3_numero_conectado_em_modo_acompanhado_e_depois_com_a_ia_respondendo_a_lista_some() {
 		numeroComModo(B, 201, "conectado", "sombra");
 		assertThat(estados(painel(tokenDeB))).containsExactly("feito", "falta", "falta", "feito", "andamento", "falta");
