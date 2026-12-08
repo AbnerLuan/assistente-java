@@ -49,7 +49,7 @@ class MigracaoDaV37Test {
 		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V37, a V38, a V39 (O5), a V40 (O6) e a V41 (O7) são novas sobre a V36")
 				.isEqualTo(14);
 		var s = banco.comoSuperusuario();
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("50");
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("51");
 		assertThat(um(s, "SELECT count(*) FROM conversa")).isEqualTo("1");
 		for (String t : new String[]{"memoria_fato", "memoria_contato", "memoria_numero"}) {
 			assertThat(um(s, "SELECT count(*) FROM " + t)).as(t + " nasce vazia").isEqualTo("0");

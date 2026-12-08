@@ -76,6 +76,8 @@ class BancoDeTesteTest extends TesteBase {
 		esperadas.add("agenda_vaga");
 		// V50 (AG7): os comandos do grupo e os telefones de aviso do dono
 		esperadas.addAll(java.util.List.of("agenda_comando", "agenda_aviso_telefone"));
+		// V51 (X, lote 2): as etapas da ativação feitas pela equipe
+		esperadas.add("ativacao_etapa");
 		var existentes = jdbc.sql("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' "
 				+ "AND table_name <> 'flyway_schema_history'").query(String.class).list();
 		assertThat(existentes).containsExactlyInAnyOrderElementsOf(esperadas);
