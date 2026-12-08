@@ -206,13 +206,13 @@ describe('IA (avançado) na ficha (I3)', () => {
     expect(el.querySelector('[data-aplicar]')).toBeNull();
   });
 
-  it('sem número conectado, explica que o agente nasce ao criar o número', async () => {
+  it('sem número, mostra o estado vazio único de antes de conectar (spec X, lote 2)', async () => {
     const fixture = TestBed.createComponent(IaAvancadaPage);
     fixture.detectChanges();
     await estabilizar(fixture, 2);
     http.expectOne('/api/numeros').flush([]);
     await estabilizar(fixture, 2);
-    expect(fixture.nativeElement.querySelector('[data-sem-numero]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-antes-de-conectar]')).not.toBeNull();
   });
 });
 

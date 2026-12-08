@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 export const PASSOS_DO_CADASTRO = [
   'Confirme seu e-mail.',
   'Conte sobre o seu negócio.',
-  'A gente libera o acesso e você conecta o WhatsApp.',
+  'A gente configura e conecta o WhatsApp junto com você.',
 ] as const;
 
 // Os três passos depois do cadastro (o link do e-mail, o formulário de ativação da C3 e a aprovação da equipe).

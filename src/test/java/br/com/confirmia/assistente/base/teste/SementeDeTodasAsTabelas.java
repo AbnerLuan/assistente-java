@@ -167,6 +167,9 @@ public final class SementeDeTodasAsTabelas {
 						+ "', now())");
 		modelo("agenda_aviso_telefone", true,
 				a -> "INSERT INTO agenda_aviso_telefone (agenda_id, telefone, criado_em) VALUES (" + a.pai() + ", '551199990" + (100 + a.v()) + "', now())");
+		// V51 (X, lote 2): as etapas da ativação feitas pela equipe; a chave é (cliente, etapa), então o v alterna a etapa
+		modelo("ativacao_etapa", false, a -> "INSERT INTO ativacao_etapa (etapa, estado, atualizado_em) VALUES ('"
+				+ (a.v() % 2 == 0 ? "servicos_conferidos" : "conversa_de_ativacao") + "', 'andamento', now())");
 	}
 
 	private SementeDeTodasAsTabelas() {
@@ -191,7 +194,7 @@ public final class SementeDeTodasAsTabelas {
 	private static final java.util.Set<String> DA_V13 = java.util.Set.of("retomada_config", "retomada_envio", "contato_sem_retomada", "proximo_passo",
 			"identidade_do_usuario", "memoria_numero", "memoria_contato", "memoria_fato", "conversa_leitura", "agenda", "agenda_numero", "agenda_recurso",
 			"agenda_servico", "agenda_servico_recurso", "agenda_compromisso", "agenda_ocupacao", "agenda_bloqueio", "agenda_evento", "agenda_espera",
-			"agenda_envio", "agenda_envio_numero", "agenda_aviso_do_dia", "agenda_vaga", "agenda_comando", "agenda_aviso_telefone");
+			"agenda_envio", "agenda_envio_numero", "agenda_aviso_do_dia", "agenda_vaga", "agenda_comando", "agenda_aviso_telefone", "ativacao_etapa");
 
 	/** As tabelas que existem até a V10 (todas menos as da V13 em diante). */
 	public static List<String> tabelasAteAV10() {

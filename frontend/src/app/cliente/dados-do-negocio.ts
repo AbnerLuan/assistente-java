@@ -37,9 +37,6 @@ import { BlocoDeDados, CampoCadastral } from './dados-cadastrais';
                 >
                   Completar
                 </button>
-              } @else if (emVerComo()) {
-                <!-- O "ver como" não edita os dados do cliente: a equipe faz isso pela ficha dele (U5, lote 7, U21b) -->
-                <span class="otz-kpi__referencia" data-faltam-equipe>A equipe edita estes dados pela ficha do cliente.</span>
               }
             </div>
           }
@@ -55,9 +52,9 @@ import { BlocoDeDados, CampoCadastral } from './dados-cadastrais';
                 Editar
               </button>
             </div>
-          } @else if (emVerComo()) {
-            <!-- Spec U5 lote 3, U8: no "ver como" a edição dos dados cadastrais segue bloqueada (spec D, CAD2.8); no lugar do botão, o motivo -->
-            <p class="otz-kpi__referencia" data-sem-edicao>A equipe edita estes dados pela ficha do cliente.</p>
+          } @else {
+            <!-- Spec X, lote 2 (DXL2.7): uma frase só por quadro; a da equipe no "Ver como" e a de quem não é o responsável -->
+            <p class="otz-kpi__referencia" data-sem-edicao>{{ motivoSemEdicao() }}</p>
           }
         } @else {
           <form class="otz-grade" novalidate (submit)="$event.preventDefault(); salvar()" data-edicao>

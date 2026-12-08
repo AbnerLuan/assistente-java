@@ -8864,7 +8864,7 @@
   },
   "/api/cliente/painel": {
    "get": {
-    "description": "O modo do painel, decidido no servidor (spec P, D3): cliente (chave assistente.painel-cliente.ativo ligada e sessão de cliente que não é o da instalação, ou acesso da equipe a ele) ou operacao. Com o menu (inclui envio-em-massa só se a equipe liberou a função para o cliente, spec O5), os primeiros passos e o link do suporte (WhatsApp da empresa, só link). Spec U5 lote 2: ia_por_numero (so no modo cliente) traz por numero ativo {numero_id, apelido, principal, conexao, com_servicos, responde, motivo, frase}, da regra unica; inclui o principal mesmo inativo (motivo inativo); motivos como no resumo, mais sem_provedor; os passos conectar, base e ia olham o numero principal e o passo novo ia (antes do teste) fica feito pelos fatos duradouros (conectado, modo com IA, Servicos e precos e provedor): dentro_do_horario, limite e limite_hora nao o desmarcam.",
+    "description": "O modo do painel, decidido no servidor (spec P, D3): cliente (chave assistente.painel-cliente.ativo ligada e sessão de cliente que não é o da instalação, ou acesso da equipe a ele) ou operacao. Com o menu (inclui envio-em-massa só se a equipe liberou a função para o cliente, spec O5), os primeiros passos e o link do suporte (WhatsApp da empresa, só link). Spec U5 lote 2: ia_por_numero (so no modo cliente) traz por numero ativo {numero_id, apelido, principal, conexao, com_servicos, responde, motivo, frase}, da regra unica; inclui o principal mesmo inativo (motivo inativo); motivos como no resumo, mais sem_provedor; os passos conectar, base e ia olham o numero principal e o passo novo ia (antes do teste) fica feito pelos fatos duradouros (conectado, modo com IA, Servicos e precos e provedor): dentro_do_horario, limite e limite_hora nao o desmarcam. Spec X, lote 2: ativacao (só no modo cliente e enquanto a IA não responde; a chave some depois) é a lista das seis etapas da ativação feita pela equipe [{etapa, estado (falta, andamento ou feito), marcada_para (só na conversa_de_ativacao)}]; o Início mostra o andamento no lugar dos primeiros passos, que seguem respondendo.",
     "operationId": "painel_do_cliente_api_cliente_painel_get",
     "parameters": [
      {
@@ -12055,7 +12055,7 @@
   },
   "/api/equipe/cadastros/{id}": {
    "get": {
-    "description": "A ficha de um cadastro: respostas do formulário, aceites, situação, quem aprovou e quando (aprovado_por), o próximo passo da equipe depois de aprovar (proximo_passo: só existe com instruções e base, em todos os números ativos, vazias ou iguais ao modelo aplicado (versão gravada no número); aplicar_modelo enquanto nenhum número tem o modelo aplicado, preencher_servicos com o modelo aplicado e sem Serviços e preços, senão null, spec U5 lote 4, U13) e, se recusado, o motivo (só a equipe o vê) (spec C, C3, D10, K1).",
+    "description": "A ficha de um cadastro: respostas do formulário, aceites, situação, quem aprovou e quando (aprovado_por), o próximo passo da equipe depois de aprovar (proximo_passo: só existe com instruções e base, em todos os números ativos, vazias ou iguais ao modelo aplicado (versão gravada no número); aplicar_modelo enquanto nenhum número tem o modelo aplicado, preencher_servicos com o modelo aplicado e sem Serviços e preços, senão null, spec U5 lote 4, U13) e, se recusado, o motivo (só a equipe o vê) (spec C, C3, D10, K1). Spec X, lote 2 (DXL2.3): ativacao é a lista das seis etapas da ativação, como na ficha do cliente (nulo se o cadastro não foi aprovado).",
     "operationId": "ficha_do_cadastro_api_equipe_cadastros__id__get",
     "parameters": [
      {
@@ -12636,7 +12636,7 @@
   },
   "/api/equipe/suporte/clientes/{id}": {
    "get": {
-    "description": "A ficha do cliente para a equipe (spec Suporte, S2): conta, assinatura com as cobranças, a fotografia (números, limites), os avisos de limite do mês, os acessos da equipe (as aberturas seguidas da mesma pessoa, no mesmo modo e com o mesmo motivo, a até 15 minutos uma da outra, vêm numa linha só: membro, modo, motivo, aberto_em, fim, aberturas e situacao aberto, encerrado ou vencido; spec U5, U7) e o suporte (minutos do mês e últimos atendimentos), mais o cadastro (clínica, responsável com nome, e-mail, o WhatsApp do formulário e telefone com telefone_origem: dados_cadastrais, ou formulario quando os dados não têm; só para exibir, nada é copiado para o banco; quem aprovou) e o proximo_passo da equipe (spec K1; aplicar_modelo ou preencher_servicos, U13). resumo traz esperando_agora e sem_resposta_agora (U9). bases_em_bloco_unico (U14) lista os números (numero_id, apelido) cuja base ainda é um texto só em \"Outras informações\" (ou acima de 5.000 nessa seção): a tela avisa \"Base em bloco único: distribuir nas seções\"; só id e apelido, nunca o texto. Tudo da camada da equipe: abrir a ficha não é acesso ao cliente. Só a sessão da equipe, sem acesso a um cliente; 404 com assistente.suporte.ativo desligado.",
+    "description": "A ficha do cliente para a equipe (spec Suporte, S2): conta, assinatura com as cobranças, a fotografia (números, limites), os avisos de limite do mês, os acessos da equipe (as aberturas seguidas da mesma pessoa, no mesmo modo e com o mesmo motivo, a até 15 minutos uma da outra, vêm numa linha só: membro, modo, motivo, aberto_em, fim, aberturas e situacao aberto, encerrado ou vencido; spec U5, U7) e o suporte (minutos do mês e últimos atendimentos), mais o cadastro (clínica, responsável com nome, e-mail, o WhatsApp do formulário e telefone com telefone_origem: dados_cadastrais, ou formulario quando os dados não têm; só para exibir, nada é copiado para o banco; quem aprovou) e o proximo_passo da equipe (spec K1; aplicar_modelo ou preencher_servicos, U13). resumo traz esperando_agora e sem_resposta_agora (U9). bases_em_bloco_unico (U14) lista os números (numero_id, apelido) cuja base ainda é um texto só em \"Outras informações\" (ou acima de 5.000 nessa seção): a tela avisa \"Base em bloco único: distribuir nas seções\"; só id e apelido, nunca o texto. Tudo da camada da equipe: abrir a ficha não é acesso ao cliente. Só a sessão da equipe, sem acesso a um cliente; 404 com assistente.suporte.ativo desligado. Spec X, lote 2 (DXL2.3): ativacao é a lista das seis etapas da ativação [{etapa, estado, marcada_para?}] do cadastro aprovado (nulo antes disso).",
     "operationId": "ficha_do_cliente_api_equipe_suporte_clientes__id__get",
     "parameters": [
      {
@@ -12778,6 +12778,98 @@
      }
     },
     "summary": "Registrar Atendimento De Suporte"
+   }
+  },
+  "/api/equipe/clientes/{id}/ativacao/etapas/{etapa}": {
+   "put": {
+    "description": "Spec X, lote 2 (DXL2.2): a equipe marca uma das duas etapas da ativação que ela mesma faz, servicos_conferidos ou conversa_de_ativacao (as outras quatro etapas se calculam dos fatos e dão 404). Corpo: estado (falta, andamento ou feito) e, só na conversa_de_ativacao, marcada_para (data e hora com fuso, ou nulo; falta zera a data). Responde com a lista das seis etapas [{etapa, estado, marcada_para?}] na ordem cadastro_aprovado, servicos_conferidos, conversa_de_ativacao, whatsapp_conectado, primeira_semana_acompanhada, ia_respondendo. Só a sessão da equipe, sem acesso a um cliente (403 master); 404 se o cliente não existe; 404 com assistente.suporte.ativo desligado.",
+    "operationId": "marcar_etapa_da_ativacao_api_equipe_clientes__id__ativacao_etapas__etapa__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "etapa",
+      "required": true,
+      "schema": {
+       "title": "Etapa",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "estado": {
+          "enum": [
+           "falta",
+           "andamento",
+           "feito"
+          ],
+          "type": "string"
+         },
+         "marcada_para": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        },
+        "required": [
+         "estado"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Marcar Etapa Da Ativacao"
    }
   },
   "/api/equipe/esperando": {
@@ -15654,7 +15746,7 @@
   },
   "/api/conta/cobranca": {
    "get": {
-    "description": "O que o cliente vê da própria cobrança: a faixa para todos, o resto só para o responsável (spec A, D19).",
+    "description": "O que o cliente vê da própria cobrança: a faixa para todos, o resto só para o responsável (spec A, D19). Spec X, lote 2 (DXL2.6): para o responsável (e para a equipe no Ver como, só leitura) vem também cobranca_ativa (booleano: a assinatura está ligada no Asaas; o id nunca sai). Com false, proximo_vencimento é só um cálculo e a tela não o mostra como cobrança marcada.",
     "operationId": "cobranca_do_cliente_api_conta_cobranca_get",
     "parameters": [
      {

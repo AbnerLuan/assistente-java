@@ -57,6 +57,12 @@ export abstract class BaseDoBloco {
   protected readonly podeEditar = this.servico.podeEditar;
   // Na leitura da equipe ("ver como") os dados não se editam: a tela diz por quê no lugar do botão
   protected readonly emVerComo = this.servico.emVerComo;
+  // Spec X, lote 2 (DXL2.7): a frase de quem não edita; a da equipe no "Ver como" não aparece para o cliente
+  protected readonly motivoSemEdicao = computed(() =>
+    this.emVerComo()
+      ? 'Para editar pela equipe, use os dados cadastrais na ficha'
+      : 'Só o responsável pela conta edita estes dados.',
+  );
   // Com outro bloco aberto o "Editar" deste espera: só um por vez, sem perder o que se digitou
   protected readonly outroAberto = computed(() => {
     const a = this.servico.aberto();
@@ -67,7 +73,7 @@ export abstract class BaseDoBloco {
     return v?.versao && v.atualizado_em ? dataDosDados(v.atualizado_em) : null;
   });
   protected readonly faltantes = computed(() =>
-    faltantesDoBloco(this.bloco, this.servico.visao()?.faltando, this.dados().tipo_pessoa),
+    faltantesDoBloco(this.bloco, this.servico.visao()?.faltando, this.dados().tipo_pessoa, this.dados().documento),
   );
 
   protected valor(campo: CampoCadastral): string {

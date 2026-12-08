@@ -54,6 +54,7 @@ describe('Plano depois da aprovação (CAQ1.4)', () => {
     plano: 'Essencial',
     valor_centavos: 29700,
     proximo_vencimento: '2026-12-29',
+    cobranca_ativa: true,
     historico: [],
   };
 
@@ -76,7 +77,7 @@ describe('Plano depois da aprovação (CAQ1.4)', () => {
     vi.setSystemTime(new Date(2026, 10, 29, 12));
     const { el, fixture } = await abrir(TESTE);
     expect(el.querySelector('section.otz-card')?.hasAttribute('data-teste')).toBe(true);
-    expect(texto(el.querySelector('[data-teste-titulo]'))).toBe('Teste grátis: dia 1 de 30');
+    expect(texto(el.querySelector('[data-teste-ate]'))).toBe('Dia 1 de 30 · termina em 28/12');
     const cobranca = texto(el.querySelector('[data-primeira-cobranca]'));
     expect(cobranca).toContain('29/12/2026');
     expect(cobranca).toContain('297,00');

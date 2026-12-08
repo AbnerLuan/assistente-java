@@ -3,6 +3,7 @@ import { Routes } from '@angular/router';
 import { authGuard, cascoDaOperacaoGuard } from './core/auth.guard';
 import { soAtendimentoGuard, soPessoalGuard, telaInicialGuard } from './core/perfil.guard';
 import { ExigenciaDaRota, permissaoGuard } from './core/permissao.guard';
+import { soSemSessaoGuard } from './core/so-sem-sessao.guard';
 import { alteracoesPendentesGuard } from './shared/alteracoes-pendentes.guard';
 import { soNoModoClienteGuard } from './cliente/modo.guard';
 import { pendenteGuard } from './conta/pendente.guard';
@@ -37,6 +38,7 @@ export const routes: Routes = [
     // Spec C, C2: o cadastro por e-mail e a senha esquecida; públicas (só valem com a chave cadastro-aberto ligada: sem ela a API responde 404 e a tela mostra o erro)
     path: 'cadastro',
     title: 'Criar conta',
+    canActivate: [soSemSessaoGuard],
     loadComponent: () => import('./conta/cadastro.page').then((m) => m.CadastroPage),
   },
   {

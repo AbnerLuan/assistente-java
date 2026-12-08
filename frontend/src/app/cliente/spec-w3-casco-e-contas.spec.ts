@@ -387,6 +387,7 @@ describe('Plano: o dia do teste no primeiro cartão (CAW3.4)', () => {
     plano: 'Essencial',
     valor_centavos: 29700,
     proximo_vencimento: '2026-12-28',
+    cobranca_ativa: true,
     historico: [],
   };
 
@@ -395,51 +396,53 @@ describe('Plano: o dia do teste no primeiro cartão (CAW3.4)', () => {
     vi.setSystemTime(new Date(ano, mes - 1, dia, 12));
   }
 
-  it('o responsável vê "Teste grátis: dia 3 de 30", o fim do teste e a primeira cobrança (data e valor)', async () => {
+  it('o responsável vê "Dia 3 de 30 · termina em 27/12", o plano, o valor e a primeira cobrança (data e valor) com a cobrança ativa', async () => {
     hoje(2026, 11, 30);
     const { el, fixture } = await abrir(RESPONSAVEL, TESTE);
     const primeiro = el.querySelector('section.otz-card')!;
     expect(primeiro.hasAttribute('data-teste')).toBe(true);
-    expect(texto(el.querySelector('[data-teste-titulo]'))).toBe('Teste grátis: dia 3 de 30');
-    expect(texto(el.querySelector('[data-teste-ate]'))).toBe('O teste vai até 27/12/2026.');
+    expect(texto(el.querySelector('[data-teste-titulo]'))).toBe('Seu teste');
+    expect(texto(el.querySelector('[data-teste-ate]'))).toBe('Dia 3 de 30 · termina em 27/12');
+    expect(texto(el.querySelector('[data-teste-plano]'))).toBe('Plano Essencial · R$ 297,00 por mês');
+    expect(el.querySelector('[data-cobranca-nao-ativada]')).toBeNull();
     expect(texto(el.querySelector('[data-primeira-cobranca]'))).toContain('28/12/2026');
     expect(texto(el.querySelector('[data-primeira-cobranca]'))).toContain('R$');
     expect(texto(el.querySelector('[data-primeira-cobranca]'))).toContain('297,00');
     fixture.destroy();
   });
 
-  it('CAB.7: a assinatura criada na aprovação (teste_ate = hoje + 29) aparece como "Teste grátis: dia 1 de 30"', async () => {
+  it('CAB.7: a assinatura criada na aprovação (teste_ate = hoje + 29) aparece como "Dia 1 de 30"', async () => {
     hoje(2026, 11, 29);
     const { el, fixture } = await abrir(RESPONSAVEL, { ...TESTE, teste_ate: '2026-12-28', proximo_vencimento: '2026-12-29' });
-    expect(texto(el.querySelector('[data-teste-titulo]'))).toBe('Teste grátis: dia 1 de 30');
-    expect(texto(el.querySelector('[data-teste-ate]'))).toBe('O teste vai até 28/12/2026.');
+    expect(texto(el.querySelector('[data-teste-ate]'))).toBe('Dia 1 de 30 · termina em 28/12');
     fixture.destroy();
   });
 
   it('o primeiro e o último dia do teste são o dia 1 e o dia 30', async () => {
     hoje(2026, 11, 28);
     let r = await abrir(RESPONSAVEL, TESTE);
-    expect(texto(r.el.querySelector('[data-teste-titulo]'))).toBe('Teste grátis: dia 1 de 30');
+    expect(texto(r.el.querySelector('[data-teste-ate]'))).toBe('Dia 1 de 30 · termina em 27/12');
     r.fixture.destroy();
     TestBed.resetTestingModule();
     hoje(2026, 12, 27);
     r = await abrir(RESPONSAVEL, TESTE);
-    expect(texto(r.el.querySelector('[data-teste-titulo]'))).toBe('Teste grátis: dia 30 de 30');
+    expect(texto(r.el.querySelector('[data-teste-ate]'))).toBe('Dia 30 de 30 · termina em 27/12');
     r.fixture.destroy();
   });
 
   it('quem não é responsável não recebe data nem valor da cobrança: o cartão mostra só o dia e o fim do teste', async () => {
     hoje(2026, 11, 30);
     const { el, fixture } = await abrir(RECEPCAO, { estado: 'teste', teste_ate: '2026-12-27' });
-    expect(texto(el.querySelector('[data-teste-titulo]'))).toBe('Teste grátis: dia 3 de 30');
+    expect(texto(el.querySelector('[data-teste-ate]'))).toBe('Dia 3 de 30 · termina em 27/12');
     expect(el.querySelector('[data-primeira-cobranca]')).toBeNull();
+    expect(el.querySelector('[data-teste-plano]')).toBeNull();
     fixture.destroy();
   });
 
   it('teste estendido (mais de 30 dias a correr) não inventa "de 30"; sem teste ou sem assinatura, o cartão não existe', async () => {
     hoje(2026, 11, 30);
     let r = await abrir(RESPONSAVEL, { ...TESTE, teste_ate: '2027-02-27' });
-    expect(texto(r.el.querySelector('[data-teste-titulo]'))).toBe('Teste grátis');
+    expect(texto(r.el.querySelector('[data-teste-ate]'))).toBe('Termina em 27/02');
     r.fixture.destroy();
     TestBed.resetTestingModule();
     r = await abrir(RESPONSAVEL, { estado: 'ativa', teste_ate: null });

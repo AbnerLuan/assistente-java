@@ -15,12 +15,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.confirmia.assistente.base.cliente.PercursoDosClientes;
 import br.com.confirmia.assistente.base.cliente.SessaoDaEquipe;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.equipe.provisionamento.EtapasDaAtivacao;
 import br.com.confirmia.assistente.base.equipe.suporte.AtendimentosDeSuporte;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.erro.Erros;
@@ -49,8 +51,11 @@ class SuporteController {
 	private final AtendimentosDeSuporte atendimentos;
 	private final Clock relogio;
 	private final BasesEmBlocoUnico blocoUnico;
+	private final EtapasDaAtivacao etapas;
 
-	SuporteController(ListaDeClientes lista, FichaDoCliente ficha, AtendimentosDeSuporte atendimentos, Clock relogio, BasesEmBlocoUnico blocoUnico) {
+	SuporteController(ListaDeClientes lista, FichaDoCliente ficha, AtendimentosDeSuporte atendimentos, Clock relogio, BasesEmBlocoUnico blocoUnico,
+			EtapasDaAtivacao etapas) {
+		this.etapas = etapas;
 		this.blocoUnico = blocoUnico;
 		this.lista = lista;
 		this.ficha = ficha;
@@ -122,5 +127,36 @@ class SuporteController {
 		saida.put("canal", registrado.canal());
 		saida.put("minutos", registrado.minutos());
 		return ResponseEntity.status(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON).body(saida);
+	}
+
+	/**
+	 * Spec X, lote 2 (DXL2.2): a equipe marca "serviços conferidos" ou a "conversa de ativação" (esta com data e hora). A etapa que se calcula dos fatos (as outras quatro) é 404.
+	 * Responde com a lista das seis etapas, como a ficha.
+	 */
+	@PutMapping("/api/equipe/clientes/{id}/ativacao/etapas/{etapa}")
+	@SoNoAtendimento
+	@ExigePermissao(funcao = CatalogoDePermissoes.EQUIPE)
+	@ComCorpoJson
+	List<EtapasDaAtivacao.Etapa> marcarEtapa(@PathVariable("id") String idBruto, @PathVariable("etapa") String etapa, HttpServletRequest requisicao,
+			@RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
+		var erros = new Erros();
+		Long id = Pydantic.inteiroDoCaminho(erros, "id", idBruto, 1, Long.MAX_VALUE);
+		var corpoJson = Pydantic.corpoJson(requisicao, erros);
+		erros.lancarSeHouver();
+		SessaoDaEquipe doMembro = sessao.equipe();
+		if (doMembro == null || doMembro.comAcesso()) {
+			throw new ErroHttp(403, CatalogoDePermissoes.MASTER);
+		}
+		if (!EtapasDaAtivacao.MANUAIS.contains(etapa)) {
+			throw new ErroHttp(404, "Etapa não encontrada");
+		}
+		var marcada = EtapaDaAtivacaoMarcada.ler(Objects.requireNonNull(corpoJson), erros, etapa);
+		erros.lancarSeHouver();
+		var lida = Objects.requireNonNull(marcada);
+		long clienteId = Objects.requireNonNull(id);
+		if (!etapas.marcar(clienteId, etapa, lida.estado(), lida.marcadaPara(), doMembro.membroId())) {
+			throw new ErroHttp(404, "Cliente não encontrado");
+		}
+		return ficha.etapasDe(clienteId);
 	}
 }

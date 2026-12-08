@@ -68,7 +68,7 @@ describe('Cadastro com a marca (Y): estrutura', () => {
     expect(Array.from(el.querySelectorAll('.passos__texto')).map(texto)).toEqual([
       'Confirme seu e-mail.',
       'Conte sobre o seu negócio.',
-      'A gente libera o acesso e você conecta o WhatsApp.',
+      'A gente configura e conecta o WhatsApp junto com você.',
     ]);
     // "Já tem conta? Entrar" leva ao login
     expect(el.querySelector('[data-moldura-link] a')?.getAttribute('href')).toBe('/login');

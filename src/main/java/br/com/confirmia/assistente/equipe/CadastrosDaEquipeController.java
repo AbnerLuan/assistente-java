@@ -18,6 +18,7 @@ import br.com.confirmia.assistente.base.cliente.SessaoDaEquipe;
 import br.com.confirmia.assistente.atendimento.ProximoPassoDaEquipe;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.equipe.provisionamento.Aprovacao;
+import br.com.confirmia.assistente.base.equipe.provisionamento.EtapasDaAtivacao;
 import br.com.confirmia.assistente.base.equipe.provisionamento.FormularioDeAtivacao;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.erro.Erros;
@@ -45,8 +46,10 @@ class CadastrosDaEquipeController {
 
 	private final Aprovacao aprovacao;
 	private final ProximoPassoDaEquipe proximoPasso;
+	private final EtapasDaAtivacao etapas;
 
-	CadastrosDaEquipeController(Aprovacao aprovacao, ProximoPassoDaEquipe proximoPasso) {
+	CadastrosDaEquipeController(Aprovacao aprovacao, ProximoPassoDaEquipe proximoPasso, EtapasDaAtivacao etapas) {
+		this.etapas = etapas;
 		this.aprovacao = aprovacao;
 		this.proximoPasso = proximoPasso;
 	}
@@ -92,6 +95,8 @@ class CadastrosDaEquipeController {
 		saida.put("aprovado_por", cadastro.aprovadoPor());
 		// Spec K1, G4: o que a equipe ainda precisa fazer depois de aprovar (null quando não há)
 		saida.put("proximo_passo", proximoPasso.de(cadastro));
+		// Spec X, lote 2 (DXL2.3): as seis etapas da ativação, só para o cadastro aprovado
+		saida.put("ativacao", cadastro.aprovadoEm() == null ? null : etapas.doCliente(cadastro.id(), "ativo".equals(cadastro.situacao())));
 		saida.put("recusado_em", cadastro.recusadoEm());
 		saida.put("motivo_da_recusa", cadastro.motivoDaRecusa());
 		saida.put("respostas", cadastro.formulario().respostas());

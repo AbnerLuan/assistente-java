@@ -7,7 +7,7 @@ import { mensagemErro } from '../shared/erro';
 import { CobrancaDaEquipeService, PlanoDaEquipe } from './cobranca.service';
 import { EquipeService } from './equipe.service';
 import { rotuloDaFaixa } from './faixas';
-import { ProximoPassoDaEquipe } from './proximo-passo-da-equipe';
+import { ProximoPassoDaEquipe, cartaoDoProximoPasso } from './proximo-passo-da-equipe';
 import { dataHoraSp, documentoLegivel, linkDoWhatsapp, rotuloDoNicho, whatsappLegivel } from '../shared/formatos-da-equipe';
 
 const ROTULOS: Record<CampoDoFormulario, string> = {
@@ -123,8 +123,8 @@ const ROTULOS: Record<CampoDoFormulario, string> = {
         }
       </section>
 
-      @if (f.proximo_passo; as passo) {
-        <app-proximo-passo-da-equipe [clienteId]="f.id" [nicho]="f.nicho" [passo]="passo" />
+      @if (cartaoDoPasso(f.proximo_passo, f.ativacao)) {
+        <app-proximo-passo-da-equipe [clienteId]="f.id" [nicho]="f.nicho" [passo]="f.proximo_passo ?? null" [ativacao]="f.ativacao" />
       }
 
       <section class="otz-card" aria-labelledby="ficha-respostas">
@@ -195,6 +195,7 @@ const ROTULOS: Record<CampoDoFormulario, string> = {
   `,
 })
 export class FichaDoCadastroPage {
+  protected readonly cartaoDoPasso = cartaoDoProximoPasso;
   private readonly servico = inject(EquipeService);
   private readonly cobranca = inject(CobrancaDaEquipeService);
   private readonly avisos = inject(Avisos);

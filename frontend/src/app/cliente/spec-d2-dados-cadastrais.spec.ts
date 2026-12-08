@@ -907,13 +907,17 @@ describe('CAU5.21.2: Completar ao lado de "Faltam"', () => {
     t.fixture.destroy();
   });
 
-  it('no "Ver como" (leitura ou edição) não há botão: a frase diz que a equipe edita pela ficha do cliente', async () => {
+  it('no "Ver como" (leitura ou edição) não há botão: uma frase por quadro, para a equipe (spec X, lote 2)', async () => {
     for (const modo of ['ver', 'editar'] as const) {
       const t = await abrirConta({ ...RESPONSAVEL, ver_como: { modo } }, INCOMPLETA);
       expect(t.el.querySelector('[data-completar]'), modo).toBeNull();
       expect(t.el.querySelector('[data-editar]'), modo).toBeNull();
-      expect(texto(bloco(t.el, 'cobranca').querySelector('[data-faltam-equipe]'))).toBe('A equipe edita estes dados pela ficha do cliente.');
-      expect(texto(bloco(t.el, 'responsavel').querySelector('[data-faltam-equipe]'))).toBe('A equipe edita estes dados pela ficha do cliente.');
+      for (const nome of ['cobranca', 'responsavel']) {
+        expect(bloco(t.el, nome).querySelector('[data-faltam-equipe]'), nome).toBeNull();
+        expect(bloco(t.el, nome).querySelectorAll('[data-sem-edicao]').length, nome).toBe(1);
+        expect(texto(bloco(t.el, nome).querySelector('[data-sem-edicao]'))).toBe('Para editar pela equipe, use os dados cadastrais na ficha');
+      }
+      expect(t.el.textContent).not.toContain('ficha do cliente');
       t.fixture.destroy();
       TestBed.resetTestingModule();
     }
@@ -923,6 +927,9 @@ describe('CAU5.21.2: Completar ao lado de "Faltam"', () => {
     const t = await abrirConta(CONVIDADO, { ...INCOMPLETA, somente_leitura: true });
     expect(t.el.querySelector('[data-completar]')).toBeNull();
     expect(t.el.querySelector('[data-faltam-equipe]')).toBeNull();
+    // quem não é o responsável lê o motivo, sem nada da equipe
+    expect(texto(bloco(t.el, 'cobranca').querySelector('[data-sem-edicao]'))).toBe('Só o responsável pela conta edita estes dados.');
+    expect(t.el.textContent).not.toContain('ficha');
     t.fixture.destroy();
   });
 });

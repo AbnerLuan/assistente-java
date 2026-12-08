@@ -140,12 +140,17 @@ public final class RegrasDosDados {
 		};
 	}
 
+	private static boolean documentoValido(String valor) {
+		return DOCUMENTO.matcher(valor).matches() && DocumentosFiscais.erro(valor) == null;
+	}
+
 	/** Os obrigatórios que a ficha ainda não tem, na ordem. Vazio = completa. */
 	public static List<String> faltando(Map<String, @Nullable String> ficha) {
 		var falta = new ArrayList<String>();
 		for (String campo : OBRIGATORIOS) {
 			String valor = ficha.get(campo);
-			if (valor == null || valor.isBlank()) {
+			// Spec X, lote 2 (DXL2.7): documento com dígito verificador inválido (dado antigo) conta como faltando
+			if (valor == null || valor.isBlank() || ("documento".equals(campo) && !documentoValido(valor))) {
 				falta.add(campo);
 			}
 		}

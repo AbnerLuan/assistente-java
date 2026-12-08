@@ -11,6 +11,8 @@ export interface Cobranca {
   suspensao_em?: string | null;
   link_pagamento?: string | null;
   // Só o responsável recebe o que segue (spec A, D19)
+  // Spec X, lote 2 (DXL2.6): a assinatura está ligada no Asaas (sem isso o vencimento é só um cálculo); ausente em servidor anterior
+  cobranca_ativa?: boolean;
   plano?: string | null;
   valor_centavos?: number | null;
   proximo_vencimento?: string | null;
