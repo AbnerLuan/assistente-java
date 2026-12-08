@@ -50,7 +50,7 @@ public final class PreVooCli {
 			return 2;
 		}
 		String url = ambiente.get("ASSISTENTE_DB_URL");
-		String usuarioApp = ambiente.get("ASSISTENTE_DB_USUARIO");
+		String usuarioApp = java.util.Objects.requireNonNull(ambiente.get("ASSISTENTE_DB_USUARIO"));
 		try {
 			var dono = new PGSimpleDataSource();
 			dono.setUrl(url);
