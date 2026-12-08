@@ -419,7 +419,10 @@ class CenarioDosIndicadoresTest extends BaseDosIndicadores {
 		msg(c2, "atendente", "2026-10-13T11:01:00");
 		var d = ind("2026-10-13", "2026-10-13");
 		var tr = d.path("transferencias");
-		assertThat(tr.path("total").asInt()).isEqualTo(2);
+		// Spec X lote 3 (DXL3.5): a equipe que escreve não é passagem; fica no contador à parte
+		assertThat(tr.path("total").asInt()).isEqualTo(1);
+		assertThat(tr.path("assumidas_pela_equipe").path("total").asInt()).isEqualTo(1);
+		assertThat(tr.path("assumidas_pela_equipe").path("conversas").asInt()).isEqualTo(1);
 		assertThat(tr.path("com_realerta").asInt()).isEqualTo(1);
 		assertThat(tr.path("sem_resposta").asInt()).isZero();
 		assertThat(t(d).path("espera_transferencia").toString()).isEqualTo(tempo(1200.0, 1200.0, 1));
@@ -442,7 +445,9 @@ class CenarioDosIndicadoresTest extends BaseDosIndicadores {
 		evento(c, momento.get(), "painel");
 		evento(c, momento.get(), "silenciada", "painel", "ia", "estado_alterado", "{}");
 		var tr = ind("2026-10-13", "2026-10-13").path("transferencias");
-		assertThat(tr.path("total").asInt()).isEqualTo(11);
+		// 9 passagens da IA ou do sistema; a equipe que escreveu e a que assumiu pelo painel (2) ficam à parte
+		assertThat(tr.path("total").asInt()).isEqualTo(9);
+		assertThat(tr.path("assumidas_pela_equipe").path("total").asInt()).isEqualTo(2);
 		var motivos = new ArrayList<String>();
 		for (JsonNode m : tr.path("por_motivo")) {
 			motivos.add(m.path("motivo").asString());
@@ -451,10 +456,9 @@ class CenarioDosIndicadoresTest extends BaseDosIndicadores {
 					.isEqualTo("pergunta_de_saude".equals(m.path("motivo").asString()) ? 0 : 1);
 		}
 		assertThat(motivos).containsExactly("ia", "limite_hora", "erro_ia", "muitos_turnos", "sem_telefone", "limite_custo", "nao_associado",
-				"falha_cadastro", "pergunta_de_saude", "pre_agendamento", "atendente", "painel");
+				"falha_cadastro", "pergunta_de_saude", "pre_agendamento");
 		assertThat(tr.path("por_motivo").get(1).path("rotulo").asString()).isEqualTo("limite de respostas por hora");
 		assertThat(tr.path("por_motivo").get(5).path("rotulo").asString()).isEqualTo("limite de custo do dia");
-		assertThat(tr.path("por_motivo").get(10).path("rotulo").asString()).isEqualTo("o colaborador assumiu escrevendo");
 		assertThat(tr.path("por_motivo").get(9).path("rotulo").asString()).isEqualTo("pré-agendamento: a cliente quer marcar");
 	}
 

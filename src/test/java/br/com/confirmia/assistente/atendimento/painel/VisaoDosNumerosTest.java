@@ -51,7 +51,7 @@ class VisaoDosNumerosTest extends BaseDoPainelDoAtendimento {
 		var ids = new java.util.ArrayList<Long>();
 		r.json().forEach(l -> ids.add(l.get("numero_id").asLong()));
 		assertThat(ids).isSorted().contains(numA, numB, c);
-		assertThat(chaves(r.json().get(0))).containsExactly("numero_id", "modo", "papel");
+		assertThat(chaves(r.json().get(0))).containsExactly("numero_id", "modo", "papel", "acompanhado_ate");
 		for (var l : r.json()) {
 			if (l.get("numero_id").asLong() == c) {
 				assertThat(l.get("modo").asString()).isEqualTo("desligado");
