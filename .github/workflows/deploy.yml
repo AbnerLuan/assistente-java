@@ -278,7 +278,7 @@ jobs:
         || (github.event_name != 'push' && needs.mudancas.outputs.painel == 'true')
       )
     runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.RUNNER_LINUX || '"ubuntu-24.04"') }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: frontend
@@ -297,6 +297,15 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx ng test --watch=false
       - run: npx ng build
+      # Vistoria X1/X2: testes em navegador (Chromium) contra o build acima, com a API simulada (frontend/e2e). Nos runners do GitHub instala também as bibliotecas do
+      # sistema; no runner do PC só o navegador, porque as bibliotecas já estão na imagem (deploy/runner/Dockerfile) e o job não tem root.
+      # Depois de mudar o Dockerfile é preciso reconstruir o runner (docker compose build) para o job passar.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+      - run: npx playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} chromium
+      - run: npm run e2e
 
   # PR: constrói as duas imagens sem publicar (o painel e os guias vêm deste repo).
   imagem:

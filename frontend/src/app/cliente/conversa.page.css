@@ -97,26 +97,40 @@
 /* "Opções da conversa" aberto: cartão de configuração e "O que aconteceu", com rolagem própria para nunca comer a conversa toda */
 .conversa-chat__opcoes {
   display: flex;
-  flex: 0 0 auto;
+  /* Encolhe (com a rolagem própria) quando a tela é baixa: o main não rola, então o que sobrasse cortaria o campo de resposta */
+  flex: 0 1 auto;
   flex-direction: column;
   gap: var(--otz-space-xs);
+  /* Nunca some de vez (o botão Opções diz que está aberto): três linhas de rolagem própria */
+  min-height: 3rem;
   max-height: min(45dvh, 28rem);
   overflow-y: auto;
 }
 
 .conversa-chat__rolagem {
+  /* X1: bloco de referência dos .otz-sr-only (absolutos) das mensagens; sem ele eles entravam na rolagem do main (altura da conversa inteira) */
+  position: relative;
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
   gap: var(--otz-space-xs);
-  /* Em tela muito baixa as mensagens não somem: o conteúdo rola no lugar */
-  min-height: 8rem;
+  /* Em tela muito baixa as mensagens não somem (ao menos uma): o conteúdo rola no lugar. Mais que isso empurraria o campo de resposta para fora do main, que não rola */
+  min-height: 4rem;
   overflow-y: auto;
+  /* A roda no fim da lista não passa para a página: o cabeçalho e o campo de resposta não se mexem */
+  overscroll-behavior: contain;
   padding-inline-end: var(--otz-space-2xs);
 }
 
 .conversa-chat__rolagem > * {
   flex-shrink: 0;
+}
+
+/* Tela baixa (celular com o teclado aberto): o main não rola, então o aviso "Esperando você" (3 linhas no celular) sai; a etiqueta "Esperando você" do cabeçalho segue dizendo o mesmo */
+@media (max-height: 36rem) {
+  [data-espera] {
+    display: none;
+  }
 }
 
 .conversa-chat__anteriores {
@@ -214,6 +228,8 @@
 /* U16: a conversa aberta é um chat. A regra mora aqui (global por ::ng-deep, vale só com .conversa-chat na tela) porque o orçamento do shell-do-cliente.css está no teto: quem rola são as mensagens, não a página. No computador a reserva da Iza não vale
    (o painel não monta o botão) e o rodapé sai; no celular fica a reserva da barra de baixo. O topo e a faixa do "ver como" ficam fora desta área, então a altura que sobra é do chat */
 ::ng-deep body .cliente-conteudo:has(.conversa-chat) {
+  /* X1: na conversa aberta só a lista de mensagens rola; a página não */
+  overflow: hidden;
   padding-bottom: var(--otz-space-md);
   scroll-padding-block-end: var(--otz-space-md);
 }
