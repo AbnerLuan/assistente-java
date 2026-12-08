@@ -35,8 +35,9 @@ export interface Cenario {
 type EtapaDeExemplo = { etapa: string; estado: 'falta' | 'andamento' | 'feito'; marcada_para?: string };
 
 function etapasDaAtivacao(modo: NonNullable<Cenario['ativacao']>): EtapaDeExemplo[] {
-  const conversa = new Date(Date.now() + 2 * 86_400_000);
-  conversa.setHours(14, 30, 0, 0);
+  // 14:30 no horário de Brasília, qualquer que seja o fuso de quem roda o teste (o runner da esteira é UTC)
+  const dia = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+  const conversa = new Date(`${dia}T14:30:00-03:00`);
   const feito = (etapa: string): EtapaDeExemplo => ({ etapa, estado: 'feito' });
   const falta = (etapa: string): EtapaDeExemplo => ({ etapa, estado: 'falta' });
   if (modo === 'acompanhada')
