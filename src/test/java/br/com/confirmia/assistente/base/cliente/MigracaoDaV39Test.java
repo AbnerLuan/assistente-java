@@ -57,7 +57,7 @@ class MigracaoDaV39Test {
 		var dono = banco.comoDonoSemCliente();
 		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "36");
 		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V37 (M), a V38 (I2c), a V39 (O5), a V40 (O6) e a V41 (O7) são novas sobre a V36")
-				.isEqualTo(14);
+				.isEqualTo(15);
 		var s = banco.comoSuperusuario();
 		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("51");
 		assertThat(um(s, "SELECT count(*) FROM equipe.funcao_do_cliente")).as("ninguém tem função extra por padrão").isEqualTo("0");

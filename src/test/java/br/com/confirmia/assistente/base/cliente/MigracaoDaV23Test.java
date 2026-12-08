@@ -51,7 +51,7 @@ class MigracaoDaV23Test {
 
 		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP))
 				.as("a V23, a V24, a V25, a V26, a V27, a V28, a V29 , a V30, a V31, a V32, a V33 (D) a V34 (I1), a V35 (G3), a V36 (I3) a V37 (M) , a V38 (I2c), a V39 (O5), a V40 (O6) e a V41 (O7) são as novas sobre a V22")
-				.isEqualTo(28);
+				.isEqualTo(29);
 
 		var s = banco.comoSuperusuario();
 		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("51");
