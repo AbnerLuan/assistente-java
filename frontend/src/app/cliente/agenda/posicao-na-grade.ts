@@ -88,20 +88,17 @@ export function diaFechado(expedientes: (HorarioDoCliente | null | undefined)[],
 }
 
 // A faixa de um intervalo de dias (a visão Semana ou o dia): a união só dos dias COM expediente, mais o que estiver ocupado em qualquer dia. Dia fechado
-// não alarga a grade; o padrão 07:00 a 20:00 só vale quando nenhum dia tem expediente nem compromisso.
+// não alarga a grade. Se nenhum dia do intervalo tem expediente, parte do padrão 07:00 a 20:00 e só então amplia pelos ocupados (DXL3.9).
 export function faixaDoIntervalo(
   dias: { expedientes: (HorarioDoCliente | null | undefined)[]; data: string; ocupados: Faixa[] }[],
 ): Faixa {
-  let inicio = 24 * 60;
-  let fim = 0;
-  for (const dia of dias) {
-    const faixas = [...dia.expedientes.flatMap((e) => expedienteDoDia(e, dia.data)), ...dia.ocupados];
-    for (const f of faixas) {
-      inicio = Math.min(inicio, f.inicio);
-      fim = Math.max(fim, f.fim);
-    }
+  const doExpediente = dias.flatMap((d) => d.expedientes.flatMap((e) => expedienteDoDia(e, d.data)));
+  let inicio = doExpediente.length ? Math.min(...doExpediente.map((f) => f.inicio)) : FAIXA_PADRAO.inicio;
+  let fim = doExpediente.length ? Math.max(...doExpediente.map((f) => f.fim)) : FAIXA_PADRAO.fim;
+  for (const o of dias.flatMap((d) => d.ocupados)) {
+    inicio = Math.min(inicio, o.inicio);
+    fim = Math.max(fim, o.fim);
   }
-  if (fim <= inicio) return faixaVisivel([], '2000-01-03', []);
   return {
     inicio: Math.floor(inicio / 60) * 60,
     fim: Math.min(Math.ceil(fim / 60) * 60, 24 * 60),

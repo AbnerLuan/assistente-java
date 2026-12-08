@@ -100,4 +100,26 @@ class AcompanhadoAteTest extends BaseDoPainelDoAtendimento {
 		}
 		assertThat(achou).isTrue();
 	}
+
+	/** Corrida: o término é decidido no próprio UPDATE, então entrar e sair de sombra ao mesmo tempo nunca deixa sombra sem data nem fora de sombra com data. */
+	@Test
+	void cax11_1_entrar_e_sair_de_sombra_ao_mesmo_tempo_nunca_deixa_sombra_sem_data() throws Exception {
+		relogio.definir(LocalDateTime.of(2026, 12, 8, 10, 0, 0));
+		var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+		try {
+			for (int rodada = 0; rodada < 25; rodada++) {
+				config(numA, "modo", rodada % 2 == 0 ? "ia_primeiro" : "sombra");
+				jdbc.sql("UPDATE atendimento_config SET acompanhado_ate = " + (rodada % 2 == 0 ? "NULL" : "now()") + " WHERE numero_id = ?").param(numA).update();
+				var entrada = pool.submit(() -> configs.atualizarConfig(numA, java.util.Map.of("modo", "sombra")));
+				var saida = pool.submit(() -> configs.atualizarConfig(numA, java.util.Map.of("modo", "ia_primeiro")));
+				entrada.get();
+				saida.get();
+				boolean emSombra = "sombra".equals(modo());
+				assertThat(ate() != null).as("rodada " + rodada + ": modo " + modo() + " e término " + ate()).isEqualTo(emSombra);
+			}
+		}
+		finally {
+			pool.shutdownNow();
+		}
+	}
 }

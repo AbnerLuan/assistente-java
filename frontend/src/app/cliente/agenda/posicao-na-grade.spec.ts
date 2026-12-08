@@ -103,3 +103,18 @@ describe('faixaDoIntervalo e diaFechado (CAX13.5)', () => {
     for (const d of SEMANA) expect(diaFechado([{}, null], d)).toBe(true);
   });
 });
+
+// Spec X lote 3, CAX13.5, volta 1 da revisão: sem expediente em nenhum dia, o padrão 07 a 20 é a base e os compromissos só ampliam
+describe('faixaDoIntervalo sem expediente (CAX13.5)', () => {
+  it('sem expediente e com compromisso às 10:00: continua 07 a 20', () => {
+    const dias = [{ expedientes: [{}, null], data: '2026-12-08', ocupados: [{ inicio: 10 * 60, fim: 10 * 60 + 30 }] }];
+    expect(faixaDoIntervalo(dias)).toEqual({ inicio: 7 * 60, fim: 20 * 60 });
+  });
+
+  it('domingo fechado com compromisso às 21:00 no Dia: 07 a 20 ampliado até as 22:00', () => {
+    const seg = Object.fromEntries(['seg', 'ter', 'qua', 'qui', 'sex', 'sab'].map((d) => [d, [['06:00', '17:00']]])) as never;
+    const dias = [{ expedientes: [seg], data: '2026-12-13', ocupados: [{ inicio: 21 * 60, fim: 21 * 60 + 30 }] }];
+    expect(diaFechado([seg], '2026-12-13')).toBe(true);
+    expect(faixaDoIntervalo(dias)).toEqual({ inicio: 7 * 60, fim: 22 * 60 });
+  });
+});

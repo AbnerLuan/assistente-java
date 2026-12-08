@@ -113,11 +113,6 @@ public class ConfigDoAtendimento {
 		return saida;
 	}
 
-	private @Nullable String modoGravado(long numeroId) {
-		return jdbc.sql("SELECT modo FROM atendimento_config WHERE numero_id = ?").param(numeroId).query(String.class).optional()
-				.orElse(null);
-	}
-
 	/** O término previsto do acompanhado (ISO local), nulo fora do modo acompanhado (spec X lote 3). */
 	public @Nullable String acompanhadoAte(long numeroId) {
 		return jdbc.sql("SELECT acompanhado_ate FROM atendimento_config WHERE numero_id = ?").param(numeroId).query(String.class)
@@ -138,7 +133,7 @@ public class ConfigDoAtendimento {
 		}
 	}
 
-		/** O número com papel 'comandos' (spec 27): no máximo um, pelo índice único da migração 0011. */
+	/** O número com papel 'comandos' (spec 27): no máximo um, pelo índice único da migração 0011. */
 	public Long numeroDeComandosId() {
 		return jdbc.sql("SELECT numero_id FROM atendimento_config WHERE papel = ?").param(COMANDOS).query(Long.class).optional()
 				.orElse(null);
@@ -185,13 +180,12 @@ public class ConfigDoAtendimento {
 			var valores = new ArrayList<Object>(campos.values());
 			// O acompanhado (sombra) dura uma semana a contar de quando o número entra nele; o modo nunca muda sozinho na data (DXL3.2)
 			if (campos.containsKey("modo")) {
-				boolean estavaEmSombra = "sombra".equals(modoGravado(numeroId));
-				boolean vaiParaSombra = "sombra".equals(campos.get("modo"));
-				if (vaiParaSombra && !estavaEmSombra) {
-					atribuicoes.add("acompanhado_ate = ?");
+				// Decidido no próprio UPDATE (o SET lê a linha antiga): dois PUTs ao mesmo tempo nunca deixam sombra sem data
+				if ("sombra".equals(campos.get("modo"))) {
+					atribuicoes.add("acompanhado_ate = CASE WHEN modo = 'sombra' THEN acompanhado_ate ELSE CAST(? AS timestamptz) END");
 					valores.add(Tempo.mais(Tempo.agora(relogio), Duration.ofDays(DIAS_DO_ACOMPANHADO)));
 				}
-				else if (!vaiParaSombra && estavaEmSombra) {
+				else {
 					atribuicoes.add("acompanhado_ate = NULL");
 				}
 			}

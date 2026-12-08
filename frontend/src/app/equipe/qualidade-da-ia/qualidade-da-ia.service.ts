@@ -41,11 +41,11 @@ export class QualidadeDaIaService {
     this.carregarTermino();
   }
 
-  // Só informa: se a lista não vier, a linha do término fica de fora e o resto da aba segue
+  // Se a lista não vier, a linha do término fica de fora, o resto da aba segue e a tela avisa
   private carregarTermino(): void {
     this.http.get<ModoDoNumero[]>('/api/atendimento/modos', { context: this.acesso.httpContext() }).pipe(takeUntilDestroyed(this.destruida)).subscribe({
       next: (lista) => this.termino.set(Object.fromEntries(lista.map((m) => [m.numero_id, m.acompanhado_ate ?? null]))),
-      error: () => undefined,
+      error: () => this.erro.set('Não foi possível carregar o término do acompanhado.'),
     });
   }
 
