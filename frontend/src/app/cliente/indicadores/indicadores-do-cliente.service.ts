@@ -13,8 +13,17 @@ export interface IndicadoresDoCliente {
   por_dia: { dia: string; conversas: number; respondidas_ia: number; respondidas_equipe: number }[];
   resolvidas_pela_ia: { ligada: boolean; conversas: number; resolvidas: number; taxa: number | null };
   // total = passagens; conversas = as conversas distintas que passaram (11 passagens em 5 conversas)
-  transferencias: { total: number; conversas?: number; por_motivo: { motivo: string; texto: string; total: number }[] };
+  transferencias: {
+    total: number;
+    conversas?: number;
+    por_motivo: { motivo: string; texto: string; total: number }[];
+    // Spec X lote 3 (DXL3.5): a equipe escreveu ou assumiu pelo painel; não é passagem
+    assumidas_pela_equipe?: { total: number; conversas: number };
+  };
   espera_apos_transferencia: { mediana_s: number | null; amostras: number };
+  // Spec X lote 3 (DXL3.8): do período; null com a função desligada ou com um número escolhido (contam o cliente inteiro)
+  retomadas?: { enviadas: number; responderam: number } | null;
+  avaliacoes?: { marcados: number; pre_agendados: number } | null;
 }
 
 export interface PorAtendente {

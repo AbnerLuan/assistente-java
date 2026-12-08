@@ -425,6 +425,11 @@ interface Destaque {
             <div class="otz-secao__cabecalho">
               <h2 class="otz-secao__titulo" id="titulo-transferencias">Transferências por motivo</h2>
             </div>
+            @if (d.transferencias.assumidas_pela_equipe?.total) {
+              <p class="indicadores__nota" data-assumidas>
+                A equipe assumiu sem a IA passar: {{ inteiro(d.transferencias.assumidas_pela_equipe?.total ?? 0) }}
+              </p>
+            }
             @if (!d.transferencias.total) {
               <div class="otz-estado">
                 <p class="otz-estado__texto">Nenhuma conversa passou para um colaborador neste período.</p>

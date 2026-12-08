@@ -18,6 +18,7 @@ import {
   AtendimentoDoCliente,
   ComoResponde,
   ConfigurarService,
+  RetomadaDoCliente,
   FUSOS_DO_BRASIL,
   GravacaoDoAtendimento,
   HorarioDoCliente,
@@ -41,6 +42,8 @@ import { AntesDeConectar } from './antes-de-conectar';
 import { SeletorDeNumero } from './seletor-de-numero';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 import { ROTULO_DO_COMO_RESPONDE } from './rotulos-do-cliente';
+import { textoDoMotivo } from '../numeros/numero/motivo-ia';
+import { linhaDoAcompanhado, linhasDaRetomada } from './estado-da-ia';
 
 const MODOS_ESCOLHIDOS: ComoResponde[] = [
   'ia_primeiro',
@@ -52,7 +55,7 @@ const LIMITE_INSTRUCOES = 4000;
 const LIMITE_MENSAGEM = 500;
 
 // Spec G2: as etapas fixas, na ordem da tela. O nome vai em ?etapa=; o número (?passo=) continua valendo.
-export type Etapa = 'como' | 'sabe' | 'horario' | 'mensagens' | 'ignorados';
+export type Etapa = 'como' | 'sabe' | 'horario' | 'mensagens' | 'ignorados' | 'retomada';
 export const ETAPAS: { nome: Etapa; rotulo: string }[] = [
   { nome: 'como', rotulo: 'Como responde' },
   { nome: 'sabe', rotulo: 'O que a IA sabe' },
@@ -60,6 +63,8 @@ export const ETAPAS: { nome: Etapa; rotulo: string }[] = [
   { nome: 'mensagens', rotulo: 'Mensagens' },
   // Spec G3: a lista de contatos que a IA não responde; guarda sozinha (sem Salvar da etapa) e só abre fora do modo guiado
   { nome: 'ignorados', rotulo: 'Números ignorados' },
+  // Spec X lote 3 (DXL3.4): só leitura; só abre fora do modo guiado e com a função da retomada ligada
+  { nome: 'retomada', rotulo: 'Retomada' },
 ];
 const FUSO_PADRAO = 'America/Sao_Paulo';
 // Marca na fotografia do "salvo" quando a base da tela é sugestão do cadastro: nunca igual ao que a tela tem
@@ -258,12 +263,15 @@ export function erroAmigavel(erro: unknown): string {
       }
       @if (outrosNumeros().length > 0 && !acompanhado()) {
         <div class="cliente-troca" data-copiar>
+          @if (somenteLeitura()) {
+            <p class="otz-kpi__referencia" data-so-leitura>{{ dicaSoLeitura }}</p>
+          }
           @if (!confirmandoCopia()) {
             <button
               type="button"
               class="otz-botao otz-botao--secundario cliente-alvo"
               data-copiar-abrir
-              [disabled]="alteracoesPendentes()"
+              [disabled]="alteracoesPendentes() || somenteLeitura()"
               (click)="confirmandoCopia.set(true)"
             >
               Copiar a configuração de outro número
@@ -287,7 +295,7 @@ export function erroAmigavel(erro: unknown): string {
                 type="button"
                 class="otz-botao cliente-alvo"
                 data-copiar-confirmar
-                [disabled]="copiando()"
+                [disabled]="copiando() || somenteLeitura()"
                 (click)="copiar()"
               >
                 {{ copiando() ? 'Copiando…' : 'Copiar' }}
@@ -395,8 +403,11 @@ export function erroAmigavel(erro: unknown): string {
           @case (1) {
             <section class="otz-card" aria-labelledby="cfg-como" data-passo="como">
               <h2 class="otz-secao__titulo" id="cfg-como">Como a IA responde</h2>
+              @if (fraseDaIa(); as frase) {
+                <p class="otz-kpi__referencia" data-estado-da-ia>A IA responde neste número? {{ frase }}</p>
+              }
               @if (acompanhado()) {
-                <p data-acompanhado>{{ rotulos['acompanhado'].texto }}</p>
+                <p data-acompanhado>{{ linhaDoAcompanhado() }}</p>
               } @else {
                 <div class="cliente-lista" role="radiogroup" aria-labelledby="cfg-como">
                   @for (m of modos; track m) {
@@ -541,6 +552,14 @@ export function erroAmigavel(erro: unknown): string {
               }
             </section>
           }
+          @case (6) {
+            <section class="otz-card" aria-labelledby="cfg-retomada" data-passo="retomada">
+              <h2 class="otz-secao__titulo" id="cfg-retomada">Retomada</h2>
+              @for (linha of linhasDaRetomada(); track linha) {
+                <p data-retomada-linha>{{ linha }}</p>
+              }
+            </section>
+          }
           @default {
             <section class="otz-card" aria-labelledby="cfg-mensagens" data-passo="mensagens">
               <h2 class="otz-secao__titulo" id="cfg-mensagens">Mensagens e avisos</h2>
@@ -611,7 +630,8 @@ export function erroAmigavel(erro: unknown): string {
                   type="submit"
                   class="otz-botao cliente-alvo"
                   data-salvar
-                  [disabled]="salvando()"
+                  [disabled]="salvando() || somenteLeitura()"
+                  [attr.title]="somenteLeitura() ? dicaSoLeitura : null"
                 >
                   {{ salvando() ? 'Salvando…' : 'Salvar' }}
                 </button>
@@ -621,7 +641,8 @@ export function erroAmigavel(erro: unknown): string {
                 type="submit"
                 class="otz-botao cliente-alvo"
                 data-salvar
-                [disabled]="salvando()"
+                [disabled]="salvando() || !sujaAgora() || somenteLeitura()"
+                [attr.title]="somenteLeitura() ? dicaSoLeitura : null"
               >
                 {{ salvando() ? 'Salvando…' : 'Salvar' }}
               </button>
@@ -634,6 +655,9 @@ export function erroAmigavel(erro: unknown): string {
               >
                 Descartar alterações
               </button>
+              @if (somenteLeitura()) {
+                <span class="otz-kpi__referencia" data-so-leitura-salvar>{{ dicaSoLeitura }}</span>
+              }
             }
           </div>
         }
@@ -659,7 +683,11 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
 
   protected readonly passo = signal(1);
   // No modo guiado só as quatro etapas do passo a passo; a dos números ignorados abre depois do primeiro salvar
-  protected readonly abas = computed(() => (this.guiado() ? ETAPAS.slice(0, this.total) : ETAPAS));
+  protected readonly abas = computed(() =>
+    this.guiado()
+      ? ETAPAS.slice(0, this.total)
+      : ETAPAS.filter((e) => e.nome !== 'retomada' || this.retomada() !== null),
+  );
   // Modo guiado (D5): enquanto a IA nunca foi salva (o passo "revisar as instruções" do Início ainda aberto)
   protected readonly guiado = computed(() => iaPorConfigurar(this.painel.painel()));
   protected readonly pendente = signal<number | null>(null);
@@ -673,6 +701,24 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
 
   protected readonly como = signal<ComoResponde>('ia_primeiro');
   protected readonly acompanhado = signal(false);
+  // Spec X lote 3: o término previsto do acompanhado e a retomada em leitura, como o servidor mandou
+  private readonly acompanhadoAte = signal<string | null>(null);
+  protected readonly retomada = signal<RetomadaDoCliente | null>(null);
+  protected readonly linhasDaRetomada = computed(() => {
+    const r = this.retomada();
+    return r ? linhasDaRetomada(r) : [];
+  });
+  protected readonly linhaDoAcompanhado = computed(() =>
+    linhaDoAcompanhado(this.acompanhadoAte(), this.fuso()),
+  );
+  protected readonly dicaSoLeitura = 'Só leitura: passe a editar para salvar.';
+  // No "Ver como" só leitura nada se grava (o servidor também recusa)
+  protected readonly somenteLeitura = computed(() => this.painel.painel()?.ver_como?.modo === 'ver');
+  // A mesma frase de Início e de Meu WhatsApp: a do servidor, ou o texto do motivo
+  protected readonly fraseDaIa = computed(() => {
+    const ia = this.painel.iaDoNumero(this.numeroId());
+    return ia ? textoDoMotivo(ia.motivo, null, ia.frase) : null;
+  });
   protected readonly instrucoes = signal('');
   // A base em seções (I4); o servidor guarda o texto composto (informacoes)
   protected readonly textos = signal<TextosDaBase>(lerBase(''));
@@ -722,8 +768,9 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
     fraseDoHorario(this.acompanhado() ? 'acompanhado' : this.como()),
   );
   protected readonly resumo = resumoDoDia;
-  protected readonly naEtapaDosIgnorados = computed(
-    () => ETAPAS[this.passo() - 1].nome === 'ignorados',
+  // Os números ignorados guardam sozinhos e a retomada é só leitura: nenhuma das duas tem Salvar
+  protected readonly naEtapaDosIgnorados = computed(() =>
+    ['ignorados', 'retomada'].includes(ETAPAS[this.passo() - 1].nome),
   );
   protected readonly mensagemVazia = computed(
     () =>
@@ -835,6 +882,11 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
   private aplicar(c: AtendimentoDoCliente, preservarSabe = false): void {
     // Só o GET traz os exemplos; a resposta de uma gravação ou da cópia não os apaga
     if (c.exemplos_das_secoes) this.exemplosDoModelo.set(c.exemplos_das_secoes);
+    // Só o GET traz a retomada; a resposta de uma gravação ou da cópia não a apaga
+    if (c.retomada !== undefined) {
+      this.retomada.set(c.retomada);
+      if (c.retomada === null && ETAPAS[this.passo() - 1].nome === 'retomada') this.passo.set(1);
+    }
     if (!preservarSabe) this.ultima = c;
     else if (this.ultima)
       this.ultima = {
@@ -858,6 +910,7 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
   private aplicarEtapa(c: AtendimentoDoCliente, etapa: Etapa): void {
     if (etapa === 'como') {
       this.acompanhado.set(c.como_responde === 'acompanhado');
+      this.acompanhadoAte.set(c.acompanhado_ate ?? null);
       if (c.como_responde !== 'acompanhado') this.como.set(c.como_responde);
     } else if (etapa === 'sabe') {
       this.instrucoes.set(c.instrucoes ?? '');
@@ -878,6 +931,7 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
       horario: JSON.stringify([this.horarioParaGravar(), this.fuso()]),
       mensagens: JSON.stringify([this.mensagemAoPassar(), this.avisarMin()]),
       ignorados: '',
+      retomada: '',
     };
   }
 
@@ -976,7 +1030,7 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
   // Guiado: grava tudo no fim. Livre: grava só os campos da etapa aberta; as outras ficam como estão no servidor.
   private salvar(depois?: () => void): void {
     const etapa = ETAPAS[this.passo() - 1].nome;
-    if (etapa === 'ignorados') return;
+    if (etapa === 'ignorados' || etapa === 'retomada') return;
     this.tentouSalvar.set(true);
     const guiado = this.guiado();
     const incluir = (e: Etapa): boolean => guiado || e === etapa;

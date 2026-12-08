@@ -11,6 +11,7 @@ import { AbasDaFicha } from '../abas-da-ficha';
 import { EquipeService } from '../equipe.service';
 import { AcessoNaFicha } from './acesso-na-ficha';
 import { QualidadeDaIaService } from './qualidade-da-ia.service';
+import { agoraNoFuso, diaEMes } from '../../cliente/estado-da-ia';
 
 // Os modos em que o número responde aos contatos de verdade
 const MODOS_QUE_RESPONDEM: ModoAtendimento[] = ['ia_primeiro', 'humano_primeiro', 'so_fora_do_horario'];
@@ -160,6 +161,9 @@ const MOTIVO_MAXIMO = 500;
               <li class="qia__numero" [attr.data-numero]="n.id">
                 <strong>{{ n.apelido }}</strong>
                 <span data-modo-do-numero>{{ rotuloDoModo(dados.modos()[n.id]) }}</span>
+                @if (dados.modos()[n.id] === 'sombra' && terminoDoNumero(n.id); as termino) {
+                  <span class="otz-campo__ajuda" data-termino>{{ termino }}</span>
+                }
                 @if (dados.modos()[n.id] === 'sombra') {
                   <button type="button" class="otz-botao otz-botao--secundario" data-acao="desligar-modo" [disabled]="!podeEditar() || dados.salvando() !== null"
                     (click)="mudar(n.id, n.apelido, 'desligado')">Desligar o modo acompanhado</button>
@@ -231,6 +235,14 @@ export class QualidadeDaIaDoCliente {
   // Spec 37, D3: a nota digitada e não gravada da tela de Sugestões vale para quem sai da aba
   alteracoesPendentes(): boolean {
     return this.sombraPage()?.alteracoesPendentes() ?? false;
+  }
+
+  // Spec X lote 3 (DXL3.2): "termina em dd/mm" enquanto vale, "venceu em dd/mm" depois (o modo não muda sozinho)
+  protected terminoDoNumero(numeroId: number): string | null {
+    const ate = this.dados.termino()[numeroId];
+    const data = diaEMes(ate);
+    if (!ate || !data) return null;
+    return ate > agoraNoFuso('America/Sao_Paulo') ? `termina em ${data}` : `venceu em ${data}`;
   }
 
   protected rotuloDoModo(modo: ModoAtendimento | undefined): string {

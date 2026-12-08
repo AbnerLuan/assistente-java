@@ -244,11 +244,11 @@ describe('CAU5.4.4: o passo "a IA responde" do Início', () => {
   it('modo desligado: mostra o motivo e o botão leva a Configurar a IA', async () => {
     const el = await abrirInicio(
       [numero(1, 'Recepção')],
-      painel({ ia_por_numero: [ia(1, { responde: false, motivo: 'desligado', frase: 'Não: modo Desligado' })] }),
+      painel({ ia_por_numero: [ia(1, { responde: false, motivo: 'desligado', frase: 'Não: a IA está pausada' })] }),
     );
     const passo = el.querySelector('[data-passo="ia"]')!;
     expect(passo.getAttribute('data-feito')).toBe('false');
-    expect(texto(passo.querySelector('[data-apoio-do-passo="ia"]'))).toBe('Não: modo Desligado');
+    expect(texto(passo.querySelector('[data-apoio-do-passo="ia"]'))).toBe('Não: a IA está pausada');
     expect(passo.querySelector('[data-acao-do-passo]')!.getAttribute('href')).toBe('/cliente/configurar');
   });
 
@@ -308,7 +308,7 @@ describe('CAU5.4.5: o selo da conversa cruza a conversa com o número', () => {
   });
 
   it('a lista de conversas mostra "IA pausada neste número" no número que não responde', async () => {
-    preparar(painel({ ia_por_numero: [ia(1), ia(2, { responde: false, motivo: 'desligado', frase: 'Não: modo Desligado' })] }));
+    preparar(painel({ ia_por_numero: [ia(1), ia(2, { responde: false, motivo: 'desligado', frase: 'Não: a IA está pausada' })] }));
     fixture = TestBed.createComponent(ConversasPage);
     fixture.detectChanges();
     await estabilizar(fixture, 2);
@@ -329,7 +329,7 @@ describe('CAU5.4.5: o selo da conversa cruza a conversa com o número', () => {
     });
     for (const r of http.match((r) => r.url === '/api/atendimento/conversas')) r.flush([conversa(1, 1), conversa(2, 2)]);
     for (const r of http.match('/api/numeros')) r.flush([numero(1, 'Recepção'), numero(2, 'Dra. Ana')]);
-    for (const r of http.match('/api/cliente/painel')) r.flush(painel({ ia_por_numero: [ia(1), ia(2, { responde: false, motivo: 'desligado', frase: 'Não: modo Desligado' })] }));
+    for (const r of http.match('/api/cliente/painel')) r.flush(painel({ ia_por_numero: [ia(1), ia(2, { responde: false, motivo: 'desligado', frase: 'Não: a IA está pausada' })] }));
     await estabilizar(fixture);
     const el = fixture.nativeElement as HTMLElement;
     const selos = Array.from(el.querySelectorAll('[data-conversa]')).map((c) => texto(c.querySelector('[data-situacao]')));
@@ -371,7 +371,7 @@ describe('painel do cliente: a releitura forçada mantém o painel em qualquer e
 
 describe('CAU5.4.6: Meu WhatsApp mostra a frase da IA uma vez por número', () => {
   it('cada cartão tem "A IA responde neste número? <frase>" uma vez, com a frase do servidor', async () => {
-    preparar(painel({ menu: ['inicio', 'whatsapp', 'conta'], ia_por_numero: [ia(1), ia(2, { responde: false, motivo: 'desligado', frase: 'Não: modo Desligado' })] }));
+    preparar(painel({ menu: ['inicio', 'whatsapp', 'conta'], ia_por_numero: [ia(1), ia(2, { responde: false, motivo: 'desligado', frase: 'Não: a IA está pausada' })] }));
     fixture = TestBed.createComponent(WhatsappPage);
     fixture.detectChanges();
     await estabilizar(fixture, 2);
@@ -379,7 +379,7 @@ describe('CAU5.4.6: Meu WhatsApp mostra a frase da IA uma vez por número', () =
     http.expectOne('/api/conta').flush({ prefixo_conexao: 'atend-' });
     http.expectOne('/api/conta/termos').flush([]);
     http.expectOne('/api/conta/aceites').flush([]);
-    http.match('/api/cliente/painel').forEach((r) => r.flush(painel({ menu: ['inicio', 'whatsapp', 'conta'], ia_por_numero: [ia(1), ia(2, { responde: false, motivo: 'desligado', frase: 'Não: modo Desligado' })] })));
+    http.match('/api/cliente/painel').forEach((r) => r.flush(painel({ menu: ['inicio', 'whatsapp', 'conta'], ia_por_numero: [ia(1), ia(2, { responde: false, motivo: 'desligado', frase: 'Não: a IA está pausada' })] })));
     await estabilizar(fixture, 2);
     const el = fixture.nativeElement as HTMLElement;
     const frases = Array.from(el.querySelectorAll('[data-ia-frase]')).map((f) => texto(f));

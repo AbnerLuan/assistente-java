@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ConfigAtendimento, ModoAtendimento, Numero, ResumoSugestoes } from '../../core/api';
+import { ConfigAtendimento, ModoAtendimento, ModoDoNumero, Numero, ResumoSugestoes } from '../../core/api';
 import { periodoDoFiltro } from '../../atendimento/indicadores/indicadores.service';
 import { mensagemErro } from '../../shared/erro';
 import { AcessoNaFicha } from './acesso-na-ficha';
@@ -17,6 +17,8 @@ export class QualidadeDaIaService {
 
   readonly numeros = signal<Numero[]>([]);
   readonly modos = signal<Record<number, ModoAtendimento>>({});
+  // O término previsto do acompanhado por número (ISO local), de GET /api/atendimento/modos; nulo fora dele
+  readonly termino = signal<Record<number, string | null>>({});
   readonly semana = signal<ResumoSugestoes | null>(null);
   readonly erro = signal<string | null>(null);
   readonly salvando = signal<number | null>(null);
@@ -36,6 +38,15 @@ export class QualidadeDaIaService {
       },
       error: (e: unknown) => this.erro.set(mensagemErro(e, 'Não foi possível carregar os números do cliente.')),
     });
+    this.carregarTermino();
+  }
+
+  // Só informa: se a lista não vier, a linha do término fica de fora e o resto da aba segue
+  private carregarTermino(): void {
+    this.http.get<ModoDoNumero[]>('/api/atendimento/modos', { context: this.acesso.httpContext() }).pipe(takeUntilDestroyed(this.destruida)).subscribe({
+      next: (lista) => this.termino.set(Object.fromEntries(lista.map((m) => [m.numero_id, m.acompanhado_ate ?? null]))),
+      error: () => undefined,
+    });
   }
 
   // Liga (sombra) ou desliga o modo acompanhado: a rota de sempre da configuração do número, pelo acesso de editar (a auditoria do cliente grava a escrita)
@@ -47,6 +58,7 @@ export class QualidadeDaIaService {
       next: (c) => {
         this.salvando.set(null);
         this.modos.update((m) => ({ ...m, [numeroId]: c.modo }));
+        this.carregarTermino();
         depois?.();
       },
       error: (e: unknown) => {
