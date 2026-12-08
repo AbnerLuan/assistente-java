@@ -103,11 +103,11 @@ public class EtapasDaAtivacao {
 				+ "LEFT JOIN atendimento_config c ON c.numero_id = n.id WHERE n.ativo ORDER BY n.principal DESC, n.id")
 				.query((rs, i) -> new Numero(rs.getString("status"), rs.getString("modo"), rs.getBoolean("principal"))).list();
 		boolean conectado = numeros.stream().anyMatch(n -> "conectado".equals(n.status()));
-		// "acompanhado" e "respondendo" contam só em número conectado: modo configurado antes de conectar não encerra nada
-		boolean iaResponde = numeros.stream().anyMatch(n -> "conectado".equals(n.status()) && respondeComIa(n.modo()));
+		// As etapas 5 e 6 olham só o modo, não a conexão: uma conta que já tem a IA respondendo e cujo número cai por um tempo não volta ao "estamos configurando"
+		boolean iaResponde = numeros.stream().anyMatch(n -> respondeComIa(n.modo()));
 		Numero principal = numeros.isEmpty() ? null : numeros.getFirst();
 		String acompanhada = FALTA;
-		if (principal != null && "conectado".equals(principal.status())) {
+		if (principal != null) {
 			acompanhada = "sombra".equals(principal.modo()) ? ANDAMENTO : respondeComIa(principal.modo()) ? FEITO : FALTA;
 		}
 		var saida = new ArrayList<Etapa>();

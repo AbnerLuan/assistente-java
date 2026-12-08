@@ -92,9 +92,15 @@ class AtivacaoDoClienteTest extends BaseDoSuporte {
 	}
 
 	@Test
-	void caxl2_3_modo_configurado_antes_de_conectar_nao_conta() {
-		numeroComModo(B, 202, "desconectado", "ia_primeiro");
-		assertThat(estados(painel(tokenDeB))).containsExactly("feito", "falta", "falta", "falta", "falta", "falta");
+	void caxl2_3_numero_desconectado_em_modo_acompanhado_nao_tem_o_whatsapp_feito() {
+		numeroComModo(B, 202, "desconectado", "sombra");
+		assertThat(estados(painel(tokenDeB))).containsExactly("feito", "falta", "falta", "falta", "andamento", "falta");
+	}
+
+	@Test
+	void caxl2_3_conta_com_a_ia_respondendo_nao_volta_ao_estamos_configurando_se_o_numero_cair() {
+		numeroComModo(B, 203, "desconectado", "ia_primeiro");
+		assertThat(painel(tokenDeB).has("ativacao")).isFalse();
 	}
 
 	@Test
