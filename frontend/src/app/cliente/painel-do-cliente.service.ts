@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, map, of, shareReplay, tap } from 'rxjs';
 import { AuthService } from '../core/auth.service';
-import { ConexaoDoNumero, MotivoIa } from '../core/api';
+import { ConexaoDoNumero, EtapaDaAtivacao, MotivoIa } from '../core/api';
 
 // Spec P, D3: o modo do painel é do servidor (GET /api/cliente/painel); o front só obedece.
 export type ModoDoPainel = 'cliente' | 'operacao';
@@ -57,6 +57,8 @@ export interface PainelDoCliente {
   numeros_limite?: number | null;
   // Só no modo cliente; ausente em servidor anterior (a tela não decide nada sem ele).
   ia_por_numero?: IaDoNumero[];
+  // Spec X, lote 2: as seis etapas da ativação enquanto a IA não responde; ausente depois (o Início volta ao normal) ou em servidor anterior.
+  ativacao?: EtapaDaAtivacao[];
 }
 
 export const PAINEL_DE_OPERACAO: PainelDoCliente = {
@@ -89,6 +91,14 @@ export class PainelDoClienteService {
   readonly telasDaEquipe = signal(false);
   // U5 lote 2 (U4): a resposta da IA por número, para o selo da conversa e da lista
   readonly iaPorNumero = computed(() => this.painel()?.ia_por_numero ?? []);
+
+  // A conta ainda está sendo ativada pela equipe: o Início mostra o andamento e as telas que dependem do WhatsApp mostram um estado vazio só
+  readonly ativacao = computed(() => this.painel()?.ativacao ?? null);
+  // Um sinal só para "antes de conectar" (a etapa 4 da ativação): só vale com a lista presente; sem ela a conta já responde e cada tela segue o seu aviso de sempre
+  readonly antesDeConectar = computed(() => {
+    const etapas = this.ativacao();
+    return !!etapas && etapas.find((e) => e.etapa === 'whatsapp_conectado')?.estado !== 'feito';
+  });
 
   private pedido: Observable<PainelDoCliente> | null = null;
   private doToken: string | null = null;

@@ -322,6 +322,10 @@ const INTERVALO_DA_LISTA_MS = 15_000;
         } @else {
           <section class="otz-card" aria-labelledby="wa-novo" data-sem-numero tabindex="-1">
             <h2 class="otz-secao__titulo" id="wa-novo">Conectar o seu WhatsApp</h2>
+            @if (painel?.antesDeConectar()) {
+              <!-- Spec X, lote 2 (DXL2.5): só no painel do cliente (na equipe a lista da ativação não existe) -->
+              <p class="otz-kpi__referencia" data-na-conversa-de-ativacao>A gente faz isso junto com você na conversa de ativação</p>
+            }
             @if (termoPendente()) {
               <p class="otz-kpi__referencia" data-depois-do-termo>
                 Depois de aceitar o termo, você conecta o WhatsApp aqui, em 2 minutos.

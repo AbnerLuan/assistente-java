@@ -340,7 +340,7 @@ describe('Cadastro e termos (Z): E7, E8, E11, E12', () => {
     expect([...PASSOS_DO_CADASTRO]).toEqual([
       'Confirme seu e-mail.',
       'Conte sobre o seu negócio.',
-      'A gente libera o acesso e você conecta o WhatsApp.',
+      'A gente configura e conecta o WhatsApp junto com você.',
     ]);
     for (const arq of ['src/app/conta/cadastro.page.ts', 'src/app/shared/entrada/passos-do-cadastro.ts', 'src/app/conta/ativacao.page.ts']) {
       expect(await lerArquivo(arq), arq).not.toMatch(/clínica/i);

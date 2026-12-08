@@ -17,6 +17,7 @@ import { DadosCadastraisService } from './dados-cadastrais.service';
 import { NumerosService } from '../numeros/numeros.service';
 import { SeletorDeNumero } from './seletor-de-numero';
 import { AgendaNoInicio } from './agenda/agenda-no-inicio';
+import { AtivacaoNoInicio } from './ativacao-no-inicio';
 import { fraseDasPassagens } from '../atendimento/indicadores/formato';
 
 // O apoio do passo do termo para quem não é o responsável (W4): só ele aceita
@@ -128,7 +129,7 @@ export function fraseDoDestaque(n: number): string {
 // O Início do painel do cliente (spec P, D7): os números da promessa, com o atendimento fora do horário em destaque. Nunca em dólar.
 @Component({
   selector: 'app-inicio-do-cliente',
-  imports: [RouterLink, SeletorDeNumero, AgendaNoInicio],
+  imports: [RouterLink, SeletorDeNumero, AgendaNoInicio, AtivacaoNoInicio],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './cliente.css',
   styles: `
@@ -149,6 +150,13 @@ export function fraseDoDestaque(n: number): string {
     .inicio-passo .otz-botao .pi { margin-inline-start: var(--otz-space-2xs); }
   `,
   template: `
+    @if (ativacao(); as etapas) {
+      <!-- Spec X, lote 2: enquanto a equipe configura, o cliente só acompanha (nada de botão para tela que depende do WhatsApp) -->
+      <div class="cliente-cabecalho">
+        <h1 class="otz-cabecalho-pagina__titulo inicio-saudacao" data-saudacao-da-ativacao>Estamos configurando o seu atendimento</h1>
+      </div>
+      <app-ativacao-no-inicio [etapas]="etapas" [suporte]="suporte()" />
+    } @else {
     <div class="cliente-cabecalho">
       @if (passos()) {
         <h1 class="otz-cabecalho-pagina__titulo inicio-saudacao" data-saudacao>{{ saudacao() }}</h1>
@@ -390,6 +398,7 @@ export function fraseDoDestaque(n: number): string {
     } @else if (!erro()) {
       <div class="otz-estado" aria-busy="true"><p class="otz-estado__texto">Carregando…</p></div>
     }
+    }
   `,
 })
 export class InicioPage {
@@ -420,6 +429,7 @@ export class InicioPage {
   );
   protected readonly responsavel = computed(() => this.painel.painel()?.responsavel === true);
   protected readonly suporte = computed(() => this.painel.painel()?.suporte ?? null);
+  protected readonly ativacao = this.painel.ativacao;
   // O cartão some quando os passos conferíveis estão feitos (o servidor manda null) ou quando a pessoa o dispensa
   protected readonly passos = computed(() =>
     this.dispensado() ? null : (this.painel.painel()?.primeiros_passos ?? null),

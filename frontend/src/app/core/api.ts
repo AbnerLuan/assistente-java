@@ -1229,6 +1229,22 @@ export interface FichaCadastro {
 // aplicar_modelo: o cliente não recebeu o modelo do segmento; preencher_servicos: o modelo foi aplicado e falta "Serviços e preços" (U13)
 export type ProximoPassoDaEquipe = 'aplicar_modelo' | 'preencher_servicos';
 
+// Spec X, lote 2: as seis etapas da ativação feita pela equipe (o cliente acompanha). As duas manuais (servicos_conferidos e conversa_de_ativacao) a equipe marca; o resto o servidor calcula.
+export type CodigoDaEtapa =
+  | 'cadastro_aprovado'
+  | 'servicos_conferidos'
+  | 'conversa_de_ativacao'
+  | 'whatsapp_conectado'
+  | 'primeira_semana_acompanhada'
+  | 'ia_respondendo';
+export type EstadoDaEtapa = 'falta' | 'andamento' | 'feito';
+export interface EtapaDaAtivacao {
+  etapa: CodigoDaEtapa;
+  estado: EstadoDaEtapa;
+  // Só na conversa de ativação, quando a equipe combinou data e hora
+  marcada_para?: string | null;
+}
+
 // Spec U14: a contagem de contas com a base em bloco único (a lista de clientes da equipe)
 export interface BasesEmBlocoUnico {
   total: number;
@@ -1240,6 +1256,7 @@ export interface FichaDoCliente {
   cliente: { id: number; nome: string; situacao: string; criado_em: string | null };
   cadastro?: FichaCadastro | null;
   proximo_passo?: ProximoPassoDaEquipe | null;
+  ativacao?: EtapaDaAtivacao[] | null;
   // Spec U14: os números cuja base ainda é um texto só em "Outras informações" (só id e apelido)
   bases_em_bloco_unico?: { numero_id: number; apelido: string | null }[];
   conta: FichaConta | null;
@@ -1380,6 +1397,7 @@ export interface FichaDoCadastro extends ResumoDoCadastro {
   // Spec K1: quem aprovou (nome do membro) e o próximo passo da equipe (null quando não há)
   aprovado_por?: string | null;
   proximo_passo?: ProximoPassoDaEquipe | null;
+  ativacao?: EtapaDaAtivacao[] | null;
   recusado_em: string | null;
   motivo_da_recusa: string | null;
   respostas: RespostasDoFormulario;

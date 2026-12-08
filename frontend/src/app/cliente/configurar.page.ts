@@ -37,6 +37,7 @@ import { iaPorConfigurar } from './depois-de-conectar';
 import { CresceComOTexto } from './cresce-com-o-texto';
 import { LembrarDosContatos } from './lembrar-dos-contatos';
 import { NumerosIgnorados } from './numeros-ignorados';
+import { AntesDeConectar } from './antes-de-conectar';
 import { SeletorDeNumero } from './seletor-de-numero';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 import { ROTULO_DO_COMO_RESPONDE } from './rotulos-do-cliente';
@@ -86,7 +87,7 @@ export function erroAmigavel(erro: unknown): string {
 // Configurar a IA (spec P, P2, D6): em passos curtos para o celular. Só os campos da D6; o resto da configuração é da equipe.
 @Component({
   selector: 'app-configurar-do-cliente',
-  imports: [RouterLink, EditorDeHorario, NumerosIgnorados, LembrarDosContatos, SeletorDeNumero, CresceComOTexto],
+  imports: [RouterLink, EditorDeHorario, NumerosIgnorados, LembrarDosContatos, SeletorDeNumero, CresceComOTexto, AntesDeConectar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:beforeunload)': 'avisarAoFecharAba($event)' },
   styleUrl: './cliente.css',
@@ -225,7 +226,10 @@ export function erroAmigavel(erro: unknown): string {
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">Configurar a IA</h1>
 
-    @if (semNumero()) {
+    @if (painel.antesDeConectar()) {
+      <!-- Spec X, lote 2 (DXL2.5): antes de conectar o WhatsApp, só a leitura do que a equipe já preencheu -->
+      <app-antes-de-conectar [numeroId]="numeroId()" [comLeitura]="true" />
+    } @else if (semNumero()) {
       <div class="otz-estado" data-sem-numero>
         <p class="otz-estado__titulo">Falta conectar o WhatsApp</p>
         <p class="otz-estado__texto">Depois disso você ajusta aqui como a IA responde.</p>

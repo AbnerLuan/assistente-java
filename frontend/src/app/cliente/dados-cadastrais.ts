@@ -184,7 +184,11 @@ export function faltantesDoBloco(
   bloco: BlocoDeDados,
   faltando: readonly string[] | undefined,
   tipo: string | null | undefined,
+  // Spec X, lote 2 (DXL2.7): o servidor lista o documento como faltando também quando ele existe e o dígito verificador não confere (dado antigo); aí o aviso é "inválido", não "falta"
+  documento?: string | null,
 ): string[] {
   const deste = CAMPOS_DO_BLOCO[bloco] as readonly string[];
-  return (faltando ?? []).filter((c) => deste.includes(c)).map((c) => rotuloDoFaltante(c, tipo));
+  return (faltando ?? [])
+    .filter((c) => deste.includes(c))
+    .map((c) => (c === 'documento' && !!documento ? 'CPF ou CNPJ inválido' : rotuloDoFaltante(c, tipo)));
 }

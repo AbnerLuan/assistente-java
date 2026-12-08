@@ -12,6 +12,7 @@ import {
 } from '../../atendimento/indicadores/indicadores.service';
 import { IndicadoresDaAgendaSecao } from '../agenda/indicadores-da-agenda';
 import { PainelDoClienteService } from '../painel-do-cliente.service';
+import { AntesDeConectar } from '../antes-de-conectar';
 import { IndicadoresDoClienteService } from './indicadores-do-cliente.service';
 
 const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
@@ -25,7 +26,7 @@ const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
 // equipe demora depois que a IA passa e, só para o responsável da conta, o que cada pessoa da equipe atendeu. Período (hoje, 7, 30 dias ou datas) e CSV. Tudo vem do servidor, só dos números dele.
 @Component({
   selector: 'app-indicadores-do-cliente-page',
-  imports: [RouterLink, MapaCalor, BarraProporcional, IndicadoresDaAgendaSecao],
+  imports: [RouterLink, MapaCalor, BarraProporcional, IndicadoresDaAgendaSecao, AntesDeConectar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -112,7 +113,10 @@ const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
       }
     </section>
 
-    @if (servico.erro(); as e) {
+    @if (painel.antesDeConectar()) {
+      <!-- Spec X, lote 2 (DXL2.5): sem número conectado não há grade de zeros -->
+      <app-antes-de-conectar />
+    } @else if (servico.erro(); as e) {
       <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="indicadores">
         <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ e }}</span>
         <button type="button" class="otz-botao otz-botao--secundario" (click)="carregar()">Tentar de novo</button>
@@ -255,7 +259,7 @@ const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
 })
 export class IndicadoresDoClientePage {
   protected readonly servico = inject(IndicadoresDoClienteService);
-  private readonly painel = inject(PainelDoClienteService);
+  protected readonly painel = inject(PainelDoClienteService);
 
   protected readonly presets = PRESETS;
   protected readonly inteiro = inteiro;

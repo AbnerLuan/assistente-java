@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { PainelDoClienteService } from './painel-do-cliente.service';
+import { AntesDeConectar } from './antes-de-conectar';
 import { SeletorDeNumero } from './seletor-de-numero';
 import { NumerosService } from '../numeros/numeros.service';
 import { TEXTO_MINIMO } from './texto-minimo';
@@ -47,7 +48,7 @@ const CHAVE_DO_FILTRO: Record<string, string[]> = {
 // Conversas (spec P, D4): as do próprio cliente, por situação, na língua do dono do negócio. A lista se atualiza sozinha.
 @Component({
   selector: 'app-conversas-do-cliente',
-  imports: [RouterLink, DatePipe, SeletorDeNumero],
+  imports: [RouterLink, DatePipe, SeletorDeNumero, AntesDeConectar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // As duas etiquetas da linha (IA pausada e a situação) ficam juntas e quebram sem estourar a largura (o cliente.css está no teto do orçamento)
   styleUrls: ['./cliente.css', './conversas.page.css'],
@@ -99,7 +100,10 @@ const CHAVE_DO_FILTRO: Record<string, string[]> = {
         <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ e }}</span>
       </div>
     }
-    @if (servico.carregando() && !servico.lista().length) {
+    @if (painel.antesDeConectar()) {
+      <!-- Spec X, lote 2 (DXL2.5): um sinal só para "antes de conectar" -->
+      <app-antes-de-conectar />
+    } @else if (servico.carregando() && !servico.lista().length) {
       <div class="otz-estado" aria-busy="true"><p class="otz-estado__texto">Carregando…</p></div>
     } @else if (!servico.lista().length && !servico.erro()) {
       <div class="otz-estado" data-vazio>

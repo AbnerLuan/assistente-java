@@ -20,7 +20,7 @@ import { DadosCadastraisDaEquipeComponent } from './dados-cadastrais-da-equipe';
 import { EquipeService } from './equipe.service';
 import { linhaDoAcesso } from './linha-do-acesso';
 import { AbasDaFicha } from './abas-da-ficha';
-import { ProximoPassoDaEquipe } from './proximo-passo-da-equipe';
+import { ProximoPassoDaEquipe, cartaoDoProximoPasso } from './proximo-passo-da-equipe';
 import { VerComoService } from './ver-como.service';
 import { nomeDoCliente } from '../core/nome-do-cliente';
 import { ETIQUETA_DA_SITUACAO } from './clientes.page';
@@ -153,8 +153,8 @@ const RESUMO_MAXIMO = 500;
         <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ e }}</span>
       </div>
     } @else if (ficha(); as f) {
-      @if (f.proximo_passo; as passo) {
-        <app-proximo-passo-da-equipe [clienteId]="clienteId" [nicho]="f.conta?.nicho ?? null" [comLinkDasRespostas]="false" [passo]="passo" />
+      @if (cartaoDoPasso(f.proximo_passo, f.ativacao)) {
+        <app-proximo-passo-da-equipe [clienteId]="clienteId" [nicho]="f.conta?.nicho ?? null" [comLinkDasRespostas]="false" [passo]="f.proximo_passo ?? null" [ativacao]="f.ativacao" />
       }
       @if (f.bases_em_bloco_unico?.length) {
         <div class="otz-mensagem otz-mensagem--alerta" role="status" data-aviso-bloco-unico>
@@ -374,6 +374,7 @@ const RESUMO_MAXIMO = 500;
   `,
 })
 export class FichaClientePage {
+  protected readonly cartaoDoPasso = cartaoDoProximoPasso;
   private readonly equipe = inject(EquipeService);
   private readonly destruida = inject(DestroyRef);
   protected etiquetaDaSituacao(situacao: string): string {

@@ -257,6 +257,6 @@ describe('CAU5.8.3 e CAU5.8.4 o responsável da conta no topo e em Minha conta; 
     expect(el.querySelector('[data-editar]')).toBeNull();
     const motivos = el.querySelectorAll('[data-sem-edicao]');
     expect(motivos.length).toBe(3);
-    for (const m of Array.from(motivos)) expect(texto(m)).toBe('A equipe edita estes dados pela ficha do cliente.');
+    for (const m of Array.from(motivos)) expect(texto(m)).toBe('Para editar pela equipe, use os dados cadastrais na ficha');
   });
 });

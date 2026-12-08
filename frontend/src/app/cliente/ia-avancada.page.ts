@@ -14,6 +14,7 @@ import { mensagemErro } from '../shared/erro';
 import { cotacaoDoDolar, dataHoraSp } from '../shared/formatos-da-equipe';
 import { formatarBrl } from '../shared/moeda';
 import { NumerosService } from '../numeros/numeros.service';
+import { AntesDeConectar } from './antes-de-conectar';
 import { SeletorDeNumero } from './seletor-de-numero';
 import { TextosDaIaSoLeitura } from './textos-da-ia-so-leitura';
 import {
@@ -44,7 +45,7 @@ const ROTULOS_DOS_AJUSTES: Record<string, string> = {
 // validação da configuração do número), "Modelo vN disponível" com a diferença e o "Aplicar" (só atualiza o que o cliente não mudou), ajustes próprios ao lado do padrão e o histórico.
 @Component({
   selector: 'app-ia-avancada',
-  imports: [Ajuda, SeletorDeNumero, TextosDaIaSoLeitura],
+  imports: [Ajuda, SeletorDeNumero, TextosDaIaSoLeitura, AntesDeConectar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">IA (avançado)</h1>
@@ -61,10 +62,7 @@ const ROTULOS_DOS_AJUSTES: Record<string, string> = {
         <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ e }}</span>
       </div>
     } @else if (semNumero()) {
-      <div class="otz-estado" data-sem-numero>
-        <p class="otz-estado__titulo">O cliente ainda não conectou um número</p>
-        <p class="otz-estado__texto">O agente nasce do modelo quando o número é criado.</p>
-      </div>
+      <app-antes-de-conectar />
     } @else if (agente(); as a) {
       @if (mensagem(); as m) {
         <div class="otz-mensagem otz-mensagem--sucesso" role="status" data-feito>

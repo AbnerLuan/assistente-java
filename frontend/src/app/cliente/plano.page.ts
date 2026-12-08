@@ -18,15 +18,26 @@ import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from '.
 
     @if (teste(); as t) {
       <section class="otz-card" aria-labelledby="plano-teste" data-teste>
-        <h2 class="otz-secao__titulo" id="plano-teste" data-teste-titulo>
+        <h2 class="otz-secao__titulo" id="plano-teste" data-teste-titulo>Seu teste</h2>
+        <p data-teste-ate>
           @if (t.dia !== null) {
-            Teste grátis: dia {{ t.dia }} de {{ t.total }}
+            Dia {{ t.dia }} de {{ t.total }} · termina em {{ t.termina }}
           } @else {
-            Teste grátis
+            Termina em {{ t.termina }}
           }
-        </h2>
-        <p data-teste-ate>O teste vai até {{ t.ate }}.</p>
-        @if (t.primeiraCobranca; as c) {
+        </p>
+        @if (t.plano) {
+          <p data-teste-plano>
+            Plano {{ t.plano }}@if (t.valor) {
+              · {{ t.valor }} por mês
+            }
+          </p>
+        }
+        @if (t.cobrancaAtiva === false) {
+          <p data-cobranca-nao-ativada>
+            A cobrança ainda não foi ativada. A gente fala com você antes do fim do teste.
+          </p>
+        } @else if (t.primeiraCobranca; as c) {
           <p data-primeira-cobranca>
             A primeira cobrança é em {{ c.dia }}, de {{ c.valor }}.
           </p>
@@ -73,7 +84,7 @@ import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from '.
       }
     </section>
 
-    @if (painel.painel()?.responsavel && cobranca.dados()) {
+    @if (veAssinatura() && cobranca.dados()) {
       <section class="otz-card" aria-labelledby="plano-assinatura" data-assinatura>
         <h2 class="otz-secao__titulo" id="plano-assinatura">Minha assinatura</h2>
         @if (cobranca.faixa(); as f) {
@@ -99,7 +110,7 @@ import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from '.
               <dt>Valor</dt>
               <dd data-valor>{{ reais(c.valor_centavos) }}</dd>
             }
-            @if (c.proximo_vencimento) {
+            @if (c.proximo_vencimento && c.cobranca_ativa !== false) {
               <dt>Próximo vencimento</dt>
               <dd data-vencimento>{{ dia(c.proximo_vencimento) }}</dd>
             }
@@ -127,7 +138,7 @@ import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from '.
           }
         }
       </section>
-    } @else if (painel.painel()?.responsavel && cobranca.semAssinatura()) {
+    } @else if (veAssinatura() && cobranca.semAssinatura()) {
       <section class="otz-card" aria-labelledby="plano-assinatura" data-assinatura data-sem-assinatura>
         <h2 class="otz-secao__titulo" id="plano-assinatura">Minha assinatura</h2>
         <p>Seu plano ainda não foi ativado.
@@ -189,6 +200,12 @@ export class PlanoPage {
     };
   });
 
+  // Plano e valor são do responsável; no "Ver como" a equipe vê o mesmo que ele vê, só para ler (spec X, lote 2, DXL2.6)
+  protected readonly veAssinatura = computed(() => {
+    const p = this.painel.painel();
+    return !!p && (p.responsavel || !!p.ver_como);
+  });
+
   protected readonly textoAlto = TEXTO_DO_USO_ALTO;
 
   // "3.000", com ponto de milhar (W1)
@@ -217,11 +234,20 @@ export class PlanoPage {
     const restantes = Math.round((fim - agora) / 86_400_000);
     // Teste estendido (mais de 30 dias a correr): não dá para dizer "dia X de 30"
     const dia = restantes > 29 ? null : Math.min(30, Math.max(1, 30 - restantes));
+    // Sem a assinatura ligada no Asaas a data é só um cálculo: não se diz "primeira cobrança" (spec X, lote 2)
     const primeiraCobranca =
-      c.proximo_vencimento && c.valor_centavos
+      c.cobranca_ativa === true && c.proximo_vencimento && c.valor_centavos
         ? { dia: this.dia(c.proximo_vencimento), valor: this.reais(c.valor_centavos) }
         : null;
-    return { dia, total: 30, ate: this.dia(c.teste_ate!), primeiraCobranca };
+    return {
+      dia,
+      total: 30,
+      termina: this.dia(c.teste_ate!).slice(0, 5),
+      plano: c.plano ?? null,
+      valor: c.valor_centavos ? this.reais(c.valor_centavos) : null,
+      cobrancaAtiva: c.cobranca_ativa,
+      primeiraCobranca,
+    };
   });
   protected readonly mes = computed(() => mesPorExtenso(this.usoService.uso()?.mes ?? ''));
   // Q1 (A5): a frase do uso diz só o mês ("em novembro"), sem o ano
