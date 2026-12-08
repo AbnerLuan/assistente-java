@@ -124,10 +124,29 @@ class RegrasDosDadosTest {
 		for (String campo : RegrasDosDados.OBRIGATORIOS) {
 			ficha.put(campo, "x");
 		}
+		// um CPF com dígito verificador válido (spec X, lote 2: documento inválido conta como falta)
+		ficha.put("documento", "52998224725");
 		assertThat(RegrasDosDados.OBRIGATORIOS).hasSize(15);
 		assertThat(RegrasDosDados.faltando(ficha)).isEmpty();
 		ficha.put("cep", "  ");
 		ficha.put("uf", null);
 		assertThat(RegrasDosDados.faltando(ficha)).containsExactly("cep", "uf");
+	}
+
+	/** Spec X, lote 2 (DXL2.7, CAXL2.7): o documento com dígito verificador inválido (dado antigo, como o 999.999.999-99 de teste) conta como faltando. */
+	@Test
+	void documento_com_digito_invalido_conta_como_faltando_e_o_valido_nao() {
+		var ficha = new LinkedHashMap<String, @Nullable String>();
+		for (String campo : RegrasDosDados.OBRIGATORIOS) {
+			ficha.put(campo, "x");
+		}
+		ficha.put("documento", "99999999999");
+		assertThat(RegrasDosDados.faltando(ficha)).containsExactly("documento");
+		ficha.put("documento", "52998224725");
+		assertThat(RegrasDosDados.faltando(ficha)).isEmpty();
+		ficha.put("documento", "11222333000181");
+		assertThat(RegrasDosDados.faltando(ficha)).isEmpty();
+		ficha.put("documento", "11222333000182");
+		assertThat(RegrasDosDados.faltando(ficha)).containsExactly("documento");
 	}
 }
