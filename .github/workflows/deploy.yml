@@ -442,6 +442,10 @@ jobs:
           [ "$(printf '{"usuario": "prova.membro", "senha": "%s"}' "$SENHA_PROVA" | docker exec -i "$J" curl -sS -m 4 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data-binary @- http://127.0.0.1:8000/api/auth/login)" = 200 ]             || falhou "o login do membro com usuário e senha não deu 200"
           [ "$(docker exec "$J" curl -sS -m 4 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"usuario": "prova.membro", "senha": "errada"}' http://127.0.0.1:8000/api/auth/login)" = 401 ]             || falhou "o login com senha errada não deu 401"
           [ "$(docker exec "$J" curl -sS -m 4 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"senha": "qualquer"}' http://127.0.0.1:8000/api/auth/login)" = 401 ]             || falhou "o login só com a senha (sem usuário) não deu 401"
+          # Spec vistoria X3: o pré-voo do deploy (a mesma imagem, o mesmo ambiente do banco) precisa funcionar: aplica as migrações como o dono e confere o isolamento
+          # como a aplicação, sem servidor web e sem tarefas de fundo. Roda num contêiner próprio (como na VPS, o `compose run`), não dentro do app de 512 MB.
+          # Aqui o banco já está migrado e conferido pela subida: sai com 0 e diz "pré-voo aprovado"
+          prevoo=$(docker run --rm --network "$REDE" --cpus 1 --memory 512m --entrypoint java -e ASSISTENTE_DB_URL="jdbc:postgresql://$P:5432/assistente_prova" -e ASSISTENTE_DB_USUARIO=prova_app -e ASSISTENTE_DB_SENHA="$PG_APP" -e ASSISTENTE_DB_DONO_USUARIO=prova_dono -e ASSISTENTE_DB_DONO_SENHA="$PG_DONO" "assistente-java:prova-$S" -Xmx192m -cp /app/assistente.jar -Dloader.main=br.com.confirmia.assistente.base.cliente.PreVooCli org.springframework.boot.loader.launch.PropertiesLauncher) && [[ $prevoo == *'pré-voo aprovado'* ]] || falhou "o PreVooCli não aprovou o banco da prova"
           # RSS do Java ocioso: abaixo de 80% de 512 MB (419430 kB)
           rss=$(docker exec "$J" awk '/VmRSS/ {print $2}' /proc/1/status)
           echo "RSS do Java ocioso: $((rss / 1024)) MB de 512 MB (limite de 80%: 409 MB)" | tee -a "$GITHUB_STEP_SUMMARY"

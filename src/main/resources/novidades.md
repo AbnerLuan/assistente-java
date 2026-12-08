@@ -1,5 +1,11 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-12-07 — Deploy mais seguro e aviso de queda mais rápido
+- Para: equipe
+- Antes de trocar a versão no ar, o deploy confere o banco de produção com a versão nova (migrações e isolamento por cliente). Se algo estiver errado, como uma tabela criada à mão sem isolamento, o deploy para ali e a versão que está no ar continua intacta.
+- Durante uma queda, quem acessa o painel ou o atendimento vê uma página "Voltamos em instantes" na marca Deu Retorno (as chamadas da API respondem o mesmo aviso). O monitor passa a rodar a cada minuto, para o serviço que reinicia em laço (5 reinícios ou mais) e avisa por e-mail em até 2 minutos.
+- O que fazer: pôr o monitor no cron a cada minuto e o número do suporte (SUPORTE_WHATSAPP) no .env do projeto; no healthchecks.io, período de 1 minuto e tolerância de 1 minuto (passo a passo em deploy/vps/README.md).
+
 ## 2026-12-07 — A conversa não rola mais a página inteira
 - Para: clientes e equipe
 - Na conversa aberta, só a lista de mensagens rola: o nome, os botões e o campo de resposta ficam parados, mesmo com a roda do mouse no começo ou no fim da lista e com o teclado do celular aberto. Antes, a página toda rolava junto e deixava um vazio enorme depois da última mensagem. Ao carregar as mensagens anteriores, você continua lendo no mesmo ponto.

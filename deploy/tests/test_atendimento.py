@@ -37,6 +37,8 @@ class CA19_3_ArquivosDoCaddy(unittest.TestCase):
     def test_CA19_3_3_o_caddyfile_difere_so_no_import_do_bloco(self):
         t = ler(CADDY / "Caddyfile")
         self.assertEqual(t.count(IMPORT), 1)
+        # Spec X4: o bloco tambem importa o snippet da pagina de manutencao (handle_errors), que nao e parte do miolo do estado
+        t = t.replace("\timport manutencao\n", "")
         com_503 = t.replace("\t" + IMPORT + "\n", LINHA_503)
         bloco = re.search(r"(?ms)^\{\$ATENDIMENTO_ENDERECO[^}]*\}\s*\{\s*\n(.*?)^\}", com_503).group(1)
         self.assertEqual(bloco, LINHA_503)
