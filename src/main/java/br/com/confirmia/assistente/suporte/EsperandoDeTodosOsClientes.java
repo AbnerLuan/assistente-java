@@ -12,12 +12,13 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.EsperandoAEquipe;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.equipe.cobranca.ContasDeTeste;
 import br.com.confirmia.assistente.base.equipe.suporte.LeituraEmCadaCliente;
 
 /**
  * A fila única "Esperando a equipe (todos os clientes)" (spec O, O4, CAO4.1): as conversas que a IA passou para a equipe e ainda não foram respondidas, de todos os clientes, a espera maior
  * primeiro. Só contagens e nomes de contato: nunca o texto de uma mensagem, o telefone, o motivo livre nem o {@code jid}. Cada cliente é lido dentro do contexto dele ({@link LeituraEmCadaCliente}),
- * então o RLS vale em cada leitura. Ficam de fora os contatos que a IA não responde (a lista do G3) e os bloqueados.
+ * então o RLS vale em cada leitura. Ficam de fora os contatos que a IA não responde (a lista do G3), os bloqueados e as contas que a equipe marcou como teste (X20).
  */
 @Component
 @NoPerfilAtendimento
@@ -35,8 +36,10 @@ public class EsperandoDeTodosOsClientes {
 
 	private final LeituraEmCadaCliente leitura;
 	private final JdbcClient jdbc;
+	private final ContasDeTeste contasDeTeste;
 
-	EsperandoDeTodosOsClientes(LeituraEmCadaCliente leitura, JdbcClient jdbc) {
+	EsperandoDeTodosOsClientes(LeituraEmCadaCliente leitura, JdbcClient jdbc, ContasDeTeste contasDeTeste) {
+		this.contasDeTeste = contasDeTeste;
 		this.leitura = leitura;
 		this.jdbc = jdbc;
 	}
@@ -55,13 +58,15 @@ public class EsperandoDeTodosOsClientes {
 
 	/** A fila de todos os clientes: o total, a contagem de cada cliente com fila e as conversas com o nome do cliente em cada linha. */
 	public Map<String, Object> fila() {
+		// Spec X, lote 6 (X20): a conta marcada como teste não entra na fila nem no total (o contador do menu); a ficha dela segue mostrando o "esperando agora"
+		var marcadas = contasDeTeste.ids();
 		var lido = leitura.ler(SITUACOES, this::lerDoCliente);
 		var porCliente = new ArrayList<Map<String, Object>>();
 		var conversas = new ArrayList<Map<String, Object>>();
 		long total = 0;
 		for (var cliente : lido.clientes()) {
 			DoCliente doCliente = cliente.valor();
-			if (doCliente.total() == 0) {
+			if (doCliente.total() == 0 || marcadas.contains(cliente.clienteId())) {
 				continue;
 			}
 			total += doCliente.total();

@@ -129,6 +129,40 @@ public class RepositorioDaCobranca {
 				.update();
 	}
 
+	/** A última mudança da marca de conta de teste: o que a equipe disse, quando e quem (nome do membro). */
+	public record MarcaDaConta(boolean marcada, String motivo, OffsetDateTime em, @Nullable String por) {
+	}
+
+	/** A marca de conta de teste do cliente (spec X, lote 6); vazio se o cliente não tem ativação (o da instalação) ou não existe. Só na camada da equipe. */
+	public Optional<Boolean> contaDeTeste(long clienteId) {
+		return jdbc.sql("SELECT conta_de_teste FROM equipe.ativacao WHERE cliente_id = ?").param(clienteId).query(Boolean.class).optional();
+	}
+
+	/** Os clientes marcados como conta de teste, pelo id. Só na camada da equipe. */
+	public List<Long> contasDeTeste() {
+		return jdbc.sql("SELECT cliente_id FROM equipe.ativacao WHERE conta_de_teste ORDER BY cliente_id").query(Long.class).list();
+	}
+
+	public void gravarContaDeTeste(long clienteId, boolean valor) {
+		jdbc.sql("UPDATE equipe.ativacao SET conta_de_teste = ? WHERE cliente_id = ?").params(valor, clienteId).update();
+	}
+
+	/** A linha da auditoria da marca (fica na camada da equipe: o cliente nunca a lê). */
+	public void registrarMarcaDaConta(long clienteId, boolean marcada, String motivo, long membroId) {
+		jdbc.sql("INSERT INTO equipe.historico_da_conta_de_teste (cliente_id, marcada, motivo, membro_id, em) VALUES (?, ?, ?, ?, ?)")
+				.params(clienteId, marcada, motivo, membroId, agora()).update();
+	}
+
+	public Optional<MarcaDaConta> ultimaMarca(long clienteId) {
+		return jdbc.sql(
+				"SELECT h.marcada, h.motivo, h.em, m.nome AS por FROM equipe.historico_da_conta_de_teste h LEFT JOIN equipe.membro m ON m.id = h.membro_id "
+						+ "WHERE h.cliente_id = ? ORDER BY h.id DESC LIMIT 1")
+				.param(clienteId)
+				.query((rs, i) -> new MarcaDaConta(rs.getBoolean("marcada"), rs.getString("motivo"), rs.getObject("em", OffsetDateTime.class),
+						rs.getString("por")))
+				.optional();
+	}
+
 	/** {@code ativo -> suspenso} ou {@code suspenso -> ativo}; falso se o cliente não está em {@code de} (pendente, encerrado ou já na outra situação). */
 	public boolean mudarSituacao(long clienteId, String de, String para) {
 		return Boolean.TRUE.equals(jdbc.sql("SELECT equipe.mudar_situacao_da_cobranca(?, ?, ?)").params(clienteId, de, para).query(Boolean.class).single());

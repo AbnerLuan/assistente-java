@@ -3,6 +3,7 @@ package br.com.confirmia.assistente.equipe;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.Objects;
 
 import org.springframework.beans.factory.ObjectProvider;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -287,5 +289,35 @@ class CobrancaDaEquipeController {
 		}
 		quem(sessao);
 		return servico.sincronizar(Objects.requireNonNull(id));
+	}
+
+	/**
+	 * Spec X, lote 6 (DX20.3): a equipe marca ou tira a marca de "conta de teste" (fora dos dias de teste e dos totais; nunca desliga função). Motivo obrigatório; repetir o estado atual não grava
+	 * histórico. Responde com a marca vigente.
+	 */
+	@PutMapping("/api/equipe/clientes/{id}/conta-de-teste")
+	@SoNoAtendimento
+	@ExigePermissao(funcao = CatalogoDePermissoes.EQUIPE)
+	@ComCorpoJson
+	Map<String, Object> marcarContaDeTeste(@PathVariable("id") String idBruto, HttpServletRequest requisicao,
+			@RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
+		var erros = new Erros();
+		long id = id(erros, idBruto);
+		var corpoJson = Pydantic.corpoJson(requisicao, erros);
+		var marcada = corpoJson == null ? null : ContaDeTesteMarcada.ler(corpoJson, erros);
+		erros.lancarSeHouver();
+		var lida = Objects.requireNonNull(marcada);
+		var resultado = cobranca.definirContaDeTeste(id, lida.contaDeTeste(), lida.motivo(), quem(sessao));
+		var saida = new LinkedHashMap<String, Object>();
+		saida.put("conta_de_teste", resultado.contaDeTeste());
+		saida.put("marca", resultado.marca().map(m -> {
+			var marca = new LinkedHashMap<String, Object>();
+			marca.put("marcada", m.marcada());
+			marca.put("motivo", m.motivo());
+			marca.put("em", m.em().toString());
+			marca.put("por", m.por());
+			return marca;
+		}).orElse(null));
+		return saida;
 	}
 }

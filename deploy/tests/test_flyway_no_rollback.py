@@ -228,7 +228,8 @@ class RollbackComSchemaAFrente(Troca):
 
 
 # Migracoes reservadas a uma frente que ainda nao entrou na main.
-MIGRACOES_RESERVADAS: set[int] = set()
+# 52 e 53: a V52 (acompanhado_ate, lote 3) e a V53 (anual no cartão, lote 4) são de outros PRs; os elos 54 -> 53 e 53 -> 52 só fecham quando elas entrarem na main (saem desta lista no merge).
+MIGRACOES_RESERVADAS: set[int] = {52, 53}
 
 
 class TabelaDeCompatibilidade(unittest.TestCase):
