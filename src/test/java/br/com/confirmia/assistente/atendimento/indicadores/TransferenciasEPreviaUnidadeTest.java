@@ -63,7 +63,7 @@ class TransferenciasEPreviaUnidadeTest {
 		assertThat(ContagemDeTransferencias.ROTULOS.keySet()).containsExactly("ia", "limite_hora", "erro_ia", "muitos_turnos",
 				"sem_telefone", "limite_custo", "nao_associado", "falha_cadastro", "pergunta_de_saude", "pre_agendamento", "atendente", "painel");
 		assertThat(ContagemDeTransferencias.ROTULOS).containsEntry("ia", "pedida pela empresa").containsEntry("atendente",
-				"o colaborador assumiu escrevendo").containsEntry("painel", "passada pelo painel").containsEntry("limite_hora",
+				"a equipe assumiu escrevendo").containsEntry("painel", "passada pelo painel").containsEntry("limite_hora",
 						"limite de respostas por hora")
 				.containsEntry("erro_ia", "falhas seguidas do sistema da empresa");
 		assertThat(ContagemDeTransferencias.ESPERAM_ATENDENTE).containsExactly("ia", "sistema");

@@ -26,7 +26,7 @@ public class ContagemDeTransferencias {
 	public static final String PELO_ATENDENTE = "atendente";
 	public static final String PELO_PAINEL = "painel";
 
-	/** Na ordem do painel: a pedida pela empresa, as automáticas, o colaborador e o painel. */
+	/** Na ordem do painel: a pedida pela empresa, as automáticas, a equipe e o painel. */
 	public static final Map<String, String> ROTULOS = rotulos();
 
 	/** As que deixam o cliente aguardando um atendente: entram na espera depois da transferência. */
@@ -36,7 +36,7 @@ public class ContagemDeTransferencias {
 		var m = new LinkedHashMap<String, String>();
 		m.put(POR_EMPRESA, "pedida pela empresa");
 		m.putAll(Transferencias.AUTOMATICAS);
-		m.put(PELO_ATENDENTE, "o colaborador assumiu escrevendo");
+		m.put(PELO_ATENDENTE, "a equipe assumiu escrevendo");
 		m.put(PELO_PAINEL, "passada pelo painel");
 		return Collections.unmodifiableMap(m);
 	}

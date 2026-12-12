@@ -454,7 +454,7 @@ class CenarioDosIndicadoresTest extends BaseDosIndicadores {
 				"falha_cadastro", "pergunta_de_saude", "pre_agendamento", "atendente", "painel");
 		assertThat(tr.path("por_motivo").get(1).path("rotulo").asString()).isEqualTo("limite de respostas por hora");
 		assertThat(tr.path("por_motivo").get(5).path("rotulo").asString()).isEqualTo("limite de custo do dia");
-		assertThat(tr.path("por_motivo").get(10).path("rotulo").asString()).isEqualTo("o colaborador assumiu escrevendo");
+		assertThat(tr.path("por_motivo").get(10).path("rotulo").asString()).isEqualTo("a equipe assumiu escrevendo");
 		assertThat(tr.path("por_motivo").get(9).path("rotulo").asString()).isEqualTo("pré-agendamento: a cliente quer marcar");
 	}
 

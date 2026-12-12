@@ -95,7 +95,7 @@
         "total" : 0
       }, {
         "motivo" : "atendente",
-        "rotulo" : "o colaborador assumiu escrevendo",
+        "rotulo" : "a equipe assumiu escrevendo",
         "total" : 0
       }, {
         "motivo" : "painel",
@@ -305,7 +305,7 @@
           "total" : 0
         }, {
           "motivo" : "atendente",
-          "rotulo" : "o colaborador assumiu escrevendo",
+          "rotulo" : "a equipe assumiu escrevendo",
           "total" : 0
         }, {
           "motivo" : "painel",
