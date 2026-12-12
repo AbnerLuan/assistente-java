@@ -38,6 +38,7 @@ class StatusDoPainelAtendimentoTest extends BaseDePainel {
 		assertThat(s.get("perfil").asString()).isEqualTo("ATENDIMENTO");
 		assertThat(s.get("numeros").get("conectados").asLong()).isEqualTo(1);
 		assertThat(s.get("numeros").get("ativos").asLong()).isEqualTo(2);
+		assertThat(s.get("numeros").get("desativados").asLong()).as("o C está desativado").isEqualTo(1);
 		assertThat(chaves(s.get("conversas"))).containsExactlyInAnyOrder("total", "autorizadas", "pendentes");
 		assertThat(s.get("conversas").get("total").asLong()).isEqualTo(1);
 	}
@@ -55,5 +56,18 @@ class StatusDoPainelAtendimentoTest extends BaseDePainel {
 		var s = corpo(obter("/api/status", tokenDoDono()));
 		assertThat(s.get("evolution").get("estado").isNull()).isTrue();
 		assertThat(s.get("numeros").get("ativos").asLong()).isZero();
+		assertThat(s.get("numeros").get("desativados").asLong()).isZero();
+	}
+
+	/** CAX14.4: dois números cadastrados, um desativado: o topo precisa de "1 conectado · 1 desativado", não de "1 de 1". */
+	@Test
+	void cax14_4_numeros_traz_conectados_ativos_e_desativados() {
+		principal("atend-teste");
+		numero("atend-b", "B", 0, 0, "conectado");
+		var n = corpo(obter("/api/status", tokenDoDono())).get("numeros");
+		assertThat(chaves(n)).containsExactlyInAnyOrder("conectados", "ativos", "desativados");
+		assertThat(n.get("ativos").asLong()).isEqualTo(1);
+		assertThat(n.get("desativados").asLong()).isEqualTo(1);
+		assertThat(n.get("conectados").asLong()).as("só o principal: o desativado conectado não entra").isEqualTo(1);
 	}
 }

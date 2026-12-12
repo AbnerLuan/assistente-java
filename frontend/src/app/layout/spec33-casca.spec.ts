@@ -189,6 +189,31 @@ describe('CA33.2 topo do ATENDIMENTO: números conectados', () => {
     f.destroy();
   });
 
+  // Spec X, lote 4 (CAX14.4): dois cadastrados, um desativado: nunca "1 de 1 números conectados"
+  it.each([
+    [{ conectados: 1, ativos: 1, desativados: 1 }, '1 conectado · 1 desativado'],
+    [{ conectados: 1, ativos: 2, desativados: 1 }, '1 conectado · 1 desconectado · 1 desativado'],
+    [{ conectados: 2, ativos: 2, desativados: 3 }, '2 conectados · 3 desativados'],
+    [{ conectados: 0, ativos: 0, desativados: 2 }, 'Nenhum número ativo · 2 desativados'],
+    [{ conectados: 1, ativos: 1, desativados: 0 }, '1 de 1 número conectado'],
+    [{ conectados: 1, ativos: 1 }, '1 de 1 número conectado'],
+  ])('CAX14_4_topo_com_desativados_%j', async (numeros, esperado) => {
+    comoEu(master());
+    const f = await abrir(status('ATENDIMENTO', { numeros }));
+    expect(txt(tagNumeros(f))).toBe(esperado);
+    f.destroy();
+  });
+
+  it('CAX14_4_com_desativado_e_tudo_conectado_continua_verde_e_com_ativo_fora_fica_erro', async () => {
+    comoEu(master());
+    let f = await abrir(status('ATENDIMENTO', { numeros: { conectados: 1, ativos: 1, desativados: 1 } }));
+    expect(tagNumeros(f)!.classList.contains('otz-tag--concluido')).toBe(true);
+    f.destroy();
+    f = await abrir(status('ATENDIMENTO', { numeros: { conectados: 1, ativos: 2, desativados: 1 } }));
+    expect(tagNumeros(f)!.classList.contains('otz-tag--erro')).toBe(true);
+    f.destroy();
+  });
+
   it('CA33_2_sem_a_funcao_numeros_e_texto_e_nao_link', async () => {
     comoEu(usuario({ conversas: 'ver' }));
     const f = await abrir(status('ATENDIMENTO', { numeros: { conectados: 2, ativos: 2 } }));
