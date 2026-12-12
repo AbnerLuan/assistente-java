@@ -187,6 +187,9 @@ jobs:
         run: python3 scripts/ci_shards.py particao 8
       # Spec 22a: formato do Java (Spotless/Eclipse, config/eclipse-formatter.xml). Só o shard 1 confere (os 4 veriam o
       # mesmo código); sem compilar nem subir runner a mais. Para corrigir: ./mvnw spotless:apply (aqui o plugin vai com as coordenadas completas: sem resolver o prefixo no Maven Central, que dava 429)
+      # O cache do ~/.m2 pode trazer a marca de falha (*.lastUpdated) de um download que levou 429; o Maven a respeita e nem tenta de novo
+      - name: Limpar marcas de download falho do cache do Maven
+        run: if [ -d ~/.m2/repository ]; then find ~/.m2/repository -name '*.lastUpdated' -delete; fi
       - name: Formato do Java (spotless:check)
         if: matrix.shard == 1
         run: ./mvnw -q -B com.diffplug.spotless:spotless-maven-plugin:3.12.0:check
@@ -244,6 +247,9 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
+      # O cache do ~/.m2 pode trazer a marca de falha (*.lastUpdated) de um download que levou 429; o Maven a respeita e nem tenta de novo
+      - name: Limpar marcas de download falho do cache do Maven
+        run: if [ -d ~/.m2/repository ]; then find ~/.m2/repository -name '*.lastUpdated' -delete; fi
       # Sem -q: os avisos saem no log do Maven, que o script lê. O perfil `avisos` liga o Error Prone (pom.xml, .mvn/jvm.config)
       - name: Compilação com Error Prone (perfil avisos)
         run: ./mvnw -B compile -Pavisos > avisos.log 2>&1 || { tail -80 avisos.log; exit 1; }
