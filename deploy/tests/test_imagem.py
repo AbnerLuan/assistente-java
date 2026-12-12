@@ -5,6 +5,7 @@ no runner (job `publicar`): aqui o Dockerfile e lido como texto.
 """
 import re
 import subprocess
+import sys
 import unittest
 
 from falsos import RAIZ, ler
@@ -27,7 +28,7 @@ class CA18_20_Dockerfile(unittest.TestCase):
 
     def test_CA18_20_1_tres_estagios_com_as_bases_da_spec(self):
         self.assertRegex(self.t, r"(?m)^FROM node:24-slim AS \w+")
-        self.assertRegex(self.t, r"(?m)^FROM eclipse-temurin:25-jdk AS build")
+        self.assertRegex(self.t, r"(?m)^FROM maven:3\.10\.0-eclipse-temurin-25 AS build")
         self.assertRegex(self.t, r"(?m)^FROM eclipse-temurin:25-jre")
         self.assertEqual(len(re.findall(r"(?m)^FROM ", self.t)), 3)
 
@@ -37,7 +38,8 @@ class CA18_20_Dockerfile(unittest.TestCase):
         self.assertRegex(self.t, r"(?m)^COPY frontend/ \./")  # spec 20b, CA20b.3: o painel vem do contexto deste repo
 
     def test_CA18_20_3_estagio_build_so_empacota_sem_testes(self):
-        self.assertIn("./mvnw -q -B package -DskipTests", self.t)
+        self.assertIn("mvn -q -B package -DskipTests", self.t)
+        self.assertNotIn("./mvnw", self.t)  # acelerar-esteira: o wrapper baixava o Maven a cada build (HTTP 429)
         self.assertRegex(self.t, r"--mount=type=cache,target=[^ ]*\.m2")
 
     def test_CA18_20_4_usuario_app_uid_1000_removendo_o_ubuntu(self):
@@ -153,6 +155,40 @@ class ArquivosDaImagem(unittest.TestCase):
         linhas = {l.strip().rstrip("/") for l in ler(f).splitlines()}
         for item in (".git", "target", ".env"):
             self.assertIn(item, linhas)
+
+
+class AcelerarEsteira(unittest.TestCase):
+    """Spec acelerar-esteira: Maven da imagem = o do wrapper; rotulo do Flyway derivado; workflow passa o build-arg."""
+
+    def test_CAAE_1_maven_da_imagem_e_o_do_wrapper(self):
+        props = (RAIZ / ".mvn/wrapper/maven-wrapper.properties").read_text(encoding="utf-8")
+        versao = re.search(r"apache-maven/([\d.]+)/", props).group(1)
+        self.assertIn(f"FROM maven:{versao}-eclipse-temurin-25 AS build", DOCKERFILE.read_text(encoding="utf-8"))
+
+    def test_CAAE_3_rotulo_do_flyway_vem_do_build_arg_em_todos_os_builds_do_java(self):
+        d = DOCKERFILE.read_text(encoding="utf-8")
+        self.assertRegex(d, r"(?m)^LABEL br\.com\.confirmia\.flyway=\$FLYWAY_ROTULO\s*$")
+        w = (RAIZ / ".github/workflows/deploy.yml").read_text(encoding="utf-8")
+        builds = re.findall(r"(?s)context: \.\n(.*?)push:", w)
+        self.assertEqual(len(builds), 3)  # job imagem, prova e publicacao
+        for b in builds:
+            self.assertIn("FLYWAY_ROTULO=${{ steps.flyway.outputs.rotulo }}", b)
+
+    def test_CAAE_3_script_imprime_a_maior_migracao(self):
+        saida = subprocess.run([sys.executable, "-I", str(RAIZ / "scripts/ci_rotulo_flyway.py")], capture_output=True, text=True, check=True).stdout
+        maior = max(int(m.group(1)) for f in (RAIZ / "src/main/resources/db/migration").glob("V*__*.sql") if (m := re.match(r"V(\d+)__", f.name)))
+        self.assertEqual(saida.strip(), str(maior))
+
+    def test_CAAE_4_retry_do_resolver_para_429_e_503_e_spotless_com_coordenadas(self):
+        cfg = (RAIZ / ".mvn/maven.config").read_text(encoding="utf-8")
+        self.assertIn("-Daether.transport.http.retryHandler.serviceUnavailable=429,503", cfg)
+        self.assertRegex(cfg, r"retryHandler\.count=[1-9]")
+        self.assertRegex(DOCKERFILE.read_text(encoding="utf-8"), r"(?m)^COPY \.mvn/ \.mvn/")  # o maven.config precisa chegar ao build da imagem
+        w = (RAIZ / ".github/workflows/deploy.yml").read_text(encoding="utf-8")
+        self.assertNotRegex(w, r"(?m)run: .*\bspotless:check")  # prefixo exige consultar o Central
+
+    def test_CAAE_2_pendencias_em_union(self):
+        self.assertIn("docs/pendencias.md merge=union", (RAIZ / ".gitattributes").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
