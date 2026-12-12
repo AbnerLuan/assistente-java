@@ -7,7 +7,7 @@ import { ConfirmacaoComMotivo } from './confirmacao-com-motivo';
 import { centavosDeReais, reaisDeCentavos } from './dinheiro';
 import { EquipeService } from './equipe.service';
 import { SeloDadosIncompletosComponent } from './selo-dados-incompletos';
-import { nomeDoCliente } from '../core/nome-do-cliente';
+import { ID_DA_INSTALACAO, nomeDoCliente } from '../core/nome-do-cliente';
 
 // Spec A, A1 e A2: a tela "Cobrança" do cliente (só a equipe; o servidor responde 403 "master" aos demais). Mostra o estado, o teste, as condições vigentes e encerradas, o valor de hoje e
 // do próximo vencimento, as cobranças e o histórico de eventos, e dá as ações com motivo (cortesia, baixa manual, suspender, reativar, cancelar, ligar no Asaas, sincronizar).
@@ -49,7 +49,7 @@ import { nomeDoCliente } from '../core/nome-do-cliente';
         <h1 class="otz-cabecalho-pagina__titulo">{{ nome() ? 'Cobrança de ' + nome() : 'Cobrança do cliente' }}</h1>
         <p class="otz-cabecalho-pagina__subtitulo">
           <a routerLink="/equipe/clientes">Voltar para a lista de clientes</a>
-          <app-selo-dados-incompletos [faltando]="dados()?.faltando" />
+          <app-selo-dados-incompletos [faltando]="demonstracao ? null : dados()?.faltando" />
         </p>
       </div>
     </header>
@@ -185,8 +185,12 @@ import { nomeDoCliente } from '../core/nome-do-cliente';
         </section>
       } @else {
         <section class="otz-card" aria-labelledby="cob-nova" data-sem-assinatura>
-          <h2 class="otz-secao__titulo" id="cob-nova">Sem assinatura</h2>
-          <p>Este cliente ainda não tem assinatura: a cobrança nunca o toca. Crie a assinatura para começar o teste.</p>
+          <h2 class="otz-secao__titulo" id="cob-nova">{{ demonstracao ? 'Conta de demonstração' : 'Sem assinatura' }}</h2>
+          @if (demonstracao) {
+            <p data-demonstracao-sem-cobranca>A conta de demonstração não é cobrada.</p>
+          } @else {
+            <p>Este cliente ainda não tem assinatura: a cobrança nunca o toca. Crie a assinatura para começar o teste.</p>
+          }
           <div class="cobranca__form">
             <div class="otz-campo">
               <label class="otz-campo__rotulo" for="nova-plano">Plano</label>
@@ -220,6 +224,7 @@ export class CobrancaDoClientePage {
   private readonly servico = inject(CobrancaDaEquipeService);
   private readonly equipe = inject(EquipeService);
   protected readonly clienteId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
+  protected readonly demonstracao = this.clienteId === ID_DA_INSTALACAO;
 
   protected readonly ficha = signal<FichaDaCobranca | null>(null);
   // Spec D, D3: só para o selo "Dados incompletos"; se a leitura falhar, a cobrança segue sem o selo

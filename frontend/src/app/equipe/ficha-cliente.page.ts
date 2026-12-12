@@ -22,7 +22,7 @@ import { linhaDoAcesso } from './linha-do-acesso';
 import { AbasDaFicha } from './abas-da-ficha';
 import { ProximoPassoDaEquipe, cartaoDoProximoPasso } from './proximo-passo-da-equipe';
 import { VerComoService } from './ver-como.service';
-import { nomeDoCliente } from '../core/nome-do-cliente';
+import { ID_DA_INSTALACAO, nomeDoCliente } from '../core/nome-do-cliente';
 import { ETIQUETA_DA_SITUACAO } from './clientes.page';
 
 const CANAIS: { valor: CanalDoSuporte; rotulo: string }[] = [
@@ -98,7 +98,7 @@ const RESUMO_MAXIMO = 500;
   template: `
     <header class="otz-cabecalho-pagina">
       <div>
-        <h1 class="otz-cabecalho-pagina__titulo" data-titulo>{{ ficha()?.cadastro?.clinica || nome(ficha()?.cliente) || 'Ficha do cliente' }}</h1>
+        <h1 class="otz-cabecalho-pagina__titulo" data-titulo>{{ nome(ficha()?.cliente) || ficha()?.cadastro?.clinica || 'Ficha do cliente' }}</h1>
         <p class="otz-cabecalho-pagina__subtitulo">
           @if (ficha(); as f) {
             Situação:
@@ -108,6 +108,9 @@ const RESUMO_MAXIMO = 500;
             O que a equipe precisa para atender um chamado.
           }
         </p>
+        @if (nomeNoFormulario(); as n) {
+          <p class="otz-campo__ajuda" data-nome-no-formulario>Nome no formulário de cadastro: {{ n }}</p>
+        }
         @if (ficha()?.cadastro; as c) {
           <p class="ficha__responsavel" data-responsavel>
             <span>Responsável: {{ c.responsavel.nome }}</span>
@@ -124,15 +127,19 @@ const RESUMO_MAXIMO = 500;
         }
       </div>
       <div class="otz-cabecalho-pagina__acoes">
-        <button
-          type="button"
-          class="otz-botao"
-          data-ver-como
-          [disabled]="verComo.abrindo() !== null"
-          (click)="verComo.abrir(clienteId)"
-        >
-          Ver como
-        </button>
+        @if (demonstracao) {
+          <a class="otz-botao" data-abrir-demonstracao routerLink="/">Abrir demonstração</a>
+        } @else {
+          <button
+            type="button"
+            class="otz-botao"
+            data-ver-como
+            [disabled]="verComo.abrindo() !== null"
+            (click)="verComo.abrir(clienteId)"
+          >
+            Ver como
+          </button>
+        }
         @if (ficha()?.cadastro) {
           <a class="otz-botao otz-botao--secundario" data-respostas-do-cadastro [routerLink]="['/equipe/cadastros', clienteId]">Respostas do cadastro</a>
         }
@@ -220,7 +227,11 @@ const RESUMO_MAXIMO = 500;
               <p>Nenhuma cobrança gerada.</p>
             }
           } @else {
-            <p data-sem-assinatura>Sem assinatura.</p>
+            @if (demonstracao) {
+              <p data-demonstracao-sem-cobranca>A conta de demonstração não é cobrada.</p>
+            } @else {
+              <p data-sem-assinatura>Sem assinatura.</p>
+            }
           }
           <div class="otz-secao__acoes" data-cobranca-link>
             <a class="otz-botao otz-botao--secundario" data-abrir-cobranca [routerLink]="['/equipe/clientes', clienteId, 'cobranca']">Abrir cobrança</a>
@@ -390,6 +401,14 @@ export class FichaClientePage {
 
   protected readonly canais = CANAIS;
   protected readonly nome = nomeDoCliente;
+  // Spec X, lote 4, X16: a conta de demonstração (a instalação) abre direto, sem "Ver como", e não tem assinatura nem cadastro a preencher
+  protected readonly demonstracao = this.clienteId === ID_DA_INSTALACAO;
+  // O nome da lista e o do formulário de cadastro podem diferir: o título é o da lista e o do formulário aparece à parte
+  protected readonly nomeNoFormulario = computed(() => {
+    const f = this.ficha();
+    const formulario = f?.cadastro?.clinica?.trim();
+    return f && formulario && formulario !== nomeDoCliente(f.cliente) ? formulario : null;
+  });
   protected readonly ficha = signal<FichaDoCliente | null>(null);
   protected readonly telefoneDoFormulario = computed(() => this.ficha()?.cadastro?.responsavel.whatsapp ?? null);
   protected readonly erro = signal<string | null>(null);

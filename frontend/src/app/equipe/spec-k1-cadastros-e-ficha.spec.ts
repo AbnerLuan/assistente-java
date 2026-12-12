@@ -311,9 +311,10 @@ describe('Ficha do cliente (K1)', () => {
     return f.nativeElement as HTMLElement;
   }
 
-  it('CAK1.5: a clínica no título e o responsável embaixo, com o WhatsApp e o botão "Abrir conversa"', () => {
+  it('CAK1.5 (CAX16.4): o título é o nome da lista; o nome do formulário vem numa linha à parte; o responsável embaixo, com o WhatsApp e o botão "Abrir conversa"', () => {
     const el = abrir(FICHA_DO_CLIENTE);
-    expect(texto(el.querySelector('[data-titulo]'))).toBe('Clínica Aurora');
+    expect(texto(el.querySelector('[data-titulo]'))).toBe('ana souza');
+    expect(texto(el.querySelector('[data-nome-no-formulario]'))).toBe('Nome no formulário de cadastro: Clínica Aurora');
     expect(texto(el.querySelector('[data-responsavel]'))).toContain('Responsável: Ana Souza');
     expect(texto(el.querySelector('[data-responsavel] [data-whatsapp]'))).toBe('(42) 98765-4321');
     const conversa = el.querySelector<HTMLAnchorElement>('[data-abrir-conversa]')!;
@@ -326,6 +327,7 @@ describe('Ficha do cliente (K1)', () => {
   it('CAK1.5: sem cadastro (cliente da instalação) o título é o nome, sem responsável nem link das respostas', () => {
     const el = abrir({ ...FICHA_DO_CLIENTE, cadastro: null, proximo_passo: null });
     expect(texto(el.querySelector('[data-titulo]'))).toBe('ana souza');
+    expect(el.querySelector('[data-nome-no-formulario]')).toBeNull();
     expect(el.querySelector('[data-responsavel]')).toBeNull();
     expect(el.querySelector('[data-respostas-do-cadastro]')).toBeNull();
     expect(el.querySelector('[data-proximo-passo]')).toBeNull();

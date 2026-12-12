@@ -9,7 +9,7 @@ import { formatarBrl } from '../shared/moeda';
 import { EquipeService } from './equipe.service';
 import { SeloDadosIncompletosComponent } from './selo-dados-incompletos';
 import { VerComoService } from './ver-como.service';
-import { nomeDoCliente } from '../core/nome-do-cliente';
+import { ID_DA_INSTALACAO, nomeDoCliente } from '../core/nome-do-cliente';
 
 const SELOS: Record<SeloDeAtencao, string> = {
   numero_desconectado: 'Número desconectado',
@@ -263,7 +263,7 @@ function simples(t: string): string {
           <select class="otz-campo__controle" id="clientes-situacao" (change)="filtrar($event)">
             <option value="">Todas</option>
             @for (s of situacoes; track s) {
-              <option [value]="s" [selected]="situacao() === s">{{ s }}</option>
+              <option [value]="s" [selected]="situacao() === s">{{ rotuloDaSituacao(s) }}</option>
             }
           </select>
         </div>
@@ -330,12 +330,14 @@ function simples(t: string): string {
                         @for (s of c.atencao; track s) {
                           <span class="clientes__selo" data-selo>{{ rotuloDoSelo(s) }}</span>
                         }
-                        <app-selo-dados-incompletos [faltando]="c.dados_faltando" />
+                        <app-selo-dados-incompletos [faltando]="demonstracao(c) ? null : c.dados_faltando" />
                       </span>
                     </td>
                   }
                   <td>
-                    @if (c.assinatura === 'sem_assinatura') {
+                    @if (demonstracao(c)) {
+                      —
+                    } @else if (c.assinatura === 'sem_assinatura') {
                       <span class="otz-tag otz-tag--erro clientes__assinatura--alerta" data-sem-assinatura><i class="pi pi-exclamation-triangle" aria-hidden="true"></i>{{ assinatura(c) }}</span>
                     } @else {
                       {{ assinatura(c) }}
@@ -352,15 +354,19 @@ function simples(t: string): string {
                   <td>
                     <div class="clientes__acoes">
                       <a class="otz-botao otz-botao--secundario" data-ficha [routerLink]="['/equipe/clientes', c.id]">Ficha</a>
-                      <button
-                        type="button"
-                        class="otz-botao otz-botao--secundario"
-                        data-ver-como
-                        [disabled]="verComo.abrindo() !== null"
-                        (click)="verComo.abrir(c.id)"
-                      >
-                        Ver como
-                      </button>
+                      @if (demonstracao(c)) {
+                        <a class="otz-botao otz-botao--secundario" data-abrir-demonstracao routerLink="/">Abrir demonstração</a>
+                      } @else {
+                        <button
+                          type="button"
+                          class="otz-botao otz-botao--secundario"
+                          data-ver-como
+                          [disabled]="verComo.abrindo() !== null"
+                          (click)="verComo.abrir(c.id)"
+                        >
+                          Ver como
+                        </button>
+                      }
                     </div>
                   </td>
                 </tr>
@@ -381,13 +387,15 @@ function simples(t: string): string {
                   @for (s of c.atencao; track s) {
                     <span class="clientes__selo" data-selo>{{ rotuloDoSelo(s) }}</span>
                   }
-                  <app-selo-dados-incompletos [faltando]="c.dados_faltando" />
+                  <app-selo-dados-incompletos [faltando]="demonstracao(c) ? null : c.dados_faltando" />
                 </span>
               }
               <dl>
                 <dt>Assinatura</dt>
                 <dd>
-                  @if (c.assinatura === 'sem_assinatura') {
+                  @if (demonstracao(c)) {
+                    —
+                  } @else if (c.assinatura === 'sem_assinatura') {
                     <span class="otz-tag otz-tag--erro clientes__assinatura--alerta" data-sem-assinatura><i class="pi pi-exclamation-triangle" aria-hidden="true"></i>{{ assinatura(c) }}</span>
                   } @else {
                     {{ assinatura(c) }}
@@ -412,15 +420,19 @@ function simples(t: string): string {
               </dl>
               <div class="clientes__acoes">
                 <a class="otz-botao otz-botao--secundario" data-ficha [routerLink]="['/equipe/clientes', c.id]">Ficha</a>
-                <button
-                  type="button"
-                  class="otz-botao otz-botao--secundario"
-                  data-ver-como
-                  [disabled]="verComo.abrindo() !== null"
-                  (click)="verComo.abrir(c.id)"
-                >
-                  Ver como
-                </button>
+                @if (demonstracao(c)) {
+                  <a class="otz-botao otz-botao--secundario" data-abrir-demonstracao routerLink="/">Abrir demonstração</a>
+                } @else {
+                  <button
+                    type="button"
+                    class="otz-botao otz-botao--secundario"
+                    data-ver-como
+                    [disabled]="verComo.abrindo() !== null"
+                    (click)="verComo.abrir(c.id)"
+                  >
+                    Ver como
+                  </button>
+                }
               </div>
             </article>
           }
@@ -517,6 +529,11 @@ export class ClientesPage {
     return ETIQUETA_DA_SITUACAO[c.situacao] ?? 'otz-tag--neutra';
   }
 
+  // Spec X, lote 4, X16: a conta de demonstração é a instalação (cliente 1): não tem assinatura nem cadastro a preencher, e abre direto (nada de "Ver como")
+  protected demonstracao(c: ClienteDoSuporte): boolean {
+    return c.id === ID_DA_INSTALACAO;
+  }
+
   protected rotuloDaSituacao(situacao: string): string {
     return situacao ? situacao.charAt(0).toUpperCase() + situacao.slice(1) : '—';
   }
@@ -559,7 +576,7 @@ export class ClientesPage {
 
   protected custo(c: ClienteDoSuporte): string {
     if (c.custo_ia_mes_usd === null) return '—';
-    const pct = c.custo_ia_percentual === null ? '' : ` (${c.custo_ia_percentual}%)`;
+    const pct = c.custo_ia_percentual === null ? '' : ` (${c.custo_ia_percentual}% do limite)`;
     return formatarBrl(Number(c.custo_ia_mes_usd) * this.cotacao) + pct;
   }
 
