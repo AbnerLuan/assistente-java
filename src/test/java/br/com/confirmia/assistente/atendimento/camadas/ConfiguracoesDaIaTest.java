@@ -338,6 +338,21 @@ class ConfiguracoesDaIaTest extends BaseDaConta {
 		assertThat(ids).isNotEmpty().contains("claude-sonnet-5").doesNotContain("claude-opus-5-5", "claude-fable-5-1", "claude-sonnet-5-5");
 	}
 
+	/** CAX16.8 (spec X lote 4, DXL4.17): a lista dos Ajustes padrão traz só os modelos de uso corrente e o padrão em vigor; a validação da publicação segue a lista inteira. */
+	@Test
+	void cax16_8_a_lista_dos_ajustes_padrao_traz_so_os_tres_modelos_e_o_padrao_em_vigor() {
+		var ids = new java.util.ArrayList<String>();
+		ok(obter(AJUSTES, tokenDaEquipe())).path("modelos").forEach(m -> ids.add(m.path("id").asString()));
+		assertThat(ids).as("o padrão em vigor (%s) é um dos três", IaNaNuvem.MODELO_PADRAO).containsExactlyInAnyOrder("claude-sonnet-5", "claude-opus-5",
+				"claude-haiku-4-5");
+		// com um modelo antigo já publicado como padrão, ele continua na lista para o campo não ficar sem a opção escolhida
+		publicacao.publicarSegmento(SEGMENTO_AJUSTES, new br.com.confirmia.assistente.base.equipe.ia.PublicacaoDasCamadas.ModeloParaPublicar(
+				"Ajustes padrão", "r", "", "[]", "[]", "", "{\"ia_modelo\":\"claude-opus-5-5\",\"limite_diario_usd\":1.0}"), "antes da mudança", 1L, null);
+		var depois = new java.util.ArrayList<String>();
+		ok(obter(AJUSTES, tokenDaEquipe())).path("modelos").forEach(m -> depois.add(m.path("id").asString()));
+		assertThat(depois).containsExactlyInAnyOrder("claude-sonnet-5", "claude-opus-5", "claude-haiku-4-5", "claude-opus-5-5");
+	}
+
 	@Test
 	void caf3_2_ajustes_com_modelo_recusado_ja_publicado_republicam_sem_mudar_o_modelo_mas_trocar_para_outro_recusado_da_422() {
 		publicacao.publicarSegmento(SEGMENTO_AJUSTES, new br.com.confirmia.assistente.base.equipe.ia.PublicacaoDasCamadas.ModeloParaPublicar(

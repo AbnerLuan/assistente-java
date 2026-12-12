@@ -499,6 +499,18 @@ public class ConfiguracoesDaIa {
 		return saida;
 	}
 
+	/** Os modelos que a equipe escolhe como padrão (spec X lote 4, DXL4.17): os três de uso corrente que aceitam ferramenta forçada e o padrão em vigor, se for outro. A publicação segue validando pela lista inteira. */
+	private static final List<String> MODELOS_DA_EQUIPE = List.of("claude-sonnet-5", "claude-opus-5", "claude-haiku-4-5");
+
+	private List<Modelo> modelosDaEquipe(String emVigor) {
+		var lista = new ArrayList<Modelo>(ModeloComFerramentaForcada.filtrar(ClienteAnthropicModelos.MODELOS_RESERVA).stream()
+				.filter(m -> MODELOS_DA_EQUIPE.contains(m.id())).toList());
+		if (!emVigor.isBlank() && lista.stream().noneMatch(m -> m.id().equals(emVigor))) {
+			lista.add(modelosAceitos().stream().filter(m -> m.id().equals(emVigor)).findFirst().orElse(new Modelo(emVigor, emVigor)));
+		}
+		return lista;
+	}
+
 	private List<Modelo> modelosAceitos() {
 		return ModeloComFerramentaForcada
 				.filtrar(provedor.nuvemAtiva() ? modelos.modelos() : ClienteAnthropicModelos.MODELOS_RESERVA);
@@ -626,7 +638,8 @@ public class ConfiguracoesDaIa {
 		var atual = edicao.ultimaDoSegmento(SEGMENTO_DOS_AJUSTES);
 		var saida = new LinkedHashMap<String, Object>();
 		saida.put("publicada", atual.map(v -> pessoa(v.versao(), v.publicadoEm(), v.publicadoPor(), v.motivo())).orElse(null));
-		saida.put("valores", valoresEfetivos(atual.orElse(null)));
+		var valores = valoresEfetivos(atual.orElse(null));
+		saida.put("valores", valores);
 		var campos = new ArrayList<Map<String, Object>>();
 		for (Ajuste a : AJUSTES) {
 			var c = new LinkedHashMap<String, Object>();
@@ -640,7 +653,8 @@ public class ConfiguracoesDaIa {
 			campos.add(c);
 		}
 		saida.put("campos", campos);
-		saida.put("modelos", modelosAceitos().stream().map(m -> Map.of("id", m.id(), "nome", m.nome())).toList());
+		saida.put("modelos", modelosDaEquipe(valores.path("ia_modelo").isString() ? valores.path("ia_modelo").asString() : "").stream()
+				.map(m -> Map.of("id", m.id(), "nome", m.nome())).toList());
 		saida.put("historico", edicao.historicoDoSegmento(SEGMENTO_DOS_AJUSTES).stream().map(v -> {
 			var m = pessoa(v.versao(), v.publicadoEm(), v.publicadoPor(), v.motivo());
 			m.put("ajustes", json(v.ajustes()));
