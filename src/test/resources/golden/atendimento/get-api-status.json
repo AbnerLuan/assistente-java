@@ -12,7 +12,8 @@
     "ultima_mensagem_em" : "2026-10-12T09:45:00",
     "numeros" : {
       "conectados" : 1,
-      "ativos" : 2
+      "ativos" : 2,
+      "desativados" : 0
     },
     "perfil" : "ATENDIMENTO",
     "outro_painel" : false,
