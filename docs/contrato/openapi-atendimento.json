@@ -14707,6 +14707,31 @@
       "application/json": {
        "schema": {
         "properties": {
+         "anual_no_cartao": {
+          "anyOf": [
+           {
+            "properties": {
+             "parcela_centavos": {
+              "minimum": 1,
+              "type": "integer"
+             },
+             "parcelas": {
+              "maximum": 24,
+              "minimum": 2,
+              "type": "integer"
+             }
+            },
+            "required": [
+             "parcelas",
+             "parcela_centavos"
+            ],
+            "type": "object"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
          "ativo": {
           "type": "boolean"
          },
