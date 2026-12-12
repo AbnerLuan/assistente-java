@@ -24,7 +24,7 @@ for (const tema of ['deu-retorno', 'deu-retorno-escuro'] as TemaDoCliente[]) {
     const medida = await page.locator('aside.otz-sidebar').evaluate((e) => ({ rolagem: e.scrollHeight, altura: e.clientHeight }));
     expect(medida.rolagem).toBeLessThanOrEqual(medida.altura);
     // O contador de Esperando a equipe aparece no título do grupo fechado
-    await expect(page.locator('aside [data-contador-grupo="esperando"]')).toHaveText('3');
+    await expect(page.locator('aside [data-contador-grupo="esperando"] .shell__rotulo--longo')).toHaveText('3');
     await capturar(page, `menu-1920-${tema}-grupo-clientes`);
     // Tudo aberto: continua o conteúdo todo (nada some), podendo rolar na própria barra
     for (const b of await botoes(page).all()) if ((await b.getAttribute('aria-expanded')) === 'false') await b.click();
