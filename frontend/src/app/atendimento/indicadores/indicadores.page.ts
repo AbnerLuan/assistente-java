@@ -291,7 +291,7 @@ interface Destaque {
                 <span class="otz-kpi__referencia" data-vazio-destaque>{{ c.vazio }}</span>
               }
               @if (c.amostras) {
-                <span class="otz-kpi__referencia" data-amostras>{{ c.amostras }}</span>
+                <span class="otz-kpi__referencia" data-amostras title="Mediana das primeiras respostas já dadas no período, até agora. Ela se mexe ao longo do dia: entram respostas novas e, às vezes, respostas atrasadas de dias anteriores.">{{ c.amostras }}</span>
               }
               @if (c.referencia) {
                 <span class="otz-kpi__referencia">{{ c.referencia }}</span>

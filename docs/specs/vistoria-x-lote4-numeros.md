@@ -55,11 +55,11 @@ Onde o pedido deu alternativa, decidi pela recomendação (registrado também em
   escreveu em mais de um dia aparece em cada dia; por isso a soma dos dias passa do total do período." A coluna da tabela vira "Conversas no dia". O cartão
   continua contando cada conversa uma vez. (A alternativa, contar cada conversa só no primeiro dia, esconderia a atividade dos dias seguintes.)
 - **DXL4.2 [recomendação] — Mediana explicada, não recalculada.** O cálculo não muda. O cartão "Primeira resposta (mediana)" mostra "de N respostas" (as
-  `amostras` que a API já manda) e "Como os números são contados" diz: mediana das primeiras respostas de cada rodada já respondida, no período "até agora",
-  e que ela se mexe ao longo do dia.
+  `amostras` que a API já manda) e o `title` de "de N respostas" explica na tela que a mediana é das primeiras respostas já dadas no período até agora e que ela se mexe ao
+  longo do dia (a Ajuda "Como os números são contados" não é tocada: restrição do dono).
 - **DXL4.3 [recomendação] — Dois números, dois nomes.** A coluna da tabela vira "Sem resposta no período" (com `title` explicando "rodadas do período ainda sem
-  resposta") e a ajuda do cartão "Sem resposta agora" diz que ele conta conversas, ao vivo, de qualquer data, e por que difere da coluna. Nenhuma das duas
-  contas muda.
+  resposta") e o cartão "Sem resposta agora" diz na própria tela que conta conversas, ao vivo, fora do período escolhido. O catálogo da Ajuda
+  (`shared/ajuda/textos.ts`) não é tocado (restrição do dono: não mexer em Ajuda). Nenhuma das duas contas muda.
 - **DXL4.4 [recomendação] — O topo diz o desativado.** `GET /api/status` ganha `numeros.desativados` (os cadastrados com `ativo = false`). O topo mostra
   "1 conectado · 1 desativado" (e, havendo ativo fora do ar, "1 conectado · 1 desconectado · 1 desativado"); sem ativo, "Nenhum número ativo" mais o
   desativado. O número desativado continua no filtro e na tabela "Por número" (é histórico); a conta do topo e a da Saúde deixam de omiti-lo em silêncio.
@@ -102,7 +102,7 @@ Onde o pedido deu alternativa, decidi pela recomendação (registrado também em
 ## Escopo
 - Backend: `numeros.desativados` em `GET /api/status`; V53 e `anual_no_cartao` em Planos; rótulo do servidor; lista de modelos de Ajustes padrão.
 - Front: Visão geral (cartões, gráfico, tabelas, formato), topo (`shell.ts`), Números (operação), Ajustes padrão, fila de cadastros, Clientes e ficha,
-  Planos e preços, Logs, ajuda "Como os números são contados".
+  Planos e preços, Logs. Nenhum texto do catálogo da Ajuda muda.
 - `docs/contrato/openapi-atendimento.json`; `src/main/resources/novidades.md`; entrada em `docs/pendencias.md`.
 
 ## Fora do escopo
@@ -121,14 +121,14 @@ Onde o pedido deu alternativa, decidi pela recomendação (registrado também em
   sempre com `motivo`.
 - Front: `atendimento/indicadores/{indicadores.page,serie-diaria,formato}.ts` e `serie-diaria.css`, `layout/shell.ts`, `numeros/numeros.page.ts`,
   `equipe/{configuracoes-da-ia.page,fila-de-cadastros.page,clientes.page,ficha-cliente.page,planos.page,cobranca-do-cliente.page,dados-cadastrais-da-equipe}.ts`,
-  `core/nome-do-cliente.ts`, `logs/logs.page.ts`, `shared/ajuda/textos.ts`, `core/api.ts`, `equipe/cobranca.service.ts`.
+  `core/nome-do-cliente.ts`, `logs/logs.page.ts`, `core/api.ts`, `equipe/cobranca.service.ts`.
 
 ## Critérios de aceite
 - **CAX14.1** O gráfico se chama "Conversas com mensagem por dia", traz a nota de que a soma dos dias passa do total e a tabela diz "Conversas no dia"; o
   cartão "Conversas atendidas" segue contando cada conversa uma vez (uma conversa com mensagens em 3 dias: cartão 1, barras 1+1+1).
 - **CAX14.2** O cartão "Primeira resposta (mediana)" mostra "de N respostas" (N = `amostras`); "Como os números são contados" traz a frase da mediana e de que
   ela muda ao longo do dia.
-- **CAX14.3** A coluna da tabela diz "Sem resposta no período" e a ajuda de "Sem resposta agora" diz que conta conversas ao vivo e por que difere.
+- **CAX14.3** A coluna da tabela diz "Sem resposta no período" e o cartão "Sem resposta agora" diz na tela que conta conversas ao vivo, fora do período.
 - **CAX14.4** Com dois números cadastrados e um desativado, `GET /api/status` traz `ativos: 1, conectados: 1, desativados: 1` e o topo diz "1 conectado · 1
   desativado" (sem "1 de 1"); sem desativado, "N conectados" / "1 conectado · 1 desconectado"; sem ativo, "Nenhum número ativo".
 - **CAX14.5** "Igual aos 7 dias anteriores", "Igual ao dia anterior"; nunca "Igual a os".

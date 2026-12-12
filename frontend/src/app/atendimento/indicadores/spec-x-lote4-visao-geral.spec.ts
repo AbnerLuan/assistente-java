@@ -11,7 +11,6 @@ import { provideSpartanHlm } from '@spartan-ng/helm/utils';
 import { authInterceptor } from '../../core/auth.interceptor';
 import { NAVEGAR_PARA_FORA } from '../../core/auth.service';
 import { Indicadores, SemRespostaAgora, TemposIndicador } from '../../core/api';
-import { TEXTOS, EntradaAjuda, textoDe } from '../../shared/ajuda/textos';
 import { IndicadoresPage } from './indicadores.page';
 import { SerieDiaria } from './serie-diaria';
 
@@ -134,7 +133,9 @@ describe('Spec X lote 4: CAX14.1 o gráfico conta as conversas de cada dia', () 
 describe('Spec X lote 4: CAX14.2 a mediana mostra de quantas respostas vem', () => {
   it('"de 31 respostas" no cartão', async () => {
     const el = await abrir(dados(totais(4, 0.25, 300, 600), totais(2, 0.2, 224, 600)));
-    expect(texto(el.querySelector('[data-destaque="primeira-resposta"] [data-amostras]'))).toBe('de 31 respostas');
+    const amostras = el.querySelector('[data-destaque="primeira-resposta"] [data-amostras]')!;
+    expect(texto(amostras)).toBe('de 31 respostas');
+    expect(amostras.getAttribute('title')).toContain('Ela se mexe ao longo do dia');
   });
 
   it('com uma resposta só, o singular', async () => {
@@ -149,12 +150,6 @@ describe('Spec X lote 4: CAX14.2 a mediana mostra de quantas respostas vem', () 
     expect(el.querySelector('[data-destaque="primeira-resposta"] [data-amostras]')).toBeNull();
   });
 
-  it('a ajuda "Como os números são contados" explica que a mediana se mexe ao longo do dia e por que o gráfico passa do cartão', () => {
-    const e = (TEXTOS as unknown as Record<string, EntradaAjuda>)['indicadores.comoFunciona'] as Qualquer;
-    const todas = (e.frases as Qualquer[]).map((f) => textoDe(f)).join(' ');
-    expect(todas).toContain('Ela se mexe ao longo do dia');
-    expect(todas).toContain('por isso a soma dos dias passa de "Conversas atendidas"');
-  });
 });
 
 describe('Spec X lote 4: CAX14.3 dois "sem resposta", dois nomes', () => {
@@ -166,13 +161,6 @@ describe('Spec X lote 4: CAX14.3 dois "sem resposta", dois nomes', () => {
     expect(texto(cabecalho)).toBe('Sem resposta no período');
     expect(cabecalho.getAttribute('title')).toContain('conversas, ao vivo');
     expect(texto(el.querySelector('[data-por-colaborador] tbody tr td:last-child'))).toBe('6');
-  });
-
-  it('a ajuda do cartão diz que conta conversas, ao vivo e de qualquer data', () => {
-    const e = (TEXTOS as unknown as Record<string, EntradaAjuda>)['indicadores.semResposta'] as Qualquer;
-    const todas = textoDe(e.texto);
-    expect(todas).toContain('Conta conversas, ao vivo e de qualquer data');
-    expect(todas).toContain('Sem resposta no período');
   });
 });
 
