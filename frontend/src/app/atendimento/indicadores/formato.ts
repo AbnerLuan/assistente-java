@@ -1,10 +1,14 @@
 // Formatação dos indicadores (spec 14): tempos, porcentagens e o delta sobre o período anterior.
 
-// 45 s, 3 min, 1 h 5 min. Mediana em segundos (pode ter meio segundo); null é ausência.
+// Acima de 48 h a espera vira dias inteiros: "12 dias", não "311 h 51 min" (spec X, lote 4, X14).
+const LIMITE_EM_DIAS_S = 48 * 3600;
+
+// 45 s, 3 min, 1 h 5 min, 12 dias. Mediana em segundos (pode ter meio segundo); null é ausência.
 export function tempoLegivel(segundos: number | null | undefined): string | null {
   if (segundos === null || segundos === undefined || Number.isNaN(segundos)) return null;
   const s = Math.round(segundos);
   if (s < 60) return `${s} s`;
+  if (s >= LIMITE_EM_DIAS_S) return `${Math.floor(s / 86400)} dias`;
   const minutos = Math.round(s / 60);
   if (minutos < 60) return `${minutos} min`;
   const horas = Math.floor(minutos / 60);
@@ -42,6 +46,11 @@ export function periodoAnterior(dias: number): string {
   return dias === 1 ? 'o dia anterior' : `os ${dias} dias anteriores`;
 }
 
+// "Igual aos 7 dias anteriores", "Igual ao dia anterior": a contração de "a" com "os"/"o" (spec X, lote 4, X14).
+export function igualAoAnterior(dias: number): string {
+  return dias === 1 ? 'Igual ao dia anterior' : `Igual aos ${dias} dias anteriores`;
+}
+
 // Delta em texto, sem cor: "+12% que os 7 dias anteriores". Para taxas (pontos percentuais),
 // "+5 pontos que...". Sem base no anterior, diz que não há com o que comparar.
 export function delta(
@@ -56,12 +65,12 @@ export function delta(
   }
   if (tipo === 'pontos') {
     const pontos = Math.round((atual - anterior) * 100);
-    if (pontos === 0) return `Igual a ${quando}`;
+    if (pontos === 0) return igualAoAnterior(dias);
     return `${pontos > 0 ? '+' : ''}${pontos} ${Math.abs(pontos) === 1 ? 'ponto' : 'pontos'} que ${quando}`;
   }
-  if (anterior === 0) return atual === 0 ? `Igual a ${quando}` : `Sem dados para comparar com ${quando}`;
+  if (anterior === 0) return atual === 0 ? igualAoAnterior(dias) : `Sem dados para comparar com ${quando}`;
   const pct = Math.round(((atual - anterior) / anterior) * 100);
-  if (pct === 0) return `Igual a ${quando}`;
+  if (pct === 0) return igualAoAnterior(dias);
   return `${pct > 0 ? '+' : ''}${pct}% que ${quando}`;
 }
 
@@ -90,6 +99,16 @@ export function tendencia(
         : Math.round(((atual - anterior) / anterior) * 100);
   if (!variacao || Number.isNaN(variacao)) return null;
   return variacao > 0 ? 'alta' : 'baixa';
+}
+
+// A cor da variação segue o que é bom ou ruim para o indicador (spec X, lote 4, X14): tempo maior é ruim, taxa maior é boa e
+// volume não é nem uma coisa nem outra. A seta e o texto "Maior"/"Menor" continuam: a cor nunca vai sozinha.
+export type SentidoDoIndicador = 'maior-melhor' | 'menor-melhor' | 'neutro';
+
+export function qualidadeDaVariacao(sentido: SentidoDoIndicador, direcao: 'alta' | 'baixa' | null): 'boa' | 'ruim' | null {
+  if (direcao === null || sentido === 'neutro') return null;
+  const subiu = direcao === 'alta';
+  return subiu === (sentido === 'maior-melhor') ? 'boa' : 'ruim';
 }
 
 // "11 passagens em 5 conversas": o cartão conta passagens, e uma conversa pode passar mais de uma vez

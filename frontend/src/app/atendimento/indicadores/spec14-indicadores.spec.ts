@@ -308,7 +308,7 @@ describe('Spec 14: CA14.9 a tela mostra tudo', () => {
     expect(valor(4)).toBe('12');
     expect(texto(cartoes[0])).toContain('+100% que os 7 dias anteriores');
     expect(texto(cartoes[1])).toContain('+5 pontos que os 7 dias anteriores');
-    expect(texto(cartoes[2])).toContain('Igual a os 7 dias anteriores');
+    expect(texto(cartoes[2])).toContain('Igual aos 7 dias anteriores');
     for (const c of cartoes) {
       expect(c.querySelector('app-ajuda'), c.getAttribute('data-destaque')!).not.toBeNull();
       expect(c.innerHTML).not.toMatch(/text-(halt|live)|bg-(halt|live)/);
@@ -339,7 +339,7 @@ describe('Spec 14: CA14.9 a tela mostra tudo', () => {
     for (const b of hosts) expect(b.getAttribute('aria-hidden')).toBe('true');
     const barras = hosts.map((b) => b.querySelector<HTMLElement>('.barra__preenchimento')!.style.width);
     expect(barras).toEqual(['100%', '50%']);
-    expect(texto(raiz(h))).toContain('1 sem resposta do colaborador · 2 com realerta à equipe');
+    expect(texto(raiz(h))).toContain('1 sem resposta da equipe · 2 com realerta à equipe');
     const linhas = raiz(h).querySelectorAll('[data-mapa] tbody tr');
     expect(linhas.length).toBe(7);
     for (const l of Array.from(linhas)) expect(l.querySelectorAll('td').length).toBe(24);
@@ -360,19 +360,19 @@ describe('Spec 14: CA14.9 a tela mostra tudo', () => {
     expect(texto(raiz(h).querySelector('[data-sombra]'))).toContain('80%');
   });
 
-  it('tabela por colaborador ordenável: conversas desc, Colaborador (número) asc/desc, sem amostras sempre no fim', async () => {
+  it('tabela por colaborador ordenável: conversas desc, Número asc/desc, sem amostras sempre no fim', async () => {
     const h = await aberta();
     expect(linhasColaborador(h)).toEqual(['2', '3', '1']);
-    // Spec 18: a primeira coluna é "Colaborador (número)"
+    // Spec 18: a primeira coluna é "Número"
     const primeira = raiz(h).querySelector('[data-por-colaborador] thead th')!;
-    expect(texto(primeira)).toBe('Colaborador (número)');
-    botao(h, /^Colaborador \(número\)/)!.click();
+    expect(texto(primeira)).toBe('Número');
+    botao(h, /^Número/)!.click();
     await bombear(h, 2);
     expect(linhasColaborador(h)).toEqual(['2', '1', '3']);
-    const th = botao(h, /^Colaborador \(número\)/)!.closest('th')!;
+    const th = botao(h, /^Número/)!.closest('th')!;
     expect(th).toBe(primeira);
     expect(th.getAttribute('aria-sort')).toBe('ascending');
-    botao(h, /^Colaborador \(número\)/)!.click();
+    botao(h, /^Número/)!.click();
     await bombear(h, 2);
     expect(linhasColaborador(h)).toEqual(['3', '1', '2']);
     expect(th.getAttribute('aria-sort')).toBe('descending');
@@ -973,9 +973,9 @@ describe('Spec 14: leitor de tela', () => {
     expect(ol.closest('[aria-hidden="true"]')).not.toBeNull();
     const itens = Array.from(ol.querySelectorAll(':scope > li'));
     expect(itens.map((li) => li.getAttribute('title'))).toEqual([
-      '12/10: 5 conversas, 3 pela IA, 1 pelo colaborador, 1 sem resposta',
-      '13/10: 1 conversa, 0 pela IA, 0 pelo colaborador, 1 sem resposta',
-      '14/10: 0 conversas, 0 pela IA, 0 pelo colaborador, 0 sem resposta',
+      '12/10: 5 conversas, 3 pela IA, 1 pela equipe, 1 sem resposta',
+      '13/10: 1 conversa, 0 pela IA, 0 pela equipe, 1 sem resposta',
+      '14/10: 0 conversas, 0 pela IA, 0 pela equipe, 0 sem resposta',
     ]);
     const tabela = el.querySelector('table[data-serie-tabela]')!;
     expect(tabela.closest('[aria-hidden="true"]')).toBeNull();
@@ -991,7 +991,7 @@ describe('Spec 14: leitor de tela', () => {
     expect(legenda.closest('[aria-hidden="true"]')).toBeNull();
     expect(Array.from(legenda.querySelectorAll('li')).map((li) => texto(li))).toEqual([
       'Pela IA',
-      'Pelo colaborador',
+      'Pela equipe',
       'Sem resposta',
     ]);
   });
@@ -1002,7 +1002,7 @@ describe('Spec 14: leitor de tela', () => {
     f.componentRef.setInput('rotulo', 'x');
     f.detectChanges();
     const sr = (f.nativeElement as HTMLElement).querySelector('li')!.getAttribute('title');
-    expect(sr).toBe('12/10: 2 conversas, 2 pela IA, 0 pelo colaborador, 0 sem resposta');
+    expect(sr).toBe('12/10: 2 conversas, 2 pela IA, 0 pela equipe, 0 sem resposta');
     const el = f.nativeElement as HTMLElement;
     expect(el.innerHTML).not.toMatch(/NaN/);
     for (const s of Array.from(el.querySelectorAll<HTMLElement>('[style]'))) {

@@ -700,6 +700,8 @@ export const TEXTOS = {
       'Resolvida pela IA é a conversa que a IA respondeu sem passar para a equipe; a taxa conta só os números com a IA respondendo (IA pausada e sombra ficam de fora).',
       'Esperando a equipe é a conversa passada para a equipe e sem resposta dela: o mesmo número do menu e do Início. Sem resposta agora é outro: a última mensagem é do cliente.',
       'Mediana é o tempo do meio: metade foi mais rápida. O p90 mostra os casos ruins: 9 em cada 10 foram mais rápidos que ele.',
+      'A primeira resposta é a mediana das rodadas já respondidas, até agora: o cartão diz de quantas respostas ela vem. Ela se mexe ao longo do dia, porque entram as rodadas de hoje e as respostas que chegam tarde a rodadas antigas, no período e no anterior.',
+      'O gráfico por dia conta as conversas em que o cliente escreveu em cada dia: uma conversa que escreve em dois dias aparece nos dois, por isso a soma dos dias passa de "Conversas atendidas", que conta cada conversa uma vez.',
       () =>
         `O período vai até ${L.periodoMaxDias} dias e é comparado com o mesmo número de dias logo antes. ` +
         `A saúde e quem está sem resposta se atualizam a cada ${INTERVALO_INDICADORES_MS / 1000} segundos.`,
@@ -739,7 +741,8 @@ export const TEXTOS = {
     rotulo: 'Sem resposta agora',
     texto: () =>
       `Clientes sem resposta há mais de ${L.semRespostaMin} min: a última mensagem é deles, ou a IA passou a ` +
-      'conversa e a equipe não escreveu. Não é "Esperando a equipe".',
+      'conversa e a equipe não escreveu. Conta conversas, ao vivo e de qualquer data; a coluna "Sem resposta no período" da tabela conta ' +
+      'as vezes em que o cliente escreveu dentro do período e ninguém respondeu. Não é "Esperando a equipe".',
   },
 
   // --- Atendimento: sombra ---
