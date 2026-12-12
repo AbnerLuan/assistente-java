@@ -477,20 +477,18 @@ class CenarioDosIndicadoresTest extends BaseDosIndicadores {
 		assertThat(ultimo.path("total").asInt()).isEqualTo(3);
 	}
 
+	/** Decisão do lote 3 (X): o Python estourava com 500; aqui o evento malformado cai no grupo "sistema" e não derruba as telas. */
 	@ParameterizedTest
 	@ValueSource(strings = {"[]", "{\"motivo\": []}", "{\"motivo\": {}}"})
-	void ca15_7_dados_json_ilegivel_de_transferencia_do_sistema_da_500_nos_indicadores_no_csv_e_no_resumo(String dados) {
+	void ca15_7_dados_json_malformado_de_transferencia_do_sistema_conta_como_sistema_sem_500(String dados) {
 		long c = conv(numA, J1);
 		msg(c, "user", "2026-10-13T08:00:00");
 		evento(c, "2026-10-13T09:00:00", "sistema", dados);
 		for (String rota : List.of(IND, CSV)) {
 			var r = obter(rota, "desde", "2026-10-13", "ate", "2026-10-13");
-			assertThat(r.status()).as(rota).isEqualTo(500);
-			assertThat(r.corpo()).isEqualTo("Internal Server Error");
+			assertThat(r.status()).as(rota).isEqualTo(200);
 		}
-		var resumo = get(SUG + "/resumo");
-		assertThat(resumo.status()).isEqualTo(500);
-		assertThat(resumo.corpo()).isEqualTo("Internal Server Error");
+		assertThat(get(SUG + "/resumo").status()).isEqualTo(200);
 	}
 
 	// --- CA15.8: fora do horario ---

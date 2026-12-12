@@ -9,7 +9,6 @@ import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.base.erro.ErroInternoDoPython;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
@@ -66,8 +65,8 @@ public class ContagemDeTransferencias {
 	}
 
 	/**
-	 * {@code _grupo_da_transferencia}. Só a origem {@code sistema} lê o {@code dados_json}: ilegível, que não é objeto ou com
-	 * {@code motivo} lista ou objeto (não hashável) o Python estoura, e aqui é {@link ErroInternoDoPython}.
+	 * {@code _grupo_da_transferencia}. Só a origem {@code sistema} lê o {@code dados_json}. Dado ilegível, que não é objeto ou com {@code motivo} lista ou
+	 * objeto cai no grupo {@code sistema} (o Python estourava; aqui um evento malformado não derruba o Início nem os indicadores, spec X lote 3).
 	 */
 	public static String grupoDaTransferencia(String origem, String dadosJson) {
 		if ("ia".equals(origem)) {
@@ -79,15 +78,12 @@ public class ContagemDeTransferencias {
 				dados = JsonDoPythonLido.ler(dadosJson == null || dadosJson.isEmpty() ? "{}" : dadosJson);
 			}
 			catch (RuntimeException ilegivel) {
-				throw new ErroInternoDoPython("dados_json ilegível");
+				return "sistema";
 			}
 			if (!(dados instanceof Map<?, ?> objeto)) {
-				throw new ErroInternoDoPython("dados_json não é objeto");
+				return "sistema";
 			}
 			Object motivo = objeto.get("motivo");
-			if (motivo instanceof Map<?, ?> || motivo instanceof List<?>) {
-				throw new ErroInternoDoPython("motivo não hashável");
-			}
 			return motivo instanceof String texto && Transferencias.AUTOMATICAS.containsKey(texto) ? texto : "sistema";
 		}
 		if ("atendente_mensagem".equals(origem)) {
