@@ -101,6 +101,20 @@ class EstadoDaAssinaturaTest {
 		assertThat(estado(cancelada, HOJE)).isEqualTo(Estado.CANCELADA);
 	}
 
+	/** Spec X, lote 6 (X20, CAX20.5): a conta de teste não vence nem atrasa; cancelada e suspensa pela equipe continuam valendo. */
+	@Test
+	void conta_de_teste_fica_em_teste_com_teste_vencido_e_cobranca_em_atraso_mas_nao_desfaz_cancelamento_nem_suspensao_da_equipe() {
+		var parcelas = List.of(new Parcela("atrasado", HOJE.minusDays(40)));
+		assertThat(estado(new Entrada(false, null, false, HOJE.minusDays(60), false, HOJE.minusDays(60), parcelas, true), HOJE)).isEqualTo(Estado.TESTE);
+		assertThat(EstadoDaAssinatura.calcular(new Entrada(false, null, false, HOJE.minusDays(60), false, HOJE.minusDays(60), parcelas, true), HOJE, REGRAS)
+				.diasDeAtraso()).isZero();
+		assertThat(estado(new Entrada(false, null, false, HOJE.minusDays(60), false, HOJE.minusDays(60), parcelas), HOJE)).as("a conta comum cancela")
+				.isEqualTo(Estado.CANCELADA);
+		assertThat(estado(new Entrada(true, null, false, null, false, null, List.of(), true), HOJE)).isEqualTo(Estado.CANCELADA);
+		assertThat(estado(new Entrada(false, HOJE, false, null, false, null, List.of(), true), HOJE)).isEqualTo(Estado.CANCELADA);
+		assertThat(estado(new Entrada(false, null, true, HOJE.plusDays(5), false, HOJE.plusDays(5), List.of(), true), HOJE)).isEqualTo(Estado.SUSPENSA);
+	}
+
 	@Test
 	void cancelar_em_hoje_cancela_e_amanha_ainda_nao() {
 		assertThat(estado(new Entrada(false, HOJE, false, null, false, null, List.of()), HOJE)).isEqualTo(Estado.CANCELADA);

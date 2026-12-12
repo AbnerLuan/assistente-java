@@ -26,8 +26,8 @@ class MigracaoDaV48Test {
 		assertThat(um(s, "SELECT count(*) FROM information_schema.tables WHERE table_name IN ('agenda_envio_numero', 'agenda_aviso_do_dia')")).isEqualTo("0");
 		assertThat(um(s, "SELECT count(*) FROM equipe.ia_regras_da_agenda_versao")).isEqualTo("1");
 
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V48, a V49 e a V50 são novas sobre a V47").isEqualTo(4);
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("51");
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V48, a V49 e a V50 são novas sobre a V47").isEqualTo(UltimaMigracao.TOTAL - 47);
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo(UltimaMigracao.VERSAO);
 		assertThat(um(s,
 				"SELECT count(*) FROM pg_class WHERE relname IN ('agenda_envio_numero', 'agenda_aviso_do_dia') AND relrowsecurity AND relforcerowsecurity"))
 				.as("RLS ligada e forçada nas duas").isEqualTo("2");

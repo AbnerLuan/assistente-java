@@ -50,10 +50,10 @@ class MigracaoDaV30Test {
 
 		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP))
 				.as("a V30, a V31 (convite da equipe), a V32, a V33 (D) a V34 (I1), a V35 (G3), a V36 (I3) a V37 (M) , a V38 (I2c), a V39 (O5), a V40 (O6) e a V41 (O7) (que não mexem na tabela do tema) são novas sobre a V29")
-				.isEqualTo(22);
+				.isEqualTo(UltimaMigracao.TOTAL - 29);
 
 		var s = banco.comoSuperusuario();
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("51");
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo(UltimaMigracao.VERSAO);
 		assertThat(um(s, "SELECT nome_exibicao || '/' || tema FROM painel_do_cliente WHERE tenant_id = 1")).isEqualTo("Clinica Sintetica/deu-retorno");
 		assertThat(um(s,
 				"SELECT data_type || ':' || is_nullable || ':' || column_default FROM information_schema.columns WHERE table_name = 'painel_do_cliente' AND column_name = 'tema'"))
