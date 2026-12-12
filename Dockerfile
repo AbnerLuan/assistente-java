@@ -16,12 +16,14 @@ ARG FLYWAY_ROTULO
 WORKDIR /src
 COPY .mvn/ .mvn/
 COPY pom.xml ./
+# Dependências numa camada própria (repo local /deps, fora do cache mount): o cache do buildx no GitHub (type=gha, mode=max) guarda
+# esta camada enquanto o pom.xml não muda, e o build deixa de baixar tudo do Maven Central a cada deploy (HTTP 429 na CI)
+RUN mvn -q -B -Dmaven.repo.local=/deps dependency:go-offline
 COPY src/ src/
 RUN maior=$(ls src/main/resources/db/migration | sed -n 's/^V\([0-9][0-9]*\)__.*\.sql$/\1/p' | sort -n | tail -1) \
     && [ -n "$maior" ] && [ "$FLYWAY_ROTULO" = "$maior" ] \
     || { echo "ERRO: --build-arg FLYWAY_ROTULO=${FLYWAY_ROTULO:-<vazio>} não é a maior migração (${maior:-?}); use \$(python scripts/ci_rotulo_flyway.py)"; exit 1; }
-RUN --mount=type=cache,target=/root/.m2 \
-    mvn -q -B package -DskipTests \
+RUN mvn -q -B -Dmaven.repo.local=/deps package -DskipTests \
     && mkdir /app \
     && cp target/assistente-*.jar /app/assistente.jar
 
