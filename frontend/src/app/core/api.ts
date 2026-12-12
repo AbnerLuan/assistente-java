@@ -23,7 +23,8 @@ export interface Status {
   // Spec 09: true quando a passagem para o outro painel está ligada (mostra o seletor de perfil).
   outro_painel?: boolean;
   // Spec 33: números ativos e quantos estão conectados (status salvo). Ausente em backend anterior.
-  numeros?: { conectados: number; ativos: number };
+  // desativados (spec X, lote 4, X14): só no ATENDIMENTO; os cadastrados fora de ativos e conectados. Ausente em backend anterior.
+  numeros?: { conectados: number; ativos: number; desativados?: number };
   // Spec U3: só no ATENDIMENTO; as chaves que o menu da equipe precisa saber (suporte ligado = a lista de Clientes existe). Ausente em backend anterior.
   recursos?: { suporte: boolean };
 }
@@ -545,6 +546,8 @@ export interface ModoDoNumero {
   numero_id: number;
   modo: ModoAtendimento;
   papel: PapelNumero;
+  // Spec X lote 3 (DXL3.2): o término previsto do acompanhado (ISO local); nulo fora dele
+  acompanhado_ate?: string | null;
 }
 
 // Spec 38: GET /api/atendimento/numeros/resumo, uma linha por número. O motivo é decidido no servidor
@@ -871,6 +874,8 @@ export interface TransferenciasIndicadores {
   por_motivo: TransferenciaPorMotivo[];
   sem_resposta: number;
   com_realerta: number;
+  // Spec X lote 3 (DXL3.5): a equipe escreveu ou assumiu pelo painel; não é passagem e não entra em total nem em por_motivo
+  assumidas_pela_equipe?: { total: number; conversas: number };
 }
 
 export interface TotaisIndicadores {

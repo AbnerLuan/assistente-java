@@ -28,7 +28,7 @@ import { AtendimentoService, ROTULO_MODO, ROTULO_PAPEL } from '../atendimento.se
 import { CONTEXTO_DA_FICHA } from '../contexto-da-ficha';
 import { textoDoMotivo } from '../../numeros/numero/motivo-ia';
 import { ROTULO_DESCARTE_RESPOSTA, ROTULO_ERRO_PEDIDO, rotuloDoCodigo } from '../rotulos-pedido';
-import { delta, diaCurto, inteiro, porcentagem, tempoLegivel, tendencia } from './formato';
+import { SentidoDoIndicador, delta, diaCurto, inteiro, plural, porcentagem, qualidadeDaVariacao, tempoLegivel, tendencia } from './formato';
 import { BarraProporcional } from './barra-proporcional';
 import { MapaCalor } from './mapa-calor';
 import { SerieDiaria } from './serie-diaria';
@@ -52,14 +52,19 @@ type ColunaColaborador =
   | 'espera'
   | 'sem_resposta';
 
-const COLUNAS: { coluna: ColunaColaborador; rotulo: string; numero: boolean }[] = [
-  { coluna: 'apelido', rotulo: 'Colaborador (número)', numero: false },
+const COLUNAS: { coluna: ColunaColaborador; rotulo: string; numero: boolean; dica?: string }[] = [
+  { coluna: 'apelido', rotulo: 'Número', numero: false },
   { coluna: 'conversas', rotulo: 'Conversas', numero: true },
   { coluna: 'respondidas_ia', rotulo: 'Respondidas pela IA', numero: true },
   { coluna: 'transferencias_recebidas', rotulo: 'Transferências recebidas', numero: true },
   { coluna: 'primeira_resposta', rotulo: 'Primeira resposta (metade · 9 em 10)', numero: true },
   { coluna: 'espera', rotulo: 'Espera depois da transferência', numero: true },
-  { coluna: 'sem_resposta', rotulo: 'Sem resposta', numero: true },
+  {
+    coluna: 'sem_resposta',
+    rotulo: 'Sem resposta no período',
+    numero: true,
+    dica: 'Vezes em que o cliente escreveu no período e ninguém respondeu. O cartão "Sem resposta agora" conta conversas, ao vivo e de qualquer data.',
+  },
 ];
 
 // Os rótulos dos números de destaque, também no esqueleto da primeira carga
@@ -112,8 +117,10 @@ interface Destaque {
   // Comparação com o período anterior, ou o aviso de que o número é ao vivo
   referencia: string | null;
   tendencia: 'alta' | 'baixa' | null;
-  // Nos tempos, "maior" não é melhor nem pior: a tendência fica sem cor
-  tendenciaComCor: boolean;
+  // Spec X, lote 4, X14: a cor segue o que é bom ou ruim (tempo maior é ruim, taxa maior é boa, volume é neutro)
+  sentido: SentidoDoIndicador;
+  // Quantas amostras sustentam o número (a primeira resposta mostra "de N respostas")
+  amostras: string | null;
   ajuda: ChaveAjuda;
   link: boolean;
 }
@@ -283,15 +290,21 @@ interface Destaque {
               @if (c.valor === null) {
                 <span class="otz-kpi__referencia" data-vazio-destaque>{{ c.vazio }}</span>
               }
+              @if (c.amostras) {
+                <span class="otz-kpi__referencia" data-amostras title="Mediana das primeiras respostas já dadas no período, até agora. Ela se mexe ao longo do dia: entram respostas novas e, às vezes, respostas atrasadas de dias anteriores.">{{ c.amostras }}</span>
+                <!-- Visível também no toque e a 390 px, onde não há title: o porquê de o número mudar ao longo do dia -->
+                <span class="otz-kpi__referencia" data-explicacao-mediana>Só as respostas já dadas até agora: o número muda ao longo do dia.</span>
+              }
               @if (c.referencia) {
                 <span class="otz-kpi__referencia">{{ c.referencia }}</span>
               }
               @if (c.tendencia; as t) {
                 <span
                   class="otz-kpi__tendencia"
-                  [class.otz-kpi__tendencia--alta]="c.tendenciaComCor && t === 'alta'"
-                  [class.otz-kpi__tendencia--baixa]="c.tendenciaComCor && t === 'baixa'"
+                  [class.otz-kpi__tendencia--alta]="qualidade(c, t) === 'boa'"
+                  [class.otz-kpi__tendencia--baixa]="qualidade(c, t) === 'ruim'"
                   [attr.data-tendencia]="t"
+                  [attr.data-qualidade]="qualidade(c, t)"
                 >
                   <i class="pi" [class]="t === 'alta' ? 'pi-arrow-up-right' : 'pi-arrow-down-right'" aria-hidden="true"></i>
                   {{ t === 'alta' ? 'Maior' : 'Menor' }}
@@ -413,11 +426,15 @@ interface Destaque {
         <div class="otz-grade">
           <section class="otz-card" aria-labelledby="titulo-serie">
             <div class="otz-secao__cabecalho">
-              <h2 class="otz-secao__titulo" id="titulo-serie">Conversas atendidas por dia</h2>
+              <h2 class="otz-secao__titulo" id="titulo-serie">Conversas com mensagem por dia</h2>
             </div>
+            <p class="otz-campo__ajuda" data-nota-serie>
+              Uma conversa em que o cliente escreveu em mais de um dia aparece em cada dia; por isso a soma dos dias passa do total de
+              "Conversas atendidas".
+            </p>
             <app-serie-diaria
               [dias]="d.por_dia"
-              [rotulo]="'Conversas atendidas por dia, de ' + diaLegivel(d.periodo.desde) + ' a ' + diaLegivel(d.periodo.ate)"
+              [rotulo]="'Conversas com mensagem por dia, de ' + diaLegivel(d.periodo.desde) + ' a ' + diaLegivel(d.periodo.ate)"
             />
           </section>
 
@@ -425,9 +442,12 @@ interface Destaque {
             <div class="otz-secao__cabecalho">
               <h2 class="otz-secao__titulo" id="titulo-transferencias">Transferências por motivo</h2>
             </div>
+            <p class="indicadores__nota" data-assumidas>
+              A equipe assumiu sem a IA passar: {{ inteiro(d.transferencias.assumidas_pela_equipe?.total ?? 0) }}
+            </p>
             @if (!d.transferencias.total) {
               <div class="otz-estado">
-                <p class="otz-estado__texto">Nenhuma conversa passou para um colaborador neste período.</p>
+                <p class="otz-estado__texto">Nenhuma conversa passou para a equipe neste período.</p>
               </div>
             } @else {
               <div class="otz-tabela-rolagem">
@@ -452,7 +472,7 @@ interface Destaque {
                 </table>
               </div>
               <p class="indicadores__nota" data-transferencias-totais>
-                {{ inteiro(d.transferencias.sem_resposta) }} sem resposta do colaborador ·
+                {{ inteiro(d.transferencias.sem_resposta) }} sem resposta da equipe ·
                 {{ inteiro(d.transferencias.com_realerta) }} com realerta à equipe
               </p>
             }
@@ -468,7 +488,7 @@ interface Destaque {
 
         <section class="otz-card" aria-labelledby="titulo-colaborador">
           <div class="otz-secao__cabecalho">
-            <h2 class="otz-secao__titulo" id="titulo-colaborador">Por colaborador</h2>
+            <h2 class="otz-secao__titulo" id="titulo-colaborador">Por número</h2>
           </div>
           <div class="otz-tabela-rolagem">
             <table class="otz-tabela" data-por-colaborador>
@@ -480,7 +500,7 @@ interface Destaque {
                       [class.otz-num]="col.numero"
                       [attr.aria-sort]="ordem().coluna === col.coluna ? (ordem().crescente ? 'ascending' : 'descending') : 'none'"
                     >
-                      <button type="button" class="indicadores__ordenar" (click)="ordenar(col.coluna)">
+                      <button type="button" class="indicadores__ordenar" [attr.title]="col.dica ?? null" (click)="ordenar(col.coluna)">
                         {{ col.rotulo }}
                         @if (ordem().coluna === col.coluna) {
                           <i class="pi" [class]="ordem().crescente ? 'pi-arrow-up' : 'pi-arrow-down'" aria-hidden="true"></i>
@@ -541,7 +561,7 @@ interface Destaque {
                   <tr>
                     <th scope="col">Número</th>
                     <th scope="col">Conexão</th>
-                    <th scope="col">Quem responde agora</th>
+                    <th scope="col">A IA responde agora?</th>
                     @if (podeConfigurar()) {
                       <th scope="col"><span class="otz-sr-only">Ações</span></th>
                     }
@@ -590,7 +610,7 @@ interface Destaque {
               <span class="otz-kpi__valor">{{ inteiro(d.saude.numeros.conectados) }} de {{ inteiro(d.saude.numeros.ativos) }}</span>
             </article>
             <article class="otz-kpi otz-kpi--compacto">
-              <span class="otz-kpi__rotulo">Falhas do sistema da empresa</span>
+              <span class="otz-kpi__rotulo">Pedidos à IA com falha</span>
               <span class="otz-kpi__valor">{{ inteiro(d.saude.falhas.total) }} de {{ inteiro(d.saude.pedidos) }}</span>
               @if (d.saude.falhas.total) {
                 <span class="otz-kpi__referencia">
@@ -604,7 +624,7 @@ interface Destaque {
               }
             </article>
             <article class="otz-kpi otz-kpi--compacto">
-              <span class="otz-kpi__rotulo">Tempo do sistema da empresa</span>
+              <span class="otz-kpi__rotulo">Tempo da IA para responder</span>
               @if (d.saude.duracao_ms.amostras) {
                 <!-- O valor grande é só o tempo; a frase longa vai na referência (no valor, estourava o cartão) -->
                 <span class="otz-kpi__valor">{{ tempo(d.saude.duracao_ms.mediana! / 1000) }}</span>
@@ -666,6 +686,11 @@ export class IndicadoresPage {
   protected readonly porcentagem = porcentagem;
   protected readonly diaCurto = diaCurto;
 
+  // Spec X, lote 4, X14: a cor da seta segue o sentido do indicador (tempo maior é ruim, taxa maior é boa, volume é neutro)
+  protected qualidade(c: Destaque, direcao: 'alta' | 'baixa'): 'boa' | 'ruim' | null {
+    return qualidadeDaVariacao(c.sentido, direcao);
+  }
+
   protected readonly filtro = signal<FiltroIndicadores>(FILTRO_INDICADORES_PADRAO);
   protected readonly erroPeriodo = signal<string | null>(null);
   protected readonly ordem = signal<{ coluna: ColunaColaborador; crescente: boolean }>({
@@ -686,6 +711,11 @@ export class IndicadoresPage {
     return !!d && !d.volume.mensagens_recebidas && !d.tempos.rodadas && !d.transferencias.total;
   });
 
+  // "de 12 respostas"; sem o número (a API não mandou), "de — respostas": nunca "NaN" nem "undefined".
+  private deQuantasRespostas(amostras: number | null | undefined): string {
+    return typeof amostras === 'number' && Number.isFinite(amostras) ? 'de ' + plural(amostras, 'resposta', 'respostas') : 'de — respostas';
+  }
+
   protected readonly destaques = computed<Destaque[]>(() => {
     const d = this.servico.dados();
     if (!d) return [];
@@ -704,7 +734,8 @@ export class IndicadoresPage {
         vazio: '',
         referencia: delta(d.volume.conversas_atendidas, a.volume.conversas_atendidas, dias),
         tendencia: tendencia(d.volume.conversas_atendidas, a.volume.conversas_atendidas),
-        tendenciaComCor: true,
+        sentido: 'neutro',
+        amostras: null,
         ajuda: 'indicadores.conversas',
         link: false,
       },
@@ -715,7 +746,8 @@ export class IndicadoresPage {
         vazio: d.ia.ligada ? 'Sem conversas com a IA' : 'A IA não estava respondendo neste período',
         referencia: d.ia.ligada ? delta(d.ia.taxa, a.ia.taxa, dias, 'pontos') : null,
         tendencia: d.ia.ligada ? tendencia(d.ia.taxa, a.ia.taxa, 'pontos') : null,
-        tendenciaComCor: true,
+        sentido: 'maior-melhor',
+        amostras: null,
         ajuda: 'indicadores.resolvidas',
         link: false,
       },
@@ -726,7 +758,8 @@ export class IndicadoresPage {
         vazio: 'Sem respostas',
         referencia: delta(pr, prAnterior, dias),
         tendencia: tendencia(pr, prAnterior),
-        tendenciaComCor: false,
+        sentido: 'menor-melhor',
+        amostras: pr === null ? null : this.deQuantasRespostas(d.tempos.primeira_resposta.amostras),
         ajuda: 'indicadores.primeiraResposta',
         link: false,
       },
@@ -737,7 +770,8 @@ export class IndicadoresPage {
         vazio: 'Sem transferências respondidas',
         referencia: delta(espera, esperaAnterior, dias),
         tendencia: tendencia(espera, esperaAnterior),
-        tendenciaComCor: false,
+        sentido: 'menor-melhor',
+        amostras: null,
         ajuda: 'indicadores.esperaTransferencia',
         link: false,
       },
@@ -746,9 +780,10 @@ export class IndicadoresPage {
         rotulo: ROTULOS_DESTAQUE[4],
         valor: semResposta ? inteiro(semResposta.total) : null,
         vazio: this.servico.erroSemResposta() ? 'Indisponível' : 'Carregando…',
-        referencia: 'Ao vivo, fora do período escolhido',
+        referencia: 'Conversas ao vivo, fora do período escolhido',
         tendencia: null,
-        tendenciaComCor: false,
+        sentido: 'neutro',
+        amostras: null,
         ajuda: 'indicadores.semResposta',
         link: !!semResposta?.total,
       },

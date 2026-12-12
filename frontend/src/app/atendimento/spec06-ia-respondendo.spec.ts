@@ -440,7 +440,7 @@ describe('Spec 06 detalhe: pedidos reais', () => {
     expect(transf).toContain('pediu cancelamento');
     expect(nao).toContain('Não responder');
     expect(nao).toContain('fora do escopo');
-    expect(erro).toContain('Responder: 1 de 3 mensagem(ns) enviada(s)');
+    expect(erro).toContain('Responder: 1 de 3 mensagens enviadas');
     expect(erro).toContain('dois (não enviada)');
     expect(erro).toContain('Descartada: falha no envio pelo WhatsApp');
     expect(desc).toContain('Descartada: o colaborador respondeu antes');

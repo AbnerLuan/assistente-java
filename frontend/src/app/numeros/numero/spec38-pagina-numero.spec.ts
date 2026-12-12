@@ -54,13 +54,13 @@ describe('CA38.7 cabeçalho da página do número', () => {
     expect(texto(q(h, '[data-frase-estado]'))).toBe('Conectado · IA primeiro · dentro do horário agora · 1 aguardando');
   });
 
-  it('CA38.7 sem horário cadastrado, número inativo e desconectado entram na frase', async () => {
+  it('CA38.7 sem horário cadastrado, número desativado e desconectado entram na frase', async () => {
     const h = await abrirPagina(http, '/numeros/5', {
       numeros: [num(5, 'Loja Centro', { ativo: false, status: 'desconectado' }), num(6, 'Loja Norte')],
       resumos: [resumo(5, { horario: 'sem_horario', aguardando: 0, motivo: 'inativo', ia_responde: false }), resumo(6)],
     });
     expect(texto(q(h, '[data-frase-estado]'))).toBe(
-      'Desconectado · Inativo · IA primeiro · sem horário cadastrado · 0 aguardando',
+      'Desconectado · Desativado · IA primeiro · sem horário cadastrado · 0 aguardando',
     );
     expect(texto(q(h, '[data-motivo-ia]'))).toBe('Não: o número está desativado');
   });

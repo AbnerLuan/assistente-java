@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { BloqueioOut, CalendarioDaAgenda, CompromissoOut, RecursoDoCalendario } from './agenda.tipos';
 import { CelulaTocada, ColunaDaGrade, ColunasDaGrade } from './colunas-da-grade';
-import { Faixa, faixaVisivel, pedacoDoBloqueio, pedacoDoCompromisso } from './posicao-na-grade';
+import { Faixa, diaFechado, faixaDoIntervalo, pedacoDoBloqueio, pedacoDoCompromisso } from './posicao-na-grade';
 
 // A visão Dia (spec AG3, DAG3.15): uma coluna por profissional ativo (ou por sala e aparelho, no alternador), na faixa do expediente do dia.
 @Component({
@@ -56,7 +56,9 @@ export class GradeDoDia {
       const p = pedacoDoBloqueio(b, this.data());
       if (p && !(p.inicio === 0 && p.fim === 24 * 60)) ocupados.push(p);
     }
-    return faixaVisivel([cal.agenda.expediente, ...this.recursos().map((r) => r.expediente)], this.data(), ocupados);
+    return faixaDoIntervalo([
+      { expedientes: [cal.agenda.expediente, ...this.recursos().map((r) => r.expediente)], data: this.data(), ocupados },
+    ]);
   });
 
   protected readonly colunas = computed<ColunaDaGrade[]>(() => {
@@ -71,6 +73,7 @@ export class GradeDoDia {
       compromissos: this.compromissos().filter((c) => c.recursos.some((x) => x.id === r.id)),
       bloqueios: this.bloqueios().filter((b) => b.recurso_id === null || b.recurso_id === r.id),
       ehHoje: data === cal.hoje,
+      fechado: diaFechado([cal.agenda.expediente, r.expediente], data),
     }));
   });
 }

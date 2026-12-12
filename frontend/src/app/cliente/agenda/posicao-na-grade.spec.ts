@@ -2,6 +2,8 @@
 import {
   agoraNoFuso,
   colunasDeSobreposicao,
+  faixaDoIntervalo,
+  diaFechado,
   faixaVisivel,
   inicioDaSemana,
   minutoAbsoluto,
@@ -71,5 +73,48 @@ describe('posicao-na-grade (CAG3.6)', () => {
     expect(agoraNoFuso('America/Sao_Paulo', agora)).toEqual({ data: '2026-12-10', minutos: 9 * 60 + 30 });
     // virada de dia
     expect(agoraNoFuso('America/Manaus', new Date('2026-12-11T02:00:00Z'))).toEqual({ data: '2026-12-10', minutos: 22 * 60 });
+  });
+});
+
+// Spec X lote 3, CAX13.5 (DXL3.9): a grade segue o expediente; dia fechado não alarga a faixa e leva a marca "Fechado"
+describe('faixaDoIntervalo e diaFechado (CAX13.5)', () => {
+  const SEMANA = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'];
+  const SEG_A_SAB = Object.fromEntries(['seg', 'ter', 'qua', 'qui', 'sex', 'sab'].map((d) => [d, [['06:00', '17:00']]])) as never;
+
+  it('expediente de segunda a sábado, 06 a 17: a semana vai de 06 a 17 e o domingo é fechado', () => {
+    const dias = SEMANA.map((data) => ({ expedientes: [SEG_A_SAB], data, ocupados: [] }));
+    expect(faixaDoIntervalo(dias)).toEqual({ inicio: 6 * 60, fim: 17 * 60 });
+    expect(diaFechado([SEG_A_SAB], '2026-12-13')).toBe(true);
+    expect(diaFechado([SEG_A_SAB], '2026-12-08')).toBe(false);
+  });
+
+  it('um compromisso às 18:00 de terça leva a grade até as 19:00', () => {
+    const dias = SEMANA.map((data) => ({
+      expedientes: [SEG_A_SAB],
+      data,
+      ocupados: data === '2026-12-08' ? [{ inicio: 18 * 60, fim: 18 * 60 + 30 }] : [],
+    }));
+    expect(faixaDoIntervalo(dias)).toEqual({ inicio: 6 * 60, fim: 19 * 60 });
+  });
+
+  it('agenda sem expediente nenhum usa 07 a 20 e todos os dias são fechados', () => {
+    const dias = SEMANA.map((data) => ({ expedientes: [{}, null], data, ocupados: [] }));
+    expect(faixaDoIntervalo(dias)).toEqual({ inicio: 7 * 60, fim: 20 * 60 });
+    for (const d of SEMANA) expect(diaFechado([{}, null], d)).toBe(true);
+  });
+});
+
+// Spec X lote 3, CAX13.5, volta 1 da revisão: sem expediente em nenhum dia, o padrão 07 a 20 é a base e os compromissos só ampliam
+describe('faixaDoIntervalo sem expediente (CAX13.5)', () => {
+  it('sem expediente e com compromisso às 10:00: continua 07 a 20', () => {
+    const dias = [{ expedientes: [{}, null], data: '2026-12-08', ocupados: [{ inicio: 10 * 60, fim: 10 * 60 + 30 }] }];
+    expect(faixaDoIntervalo(dias)).toEqual({ inicio: 7 * 60, fim: 20 * 60 });
+  });
+
+  it('domingo fechado com compromisso às 21:00 no Dia: 07 a 20 ampliado até as 22:00', () => {
+    const seg = Object.fromEntries(['seg', 'ter', 'qua', 'qui', 'sex', 'sab'].map((d) => [d, [['06:00', '17:00']]])) as never;
+    const dias = [{ expedientes: [seg], data: '2026-12-13', ocupados: [{ inicio: 21 * 60, fim: 21 * 60 + 30 }] }];
+    expect(diaFechado([seg], '2026-12-13')).toBe(true);
+    expect(faixaDoIntervalo(dias)).toEqual({ inicio: 7 * 60, fim: 22 * 60 });
   });
 });

@@ -12,6 +12,10 @@ import java.util.TreeSet;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.ContagemDeTransferencias;
+import br.com.confirmia.assistente.atendimento.ProximosPassos;
+import br.com.confirmia.assistente.atendimento.PropriedadesDoProximoPasso;
+import br.com.confirmia.assistente.atendimento.retomada.NumerosDasRetomadas;
+import br.com.confirmia.assistente.atendimento.retomada.PropriedadesDaRetomada;
 import br.com.confirmia.assistente.atendimento.indicadores.CalculoDosIndicadores.Celula;
 import br.com.confirmia.assistente.atendimento.indicadores.PeriodoDosIndicadores.Periodo;
 import br.com.confirmia.assistente.atendimento.agenda.AgendaNosIndicadores;
@@ -47,8 +51,6 @@ public class IndicadoresDoCliente {
 		m.put("falha_cadastro", "Problema no cadastro do sistema da empresa");
 		m.put("pergunta_de_saude", "Pergunta que só uma pessoa da equipe deve responder");
 		m.put("pre_agendamento", "O cliente quer marcar um horário");
-		m.put(ContagemDeTransferencias.PELO_ATENDENTE, "Alguém da equipe assumiu escrevendo");
-		m.put(ContagemDeTransferencias.PELO_PAINEL, "A equipe passou a conversa pelo painel");
 		m.put("sistema", "Passada pelo sistema");
 		return java.util.Collections.unmodifiableMap(m);
 	}
@@ -56,11 +58,20 @@ public class IndicadoresDoCliente {
 	private final CalculoDosIndicadores calculo;
 	private final SaudeESombra saudeESombra;
 	private final AgendaNosIndicadores agenda;
+	private final NumerosDasRetomadas numerosDasRetomadas;
+	private final ProximosPassos proximosPassos;
+	private final boolean retomadaAtiva;
+	private final boolean proximoPassoAtivo;
 
-	IndicadoresDoCliente(CalculoDosIndicadores calculo, SaudeESombra saudeESombra, AgendaNosIndicadores agenda) {
+	IndicadoresDoCliente(CalculoDosIndicadores calculo, SaudeESombra saudeESombra, AgendaNosIndicadores agenda, NumerosDasRetomadas numerosDasRetomadas,
+			ProximosPassos proximosPassos, PropriedadesDaRetomada retomada, PropriedadesDoProximoPasso proximoPasso) {
 		this.calculo = calculo;
 		this.saudeESombra = saudeESombra;
 		this.agenda = agenda;
+		this.numerosDasRetomadas = numerosDasRetomadas;
+		this.proximosPassos = proximosPassos;
+		this.retomadaAtiva = retomada.ativo();
+		this.proximoPassoAtivo = proximoPasso.ativo();
 	}
 
 	/** Os indicadores do período (e do número, se vier); sem número, todos os números do cliente. */
@@ -101,9 +112,9 @@ public class IndicadoresDoCliente {
 		resolvida.put("taxa", ia.taxa());
 
 		// Na ordem do painel da equipe (os conhecidos primeiro, depois os outros por nome); só os que aconteceram
-		var codigos = new ArrayList<String>(ContagemDeTransferencias.ROTULOS.keySet());
+		var codigos = new ArrayList<String>(ContagemDeTransferencias.ROTULOS_DE_PASSAGEM.keySet());
 		var extras = new TreeSet<>(total.transferencias.keySet());
-		extras.removeAll(ContagemDeTransferencias.ROTULOS.keySet());
+		extras.removeAll(ContagemDeTransferencias.ROTULOS_DE_PASSAGEM.keySet());
 		codigos.addAll(extras);
 		var motivos = new ArrayList<Map<String, Object>>();
 		for (String codigo : codigos) {
@@ -120,6 +131,10 @@ public class IndicadoresDoCliente {
 		transferencias.put("total", total.totalDeTransferencias());
 		transferencias.put("por_motivo", motivos);
 		transferencias.put("conversas", total.conversasTransferidas.size());
+		var assumidas = new LinkedHashMap<String, Object>();
+		assumidas.put("total", total.assumidasPelaEquipe);
+		assumidas.put("conversas", total.conversasAssumidas.size());
+		transferencias.put("assumidas_pela_equipe", assumidas);
 		var espera = Estatistica.tempos(total.esperas);
 		var esperaSaida = new LinkedHashMap<String, Object>();
 		esperaSaida.put("mediana_s", espera.medianaS());
@@ -135,6 +150,24 @@ public class IndicadoresDoCliente {
 		saida.put("resolvidas_pela_ia", resolvida);
 		saida.put("transferencias", transferencias);
 		saida.put("espera_apos_transferencia", esperaSaida);
+		// Spec X lote 3 (DXL3.8): as mesmas contagens do relatório do mês, do período; contam o cliente inteiro, então com um número escolhido ou a função desligada o bloco é nulo
+		var limites = PeriodoDosIndicadores.limites(periodo);
+		Map<String, Object> retomadas = null;
+		if (retomadaAtiva && numeroId == null) {
+			var contagem = numerosDasRetomadas.contar(limites.inicio(), limites.fim());
+			retomadas = new LinkedHashMap<>();
+			retomadas.put("enviadas", contagem.enviadas());
+			retomadas.put("responderam", contagem.responderam());
+		}
+		Map<String, Object> avaliacoes = null;
+		if (proximoPassoAtivo && numeroId == null) {
+			var contagem = proximosPassos.contar(limites.inicio(), limites.fim());
+			avaliacoes = new LinkedHashMap<>();
+			avaliacoes.put("marcados", contagem.marcados());
+			avaliacoes.put("pre_agendados", contagem.preAgendados());
+		}
+		saida.put("retomadas", retomadas);
+		saida.put("avaliacoes", avaliacoes);
 		return saida;
 	}
 

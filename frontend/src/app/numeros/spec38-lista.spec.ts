@@ -87,7 +87,7 @@ describe('CA38.6 painel de Números (ATENDIMENTO): colunas e conteúdo', () => {
     expect(Array.from(el(f).querySelectorAll('thead th')).map(texto)).toEqual([
       'Número',
       'Conexão',
-      'Ouvido',
+      'Recebendo mensagens',
       'Quem responde agora',
       'Horário agora',
       'Grupo',
@@ -139,7 +139,7 @@ describe('CA38.6 painel de Números (ATENDIMENTO): colunas e conteúdo', () => {
       ['inativo', 'Não: o número está desativado', { ativo: false }],
       ['comandos', 'Não: é o número de comandos', {}],
       ['desligado', 'Não: a IA está pausada', {}],
-      ['sombra', 'Não: modo acompanhado, a IA só sugere', {}],
+      ['sombra', 'Não: a IA sugere, a equipe acompanha', {}],
       ['sem_provedor', 'Não: a IA não está configurada no servidor', {}],
       ['dentro_do_horario', 'Não agora: dentro do horário comercial', {}],
       ['ia_primeiro', 'Sim: IA primeiro', {}],
@@ -237,7 +237,7 @@ describe('CA38.6 painel de Números (ATENDIMENTO): colunas e conteúdo', () => {
     const tabela = el(f).querySelector('table')!;
     expect(tabela.classList.contains('numeros__tabela--cartoes')).toBe(true);
     const rotulos = Array.from(linha(f, 1).querySelectorAll('td[data-rotulo]')).map((td) => td.getAttribute('data-rotulo'));
-    expect(rotulos).toEqual(['Número', 'Conexão', 'Ouvido', 'Quem responde agora', 'Horário agora', 'Grupo', 'Aguardam', 'Sugestões']);
+    expect(rotulos).toEqual(['Número', 'Conexão', 'Recebendo mensagens', 'Quem responde agora', 'Horário agora', 'Grupo', 'Aguardam', 'Sugestões']);
     // O cabeçalho some para quem vê (cartões) mas continua para o leitor de tela
     expect(el(f).querySelectorAll('thead th').length).toBe(9);
     f.destroy();
@@ -305,6 +305,39 @@ describe('CA38.6 painel de Números: permissões e perfil', () => {
     const acoes = (id: number) => Array.from(linha(f, id).querySelectorAll<HTMLButtonElement>('button')).map(texto);
     expect(acoes(1)).toEqual(['Desconectar', 'Desativar', 'Excluir']);
     expect(acoes(2)).toEqual(['Reconectar', 'Desativar', 'Excluir']);
+    f.destroy();
+  });
+});
+
+// Spec X, lote 4 (CAX15.2): "Ouvido" virou "Recebendo mensagens" (Sim/Não) e o nome da conexão (atend-…) saiu da lista do atendimento.
+describe('CAX15.2 lista de Números do ATENDIMENTO: vocabulário da equipe', () => {
+  beforeEach(() => configurar('ATENDIMENTO'));
+
+  it('Recebendo mensagens: Sim para o ativo e Não para o desativado; nunca "Ouvido", "Ativo" nem "Inativo" nessa coluna', async () => {
+    const f = await abrir({
+      numeros: [num(1, 'Loja Centro'), num(2, 'Loja Norte', { ativo: false })],
+      resumos: [resumo(1), resumo(2, { motivo: 'inativo', ia_responde: false })],
+    });
+    expect(texto(linha(f, 1).querySelector('td[data-rotulo="Recebendo mensagens"] [data-ativo]'))).toBe('Sim');
+    expect(texto(linha(f, 2).querySelector('td[data-rotulo="Recebendo mensagens"] [data-inativo]'))).toBe('Não');
+    expect(el(f).textContent).not.toContain('Ouvido');
+    f.destroy();
+  });
+
+  it('o nome da conexão não aparece na lista (fica na aba Conexão do número)', async () => {
+    const f = await abrir({ numeros: [num(1, 'Loja Centro', { instancia: 'atend-c4-1' })], resumos: [resumo(1)] });
+    expect(el(f).textContent).not.toContain('atend-c4-1');
+    expect(el(f).querySelector('code.numeros__instancia')).toBeNull();
+    f.destroy();
+  });
+});
+
+describe('CAX15.2 lista de Números do PESSOAL segue com a instância', () => {
+  beforeEach(() => configurar('PESSOAL'));
+
+  it('a instância continua visível', async () => {
+    const f = await abrir({ numeros: [num(1, 'Principal', { instancia: 'assistente' })] });
+    expect(el(f).querySelector('code.numeros__instancia')?.textContent).toContain('assistente');
     f.destroy();
   });
 });

@@ -127,7 +127,7 @@ describe('IA (avançado) na ficha (I3)', () => {
     r.flush({ atualizados: ['ia_instrucoes'], mantidos: ['ia_base'], versao: 3 });
     await estabilizar(fixture, 2);
     expect(texto(el.querySelector('[data-feito]'))).toContain(
-      'Modelo v3 aplicado: 1 atualizado(s), 1 mantido(s)',
+      'Modelo v3 aplicado: 1 atualizado, 1 mantido',
     );
     http
       .expectOne('/api/atendimento/numeros/7/agente')

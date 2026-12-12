@@ -96,7 +96,7 @@ beforeEach(() => {
       provideRouter([]),
       provideHttpClient(withInterceptors([authInterceptor])),
       provideHttpClientTesting(),
-      { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
+      { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '7' }) } } },
     ],
   });
   http = TestBed.inject(HttpTestingController);
@@ -113,7 +113,7 @@ describe('Ficha do cliente (S2)', () => {
   // CAU5.9.2: "esperando a equipe" e "sem resposta agora" são dois indicadores, cada um no seu campo
   it('a ficha mostra "Esperando a equipe" (1) e "Sem resposta agora" (3) em linhas separadas', () => {
     criar();
-    http.expectOne('/api/equipe/suporte/clientes/1').flush({ ...FICHA, resumo: { ...FICHA.resumo!, esperando_agora: 1, sem_resposta_agora: 3 } });
+    http.expectOne('/api/equipe/suporte/clientes/7').flush({ ...FICHA, resumo: { ...FICHA.resumo!, esperando_agora: 1, sem_resposta_agora: 3 } });
     f.detectChanges();
     expect(texto(q('[data-bloco=numeros] [data-esperando]'))).toBe('1');
     expect(texto(q('[data-bloco=numeros] [data-sem-resposta]'))).toBe('3');
@@ -122,7 +122,7 @@ describe('Ficha do cliente (S2)', () => {
 
   it('pede a ficha do cliente da rota e mostra os seis blocos', () => {
     criar();
-    const r = http.expectOne('/api/equipe/suporte/clientes/1');
+    const r = http.expectOne('/api/equipe/suporte/clientes/7');
     expect(r.request.method).toBe('GET');
     r.flush(FICHA);
     f.detectChanges();
@@ -134,7 +134,7 @@ describe('Ficha do cliente (S2)', () => {
     expect(texto(q('[data-bloco=cobranca]'))).toContain('R$ 297,00/mês');
     expect(el().querySelectorAll('[data-cobrancas] li').length).toBe(2);
     expect(texto(q('[data-bloco=numeros]'))).toContain('1 de 2');
-    expect(texto(q('[data-bloco=limites]'))).toContain('R$ 93,50 de R$ 110,00 (85%)');
+    expect(texto(q('[data-bloco=limites]'))).toContain('R$ 93,50 de R$ 110,00 (85% do limite)');
     expect(texto(q('[data-avisos]'))).toContain('Custo de IA do mês: 1 no mês');
     expect(texto(q('[data-acessos]'))).toContain('Ju');
     expect(texto(q('[data-acessos]'))).toContain('conferir a pedido');
@@ -146,7 +146,7 @@ describe('Ficha do cliente (S2)', () => {
   // Spec U5 lote 3, U7 (CAU5.7.9): as aberturas seguidas da mesma pessoa e modo chegam agrupadas do servidor; a lista mostra o período, quem, o modo e quantas aberturas, e marca o que ainda vale ou venceu
   it('CAU5.7.9 a lista de acessos mostra o período, a pessoa, o modo, as aberturas e a situação de cada grupo', () => {
     criar();
-    http.expectOne('/api/equipe/suporte/clientes/1').flush({
+    http.expectOne('/api/equipe/suporte/clientes/7').flush({
       ...FICHA,
       acessos: [
         { membro: 'Administrador', modo: 'ver', motivo: null, aberto_em: '2026-11-30T07:29:00', encerrado_em: null, fim: null, aberturas: 3, situacao: 'aberto' },
@@ -167,16 +167,16 @@ describe('Ficha do cliente (S2)', () => {
 
   it('a ficha não tem ação de cobrança: só o link para a tela "Cobrança" do cliente', () => {
     criar();
-    http.expectOne('/api/equipe/suporte/clientes/1').flush(FICHA);
+    http.expectOne('/api/equipe/suporte/clientes/7').flush(FICHA);
     f.detectChanges();
     expect(texto(q('[data-cobranca-link]'))).toContain('Abrir cobrança');
-    expect(q('[data-cobranca-link] a')?.getAttribute('href')).toBe('/equipe/clientes/1/cobranca');
+    expect(q('[data-cobranca-link] a')?.getAttribute('href')).toBe('/equipe/clientes/7/cobranca');
     expect(el().querySelectorAll('[data-bloco=cobranca] button').length).toBe(0);
   });
 
   it('sem conta, sem assinatura e sem fotografia mostra os avisos de vazio', () => {
     criar();
-    http.expectOne('/api/equipe/suporte/clientes/1').flush({ ...FICHA, conta: null, assinatura: null, resumo: null, avisos: {}, acessos: [], suporte: { minutos_mes: 0, ultimos: [] } });
+    http.expectOne('/api/equipe/suporte/clientes/7').flush({ ...FICHA, conta: null, assinatura: null, resumo: null, avisos: {}, acessos: [], suporte: { minutos_mes: 0, ultimos: [] } });
     f.detectChanges();
     expect(q('[data-sem-conta]')).not.toBeNull();
     expect(q('[data-sem-assinatura]')).not.toBeNull();
@@ -187,7 +187,7 @@ describe('Ficha do cliente (S2)', () => {
 
   it('cliente que não existe (404) mostra o erro e não a ficha', () => {
     criar();
-    http.expectOne('/api/equipe/suporte/clientes/1').flush({ detail: 'Cliente não encontrado' }, { status: 404, statusText: 'Not Found' });
+    http.expectOne('/api/equipe/suporte/clientes/7').flush({ detail: 'Cliente não encontrado' }, { status: 404, statusText: 'Not Found' });
     f.detectChanges();
     expect(texto(q('[data-erro]'))).toContain('Cliente não encontrado');
     expect(q('[data-bloco=conta]')).toBeNull();
@@ -195,7 +195,7 @@ describe('Ficha do cliente (S2)', () => {
 
   it('o aviso de dado de saúde fica sempre à vista, junto do campo do resumo (D7)', () => {
     criar();
-    http.expectOne('/api/equipe/suporte/clientes/1').flush(FICHA);
+    http.expectOne('/api/equipe/suporte/clientes/7').flush(FICHA);
     f.detectChanges();
     expect(texto(q('[data-aviso-saude]'))).toContain('Não escreva nome de paciente, telefone nem assunto de saúde');
     expect(q('#atendimento-resumo')!.getAttribute('maxlength')).toBe('500');
@@ -204,19 +204,19 @@ describe('Ficha do cliente (S2)', () => {
 
   it('minutos fora de 1 a 480 ou resumo vazio não chama a API e marca os campos', () => {
     criar();
-    http.expectOne('/api/equipe/suporte/clientes/1').flush(FICHA);
+    http.expectOne('/api/equipe/suporte/clientes/7').flush(FICHA);
     f.detectChanges();
     digitar('atendimento-minutos', '481');
     digitar('atendimento-resumo', '   ');
     enviar();
-    http.expectNone('/api/equipe/suporte/clientes/1/atendimentos');
+    http.expectNone('/api/equipe/suporte/clientes/7/atendimentos');
     expect(texto(q('[data-erro-registro]'))).toContain('Corrija os campos marcados');
     expect(el().querySelectorAll('.otz-campo--invalido').length).toBe(2);
   });
 
   it('envia o registro do contrato, mostra o sucesso, limpa o formulário e relê a ficha', () => {
     criar();
-    http.expectOne('/api/equipe/suporte/clientes/1').flush(FICHA);
+    http.expectOne('/api/equipe/suporte/clientes/7').flush(FICHA);
     f.detectChanges();
     digitar('atendimento-minutos', '15');
     digitar('atendimento-resumo', ' Ajuda com o QR code ');
@@ -224,26 +224,26 @@ describe('Ficha do cliente (S2)', () => {
     sel.value = 'ligacao';
     sel.dispatchEvent(new Event('change'));
     enviar();
-    const r = http.expectOne('/api/equipe/suporte/clientes/1/atendimentos');
+    const r = http.expectOne('/api/equipe/suporte/clientes/7/atendimentos');
     expect(r.request.method).toBe('POST');
     expect(r.request.body).toEqual({ canal: 'ligacao', minutos: 15, resumo: 'Ajuda com o QR code' });
     r.flush({ id: 8, em: '2026-10-15T14:30:00', canal: 'ligacao', minutos: 15 }, { status: 201, statusText: 'Created' });
     f.detectChanges();
     expect(texto(q('[data-feito]'))).toContain('Atendimento registrado');
     expect(q<HTMLTextAreaElement>('#atendimento-resumo')!.value).toBe('');
-    http.expectOne('/api/equipe/suporte/clientes/1').flush({ ...FICHA, suporte: { minutos_mes: 35, ultimos: FICHA.suporte.ultimos } });
+    http.expectOne('/api/equipe/suporte/clientes/7').flush({ ...FICHA, suporte: { minutos_mes: 35, ultimos: FICHA.suporte.ultimos } });
     f.detectChanges();
     expect(texto(q('[data-minutos-mes]'))).toContain('35 min');
   });
 
   it('mostra o erro do servidor e mantém o que foi digitado', () => {
     criar();
-    http.expectOne('/api/equipe/suporte/clientes/1').flush(FICHA);
+    http.expectOne('/api/equipe/suporte/clientes/7').flush(FICHA);
     f.detectChanges();
     digitar('atendimento-minutos', '15');
     digitar('atendimento-resumo', 'texto');
     enviar();
-    http.expectOne('/api/equipe/suporte/clientes/1/atendimentos').flush({ detail: 'Cliente não encontrado' }, { status: 404, statusText: 'Not Found' });
+    http.expectOne('/api/equipe/suporte/clientes/7/atendimentos').flush({ detail: 'Cliente não encontrado' }, { status: 404, statusText: 'Not Found' });
     f.detectChanges();
     expect(texto(q('[data-erro-registro]'))).toContain('Cliente não encontrado');
     expect(q<HTMLTextAreaElement>('#atendimento-resumo')!.value).toBe('texto');
@@ -251,7 +251,7 @@ describe('Ficha do cliente (S2)', () => {
 
   it('o resumo digitado não vai para o armazenamento do navegador', () => {
     criar();
-    http.expectOne('/api/equipe/suporte/clientes/1').flush(FICHA);
+    http.expectOne('/api/equipe/suporte/clientes/7').flush(FICHA);
     f.detectChanges();
     digitar('atendimento-resumo', 'SENTINELA-DO-RESUMO');
     expect(JSON.stringify({ ...localStorage })).not.toContain('SENTINELA-DO-RESUMO');

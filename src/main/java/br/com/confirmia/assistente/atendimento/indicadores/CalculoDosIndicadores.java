@@ -95,6 +95,9 @@ public class CalculoDosIndicadores {
 		final List<Double> esperas = new ArrayList<>();
 		/** As conversas que tiveram ao menos uma passagem para a equipe no período: "11 passagens em 5 conversas" (spec U5, U12). */
 		final Set<Long> conversasTransferidas = new HashSet<>();
+		/** A equipe escreveu ou assumiu pelo painel: não é passagem (spec X lote 3, DXL3.5), fica à parte. */
+		int assumidasPelaEquipe;
+		final Set<Long> conversasAssumidas = new HashSet<>();
 		int transferenciasSemResposta;
 		int transferenciasComRealerta;
 		final Map<String, DoAtendente> atendentes = new LinkedHashMap<>();
@@ -117,6 +120,8 @@ public class CalculoDosIndicadores {
 			o.transferencias.forEach((k, v) -> transferencias.merge(k, v, Integer::sum));
 			esperas.addAll(o.esperas);
 			conversasTransferidas.addAll(o.conversasTransferidas);
+			assumidasPelaEquipe += o.assumidasPelaEquipe;
+			conversasAssumidas.addAll(o.conversasAssumidas);
 			transferenciasSemResposta += o.transferenciasSemResposta;
 			transferenciasComRealerta += o.transferenciasComRealerta;
 			o.atendentes.forEach((nome, a) -> {
@@ -452,8 +457,13 @@ public class CalculoDosIndicadores {
 					continue;
 				}
 				Celula celula = celula(ev.em().data(), conversa.numeroId());
-				celula.transferencias.merge(ContagemDeTransferencias.grupoDaTransferencia(ev.origem(), ev.dadosJson()), 1,
-						Integer::sum);
+				String grupo = ContagemDeTransferencias.grupoDaTransferencia(ev.origem(), ev.dadosJson());
+				if (ContagemDeTransferencias.assumidaPelaEquipe(grupo)) {
+					celula.assumidasPelaEquipe++;
+					celula.conversasAssumidas.add(conversa.id());
+					continue;
+				}
+				celula.transferencias.merge(grupo, 1, Integer::sum);
 				celula.conversasTransferidas.add(conversa.id());
 				if (ev.origem() == null || !ContagemDeTransferencias.ESPERAM_ATENDENTE.contains(ev.origem())) {
 					continue;
@@ -555,15 +565,15 @@ public class CalculoDosIndicadores {
 			tempos.put("primeira_resposta_ia", Estatistica.tempos(total.temposIa).paraMapa());
 			tempos.put("primeira_resposta_colaborador", Estatistica.tempos(total.temposColaborador).paraMapa());
 			tempos.put("espera_transferencia", Estatistica.tempos(total.esperas).paraMapa());
-			var motivos = new ArrayList<String>(ContagemDeTransferencias.ROTULOS.keySet());
+			var motivos = new ArrayList<String>(ContagemDeTransferencias.ROTULOS_DE_PASSAGEM.keySet());
 			var extras = new TreeSet<>(total.transferencias.keySet());
-			extras.removeAll(ContagemDeTransferencias.ROTULOS.keySet());
+			extras.removeAll(ContagemDeTransferencias.ROTULOS_DE_PASSAGEM.keySet());
 			motivos.addAll(extras);
 			var porMotivo = new ArrayList<Map<String, Object>>();
 			for (String motivo : motivos) {
 				var item = new LinkedHashMap<String, Object>();
 				item.put("motivo", motivo);
-				item.put("rotulo", ContagemDeTransferencias.ROTULOS.getOrDefault(motivo, motivo));
+				item.put("rotulo", ContagemDeTransferencias.ROTULOS_DE_PASSAGEM.getOrDefault(motivo, motivo));
 				item.put("total", total.transferencias.getOrDefault(motivo, 0));
 				porMotivo.add(item);
 			}
@@ -574,6 +584,10 @@ public class CalculoDosIndicadores {
 				// Só o Início do cliente pede as contagens em conversas; a Visão geral da equipe segue com o mesmo corpo de sempre
 				transferencias.put("conversas", total.conversasTransferidas.size());
 			}
+			var assumidas = new LinkedHashMap<String, Object>();
+			assumidas.put("total", total.assumidasPelaEquipe);
+			assumidas.put("conversas", total.conversasAssumidas.size());
+			transferencias.put("assumidas_pela_equipe", assumidas);
 			transferencias.put("sem_resposta", total.transferenciasSemResposta);
 			transferencias.put("com_realerta", total.transferenciasComRealerta);
 			var fora = new LinkedHashMap<String, Object>();
@@ -613,10 +627,7 @@ public class CalculoDosIndicadores {
 			var saida = new ArrayList<Map<String, Object>>();
 			for (NumeroLinha n : numeros) {
 				Celula celula = juntar(celulas.entrySet().stream().filter(e -> e.getKey().numeroId() == n.id()).map(Map.Entry::getValue));
-				int recebidas = celula.transferencias.entrySet().stream()
-						.filter(e -> !ContagemDeTransferencias.PELO_ATENDENTE.equals(e.getKey())
-								&& !ContagemDeTransferencias.PELO_PAINEL.equals(e.getKey()))
-						.mapToInt(Map.Entry::getValue).sum();
+				int recebidas = celula.totalDeTransferencias();
 				var item = new LinkedHashMap<String, Object>();
 				item.put("numero_id", n.id());
 				item.put("apelido", n.apelido());

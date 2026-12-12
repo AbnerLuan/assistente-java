@@ -9,7 +9,6 @@ import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.base.erro.ErroInternoDoPython;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
@@ -26,8 +25,14 @@ public class ContagemDeTransferencias {
 	public static final String PELO_ATENDENTE = "atendente";
 	public static final String PELO_PAINEL = "painel";
 
-	/** Na ordem do painel: a pedida pela empresa, as automáticas, o colaborador e o painel. */
+	/** Na ordem do painel: a pedida pela empresa, as automáticas, a equipe e o painel. */
 	public static final Map<String, String> ROTULOS = rotulos();
+
+	/**
+	 * Os motivos de passagem: só o que a IA ou o sistema passou (spec X lote 3, DXL3.5). Quando a equipe escreve ou assume pelo painel não é passagem
+	 * ({@link #assumidaPelaEquipe}), e esses dois grupos ficam fora daqui.
+	 */
+	public static final Map<String, String> ROTULOS_DE_PASSAGEM = rotulosDePassagem();
 
 	/** As que deixam o cliente aguardando um atendente: entram na espera depois da transferência. */
 	public static final List<String> ESPERAM_ATENDENTE = List.of("ia", "sistema");
@@ -36,9 +41,21 @@ public class ContagemDeTransferencias {
 		var m = new LinkedHashMap<String, String>();
 		m.put(POR_EMPRESA, "pedida pela empresa");
 		m.putAll(Transferencias.AUTOMATICAS);
-		m.put(PELO_ATENDENTE, "o colaborador assumiu escrevendo");
+		m.put(PELO_ATENDENTE, "a equipe assumiu escrevendo");
 		m.put(PELO_PAINEL, "passada pelo painel");
 		return Collections.unmodifiableMap(m);
+	}
+
+	private static Map<String, String> rotulosDePassagem() {
+		var m = new LinkedHashMap<>(ROTULOS);
+		m.remove(PELO_ATENDENTE);
+		m.remove(PELO_PAINEL);
+		return Collections.unmodifiableMap(m);
+	}
+
+	/** A equipe escreveu ou assumiu pelo painel: a conversa foi para o humano, mas ninguém "passou" (DXL3.5). */
+	public static boolean assumidaPelaEquipe(String grupo) {
+		return PELO_ATENDENTE.equals(grupo) || PELO_PAINEL.equals(grupo);
 	}
 
 	private final JdbcClient jdbc;
@@ -48,8 +65,8 @@ public class ContagemDeTransferencias {
 	}
 
 	/**
-	 * {@code _grupo_da_transferencia}. Só a origem {@code sistema} lê o {@code dados_json}: ilegível, que não é objeto ou com
-	 * {@code motivo} lista ou objeto (não hashável) o Python estoura, e aqui é {@link ErroInternoDoPython}.
+	 * {@code _grupo_da_transferencia}. Só a origem {@code sistema} lê o {@code dados_json}. Dado ilegível, que não é objeto ou com {@code motivo} lista ou
+	 * objeto cai no grupo {@code sistema} (o Python estourava; aqui um evento malformado não derruba o Início nem os indicadores, spec X lote 3).
 	 */
 	public static String grupoDaTransferencia(String origem, String dadosJson) {
 		if ("ia".equals(origem)) {
@@ -61,15 +78,12 @@ public class ContagemDeTransferencias {
 				dados = JsonDoPythonLido.ler(dadosJson == null || dadosJson.isEmpty() ? "{}" : dadosJson);
 			}
 			catch (RuntimeException ilegivel) {
-				throw new ErroInternoDoPython("dados_json ilegível");
+				return "sistema";
 			}
 			if (!(dados instanceof Map<?, ?> objeto)) {
-				throw new ErroInternoDoPython("dados_json não é objeto");
+				return "sistema";
 			}
 			Object motivo = objeto.get("motivo");
-			if (motivo instanceof Map<?, ?> || motivo instanceof List<?>) {
-				throw new ErroInternoDoPython("motivo não hashável");
-			}
 			return motivo instanceof String texto && Transferencias.AUTOMATICAS.containsKey(texto) ? texto : "sistema";
 		}
 		if ("atendente_mensagem".equals(origem)) {

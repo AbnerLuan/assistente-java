@@ -116,7 +116,7 @@ describe('CAXL2.1 a CAXL2.3: o Início durante a ativação', () => {
     const { el, fixture } = await abrirInicio({ ...PAINEL, ativacao: LISTA({ cadastro_aprovado: 'feito', whatsapp_conectado: 'feito', primeira_semana_acompanhada: 'andamento' }) });
     expect(el.querySelector('[data-etapa="whatsapp_conectado"]')?.getAttribute('data-estado')).toBe('feito');
     expect(el.querySelector('[data-etapa="primeira_semana_acompanhada"]')?.getAttribute('data-estado')).toBe('andamento');
-    expect(texto(el.querySelector('[data-apoio="primeira_semana_acompanhada"]'))).toBe('A IA sugere e você aprova');
+    expect(texto(el.querySelector('[data-apoio="primeira_semana_acompanhada"]'))).toBe('A IA sugere, a equipe acompanha');
     fixture.destroy();
   });
 

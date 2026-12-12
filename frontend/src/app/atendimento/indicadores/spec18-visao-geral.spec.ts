@@ -362,7 +362,7 @@ describe('CA18.4 os quatro estados', () => {
       expect(card.querySelector(`.otz-secao__cabecalho #${id}`), id).not.toBeNull();
       expect(card.querySelector(componente), componente).not.toBeNull();
     }
-    expect(texto(raiz(h).querySelector('[data-destaque="sem-resposta"]'))).toContain('Ao vivo, fora do período escolhido');
+    expect(texto(raiz(h).querySelector('[data-destaque="sem-resposta"]'))).toContain('Conversas ao vivo, fora do período escolhido');
     // Por colaborador em otz-tabela dentro de otz-tabela-rolagem
     const tabela = raiz(h).querySelector('table[data-por-colaborador]')!;
     expect(tabela.classList.contains('otz-tabela')).toBe(true);
@@ -748,7 +748,7 @@ describe('"Ver todas" volta a 10 a cada visita', () => {
 
 // ==========================================================================================
 describe('Tendência com ícone e texto', () => {
-  it('maior com cor nas conversas e na taxa; tempos com ícone e texto, sem cor; igual sem tendência', async () => {
+  it('maior: conversas sem cor (volume), taxa boa e tempo maior em alerta; igual sem tendência', async () => {
     const d = indicadores();
     const h = await aberta(URL_A, {
       ...d,
@@ -759,16 +759,19 @@ describe('Tendência com ícone e texto', () => {
     const conv = tend('conversas')!;
     expect(conv.getAttribute('data-tendencia')).toBe('alta');
     expect(texto(conv)).toBe('Maior');
-    expect(conv.classList.contains('otz-kpi__tendencia--alta')).toBe(true);
+    // Spec X, lote 4: volume não é bom nem ruim, a seta fica sem cor
+    expect(conv.classList.contains('otz-kpi__tendencia--alta')).toBe(false);
+    expect(conv.classList.contains('otz-kpi__tendencia--baixa')).toBe(false);
     const icone = conv.querySelector('i.pi')!;
     expect(icone.classList.contains('pi-arrow-up-right')).toBe(true);
     expect(icone.getAttribute('aria-hidden')).toBe('true');
     expect(texto(tend('resolvidas'))).toBe('Maior');
-    // Tempo maior: texto e ícone, sem a cor (maior não é melhor nem pior)
+    expect(tend('resolvidas')!.classList.contains('otz-kpi__tendencia--alta')).toBe(true);
+    // Tempo maior: texto, ícone e a cor de alerta (resposta mais lenta é ruim)
     const pr = tend('primeira-resposta')!;
     expect(texto(pr)).toBe('Maior');
     expect(pr.classList.contains('otz-kpi__tendencia--alta')).toBe(false);
-    expect(pr.classList.contains('otz-kpi__tendencia--baixa')).toBe(false);
+    expect(pr.classList.contains('otz-kpi__tendencia--baixa')).toBe(true);
     expect(pr.querySelector('i.pi-arrow-up-right')).not.toBeNull();
     // Igual: sem tendência; "Sem resposta agora" (ao vivo) nunca tem
     expect(tend('espera')).toBeNull();
@@ -785,9 +788,12 @@ describe('Tendência com ícone e texto', () => {
     const conv = raiz(h).querySelector('[data-destaque="conversas"] .otz-kpi__tendencia')!;
     expect(texto(conv)).toBe('Menor');
     expect(conv.getAttribute('data-tendencia')).toBe('baixa');
-    expect(conv.classList.contains('otz-kpi__tendencia--baixa')).toBe(true);
+    // Menos conversas: sem cor; taxa menor: alerta
+    expect(conv.classList.contains('otz-kpi__tendencia--baixa')).toBe(false);
     expect(conv.querySelector('i.pi-arrow-down-right')).not.toBeNull();
-    expect(texto(raiz(h).querySelector('[data-destaque="resolvidas"] .otz-kpi__tendencia'))).toBe('Menor');
+    const resolvidas = raiz(h).querySelector('[data-destaque="resolvidas"] .otz-kpi__tendencia')!;
+    expect(texto(resolvidas)).toBe('Menor');
+    expect(resolvidas.classList.contains('otz-kpi__tendencia--baixa')).toBe(true);
     expect(raiz(h).querySelector('[data-destaque="primeira-resposta"] .otz-kpi__tendencia')).toBeNull();
     expect(texto(raiz(h).querySelector('[data-destaque="primeira-resposta"]'))).toContain('Sem dados para comparar');
   });
@@ -826,7 +832,7 @@ describe('Formatação de milhar', () => {
     expect(valor(h, 'conversas')).toBe('12.345');
     expect(valor(h, 'sem-resposta')).toBe('4.567');
     expect(texto(raiz(h).querySelector('[data-transferencias-totais]'))).toBe(
-      '1.234 sem resposta do colaborador · 5.678 com realerta à equipe',
+      '1.234 sem resposta da equipe · 5.678 com realerta à equipe',
     );
     expect(texto(raiz(h).querySelector('[data-transferencias] tbody td.otz-num'))).toBe('2.500');
     expect(texto(raiz(h).querySelector('[data-por-colaborador] tbody td.otz-num'))).toBe('98.765');
@@ -849,7 +855,7 @@ describe('Formatação de milhar', () => {
       rotulo: 'x',
     });
     expect(el.querySelector('li')!.getAttribute('title')).toBe(
-      '11/10: 1.500 conversas, 1.200 pela IA, 100 pelo colaborador, 200 sem resposta',
+      '11/10: 1.500 conversas, 1.200 pela IA, 100 pela equipe, 200 sem resposta',
     );
   });
 });
@@ -938,7 +944,7 @@ describe('CA18.5 série diária (barras empilhadas)', () => {
     lis.forEach((li, i) => {
       const c = Array.from(linhas[i].querySelectorAll('th, td')).map((x) => texto(x));
       expect(li.getAttribute('title')).toBe(
-        `${c[0]}: ${c[1]} ${c[1] === '1' ? 'conversa' : 'conversas'}, ${c[2]} pela IA, ${c[3]} pelo colaborador, ${c[4]} sem resposta`,
+        `${c[0]}: ${c[1]} ${c[1] === '1' ? 'conversa' : 'conversas'}, ${c[2]} pela IA, ${c[3]} pela equipe, ${c[4]} sem resposta`,
       );
       expect(Number(c[1])).toBe(entrada[i].conversas);
     });
@@ -951,12 +957,15 @@ describe('CA18.5 série diária (barras empilhadas)', () => {
     expect(tabela.querySelectorAll('tbody th[scope="row"]').length).toBe(7);
   });
 
-  it('cores: só --otz-color-chart-1..3, em ordem fixa (IA, colaborador, sem resposta); legenda com a mesma ordem', () => {
+  it('cores pelo significado: IA em chart-1, equipe na cor de informação (azul), sem resposta na cor de erro do tema; legenda com a mesma ordem', () => {
     const { el } = criar(SerieDiaria, { dias: dias(3), rotulo: 'x' });
     const estilos = css();
     expect(estilos).toMatch(/\.serie__parte--1[^{]*\{[^}]*var\(--otz-color-chart-1\)/);
-    expect(estilos).toMatch(/\.serie__parte--2[^{]*\{[^}]*var\(--otz-color-chart-2\)/);
-    expect(estilos).toMatch(/\.serie__parte--3[^{]*\{[^}]*var\(--otz-color-chart-3\)/);
+    // Spec X, lote 4 (D13): a cor segue o significado em todos os temas, não a posição na paleta (chart-2 é azul num tema e vermelha em outro):
+    // "Pela equipe" nunca usa a cor de erro; "sem resposta" usa a de erro do tema
+    expect(estilos).toMatch(/\.serie__parte--2[^{]*\{[^}]*var\(--otz-color-feedback-info-border\)/);
+    expect(estilos).toMatch(/\.serie__parte--3[^{]*\{[^}]*var\(--otz-color-feedback-error-border\)/);
+    expect(estilos).not.toMatch(/\.serie__parte--[23][^{]*\{[^}]*var\(--otz-color-chart-[23]\)/);
     const amostras = Array.from(el.querySelectorAll('.serie__legenda .serie__amostra')).map((a) =>
       ['serie__parte--1', 'serie__parte--2', 'serie__parte--3'].find((c) => a.classList.contains(c)),
     );

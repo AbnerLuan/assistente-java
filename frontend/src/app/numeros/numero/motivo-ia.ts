@@ -20,7 +20,7 @@ export function textoDoMotivo(motivo: MotivoIa, carenciaS?: number | null, frase
     case 'desligado':
       return 'Não: a IA está pausada';
     case 'sombra':
-      return 'Não: modo acompanhado, a IA só sugere';
+      return 'Não: a IA sugere, a equipe acompanha';
     case 'sem_servicos':
       return 'Não: faltam os Serviços e preços';
     case 'sem_provedor':

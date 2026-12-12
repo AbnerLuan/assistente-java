@@ -320,6 +320,8 @@ class ConfiguracoesDaIaTest extends BaseDaConta {
 	void ajustes_padrao_invalidos_dao_422_e_nada_e_publicado() {
 		for (Map<String, Object> ajustes : List.of(Map.<String, Object>of("agrupamento_s", 1), Map.<String, Object>of("max_turnos_ia", 51),
 				Map.<String, Object>of("carencia_s", "10"), Map.<String, Object>of("limite_diario_usd", -1),
+				Map.<String, Object>of("limite_diario_usd", 10000.01), Map.<String, Object>of("limite_diario_usd", 1e308),
+				Map.<String, Object>of("limite_diario_usd", "5"),
 				Map.<String, Object>of("ia_modelo", "modelo-que-nao-existe"),
 				Map.<String, Object>of("desconhecido", 1))) {
 			assertThat(status(admin("PUT", AJUSTES, "ajustes", ajustes, "motivo", "teste"))).as(ajustes.toString()).isEqualTo(422);
@@ -336,6 +338,21 @@ class ConfiguracoesDaIaTest extends BaseDaConta {
 		var ids = new java.util.ArrayList<String>();
 		ok(obter(AJUSTES, tokenDaEquipe())).path("modelos").forEach(m -> ids.add(m.path("id").asString()));
 		assertThat(ids).isNotEmpty().contains("claude-sonnet-5").doesNotContain("claude-opus-5-5", "claude-fable-5-1", "claude-sonnet-5-5");
+	}
+
+	/** CAX16.10 (spec X lote 4, DXL4.17): a lista dos Ajustes padrão traz só os modelos de uso corrente e o padrão em vigor; a validação da publicação segue a lista inteira. */
+	@Test
+	void cax16_10_a_lista_dos_ajustes_padrao_traz_so_os_tres_modelos_e_o_padrao_em_vigor() {
+		var ids = new java.util.ArrayList<String>();
+		ok(obter(AJUSTES, tokenDaEquipe())).path("modelos").forEach(m -> ids.add(m.path("id").asString()));
+		assertThat(ids).as("o padrão em vigor (%s) é um dos três", IaNaNuvem.MODELO_PADRAO).containsExactlyInAnyOrder("claude-sonnet-5", "claude-opus-5",
+				"claude-haiku-4-5");
+		// com um modelo antigo já publicado como padrão, ele continua na lista para o campo não ficar sem a opção escolhida
+		publicacao.publicarSegmento(SEGMENTO_AJUSTES, new br.com.confirmia.assistente.base.equipe.ia.PublicacaoDasCamadas.ModeloParaPublicar(
+				"Ajustes padrão", "r", "", "[]", "[]", "", "{\"ia_modelo\":\"claude-opus-5-5\",\"limite_diario_usd\":1.0}"), "antes da mudança", 1L, null);
+		var depois = new java.util.ArrayList<String>();
+		ok(obter(AJUSTES, tokenDaEquipe())).path("modelos").forEach(m -> depois.add(m.path("id").asString()));
+		assertThat(depois).containsExactlyInAnyOrder("claude-sonnet-5", "claude-opus-5", "claude-haiku-4-5", "claude-opus-5-5");
 	}
 
 	@Test

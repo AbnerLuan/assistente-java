@@ -82,7 +82,7 @@ describe('"Ver como" na lista de clientes', () => {
     f.detectChanges();
     http
       .expectOne('/api/equipe/suporte/clientes')
-      .flush([cliente(1, 'Clínica Sintética A'), cliente(2, 'Clínica Sintética B')]);
+      .flush([cliente(11, 'Clínica Sintética A'), cliente(2, 'Clínica Sintética B')]);
     f.detectChanges();
   });
 
@@ -126,8 +126,8 @@ describe('"Ver como" na lista de clientes', () => {
     expect(botoes.length).toBe(2);
     botoes[0].click();
     http
-      .expectOne('/api/equipe/clientes/1/acesso')
-      .flush({ token: TOKEN_DO_ACESSO, expira_em: 'x', cliente_id: 1, modo: 'ver' });
+      .expectOne('/api/equipe/clientes/11/acesso')
+      .flush({ token: TOKEN_DO_ACESSO, expira_em: 'x', cliente_id: 11, modo: 'ver' });
     expect(aba.location.href).toContain('#acesso=');
   });
 
@@ -136,7 +136,7 @@ describe('"Ver como" na lista de clientes', () => {
       .querySelector<HTMLButtonElement>('[data-tabela] [data-ver-como]')!
       .click();
     http
-      .expectOne('/api/equipe/clientes/1/acesso')
+      .expectOne('/api/equipe/clientes/11/acesso')
       .flush({ detail: 'Cliente não encontrado' }, { status: 404, statusText: 'Not Found' });
     f.detectChanges();
     expect(aba.close).toHaveBeenCalled();
@@ -152,7 +152,7 @@ describe('"Ver como" na lista de clientes', () => {
       .querySelector<HTMLButtonElement>('[data-tabela] [data-ver-como]')!
       .click();
     f.detectChanges();
-    http.expectNone('/api/equipe/clientes/1/acesso');
+    http.expectNone('/api/equipe/clientes/11/acesso');
     expect(texto((f.nativeElement as HTMLElement).querySelector('[data-erro-ver-como]'))).toContain(
       'bloqueou a aba nova',
     );

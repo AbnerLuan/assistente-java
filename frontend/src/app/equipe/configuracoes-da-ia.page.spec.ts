@@ -196,7 +196,7 @@ describe('CAI2.3: publicar modelo com trecho entre colchetes pede confirmação'
     http.expectOne(`${BASE}/segmentos`).flush([{ segmento: 'estetica', nome: 'Estética', versao: 1, com_rascunho: false, clientes: 2, numeros: 3 }]);
     http.expectOne(`${BASE}/ajustes-padrao`).flush({ publicada: null, valores: {}, campos: [], modelos: [], historico: [], pode_publicar: true });
     f.detectChanges();
-    expect(q(f, '[data-segmento="estetica"]').textContent).toContain('2 cliente(s), 3 número(s)');
+    expect(q(f, '[data-segmento="estetica"]').textContent).toContain('2 clientes, 3 números');
     clicar(f, '[data-abrir-segmento]');
     http.expectOne(`${BASE}/segmentos/estetica`).flush({
       segmento: 'estetica',
@@ -213,7 +213,7 @@ describe('CAI2.3: publicar modelo com trecho entre colchetes pede confirmação'
 
   it('com [ ... ] o aviso aparece, o botão diz "Publicar assim mesmo" e o corpo leva a confirmação', () => {
     const f = abrirSegmento('Regra [A JU ESCREVE]');
-    expect(q(f, '[data-uso]').textContent).toContain('2 cliente(s)');
+    expect(q(f, '[data-uso]').textContent).toContain('2 clientes');
     clicar(f, '[data-publicar]');
     expect(q(f, '[data-confirmacao]').textContent).toContain('[A JU ESCREVE]');
     expect(q(f, '[data-confirmar]').textContent).toContain('Publicar assim mesmo');
@@ -344,9 +344,42 @@ describe('CAI2.4: explicação de cada camada (ícone de ajuda)', () => {
     f.detectChanges();
     clicar(f, '[data-publicar]');
     const t = q(f, '[data-confirmacao]').textContent!;
-    expect(t).toContain('As regras do segmento valem na hora para os 3 número(s) de 2 cliente(s)');
+    expect(t).toContain('As regras do segmento valem na hora para os 3 números de 2 clientes');
     expect(t).toContain('não mudam nos números que já existem');
     expect(t).toContain('Aplicar na ficha dele');
     expect(t).toContain('só nos campos que ele não mudou');
+  });
+});
+
+// Spec X, lote 4 (CAX15.3): plural certo (1 cliente, 1 número) e o limite diário dos ajustes padrão em reais.
+describe('CAX15.3 ajustes padrão em reais e plural', () => {
+  afterEach(() => http.verify());
+
+  it('o limite diário aparece em R$ e vai para a API em dólar; os limites saem em frase', () => {
+    localStorage.setItem('assistente.cotacao_usd_brl', '5.5');
+    const f = abrir(true);
+    clicar(f, '[data-aba="ajustes"]');
+    const campos = [
+      { chave: 'limite_diario_usd', rotulo: 'Limite diário (US$)', explicacao: 'Teto por dia.', tipo: 'decimal', minimo: 0, maximo: null, padrao: 1 },
+      { chave: 'agrupamento_s', rotulo: 'Tempo para juntar', explicacao: 'Espera.', tipo: 'inteiro', minimo: 2, maximo: 120, padrao: 8 },
+    ];
+    http.expectOne(`${BASE}/ajustes-padrao`).flush({ publicada: null, valores: { limite_diario_usd: 1, agrupamento_s: 8 }, campos, modelos: [], historico: [], pode_publicar: true });
+    f.detectChanges();
+    const aba = q(f, '[data-aba-ajustes]').textContent!;
+    expect(aba).toContain('Limite diário de custo (R$)');
+    expect(aba).not.toContain('US$');
+    expect(aba).toContain('Padrão de fábrica: R$ 5,50.');
+    expect(aba).toContain('Mínimo: R$ 0,00.');
+    expect(aba).toContain('Entre 2 e 120.');
+    expect(aba).not.toContain('—');
+    expect((q(f, '[data-ajuste="limite_diario_usd"]') as HTMLInputElement).value).toBe('5,50');
+    escrever(f, q(f, '[data-ajuste="limite_diario_usd"]'), '11');
+    clicar(f, '[data-publicar]');
+    escrever(f, q(f, '[data-motivo]'), 'mais folga');
+    clicar(f, '[data-confirmar]');
+    const r = http.expectOne(`${BASE}/ajustes-padrao`);
+    expect(r.request.body).toEqual({ ajustes: { limite_diario_usd: 2, agrupamento_s: 8 }, motivo: 'mais folga' });
+    r.flush({ publicada: null, valores: { limite_diario_usd: 2, agrupamento_s: 8 }, campos, modelos: [], historico: [], pode_publicar: true });
+    localStorage.removeItem('assistente.cotacao_usd_brl');
   });
 });

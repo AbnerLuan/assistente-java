@@ -105,7 +105,7 @@ describe('Lista de clientes da equipe (S1)', () => {
     expect(texto(linhas[0])).toContain('Em teste');
     expect(texto(linhas[0])).toContain('1 de 2 conectados (desconectado)');
     expect(texto(linhas[0])).toContain('15/10 13:00');
-    expect(texto(linhas[0])).toContain('R$ 93,50 (85%)');
+    expect(texto(linhas[0])).toContain('R$ 93,50 (85% do limite)');
     expect(texto(linhas[0])).toContain('Número desconectado');
     expect(texto(linhas[0])).toContain('Custo de IA a 80%');
     expect(texto(linhas[1])).toContain('Sem assinatura');

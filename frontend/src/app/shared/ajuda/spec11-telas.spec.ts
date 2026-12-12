@@ -701,7 +701,7 @@ interface Tela {
 }
 
 const TOPO = ['topo.whatsapp', 'topo.perfil'];
-// Spec 33: no ATENDIMENTO (status com `numeros`) a tag do WhatsApp dá lugar a "X de Y números conectados"
+// Spec 33: no ATENDIMENTO (status com `numeros`) a tag do WhatsApp dá lugar a "N conectados (CAX14.4)"
 const TOPO_ATENDIMENTO = ['topo.numeros', 'topo.perfil'];
 
 // Spec 13: cria um usuário pela tela (a resposta traz a senha provisória e abre o cadastro dele,

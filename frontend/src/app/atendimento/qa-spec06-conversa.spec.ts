@@ -208,7 +208,7 @@ describe('QA spec 06: pedidos reais no detalhe', () => {
       detalhe({ pedidos: [pedido(1, { mensagens: ['a', 'b', 'c'], enviadas: 0, descartada_motivo: 'interrompido' })] }),
     );
     const [linha] = linhasDePedido(f);
-    expect(linha).toContain('Responder: 0 de 3 mensagem(ns) enviada(s)');
+    expect(linha).toContain('Responder: 0 de 3 mensagens enviadas');
     expect((linha.match(/\(não enviada\)/g) ?? []).length).toBe(3);
     expect(linha).toContain('o sistema reiniciou antes do envio');
     f.destroy();

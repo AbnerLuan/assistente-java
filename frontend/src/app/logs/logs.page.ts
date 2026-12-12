@@ -16,6 +16,7 @@ import { ClienteDoSuporte, LinhaLog } from '../core/api';
 import { StatusService } from '../core/status.service';
 import { nomeDoCliente } from '../core/nome-do-cliente';
 import { EquipeService } from '../equipe/equipe.service';
+import { plural } from '../atendimento/indicadores/formato';
 import { ComoFunciona } from '../shared/ajuda/como-funciona';
 import { mensagemErro } from '../shared/erro';
 import {
@@ -230,7 +231,8 @@ const ILUSTRACOES = 'otz/ilustracoes';
             </thead>
             <tbody>
               @for (l of linhas(); track l.id) {
-                <tr [attr.data-nivel]="l.nivel" [attr.data-id]="l.id">
+                <!-- Spec X, lote 4, X16: a linha inteira abre o registro (o botão da mensagem segue para quem usa o teclado); a seta diz que abre -->
+                <tr class="logs__clicavel" [attr.data-nivel]="l.nivel" [attr.data-id]="l.id" (click)="alternar(l.id)">
                   <td class="logs__hora">{{ l.criado_em | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
                   <td>
                     <span class="otz-tag otz-tag--pequena" [class]="tag(l.nivel)" data-nivel-tag>
@@ -248,9 +250,9 @@ const ILUSTRACOES = 'otz/ilustracoes';
                       [attr.aria-expanded]="aberta(l.id)"
                       [attr.aria-controls]="'log-detalhe-' + l.id"
                       [title]="aberta(l.id) ? 'Recolher' : 'Ver o registro inteiro'"
-                      (click)="alternar(l.id)"
+                      (click)="$event.stopPropagation(); alternar(l.id)"
                     >
-                      {{ primeiraLinha(l.mensagem) }}
+                      <i class="pi logs__seta" [class]="aberta(l.id) ? 'pi-angle-up' : 'pi-angle-down'" aria-hidden="true" data-seta></i>{{ primeiraLinha(l.mensagem) }}
                     </button>
                   </td>
                 </tr>
@@ -287,6 +289,9 @@ const ILUSTRACOES = 'otz/ilustracoes';
             </tbody>
           </table>
         </div>
+        <p class="otz-campo__ajuda logs__rodape" data-rodape role="status">
+          Mostrando {{ plural(linhas().length, 'registro', 'registros') }}.@if (proximo() === null) { Não há mais registros no período. }
+        </p>
         @if (erroMais(); as mensagem) {
           <div class="otz-mensagem otz-mensagem--erro logs__erro-mais" role="alert">
             <i class="pi pi-times-circle" aria-hidden="true"></i>
@@ -342,6 +347,7 @@ export class LogsPage implements OnInit {
   protected readonly copiado = signal<number | null>(null);
   protected readonly erroCopia = signal<number | null>(null);
 
+  protected readonly plural = plural;
   protected readonly rotuloOrigem = rotuloDaOrigem;
   protected readonly nomeDoCliente = nomeDoCliente;
   // Spec O, O6: os clientes para o filtro "por cliente" (vazia fora da equipe: o servidor só deixa a equipe listar)

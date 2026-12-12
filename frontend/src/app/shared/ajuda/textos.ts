@@ -695,9 +695,9 @@ export const TEXTOS = {
     perfil: 'ATENDIMENTO',
     titulo: 'Como os números são contados',
     frases: [
-      'Uma rodada são as mensagens seguidas do cliente até a próxima resposta da IA ou da equipe. O tempo de resposta conta da primeira mensagem da rodada.',
-      'Rodada sem resposta conta como sem resposta, menos quando a IA decidiu não responder.',
+      'Uma rodada são as mensagens seguidas do cliente até a próxima resposta. O tempo conta da primeira mensagem. Rodada sem resposta conta como sem resposta, menos se a IA decidiu não responder.',
       'Resolvida pela IA é a conversa que a IA respondeu sem passar para a equipe; a taxa conta só os números com a IA respondendo (IA pausada e sombra ficam de fora).',
+      'Passagem para a equipe é só quando a IA ou o sistema passa a conversa; a equipe assumir ou escrever por conta própria não conta.',
       'Esperando a equipe é a conversa passada para a equipe e sem resposta dela: o mesmo número do menu e do Início. Sem resposta agora é outro: a última mensagem é do cliente.',
       'Mediana é o tempo do meio: metade foi mais rápida. O p90 mostra os casos ruins: 9 em cada 10 foram mais rápidos que ele.',
       () =>

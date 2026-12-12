@@ -87,8 +87,20 @@ describe('Fila de cadastros (C3)', () => {
     expect(linhas[2].querySelector('[data-sem-formulario]')).not.toBeNull();
     expect(linhas[2].textContent).toContain('Ana');
     expect(linhas[0].querySelector('[data-abrir]')?.getAttribute('href')).toBe('/equipe/cadastros/7');
-    expect(el.querySelector('[data-ritmo]')?.textContent).toContain('2 aprovado(s)');
+    expect(el.querySelector('[data-ritmo]')?.textContent).toContain('2 aprovados');
     expect(el.querySelector('[data-ritmo]')?.textContent).not.toContain('combinado');
+  });
+
+  // Spec X, lote 4 (CAX15.4): plural certo, nunca "aprovado(s)"
+  it('CAX15.4: um aprovado na semana fica no singular', () => {
+    preparar();
+    const f = TestBed.createComponent(FilaDeCadastrosPage);
+    f.detectChanges();
+    http.expectOne('/api/equipe/cadastros').flush({ aprovados_na_semana: 1, cadastros: [resumo(7)] });
+    f.detectChanges();
+    const t = (f.nativeElement as HTMLElement).querySelector('[data-ritmo]')?.textContent ?? '';
+    expect(t).toContain('1 aprovado nos últimos 7 dias');
+    expect(t).not.toContain('(s)');
   });
 
   it('com 5 ou mais aprovados na semana só avisa; fila vazia e erro de carga têm a tela própria', () => {

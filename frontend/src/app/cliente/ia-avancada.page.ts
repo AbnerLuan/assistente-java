@@ -380,7 +380,7 @@ export class IaAvancadaPage {
       next: (r) => {
         this.ocupado.set(false);
         this.mensagem.set(
-          `Modelo v${r.versao} aplicado: ${r.atualizados.length} atualizado(s), ${r.mantidos.length} mantido(s) como o cliente escreveu.`,
+          `Modelo v${r.versao} aplicado: ${r.atualizados.length} ${r.atualizados.length === 1 ? 'atualizado' : 'atualizados'}, ${r.mantidos.length} ${r.mantidos.length === 1 ? 'mantido' : 'mantidos'} como o cliente escreveu.`,
         );
         this.previa.set(null);
         this.carregar(id);

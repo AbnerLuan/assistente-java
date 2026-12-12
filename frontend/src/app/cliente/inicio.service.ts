@@ -22,6 +22,8 @@ export interface InicioDoCliente extends NumerosDoPeriodo {
   passadas_para_a_equipe: number;
   // As conversas distintas dessas passagens: "11 passagens em 5 conversas" (U12)
   passadas_em_conversas?: number;
+  // Spec X lote 3 (DXL3.6): o período inteiro com a IA pausada em todos os números do filtro; ausente em servidor antigo
+  ia_pausada_no_periodo?: boolean;
   anterior: NumerosDoPeriodoAnterior;
   // Ficam null até o bloco "atendimento que vende": a tela esconde o cartão, sem número inventado (W1, D7).
   retomadas: { enviadas: number; responderam: number } | null;

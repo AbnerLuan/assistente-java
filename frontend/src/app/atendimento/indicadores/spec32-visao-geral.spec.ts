@@ -168,9 +168,9 @@ const VER = { atendimento_indicadores: 'ver' };
 describe('Spec 32 CA32.7/CA32.8 na Visão geral: coluna Modo', () => {
   it('CA32_7_mostra_o_rotulo_do_modo_e_comandos_de_tarefas_para_quem_so_ve_indicadores', async () => {
     const h = await abrir(eu(VER));
-    // Spec 38 (D10): "Status" virou "Conexão" e "Modo" virou "Quem responde agora"; sem a função de ver a
+    // Spec 38 (D10): "Status" virou "Conexão" e "Modo" virou "A IA responde agora?"; sem a função de ver a
     // configuração (aqui só indicadores) não há resumo, então a coluna cai no rótulo do modo
-    expect(cabecalhos(h)).toEqual(['Número', 'Conexão', 'Quem responde agora']);
+    expect(cabecalhos(h)).toEqual(['Número', 'Conexão', 'A IA responde agora?']);
     const modo = (a: string) => texto(linha(h, a).querySelector('[data-modo-do-numero]'));
     expect(modo('ana')).toBe(ROTULO_MODO.ia_primeiro);
     expect(modo('Carla')).toBe(ROTULO_MODO.sombra);
@@ -198,7 +198,7 @@ describe('Spec 32 CA32.7/CA32.8 na Visão geral: coluna Modo', () => {
 describe('Spec 32 CA32.9 na Visão geral: Configurar', () => {
   it('CA32_9_com_conversas_e_config_cada_linha_leva_a_configuracao_do_numero', async () => {
     const h = await abrir(eu({ ...VER, atendimento_conversas: 'ver', atendimento_config: 'ver' }));
-    expect(cabecalhos(h)).toEqual(['Número', 'Conexão', 'Quem responde agora', 'Ações']);
+    expect(cabecalhos(h)).toEqual(['Número', 'Conexão', 'A IA responde agora?', 'Ações']);
     const a = linha(h, 'Carla').querySelector<HTMLAnchorElement>('a[data-acao="configurar"]')!;
     expect(a.getAttribute('aria-label')).toBe('Configurar Carla');
     expect(a.getAttribute('href')).toBe('/numeros/3'); // Spec 38 (CA38.5): a página do número
@@ -219,12 +219,12 @@ describe('Spec 32 CA32.9 na Visão geral: Configurar', () => {
     it(`CA32_9_${nome}_sem_atalho_e_sem_coluna_de_acoes`, async () => {
       const h = await abrir(eu(permissoes));
       expect(tabela(h).querySelector('a[data-acao="configurar"]')).toBeNull();
-      expect(cabecalhos(h)).toEqual(['Número', 'Conexão', 'Quem responde agora']);
+      expect(cabecalhos(h)).toEqual(['Número', 'Conexão', 'A IA responde agora?']);
     });
   }
 
   // Spec 38 (D10): com a função de ver a configuração a coluna mostra o texto da D5 de cada número
-  it('Spec 38 D10: "Quem responde agora" usa o texto da D5 do resumo, cruzado com a conexão', async () => {
+  it('Spec 38 D10: "A IA responde agora?" usa o texto da D5 do resumo, cruzado com a conexão', async () => {
     const h = await abrir('master');
     const resumos = http.match((r) => r.url === '/api/atendimento/numeros/resumo');
     expect(resumos.length).toBeGreaterThan(0);

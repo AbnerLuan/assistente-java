@@ -916,11 +916,22 @@ export class Shell {
     return (estado && Object.hasOwn(TAG_ESTADO, estado) && TAG_ESTADO[estado]) || 'otz-tag--erro';
   });
 
-  // Spec 33 (ATENDIMENTO): "X de Y números conectados", pelo status salvo de cada número ativo.
+  // Spec 33 (ATENDIMENTO): o status salvo de cada número ativo. Spec X, lote 4, X14 (CAX14.4): "3 conectados", "1 conectado · 1 desconectado" e, com número
+  // desativado, "1 conectado · 1 desativado": nunca "1 de 1", que escondia o desativado.
   protected readonly rotuloNumeros = computed(() => {
     const n = this.statusService.status()?.numeros;
     if (!n) return '';
-    return n.ativos === 0 ? 'Nenhum número ativo' : `${n.conectados} de ${n.ativos} números conectados`;
+    const desativados = n.desativados ?? 0;
+    const partes: string[] = [];
+    if (n.ativos > 0) {
+      partes.push(n.conectados === 1 ? '1 conectado' : `${n.conectados} conectados`);
+      const fora = n.ativos - n.conectados;
+      if (fora > 0) partes.push(fora === 1 ? '1 desconectado' : `${fora} desconectados`);
+    } else {
+      partes.push('Nenhum número ativo');
+    }
+    if (desativados > 0) partes.push(desativados === 1 ? '1 desativado' : `${desativados} desativados`);
+    return partes.join(' · ');
   });
 
   protected readonly tagNumeros = computed(() => {

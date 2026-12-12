@@ -287,4 +287,100 @@ class PrecosDosPlanosTest extends BaseDaCobranca {
 		assertThat(status(naEquipe("PATCH", "/api/equipe/planos/estetica-essencial", json("preco_numero_adicional_centavos", -1, "motivo", "valor invalido"))))
 				.isEqualTo(422);
 	}
+	/** CAX16.7 (spec X lote 4): o anual parcelado no cartão fica cadastrado ao lado do à vista; o total é parcelas x parcela; nada é cobrado por ele. */
+	@Test
+	void cax16_7_o_anual_no_cartao_so_fica_cadastrado_ao_lado_do_a_vista() {
+		var planos = corpo(obter("/api/equipe/planos", tokenDaEquipe()));
+		assertThat(planos.get(0).has("anual_no_cartao")).isTrue();
+		assertThat(planos.get(0).get("anual_no_cartao").isNull()).as("sem anual no cartão até a equipe cadastrar").isTrue();
+		var antes = planos.get(0).get("vigentes").get("anual").asLong();
+
+		var r = naEquipe("PATCH", "/api/equipe/planos/estetica-essencial",
+				json("anual_no_cartao", java.util.Map.of("parcelas", 12, "parcela_centavos", 23700), "motivo", "combinado"));
+		assertThat(status(r)).as(texto(r)).isEqualTo(200);
+		var depois = corpo(obter("/api/equipe/planos", tokenDaEquipe())).get(0);
+		assertThat(depois.get("anual_no_cartao").get("parcelas").asInt()).isEqualTo(12);
+		assertThat(depois.get("anual_no_cartao").get("parcela_centavos").asLong()).isEqualTo(23700);
+		assertThat(depois.get("anual_no_cartao").get("total_centavos").asLong()).as("12 x 237,00").isEqualTo(284400);
+		// o à vista, o nome, o ativo e o preço do número adicional não mudam, e nenhuma assinatura é tocada
+		assertThat(depois.get("vigentes").get("anual").asLong()).isEqualTo(antes);
+		assertThat(depois.get("ativo").asBoolean()).isTrue();
+		assertThat(depois.get("preco_numero_adicional_centavos").isNull()).isTrue();
+		// o outro plano segue sem
+		assertThat(corpo(obter("/api/equipe/planos", tokenDaEquipe())).get(1).get("anual_no_cartao").isNull()).isTrue();
+
+		// mexer só no preço do número adicional não apaga o anual no cartão
+		assertThat(status(naEquipe("PATCH", "/api/equipe/planos/estetica-essencial", json("preco_numero_adicional_centavos", 9700, "motivo", "outro campo"))))
+				.isEqualTo(200);
+		assertThat(corpo(obter("/api/equipe/planos", tokenDaEquipe())).get(0).get("anual_no_cartao").get("parcelas").asInt()).isEqualTo(12);
+
+		// nulo apaga as duas colunas
+		assertThat(status(naEquipe("PATCH", "/api/equipe/planos/estetica-essencial", json("anual_no_cartao", null, "motivo", "tirei do cartão"))))
+				.isEqualTo(200);
+		assertThat(corpo(obter("/api/equipe/planos", tokenDaEquipe())).get(0).get("anual_no_cartao").isNull()).isTrue();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"{\"parcelas\":1,\"parcela_centavos\":100}", "{\"parcelas\":25,\"parcela_centavos\":100}",
+			"{\"parcelas\":12,\"parcela_centavos\":0}",
+			"{\"parcelas\":12}", "{\"parcela_centavos\":100}", "{\"parcelas\":\"doze\",\"parcela_centavos\":100}",
+			"{\"parcelas\":12,\"parcela_centavos\":100,\"juros\":1}", "[]", "5"})
+	void cax16_7_anual_no_cartao_invalido_da_422_e_nao_grava(String anual) {
+		var r = naEquipe("PATCH", "/api/equipe/planos/estetica-essencial", "{\"anual_no_cartao\":" + anual + ",\"motivo\":\"teste de validação\"}");
+		assertThat(status(r)).as(texto(r)).isEqualTo(422);
+		assertThat(corpo(obter("/api/equipe/planos", tokenDaEquipe())).get(0).get("anual_no_cartao").isNull()).isTrue();
+	}
+
+	@Test
+	void cax16_7_sem_nenhum_campo_o_patch_continua_recusado() {
+		assertThat(status(naEquipe("PATCH", "/api/equipe/planos/estetica-essencial", json("motivo", "nada para mudar")))).isEqualTo(422);
+	}
+
+	/** CAX16.7: sem motivo o PATCH do anual no cartão dá 422 e não grava (com valor ou com nulo). */
+	@Test
+	void cax16_7_patch_do_anual_sem_motivo_da_422_e_nao_grava() {
+		var r = naEquipe("PATCH", "/api/equipe/planos/estetica-essencial",
+				json("anual_no_cartao", java.util.Map.of("parcelas", 12, "parcela_centavos", 23700)));
+		assertThat(status(r)).as(texto(r)).isEqualTo(422);
+		assertThat(corpo(obter("/api/equipe/planos", tokenDaEquipe())).get(0).get("anual_no_cartao").isNull()).isTrue();
+	}
+
+	/** D1 do QA: a parcela tem teto (R$ 100.000,00) e o total nunca estoura nem fica negativo. */
+	@Test
+	void cax16_7_parcela_acima_do_teto_da_422_e_no_teto_o_total_e_exato() {
+		var acima = naEquipe("PATCH", "/api/equipe/planos/estetica-essencial",
+				json("anual_no_cartao", java.util.Map.of("parcelas", 24, "parcela_centavos", ModelosDaCobranca.PARCELA_MAXIMA_CENTAVOS + 1), "motivo",
+						"acima do teto"));
+		assertThat(status(acima)).as(texto(acima)).isEqualTo(422);
+		assertThat(corpo(obter("/api/equipe/planos", tokenDaEquipe())).get(0).get("anual_no_cartao").isNull()).isTrue();
+		var noTeto = naEquipe("PATCH", "/api/equipe/planos/estetica-essencial",
+				json("anual_no_cartao", java.util.Map.of("parcelas", 24, "parcela_centavos", ModelosDaCobranca.PARCELA_MAXIMA_CENTAVOS), "motivo", "no teto"));
+		assertThat(status(noTeto)).as(texto(noTeto)).isEqualTo(200);
+		assertThat(corpo(obter("/api/equipe/planos", tokenDaEquipe())).get(0).get("anual_no_cartao").get("total_centavos").asLong()).isEqualTo(240_000_000L);
+	}
+
+	/** Item do revisor: a mudança do anual deixa uma linha na auditoria da equipe com o motivo, quem mudou e o valor de antes e de depois. */
+	@Test
+	void cax16_7_o_anual_no_cartao_grava_auditoria_com_motivo_quem_antes_e_depois() {
+		var plano = "/api/equipe/planos/estetica-essencial";
+		assertThat(status(naEquipe("PATCH", plano,
+				json("anual_no_cartao", java.util.Map.of("parcelas", 12, "parcela_centavos", 23700), "motivo", "combinado com o comercial"))))
+				.isEqualTo(200);
+		assertThat(
+				status(naEquipe("PATCH", plano, json("anual_no_cartao", java.util.Map.of("parcelas", 10, "parcela_centavos", 27000), "motivo", "novo acordo"))))
+				.isEqualTo(200);
+		assertThat(status(naEquipe("PATCH", plano, json("anual_no_cartao", null, "motivo", "tirei do cartão")))).isEqualTo(200);
+		// mexer em outro campo não registra a linha do anual
+		assertThat(status(naEquipe("PATCH", plano, json("preco_numero_adicional_centavos", 9700, "motivo", "outro campo")))).isEqualTo(200);
+		var linhas = linhasNoCliente(1L,
+				"SELECT login, metodo, status, alvo::text AS alvo FROM painel_auditoria WHERE rota = '/api/equipe/planos/{codigo}#anual_no_cartao' ORDER BY id");
+		assertThat(linhas).hasSize(3);
+		assertThat(linhas.get(0)).containsEntry("login", "equipe:dono").containsEntry("metodo", "PATCH");
+		assertThat((String) linhas.get(0).get("alvo")).contains("\"motivo\": \"combinado com o comercial\"", "\"alterado_por\": \"dono\"",
+				"\"anual_no_cartao_antes\": null", "\"anual_no_cartao_depois\": {\"parcelas\": 12, \"parcela_centavos\": 23700}", "estetica-essencial");
+		assertThat((String) linhas.get(1).get("alvo")).contains("\"anual_no_cartao_antes\": {\"parcelas\": 12, \"parcela_centavos\": 23700}",
+				"\"anual_no_cartao_depois\": {\"parcelas\": 10, \"parcela_centavos\": 27000}");
+		assertThat((String) linhas.get(2).get("alvo")).contains("\"anual_no_cartao_antes\": {\"parcelas\": 10, \"parcela_centavos\": 27000}",
+				"\"anual_no_cartao_depois\": null");
+	}
 }

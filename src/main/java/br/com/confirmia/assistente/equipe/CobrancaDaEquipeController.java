@@ -1,6 +1,7 @@
 package br.com.confirmia.assistente.equipe;
 
 import java.time.Clock;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.LinkedHashMap;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.confirmia.assistente.auditoria.Auditoria;
 import br.com.confirmia.assistente.base.cliente.SessaoDaEquipe;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.equipe.cobranca.Cobranca;
@@ -27,6 +29,7 @@ import br.com.confirmia.assistente.base.equipe.cobranca.asaas.SincronizacaoDoAsa
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.erro.Erros;
 import br.com.confirmia.assistente.base.erro.Pydantic;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes;
 import br.com.confirmia.assistente.base.seguranca.ComCorpoJson;
 import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
@@ -44,16 +47,19 @@ import jakarta.servlet.http.HttpServletRequest;
 class CobrancaDaEquipeController {
 
 	private static final String CLIENTE = "/api/equipe/clientes/{id}";
+	private static final String ROTA_DO_ANUAL = "/api/equipe/planos/{codigo}#anual_no_cartao";
 
 	private final Cobranca cobranca;
 	private final PrecosDosPlanos planos;
 	private final ObjectProvider<LigacaoNoAsaas> ligacao;
 	private final ObjectProvider<SincronizacaoDoAsaas> sincronizacao;
 	private final Clock relogio;
+	private final Auditoria auditoria;
 
 	CobrancaDaEquipeController(Cobranca cobranca, PrecosDosPlanos planos, ObjectProvider<LigacaoNoAsaas> ligacao,
 			ObjectProvider<SincronizacaoDoAsaas> sincronizacao,
-			Clock relogio) {
+			Clock relogio, Auditoria auditoria) {
+		this.auditoria = auditoria;
 		this.cobranca = cobranca;
 		this.planos = planos;
 		this.ligacao = ligacao;
@@ -112,7 +118,19 @@ class CobrancaDaEquipeController {
 		var alteracao = corpo == null ? null : ModelosDaCobranca.lerAlteracao(corpo, erros);
 		erros.lancarSeHouver();
 		var a = Objects.requireNonNull(alteracao);
-		planos.alterarPlano(codigo, a.nome(), a.ativo(), a.precoEnviado(), a.precoDoNumeroAdicional(), quem(sessao));
+		var quem = quem(sessao);
+		var anual = planos.alterarPlano(codigo, a.nome(), a.ativo(), a.precoEnviado(), a.precoDoNumeroAdicional(), a.anualEnviado(), a.parcelas(),
+				a.parcelaCentavos(), quem);
+		if (anual != null) {
+			// O filtro de auditoria grava a rota e o código; o que mudou no anual (antes, depois, motivo e quem) entra numa linha própria (spec X lote 4, X16).
+			var alvo = new LinkedHashMap<String, Object>();
+			alvo.put("codigo", codigo);
+			alvo.put("anual_no_cartao_antes", anual.get("antes"));
+			alvo.put("anual_no_cartao_depois", anual.get("depois"));
+			alvo.put("motivo", a.motivo());
+			alvo.put("alterado_por", quem.login());
+			auditoria.registrar(sessao, "PATCH", ROTA_DO_ANUAL, JsonDoPythonLido.dumps(alvo, false), 200);
+		}
 		return Map.of("codigo", codigo);
 	}
 

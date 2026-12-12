@@ -141,7 +141,7 @@ const TAG_PADRAO = { classe: '', icone: 'pi-circle' };
                 }
                 <th scope="col">Conexão</th>
                 @if (noAtendimento()) {
-                  <th scope="col">Ouvido</th>
+                  <th scope="col">Recebendo mensagens</th>
                   <th scope="col">Quem responde agora</th>
                   <th scope="col">Horário agora</th>
                   <th scope="col">Grupo</th>
@@ -174,7 +174,10 @@ const TAG_PADRAO = { classe: '', icone: 'pi-circle' };
                         <app-ajuda chave="numeros.comandos" />
                       }
                     </span>
-                    <code class="numeros__instancia">{{ n.instancia }}</code>
+                    <!-- Spec X, lote 4 (X15): no atendimento o nome da conexão (atend-…) fica só na aba Conexão do número -->
+                    @if (!noAtendimento()) {
+                      <code class="numeros__instancia">{{ n.instancia }}</code>
+                    }
                     @if (noAtendimento() && n.telefone) {
                       <span class="numeros__instancia">{{ legivel(n.telefone) }}</span>
                     }
@@ -214,13 +217,13 @@ const TAG_PADRAO = { classe: '', icone: 'pi-circle' };
                     </span>
                   </td>
                   @if (noAtendimento()) {
-                    <td data-rotulo="Ouvido">
+                    <td data-rotulo="Recebendo mensagens">
                       <span class="numeros__linha">
                         @if (n.ativo) {
-                          <span class="otz-tag otz-tag--concluido otz-tag--pequena" data-ativo>Ativo</span>
+                          <span class="otz-tag otz-tag--concluido otz-tag--pequena" data-ativo>Sim</span>
                         } @else {
                           <span class="otz-tag otz-tag--pequena" data-inativo>
-                            <i class="pi pi-pause" aria-hidden="true"></i>Inativo
+                            <i class="pi pi-pause" aria-hidden="true"></i>Não
                           </span>
                         }
                         <app-ajuda chave="numeros.ativo" />

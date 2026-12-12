@@ -79,7 +79,7 @@
         "total" : 0
       }, {
         "motivo" : "nao_associado",
-        "rotulo" : "colaborador ou cliente não associado no sistema da empresa",
+        "rotulo" : "contato não associado no sistema da empresa",
         "total" : 0
       }, {
         "motivo" : "falha_cadastro",
@@ -93,15 +93,11 @@
         "motivo" : "pre_agendamento",
         "rotulo" : "pré-agendamento: a cliente quer marcar",
         "total" : 0
-      }, {
-        "motivo" : "atendente",
-        "rotulo" : "o colaborador assumiu escrevendo",
-        "total" : 0
-      }, {
-        "motivo" : "painel",
-        "rotulo" : "passada pelo painel",
-        "total" : 0
       } ],
+      "assumidas_pela_equipe" : {
+        "total" : 0,
+        "conversas" : 0
+      },
       "sem_resposta" : 0,
       "com_realerta" : 0
     },
@@ -289,7 +285,7 @@
           "total" : 0
         }, {
           "motivo" : "nao_associado",
-          "rotulo" : "colaborador ou cliente não associado no sistema da empresa",
+          "rotulo" : "contato não associado no sistema da empresa",
           "total" : 0
         }, {
           "motivo" : "falha_cadastro",
@@ -303,15 +299,11 @@
           "motivo" : "pre_agendamento",
           "rotulo" : "pré-agendamento: a cliente quer marcar",
           "total" : 0
-        }, {
-          "motivo" : "atendente",
-          "rotulo" : "o colaborador assumiu escrevendo",
-          "total" : 0
-        }, {
-          "motivo" : "painel",
-          "rotulo" : "passada pelo painel",
-          "total" : 0
         } ],
+        "assumidas_pela_equipe" : {
+          "total" : 0,
+          "conversas" : 0
+        },
         "sem_resposta" : 0,
         "com_realerta" : 0
       },

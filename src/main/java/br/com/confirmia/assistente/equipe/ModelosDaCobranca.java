@@ -29,11 +29,18 @@ final class ModelosDaCobranca {
 	private ModelosDaCobranca() {
 	}
 
+	/** O teto da parcela do anual no cartão (R$ 100.000,00): com 24 parcelas o total cabe folgado num long e ninguém digita um valor desses de propósito. */
+	static final long PARCELA_MAXIMA_CENTAVOS = 10_000_000L;
+
 	record Plano(String codigo, String nome, long mensal, long anual, String motivo) {
 	}
 
-	/** {@code precoEnviado}: o corpo trouxe {@code preco_numero_adicional_centavos} (nulo apaga o preço; spec O, O7). */
-	record AlteracaoDoPlano(@Nullable String nome, @Nullable Boolean ativo, boolean precoEnviado, @Nullable Long precoDoNumeroAdicional, String motivo) {
+	/**
+	 * {@code precoEnviado}: o corpo trouxe {@code preco_numero_adicional_centavos} (nulo apaga o preço; spec O, O7). {@code anualEnviado}: trouxe {@code anual_no_cartao} (nulo apaga as
+	 * duas colunas; spec X lote 4, X16: só cadastro, sem cobrança parcelada).
+	 */
+	record AlteracaoDoPlano(@Nullable String nome, @Nullable Boolean ativo, boolean precoEnviado, @Nullable Long precoDoNumeroAdicional, boolean anualEnviado,
+			@Nullable Integer parcelas, @Nullable Long parcelaCentavos, String motivo) {
 	}
 
 	record NovoPreco(String periodicidade, long valorCentavos, @Nullable OffsetDateTime vigenteDesde, boolean soAData, String aplicacao, @Nullable Integer dias,
@@ -138,7 +145,7 @@ final class ModelosDaCobranca {
 	}
 
 	static @Nullable AlteracaoDoPlano lerAlteracao(JsonNode corpo, Erros erros) {
-		JsonNode obj = raiz(corpo, erros, Set.of("nome", "ativo", "preco_numero_adicional_centavos", "motivo"));
+		JsonNode obj = raiz(corpo, erros, Set.of("nome", "ativo", "preco_numero_adicional_centavos", "anual_no_cartao", "motivo"));
 		if (obj == null) {
 			return null;
 		}
@@ -149,11 +156,35 @@ final class ModelosDaCobranca {
 				: null;
 		String nome = obj.has("nome") ? Pydantic.texto(erros, Pydantic.loc(base, "nome"), obj.get("nome"), true, 1, 100, null) : null;
 		Boolean ativo = obj.has("ativo") ? Pydantic.booleano(erros, Pydantic.loc(base, "ativo"), obj.get("ativo")) : null;
-		if (!obj.has("nome") && !obj.has("ativo") && !precoEnviado) {
-			erros.adicionar(base, "Informe nome, ativo ou preco_numero_adicional_centavos");
+		boolean anualEnviado = obj.has("anual_no_cartao");
+		Integer parcelas = null;
+		Long parcelaCentavos = null;
+		if (anualEnviado && !obj.get("anual_no_cartao").isNull()) {
+			var baseAnual = Pydantic.loc(base, "anual_no_cartao");
+			JsonNode anual = Pydantic.objeto(erros, baseAnual, obj.get("anual_no_cartao"));
+			if (anual != null) {
+				Pydantic.extraProibido(erros, baseAnual, anual, Set.of("parcelas", "parcela_centavos"));
+				if (anual.has("parcelas")) {
+					Long lidas = Pydantic.inteiro(erros, Pydantic.loc(baseAnual, "parcelas"), anual.get("parcelas"), 2, 24);
+					parcelas = lidas == null ? null : lidas.intValue();
+				}
+				else {
+					Pydantic.faltando(erros, Pydantic.loc(baseAnual, "parcelas"));
+				}
+				if (anual.has("parcela_centavos")) {
+					parcelaCentavos = Pydantic.inteiro(erros, Pydantic.loc(baseAnual, "parcela_centavos"), anual.get("parcela_centavos"), 1,
+							PARCELA_MAXIMA_CENTAVOS);
+				}
+				else {
+					Pydantic.faltando(erros, Pydantic.loc(baseAnual, "parcela_centavos"));
+				}
+			}
+		}
+		if (!obj.has("nome") && !obj.has("ativo") && !precoEnviado && !anualEnviado) {
+			erros.adicionar(base, "Informe nome, ativo, preco_numero_adicional_centavos ou anual_no_cartao");
 		}
 		String motivo = motivo(obj, erros, base);
-		return motivo == null ? null : new AlteracaoDoPlano(nome, ativo, precoEnviado, preco, motivo);
+		return motivo == null ? null : new AlteracaoDoPlano(nome, ativo, precoEnviado, preco, anualEnviado, parcelas, parcelaCentavos, motivo);
 	}
 
 	static @Nullable NovoPreco lerPreco(JsonNode corpo, Erros erros, ZoneId zona) {
