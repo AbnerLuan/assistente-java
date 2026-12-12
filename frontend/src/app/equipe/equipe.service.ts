@@ -9,6 +9,7 @@ import {
   ClienteCriado,
   ClienteDoSuporte,
   ClienteNovo,
+  ContaDeTesteMarcada,
   DadosCadastraisDaEquipe,
   DecisaoDoCadastro,
   FichaDoCadastro,
@@ -98,6 +99,11 @@ export class EquipeService {
   // Spec U14: as contas com a base em bloco único (só contagens e nomes de cliente)
   basesEmBlocoUnico(): Observable<BasesEmBlocoUnico> {
     return this.http.get<BasesEmBlocoUnico>('/api/equipe/suporte/bases-em-bloco-unico');
+  }
+
+  // Spec X, lote 6 (X20): marcar ou tirar a marca de conta de teste (motivo de 3 a 500 caracteres)
+  marcarContaDeTeste(clienteId: number, contaDeTeste: boolean, motivo: string): Observable<ContaDeTesteMarcada> {
+    return this.http.put<ContaDeTesteMarcada>(`/api/equipe/clientes/${clienteId}/conta-de-teste`, { conta_de_teste: contaDeTeste, motivo });
   }
 
   // Spec Suporte, S2: a ficha vem toda da camada da equipe (abrir a ficha não é acesso ao cliente).

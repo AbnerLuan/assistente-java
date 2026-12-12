@@ -7,6 +7,7 @@ import { mensagemErro } from '../shared/erro';
 import { cotacaoDoDolar } from '../shared/formatos-da-equipe';
 import { formatarBrl } from '../shared/moeda';
 import { EquipeService } from './equipe.service';
+import { SeloContaDeTesteComponent } from './selo-conta-de-teste';
 import { SeloDadosIncompletosComponent } from './selo-dados-incompletos';
 import { VerComoService } from './ver-como.service';
 import { nomeDoCliente } from '../core/nome-do-cliente';
@@ -66,7 +67,7 @@ function simples(t: string): string {
 // Cartões no celular, tabela no computador. A ficha (S2) é o botão de cada cliente; o "ver como" entra com a S3.
 @Component({
   selector: 'app-clientes-page',
-  imports: [RouterLink, SeloDadosIncompletosComponent],
+  imports: [RouterLink, SeloDadosIncompletosComponent, SeloContaDeTesteComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -323,6 +324,9 @@ function simples(t: string): string {
                   <th scope="row">
                     {{ nome(c) }}
                     <span class="otz-tag clientes__etiqueta" [class]="etiqueta(c)" data-situacao>{{ rotuloDaSituacao(c.situacao) }}</span>
+                    @if (c.conta_de_teste) {
+                      <app-selo-conta-de-teste />
+                    }
                   </th>
                   @if (haAtencao()) {
                     <td>
@@ -375,6 +379,9 @@ function simples(t: string): string {
               <h3 class="otz-secao__titulo">
                 {{ nome(c) }}
                 <span class="otz-tag clientes__etiqueta" [class]="etiqueta(c)" data-situacao>{{ rotuloDaSituacao(c.situacao) }}</span>
+                    @if (c.conta_de_teste) {
+                      <app-selo-conta-de-teste />
+                    }
               </h3>
               @if (c.atencao.length || c.dados_faltando?.length) {
                 <span class="clientes__selos">

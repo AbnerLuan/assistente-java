@@ -16,11 +16,13 @@ import {
   whatsappLegivel,
 } from '../shared/formatos-da-equipe';
 import { formatarBrl } from '../shared/moeda';
+import { ContaDeTesteNaFicha } from './conta-de-teste-na-ficha';
 import { DadosCadastraisDaEquipeComponent } from './dados-cadastrais-da-equipe';
 import { EquipeService } from './equipe.service';
 import { linhaDoAcesso } from './linha-do-acesso';
 import { AbasDaFicha } from './abas-da-ficha';
 import { ProximoPassoDaEquipe, cartaoDoProximoPasso } from './proximo-passo-da-equipe';
+import { SeloContaDeTesteComponent } from './selo-conta-de-teste';
 import { VerComoService } from './ver-como.service';
 import { nomeDoCliente } from '../core/nome-do-cliente';
 import { ETIQUETA_DA_SITUACAO } from './clientes.page';
@@ -45,7 +47,7 @@ const RESUMO_MAXIMO = 500;
 // O registro de atendimento (D6) não se edita; o resumo é texto livre e o aviso da D7 fica sempre à vista, junto do campo. As ações de cobrança são as da assinatura (D5).
 @Component({
   selector: 'app-ficha-cliente-page',
-  imports: [RouterLink, AbasDaFicha, ProximoPassoDaEquipe, DadosCadastraisDaEquipeComponent],
+  imports: [RouterLink, AbasDaFicha, ProximoPassoDaEquipe, DadosCadastraisDaEquipeComponent, ContaDeTesteNaFicha, SeloContaDeTesteComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -104,6 +106,9 @@ const RESUMO_MAXIMO = 500;
             Situação:
             <!-- Spec U5, U26: em etiqueta, como na lista de clientes -->
             <span class="otz-tag" [class]="etiquetaDaSituacao(f.cliente.situacao)" data-situacao>{{ rotuloDaSituacao(f.cliente.situacao) }}</span>
+            @if (f.cliente.conta_de_teste) {
+              <app-selo-conta-de-teste />
+            }
           } @else {
             O que a equipe precisa para atender um chamado.
           }
@@ -199,6 +204,13 @@ const RESUMO_MAXIMO = 500;
 
         <app-dados-cadastrais-da-equipe [clienteId]="clienteId" [telefoneDoFormulario]="telefoneDoFormulario()" />
 
+        <app-conta-de-teste-na-ficha
+          [clienteId]="clienteId"
+          [contaDeTeste]="f.cliente.conta_de_teste ?? false"
+          [ultimaMarca]="f.cliente.conta_de_teste_marca ?? null"
+          (mudou)="carregar()"
+        />
+
         <section class="otz-card" aria-labelledby="ficha-cobranca" data-bloco="cobranca">
           <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ficha-cobranca">Cobrança</h2></div>
           @if (f.assinatura; as a) {
@@ -208,7 +220,7 @@ const RESUMO_MAXIMO = 500;
               <dt>Plano</dt>
               <dd>{{ a.plano_nome }} · {{ reais(a.preco_mensal_centavos) }}/mês · {{ a.periodicidade }}</dd>
               <dt>Teste até</dt>
-              <dd>{{ data(a.teste_ate) }}</dd>
+              <dd>{{ f.cliente.conta_de_teste ? 'Não vence: conta de teste' : data(a.teste_ate) }}</dd>
             </dl>
             @if (a.cobrancas.length) {
               <ul class="ficha__lista" data-cobrancas>
@@ -407,7 +419,8 @@ export class FichaClientePage {
     this.carregar();
   }
 
-  private carregar(): void {
+  // Depois de marcar ou tirar a marca de conta de teste a ficha toda se relê: o selo, o dia do teste e a cobrança mudam juntos
+  protected carregar(): void {
     this.equipe
       .ficha(this.clienteId)
       .pipe(takeUntilDestroyed(this.destruida))

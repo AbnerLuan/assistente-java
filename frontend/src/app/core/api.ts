@@ -1155,6 +1155,8 @@ export interface ClienteDoSuporte {
   atualizado_ha_s: number | null;
   erro_em: string | null;
   atencao: SeloDeAtencao[];
+  // Spec X, lote 6 (X20): a equipe marcou a conta como teste (fora dos totais e dos dias de teste; só a equipe vê)
+  conta_de_teste?: boolean;
   // Spec D, D3: o que falta na ficha cadastral vigente (campos obrigatórios); a lista traz pronto, sem um pedido por cliente
   dados_completos?: boolean;
   dados_faltando?: string[];
@@ -1252,8 +1254,28 @@ export interface BasesEmBlocoUnico {
   clientes_com_falha: number;
 }
 
+// Spec X, lote 6 (X20): a última mudança da marca de conta de teste (quem, quando e por quê); a equipe vê, o cliente nunca
+export interface MarcaDeContaDeTeste {
+  marcada: boolean;
+  motivo: string;
+  em: string;
+  por: string | null;
+}
+
+export interface ContaDeTesteMarcada {
+  conta_de_teste: boolean;
+  marca: MarcaDeContaDeTeste | null;
+}
+
 export interface FichaDoCliente {
-  cliente: { id: number; nome: string; situacao: string; criado_em: string | null };
+  cliente: {
+    id: number;
+    nome: string;
+    situacao: string;
+    criado_em: string | null;
+    conta_de_teste?: boolean;
+    conta_de_teste_marca?: MarcaDeContaDeTeste | null;
+  };
   cadastro?: FichaCadastro | null;
   proximo_passo?: ProximoPassoDaEquipe | null;
   ativacao?: EtapaDaAtivacao[] | null;
