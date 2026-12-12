@@ -95,10 +95,28 @@ import { centavosDeReais, reaisDeCentavos } from './dinheiro';
         <div class="planos__form">
           <div class="otz-campo">
             <label class="otz-campo__rotulo" for="preco-adicional-{{ p.codigo }}">Preço por número adicional (em reais, vazio = não definido)</label>
-            <input class="otz-campo__controle" id="preco-adicional-{{ p.codigo }}" data-adicional inputmode="decimal" autocomplete="off" placeholder="R$ 97,00" [value]="adicional(p)" (input)="mudarAdicional(p.codigo, valorDe($event))" />
+            <input class="otz-campo__controle" id="preco-adicional-{{ p.codigo }}" data-adicional inputmode="decimal" autocomplete="off" placeholder="ex.: 97,00" [value]="adicional(p)" (input)="mudarAdicional(p.codigo, valorDe($event))" />
           </div>
           <div>
             <button class="otz-botao" type="button" data-salvar-adicional (click)="pedirAdicional(p)">Salvar o preço do número adicional</button>
+          </div>
+        </div>
+        <h3 class="otz-secao__titulo">Anual no cartão</h3>
+        <p class="otz-campo__ajuda" data-anual-ajuda>O mesmo plano anual, parcelado no cartão. Só fica cadastrado ao lado do preço à vista: a cobrança parcelada ainda não existe.</p>
+        @if (resumoDoAnual(p); as resumo) {
+          <p data-anual-resumo>{{ resumo }}</p>
+        }
+        <div class="planos__form">
+          <div class="otz-campo">
+            <label class="otz-campo__rotulo" for="anual-parcelas-{{ p.codigo }}">Número de parcelas (2 a 24, vazio = sem anual no cartão)</label>
+            <input class="otz-campo__controle" id="anual-parcelas-{{ p.codigo }}" data-anual-parcelas inputmode="numeric" autocomplete="off" placeholder="ex.: 12" [value]="anualParcelas(p)" (input)="mudarAnual(p.codigo, 'parcelas', valorDe($event))" />
+          </div>
+          <div class="otz-campo">
+            <label class="otz-campo__rotulo" for="anual-parcela-{{ p.codigo }}">Valor de cada parcela (em reais)</label>
+            <input class="otz-campo__controle" id="anual-parcela-{{ p.codigo }}" data-anual-parcela inputmode="decimal" autocomplete="off" placeholder="ex.: 237,00" [value]="anualParcela(p)" (input)="mudarAnual(p.codigo, 'parcela', valorDe($event))" />
+          </div>
+          <div>
+            <button class="otz-botao" type="button" data-salvar-anual (click)="pedirAnual(p)">Salvar o anual no cartão</button>
           </div>
         </div>
         <div class="planos__linha planos__novo">
@@ -165,6 +183,8 @@ export class PlanosPage {
   private readonly formularios = signal<Record<string, FormularioDePreco>>({});
   // O preço do número adicional digitado em cada plano (o que ainda não foi tocado vem do servidor)
   private readonly adicionais = signal<Record<string, string>>({});
+  // O anual no cartão digitado em cada plano (parcelas e valor da parcela); o que não foi tocado vem do servidor
+  private readonly anuais = signal<Record<string, { parcelas?: string; parcela?: string }>>({});
   // Spec U5, U27: o formulário "Preço novo" fica atrás de um botão (um por plano)
   private readonly abertos = signal<Record<string, boolean>>({});
   protected readonly dia = dia;
@@ -228,6 +248,54 @@ export class PlanosPage {
     if (digitado !== undefined) return digitado;
     const centavos = p.preco_numero_adicional_centavos;
     return centavos === null || centavos === undefined ? '' : reaisDeCentavos(centavos);
+  }
+
+  protected anualParcelas(p: PlanoDaEquipe): string {
+    return this.anuais()[p.codigo]?.parcelas ?? (p.anual_no_cartao ? String(p.anual_no_cartao.parcelas) : '');
+  }
+
+  protected anualParcela(p: PlanoDaEquipe): string {
+    return this.anuais()[p.codigo]?.parcela ?? (p.anual_no_cartao ? reaisDeCentavos(p.anual_no_cartao.parcela_centavos) : '');
+  }
+
+  protected mudarAnual(codigo: string, campo: 'parcelas' | 'parcela', valor: string): void {
+    this.anuais.update((a) => ({ ...a, [codigo]: { ...a[codigo], [campo]: valor } }));
+  }
+
+  // "Anual: à vista R$ 2.673,00 · 12x de R$ 237,00 no cartão (R$ 2.844,00)": as duas formas lado a lado, só o que está cadastrado
+  protected resumoDoAnual(p: PlanoDaEquipe): string {
+    const aVista = p.vigentes?.anual ?? null;
+    const c = p.anual_no_cartao ?? null;
+    const partes: string[] = [];
+    if (aVista !== null) partes.push(`à vista ${reaisDeCentavos(aVista)}`);
+    if (c) partes.push(`${c.parcelas}x de ${reaisDeCentavos(c.parcela_centavos)} no cartão (${reaisDeCentavos(c.total_centavos)})`);
+    return partes.length ? `Anual: ${partes.join(' · ')}` : '';
+  }
+
+  // Spec X, lote 4, X16: só cadastra as parcelas e o valor de cada uma; vazio nos dois tira o anual no cartão
+  protected pedirAnual(p: PlanoDaEquipe): void {
+    this.erro.set('');
+    this.ok.set('');
+    const textoParcelas = this.anualParcelas(p).trim();
+    const textoParcela = this.anualParcela(p).trim();
+    let valor: { parcelas: number; parcela_centavos: number } | null = null;
+    if (textoParcelas !== '' || textoParcela !== '') {
+      const parcelas = /^\d+$/.test(textoParcelas) ? Number(textoParcelas) : NaN;
+      const centavos = centavosDeReais(textoParcela);
+      if (!Number.isInteger(parcelas) || parcelas < 2 || parcelas > 24) {
+        this.erro.set('Informe de 2 a 24 parcelas, ou deixe os dois campos vazios.');
+        return;
+      }
+      if (centavos === null || centavos <= 0) {
+        this.erro.set('Informe o valor de cada parcela em reais, por exemplo 237,00.');
+        return;
+      }
+      valor = { parcelas, parcela_centavos: centavos };
+    }
+    const mensagem = valor
+      ? `Anual no cartão do plano ${p.nome}: ${valor.parcelas}x de ${reaisDeCentavos(valor.parcela_centavos)} (${reaisDeCentavos(valor.parcelas * valor.parcela_centavos)}). Só cadastro, sem cobrança parcelada.`
+      : `O plano ${p.nome} fica sem anual no cartão.`;
+    this.pendente.set({ id: ++proximaPendencia, plano: p.codigo, titulo: `Anual no cartão de ${p.nome}`, mensagem, rotulo: 'Salvar o anual no cartão', perigo: false, agir: (m) => this.servico.anualNoCartao(p.codigo, valor, m).subscribe(this.feito('Anual no cartão salvo.')) });
   }
 
   protected mudarAdicional(codigo: string, valor: string): void {
