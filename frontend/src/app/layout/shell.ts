@@ -84,6 +84,44 @@ interface ItemDoMenu {
   demonstracao?: boolean;
   // Spec O, O6 (D8): o item tem aba equivalente na ficha do cliente. Some para o administrador (a equipe, a quem a ficha serve); quem não é administrador não alcança a ficha e continua vendo o item
   naFicha?: boolean;
+  // Spec menu-compacto: o grupo recolhível da equipe a que o item pertence (id em GRUPOS_DA_EQUIPE)
+  grupo?: string;
+}
+
+// Spec menu-compacto (DMN1): os grupos recolhíveis do bloco "Deu Retorno" (a equipe); "Sistema" é o quarto, no fim da barra.
+interface GrupoDoMenu {
+  id: string;
+  rotulo: string;
+  // Rótulo curto, embaixo do ícone no trilho estreito
+  curto: string;
+  icone: string;
+  itens: ItemDoMenu[];
+}
+const GRUPOS_DA_EQUIPE = [
+  { id: 'atendimento-ia', rotulo: 'Atendimento e IA', curto: 'Atend.', icone: 'pi-headphones' },
+  { id: 'clientes-cobranca', rotulo: 'Clientes e cobrança', curto: 'Clientes', icone: 'pi-building' },
+  { id: 'equipe-painel', rotulo: 'Equipe', curto: 'Equipe', icone: 'pi-users' },
+];
+const ID_SISTEMA = 'sistema';
+// A escolha aberto/fechado de cada grupo, lembrada no navegador (só o que a pessoa clicou)
+const CHAVE_GRUPOS = 'assistente.menu-grupos';
+
+function lerEscolhaDosGrupos(): Record<string, boolean> {
+  try {
+    const bruto = JSON.parse(localStorage.getItem(CHAVE_GRUPOS) ?? 'null') as unknown;
+    if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto)) return {};
+    return Object.fromEntries(Object.entries(bruto).filter(([, v]) => typeof v === 'boolean')) as Record<string, boolean>;
+  } catch {
+    return {};
+  }
+}
+
+function gravarEscolhaDosGrupos(escolha: Record<string, boolean>): void {
+  try {
+    localStorage.setItem(CHAVE_GRUPOS, JSON.stringify(escolha));
+  } catch {
+    // sem armazenamento (modo privado, cota): a escolha vale só nesta aba
+  }
 }
 
 // Só no perfil ATENDIMENTO (/api/status.perfil), no topo: é a tela principal dessa instalação.
@@ -137,22 +175,22 @@ const ITENS_SISTEMA: ItemDoMenu[] = [
 // aguardam a aprovação; Planos e preços e a Prévia da régua não têm chave própria (as rotas respondem sempre; só as do Asaas dão 404 com a chave dele desligada).
 // "Novo cliente" e "Registrar aceite" são botões da tela de Clientes.
 const ITENS_DEU_RETORNO: ItemDoMenu[] = [
-  { rota: '/equipe/clientes', rotulo: 'Clientes', curto: 'Clientes', icone: 'pi-building', master: true, recurso: 'suporte' },
+  { rota: '/equipe/clientes', grupo: 'clientes-cobranca', rotulo: 'Clientes', curto: 'Clientes', icone: 'pi-building', master: true, recurso: 'suporte' },
   // Spec O, O4 (CAO4.1): a fila única de conversas esperando a equipe, de todos os clientes
-  { rota: '/equipe/esperando', rotulo: 'Esperando a equipe', curto: 'Fila geral', icone: 'pi-clock', master: true, contadorEsperando: true },
-  { rota: '/equipe/cadastros', rotulo: 'Cadastros', curto: 'Cadastros', icone: 'pi-inbox', master: true, contadorCadastros: true },
-  { rota: '/equipe/planos', rotulo: 'Planos e preços', curto: 'Planos', icone: 'pi-tag', master: true },
-  { rota: '/equipe/cobranca/previa', rotulo: 'Prévia dos avisos de cobrança', curto: 'Avisos', icone: 'pi-calendar', master: true },
+  { rota: '/equipe/esperando', grupo: 'atendimento-ia', rotulo: 'Esperando a equipe', curto: 'Fila geral', icone: 'pi-clock', master: true, contadorEsperando: true },
+  { rota: '/equipe/cadastros', grupo: 'clientes-cobranca', rotulo: 'Cadastros', curto: 'Cadastros', icone: 'pi-inbox', master: true, contadorCadastros: true },
+  { rota: '/equipe/planos', grupo: 'clientes-cobranca', rotulo: 'Planos e preços', curto: 'Planos', icone: 'pi-tag', master: true },
+  { rota: '/equipe/cobranca/previa', grupo: 'clientes-cobranca', rotulo: 'Prévia dos avisos de cobrança', curto: 'Avisos', icone: 'pi-calendar', master: true },
   // Spec H: o que mudou no sistema, com o selo "Novo"
-  { rota: '/equipe/atualizacoes', rotulo: 'Atualizações', curto: 'Novidades', icone: 'pi-megaphone', master: true, seloAtualizacoes: true },
+  { rota: '/equipe/atualizacoes', grupo: 'equipe-painel', rotulo: 'Atualizações', curto: 'Novidades', icone: 'pi-megaphone', master: true, seloAtualizacoes: true },
   // Spec T2 (K3: junto do bloco da equipe): a paleta do painel da equipe
-  { rota: '/equipe/cores', rotulo: 'Cores do painel', curto: 'Cores', icone: 'pi-palette', master: true },
+  { rota: '/equipe/cores', grupo: 'equipe-painel', rotulo: 'Cores do painel', curto: 'Cores', icone: 'pi-palette', master: true },
   // Spec I2: Configurações › IA (regras fixas, modelos de segmento e ajustes padrão)
-  { rota: '/equipe/ia', rotulo: 'Configurações da IA', curto: 'IA', icone: 'pi-sliders-h', master: true },
+  { rota: '/equipe/ia', grupo: 'atendimento-ia', rotulo: 'Configurações da IA', curto: 'IA', icone: 'pi-sliders-h', master: true },
   // Spec U5, U24: Pessoas (a equipe do Deu Retorno e os usuários da conta da instalação); "Quem pode publicar a IA" (I2) abre de dentro dela. O servidor recusa quem não é o dono com 403 "administrador"
-  { rota: '/equipe/pessoas', rotulo: 'Pessoas', curto: 'Pessoas', icone: 'pi-users', master: true },
+  { rota: '/equipe/pessoas', grupo: 'equipe-painel', rotulo: 'Pessoas', curto: 'Pessoas', icone: 'pi-users', master: true },
   // Spec O5: as funções extras de cada cliente (liga/desliga com motivo)
-  { rota: '/equipe/acessos', rotulo: 'Acessos do cliente', curto: 'Acessos', icone: 'pi-lock-open', master: true },
+  { rota: '/equipe/acessos', grupo: 'clientes-cobranca', rotulo: 'Acessos do cliente', curto: 'Acessos', icone: 'pi-lock-open', master: true },
 ];
 
 const ROTULO_PERFIL: Record<PerfilInstalacao, string> = {
@@ -503,11 +541,11 @@ export function itemAtivo(rotas: string[], caminho: string[]): string | null {
     <aside class="otz-sidebar">
       <nav class="shell__menu" aria-label="Seções do painel">
         @if (deuRetorno().length) {
-          <!-- Spec U3, D12 e K3: o grupo da equipe, no topo da barra -->
+          <!-- Spec U3, D12 e K3: o grupo da equipe, no topo da barra. Spec menu-compacto: em grupos recolhíveis por assunto -->
           <div class="shell__equipe" role="group" aria-labelledby="shell-deu-retorno" data-grupo="deu-retorno">
             <span class="shell__grupo-titulo" id="shell-deu-retorno">Deu Retorno</span>
-            @for (item of deuRetorno(); track item.rota) {
-              <ng-container *ngTemplateOutlet="itemMenu; context: { $implicit: item }" />
+            @for (grupo of gruposDeuRetorno(); track grupo.id) {
+              <ng-container *ngTemplateOutlet="grupoRecolhivel; context: { $implicit: grupo }" />
             }
           </div>
         }
@@ -523,33 +561,47 @@ export function itemAtivo(rotas: string[], caminho: string[]): string | null {
         @for (item of menuSolto(); track item.rota) {
           <ng-container *ngTemplateOutlet="itemMenu; context: { $implicit: item }" />
         }
-        @if (sistema().length) {
+        @if (grupoSistema(); as grupo) {
           <!-- Spec U5, U24: Documentação, Conversas (técnico), Logs e Auditoria, recolhidos, no fim da barra -->
-          <div class="shell__administracao" role="group" aria-label="Sistema" data-grupo="sistema">
-            <button
-              type="button"
-              class="otz-sidebar__item shell__item shell__grupo-botao"
-              data-sistema-botao
-              [attr.aria-controls]="sistemaAberto() ? 'shell-sistema' : null"
-              [attr.aria-expanded]="sistemaAberto()"
-              (click)="alternarSistema()"
-            >
-              <i class="pi pi-cog" aria-hidden="true"></i>
-              <span class="shell__rotulo shell__rotulo--longo">Sistema</span>
-              <span class="shell__rotulo shell__rotulo--curto">Sistema</span>
-              <i class="pi shell__seta" [class]="sistemaAberto() ? 'pi-chevron-up' : 'pi-chevron-down'" aria-hidden="true"></i>
-            </button>
-            @if (sistemaAberto()) {
-              <div class="shell__administracao" id="shell-sistema">
-                @for (item of sistema(); track item.rota) {
-                  <ng-container *ngTemplateOutlet="itemMenu; context: { $implicit: item }" />
-                }
-              </div>
-            }
-          </div>
+          <ng-container *ngTemplateOutlet="grupoRecolhivel; context: { $implicit: grupo }" />
         }
       </nav>
     </aside>
+
+    <ng-template #grupoRecolhivel let-grupo>
+      <div [class]="grupo.id === 'sistema' ? 'shell__administracao' : 'shell__subgrupo'" role="group" [attr.aria-label]="grupo.rotulo" [attr.data-grupo]="grupo.id">
+        <button
+          type="button"
+          class="otz-sidebar__item shell__item shell__grupo-botao"
+          [attr.data-grupo-botao]="grupo.id"
+          [attr.data-sistema-botao]="grupo.id === 'sistema' ? '' : null"
+          [attr.aria-controls]="grupoAberto(grupo.id) ? 'shell-grupo-' + grupo.id : null"
+          [attr.aria-expanded]="grupoAberto(grupo.id)"
+          [attr.aria-label]="rotuloDoGrupo(grupo)"
+          (click)="alternarGrupo(grupo.id)"
+        >
+          <i class="pi" [class]="grupo.icone" aria-hidden="true"></i>
+          <span class="shell__rotulo shell__rotulo--longo">{{ grupo.rotulo }}</span>
+          <span class="shell__rotulo shell__rotulo--curto">{{ grupo.curto }}</span>
+          <!-- DMN4: fechado, o título leva as marcas dos itens (Esperando a equipe, Cadastros, Novo); aberto, ficam nos itens -->
+          @if (!grupoAberto(grupo.id)) {
+            @for (marca of marcasDoGrupo(grupo); track marca.chave) {
+              <span class="otz-tag otz-tag--pequena shell__contador shell__contador-grupo" [class]="marca.classe" [attr.data-contador-grupo]="marca.chave" aria-hidden="true">
+                <span class="shell__rotulo--longo">{{ marca.texto }}</span><span class="shell__rotulo--curto">{{ marca.curto ?? marca.texto }}</span>
+              </span>
+            }
+          }
+          <i class="pi shell__seta" [class]="grupoAberto(grupo.id) ? 'pi-chevron-up' : 'pi-chevron-down'" aria-hidden="true"></i>
+        </button>
+        @if (grupoAberto(grupo.id)) {
+          <div class="shell__grupo-itens" [id]="'shell-grupo-' + grupo.id">
+            @for (item of grupo.itens; track item.rota) {
+              <ng-container *ngTemplateOutlet="itemMenu; context: { $implicit: item }" />
+            }
+          </div>
+        }
+      </div>
+    </ng-template>
 
     <ng-template #itemMenu let-item>
       <a
@@ -647,15 +699,19 @@ export class Shell {
         : (item.funcao !== 'logs' || this.euService.eu() !== null) && (!item.funcao || this.euService.pode(item.funcao)),
     );
   });
-  // A escolha de quem clicou no grupo; sem escolha vale a regra: aberto se a rota ativa é de um item dele. Navegar volta à regra.
-  private readonly escolhaDoSistema = signal<boolean | null>(null);
-
   // Spec U3, D12: o grupo "Deu Retorno" (a equipe), no ATENDIMENTO e só para o administrador; cada item com a chave dele ligada.
   protected readonly deuRetorno = computed(() => {
     if (this.perfil() !== 'ATENDIMENTO' || this.euService.eu()?.tipo !== 'master') return [];
     const recursos = this.statusService.status()?.recursos;
     return ITENS_DEU_RETORNO.filter((item) => !item.recurso || recursos?.[item.recurso] === true);
   });
+  // Spec menu-compacto (CAMN.2): os grupos da equipe; um grupo sem itens (ex.: Clientes sem a chave do suporte) não aparece
+  protected readonly gruposDeuRetorno = computed<GrupoDoMenu[]>(() =>
+    GRUPOS_DA_EQUIPE.map((g) => ({ ...g, itens: this.deuRetorno().filter((item) => item.grupo === g.id) })).filter((g) => g.itens.length),
+  );
+  protected readonly grupoSistema = computed<GrupoDoMenu | null>(() =>
+    this.sistema().length ? { id: ID_SISTEMA, rotulo: 'Sistema', curto: 'Sistema', icone: 'pi-cog', itens: this.sistema() } : null,
+  );
 
   // Segmentos da URL atual, sem query nem fragmento
   private readonly caminho = toSignal(
@@ -671,9 +727,12 @@ export class Shell {
       this.caminho(),
     ),
   );
-  protected readonly sistemaAberto = computed(
-    () => this.escolhaDoSistema() ?? this.sistema().some((item) => item.rota === this.ativo()),
-  );
+  // Spec menu-compacto (DMN3): o grupo da rota ativa abre sozinho; a escolha de quem clicou (lembrada no navegador) vale sobre a regra
+  private readonly grupoDaRota = computed(() => {
+    const grupos = [...this.gruposDeuRetorno(), ...(this.grupoSistema() ? [this.grupoSistema()!] : [])];
+    return grupos.find((g) => g.itens.some((item) => item.rota === this.ativo()))?.id ?? null;
+  });
+  private readonly escolhaDosGrupos = signal<Record<string, boolean>>(lerEscolhaDosGrupos());
   protected readonly telaNoDesignSystem = computed(() => itemAtivo(TELAS_NO_DESIGN_SYSTEM, this.caminho()) !== null);
 
   // --- Topo em tela estreita (spec 33) ---
@@ -705,8 +764,19 @@ export class Shell {
       )
       .subscribe(() => {
         this.contaAberta.set(false);
-        this.escolhaDoSistema.set(null);
       });
+    // DMN3: entrar na rota de um grupo que a pessoa havia fechado o reabre (a escolha de fechado é descartada)
+    effect(() => {
+      const id = this.grupoDaRota();
+      untracked(() => {
+        const escolha = this.escolhaDosGrupos();
+        if (id && escolha[id] === false) {
+          const { [id]: _, ...resto } = escolha;
+          this.escolhaDosGrupos.set(resto);
+          gravarEscolhaDosGrupos(resto);
+        }
+      });
+    });
     // O contador da fila só existe no ATENDIMENTO com sessão; ao sair, para de consultar.
     effect(() => {
       // Spec 13: sem a função da fila, o contador nem consulta (o servidor responderia 403)
@@ -753,8 +823,32 @@ export class Shell {
     });
   }
 
-  protected alternarSistema(): void {
-    this.escolhaDoSistema.set(!this.sistemaAberto());
+  protected grupoAberto(id: string): boolean {
+    return this.escolhaDosGrupos()[id] ?? this.grupoDaRota() === id;
+  }
+
+  protected alternarGrupo(id: string): void {
+    const escolha = { ...this.escolhaDosGrupos(), [id]: !this.grupoAberto(id) };
+    this.escolhaDosGrupos.set(escolha);
+    gravarEscolhaDosGrupos(escolha);
+  }
+
+  // DMN4: as marcas dos itens do grupo (Esperando a equipe, Cadastros, Novo n, fila), para o título do grupo fechado
+  protected marcasDoGrupo(grupo: GrupoDoMenu): { chave: string; texto: string; curto?: string; classe: string; rotulo: string }[] {
+    const marcas: { chave: string; texto: string; curto?: string; classe: string; rotulo: string }[] = [];
+    for (const item of grupo.itens) {
+      if (item.contadorEsperando && this.esperando.temFila()) marcas.push({ chave: 'esperando', texto: String(this.esperando.total()), classe: 'otz-tag--erro', rotulo: this.rotuloDoItem(item) });
+      if (item.contadorCadastros && this.cadastros.temFila()) marcas.push({ chave: 'cadastros', texto: String(this.cadastros.total()), classe: 'otz-tag--erro', rotulo: this.rotuloDoItem(item) });
+      if (item.seloAtualizacoes && this.atualizacoes.novas() > 0) marcas.push({ chave: 'atualizacoes', texto: `Novo ${this.atualizacoes.novas()}`, curto: String(this.atualizacoes.novas()), classe: 'otz-tag--novo', rotulo: this.rotuloDoItem(item) });
+    }
+    return marcas;
+  }
+
+  // O nome do botão do grupo fechado leva as marcas: "Atendimento e IA, Esperando a equipe: 3"
+  protected rotuloDoGrupo(grupo: GrupoDoMenu): string | null {
+    if (this.grupoAberto(grupo.id)) return null;
+    const marcas = this.marcasDoGrupo(grupo);
+    return marcas.length ? [grupo.rotulo, ...marcas.map((m) => m.rotulo)].join(', ') : null;
   }
 
   protected alternarConta(): void {
