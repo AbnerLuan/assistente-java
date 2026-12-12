@@ -179,6 +179,14 @@ class AcelerarEsteira(unittest.TestCase):
         maior = max(int(m.group(1)) for f in (RAIZ / "src/main/resources/db/migration").glob("V*__*.sql") if (m := re.match(r"V(\d+)__", f.name)))
         self.assertEqual(saida.strip(), str(maior))
 
+    def test_CAAE_4_retry_do_resolver_para_429_e_503_e_spotless_com_coordenadas(self):
+        cfg = (RAIZ / ".mvn/maven.config").read_text(encoding="utf-8")
+        self.assertIn("-Daether.transport.http.retryHandler.serviceUnavailable=429,503", cfg)
+        self.assertRegex(cfg, r"retryHandler\.count=[1-9]")
+        self.assertRegex(DOCKERFILE.read_text(encoding="utf-8"), r"(?m)^COPY \.mvn/ \.mvn/")  # o maven.config precisa chegar ao build da imagem
+        w = (RAIZ / ".github/workflows/deploy.yml").read_text(encoding="utf-8")
+        self.assertNotRegex(w, r"(?m)run: .*\bspotless:check")  # prefixo exige consultar o Central
+
     def test_CAAE_2_pendencias_em_union(self):
         self.assertIn("docs/pendencias.md merge=union", (RAIZ / ".gitattributes").read_text(encoding="utf-8"))
 

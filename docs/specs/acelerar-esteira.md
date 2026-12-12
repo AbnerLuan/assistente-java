@@ -22,10 +22,12 @@ O build da imagem baixava o Maven (`./mvnw`) do Maven Central a cada execução 
 - **CAAE.1** O estágio build usa o Maven da imagem, na versão do `maven-wrapper.properties`, sem chamar `./mvnw`; o jar gerado é idêntico ao anterior.
 - **CAAE.2** Duas branches que acrescentam linhas a `docs/pendencias.md` mergeiam sem conflito e sem duplicar linhas.
 - **CAAE.3** O label `br.com.confirmia.flyway` é derivado da maior migração; build com valor ausente ou diferente falha.
+- **CAAE.4** O Maven tenta de novo (5x, com espera) em 429/503 do Central (`.mvn/maven.config`, valendo local, CI e imagem) e o `spotless:check` da CI usa as coordenadas completas do plugin, sem resolver o prefixo.
 
 ## Testes exigidos
 - CAAE.1 → `test_imagem.py` (versão do Maven = wrapper, sem `./mvnw`) e `docker build` com SHA-256 do jar igual ao da imagem antiga.
 - CAAE.2 → `test_imagem.py` (atributo) e merge em repositório temporário.
+- CAAE.4 → `test_imagem.py` e `test_esteira_rapida.py`; `./mvnw -q -B spotless:check` local.
 - CAAE.3 → `test_imagem.py`, `test_flyway_no_rollback.py` e o `docker build` (label 53).
 
 ## Verificação ponta a ponta

@@ -186,10 +186,10 @@ jobs:
       - name: Partição dos shards
         run: python3 scripts/ci_shards.py particao 8
       # Spec 22a: formato do Java (Spotless/Eclipse, config/eclipse-formatter.xml). Só o shard 1 confere (os 4 veriam o
-      # mesmo código); sem compilar nem subir runner a mais. Para corrigir: ./mvnw spotless:apply
+      # mesmo código); sem compilar nem subir runner a mais. Para corrigir: ./mvnw spotless:apply (aqui o plugin vai com as coordenadas completas: sem resolver o prefixo no Maven Central, que dava 429)
       - name: Formato do Java (spotless:check)
         if: matrix.shard == 1
-        run: ./mvnw -q -B spotless:check
+        run: ./mvnw -q -B com.diffplug.spotless:spotless-maven-plugin:3.12.0:check
       # Spec F1a: os testes do PostgreSQL sobem um container pelo Testcontainers. Nos runners do PC o job roda dentro de um container
       # (deploy/runner/, daemon do host pelo docker.sock) e a porta publicada do container irmão não está em `localhost` nem o runner tem
       # `ip route` para o Testcontainers achar o gateway: o host do daemon é o host.docker.internal. No runner hospedado, o job roda no

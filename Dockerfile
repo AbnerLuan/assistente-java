@@ -14,6 +14,7 @@ FROM maven:3.10.0-eclipse-temurin-25 AS build
 # O rótulo do Flyway vem do CI (scripts/ci_rotulo_flyway.py); aqui só se confere que é a maior migração do db/migration
 ARG FLYWAY_ROTULO
 WORKDIR /src
+COPY .mvn/ .mvn/
 COPY pom.xml ./
 COPY src/ src/
 RUN maior=$(ls src/main/resources/db/migration | sed -n 's/^V\([0-9][0-9]*\)__.*\.sql$/\1/p' | sort -n | tail -1) \

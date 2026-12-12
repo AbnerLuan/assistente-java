@@ -221,8 +221,8 @@ class CA18_72_Workflow(unittest.TestCase):
 
     def test_CA22a_4_spotless_check_roda_no_backend_antes_dos_testes(self):
         b = JOBS["backend"]
-        self.assertIn("./mvnw -q -B spotless:check", b)
-        self.assertLess(b.index("spotless:check"), b.index("name: Testes do shard"))
+        self.assertIn("./mvnw -q -B com.diffplug.spotless:spotless-maven-plugin:3.12.0:check", b)
+        self.assertLess(b.index("spotless-maven-plugin:3.12.0:check"), b.index("name: Testes do shard"))
         self.assertNotRegex(b, r"spotless:check.*(continue-on-error|[|][|] true)")
 
     def test_CA18_72_2_nenhum_passo_pula_ou_silencia_testes(self):
