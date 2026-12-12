@@ -56,6 +56,8 @@ class CamadaDaEquipeNoBancoTest {
 			// a V39 (O5): uma função liberada para o cliente 1
 			s.execute(
 					"INSERT INTO equipe.funcao_do_cliente (cliente_id, funcao, ligada, motivo, feito_em) VALUES (1, 'envio_em_massa', true, 'Teste sintético', now())");
+			// a V54 (X20): o histórico da marca de conta de teste
+			s.execute("INSERT INTO equipe.historico_da_conta_de_teste (cliente_id, marcada, motivo, membro_id, em) VALUES (1, true, 'sintetico', 1, now())");
 			// a V34 (I1) traz a versão 1 das regras fixas e do segmento; só o rascunho precisa de linha
 			s.execute("INSERT INTO equipe.ia_rascunho (camada, conteudo, atualizado_em) VALUES ('regras_fixas', '{\"texto\": \"x\"}'::jsonb, now())");
 			// a da V38 (CAI2.5): quem publica a IA
@@ -116,7 +118,8 @@ class CamadaDaEquipeNoBancoTest {
 	void a_camada_tem_as_tabelas_das_v10_a_v40() {
 		assertThat(tabelas).containsExactly("acesso", "alerta_da_equipe", "assinatura", "atendimento_de_suporte", "ativacao", "cadastro", "codigo",
 				"condicao_comercial",
-				"conta", "dados_cadastrais", "evento_asaas", "evento_da_assinatura", "funcao_do_cliente", "ia_modelo_segmento_versao", "ia_rascunho",
+				"conta", "dados_cadastrais", "evento_asaas", "evento_da_assinatura", "funcao_do_cliente", "historico_da_conta_de_teste",
+				"ia_modelo_segmento_versao", "ia_rascunho",
 				"ia_regras_da_agenda_versao",
 				"ia_regras_fixas_versao",
 				"membro", "membro_permissao", "pagamento",

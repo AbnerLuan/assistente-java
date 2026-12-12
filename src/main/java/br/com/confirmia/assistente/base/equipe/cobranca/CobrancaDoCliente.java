@@ -41,14 +41,16 @@ public class CobrancaDoCliente {
 		var a = f.assinatura();
 		var entrada = f.entrada(hoje);
 		var resultado = EstadoDaAssinatura.calcular(entrada, hoje, config.regras());
-		saida.put("estado", a.estado());
-		LocalDate fimDoTeste = f.fimDoTeste(hoje);
+		// Spec X, lote 6 (X20): a conta que a equipe marcou como teste não tem fim de teste, atraso nem suspensão; o cliente nunca sabe da marca, só não vê o relógio
+		boolean deTeste = a.contaDeTeste();
+		saida.put("estado", deTeste ? resultado.estado().valor() : a.estado());
+		LocalDate fimDoTeste = deTeste ? null : f.fimDoTeste(hoje);
 		saida.put("teste_ate", fimDoTeste == null ? null : fimDoTeste.toString());
-		boolean atrasada = "atrasada".equals(a.estado()) || ("suspensa".equals(a.estado()) && !"equipe".equals(a.suspensaPor()));
+		boolean atrasada = !deTeste && ("atrasada".equals(a.estado()) || ("suspensa".equals(a.estado()) && !"equipe".equals(a.suspensaPor())));
 		saida.put("dias_de_atraso", atrasada ? resultado.diasDeAtraso() : 0);
 		LocalDate maisAntigo = EstadoDaAssinatura.vencimentoEmAbertoMaisAntigo(entrada, hoje);
 		saida.put("suspensao_em",
-				"atrasada".equals(a.estado()) && maisAntigo != null ? maisAntigo.plusDays(config.regras().diasParaSuspender()).toString() : null);
+				!deTeste && "atrasada".equals(a.estado()) && maisAntigo != null ? maisAntigo.plusDays(config.regras().diasParaSuspender()).toString() : null);
 		saida.put("cortesia", f.cortesiaVigente(hoje));
 		if (!responsavel) {
 			return saida;

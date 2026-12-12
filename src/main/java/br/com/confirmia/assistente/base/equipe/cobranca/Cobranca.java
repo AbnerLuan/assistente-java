@@ -116,6 +116,7 @@ public class Cobranca {
 			assinatura.put("id", a.id());
 			assinatura.put("estado", a.estado());
 			assinatura.put("estado_calculado", r.estado().valor());
+			assinatura.put("conta_de_teste", a.contaDeTeste());
 			assinatura.put("plano", a.planoCodigo());
 			assinatura.put("plano_nome", a.planoNome());
 			assinatura.put("periodicidade", a.periodicidade());
@@ -472,6 +473,36 @@ public class Cobranca {
 		depois(resposta.getKey(), quem, "POST", rota);
 		return resposta.getValue();
 	}
+
+	// --- a conta de teste (spec X, lote 6, X20) ---
+
+	/** O resultado de marcar ou desmarcar: se mudou alguma coisa e a marca vigente (a última linha do histórico). */
+	public record ContaDeTeste(boolean contaDeTeste, boolean mudou, java.util.Optional<RepositorioDaCobranca.MarcaDaConta> marca) {
+	}
+
+	/**
+	 * Marca ou desmarca a conta como teste: grava a marca, a linha do histórico (só se mudou; repetir não grava) e recalcula a assinatura na mesma transação, para uma conta que a régua
+	 * já suspendeu por atraso voltar a {@code teste} e ao cliente {@code ativo} na hora. {@code 404} se o cliente não tem ativação. Nunca mexe em função (número, IA, agenda): só no estado
+	 * calculado.
+	 */
+	public ContaDeTeste definirContaDeTeste(long clienteId, boolean valor, String motivo, Quem quem) {
+		var resposta = naTransacao(() -> {
+			boolean atual = repositorio.contaDeTeste(clienteId).orElseThrow(() -> new ErroHttp(404, "Cliente não encontrado"));
+			if (atual == valor) {
+				return Map.entry(java.util.Optional.<Mudanca>empty(), new ContaDeTeste(valor, false, repositorio.ultimaMarca(clienteId)));
+			}
+			repositorio.gravarContaDeTeste(clienteId, valor);
+			repositorio.registrarMarcaDaConta(clienteId, valor, motivo, quem.membroId());
+			var mudanca = repositorio.travarDoCliente(clienteId)
+					.map(id -> recalcular(id, "equipe", quem, valor ? "conta marcada como teste" : "marca de conta de teste retirada"));
+			return Map.entry(mudanca, new ContaDeTeste(valor, true, repositorio.ultimaMarca(clienteId)));
+		});
+		// Sem a auditoria do cliente (quem = null): o cliente lê a dele e não pode saber da marca; o aviso da transição ruim, se houver, sai como automático
+		resposta.getKey().ifPresent(m -> depois(m, null, "PUT", ROTA_DA_MARCA));
+		return resposta.getValue();
+	}
+
+	private static final String ROTA_DA_MARCA = "/api/equipe/clientes/{id}/conta-de-teste";
 
 	// --- o recálculo (D2) ---
 

@@ -32,7 +32,7 @@ class MigracaoDaV53Test {
 				um(s, "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'equipe' AND table_name = 'plano' AND column_name LIKE 'anual_%'"))
 				.isEqualTo("0");
 
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("só a V53 é nova sobre a versão anterior").isEqualTo(1);
+		assertThat(SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "53")).as("só a V53 é nova sobre a versão anterior").isEqualTo(1);
 		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("53");
 		assertThat(
 				um(s, "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'equipe' AND table_name = 'plano' AND column_name LIKE 'anual_%' "
