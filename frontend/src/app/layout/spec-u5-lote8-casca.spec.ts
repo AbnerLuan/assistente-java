@@ -13,7 +13,7 @@ import { EuService } from '../core/eu.service';
 import { StatusService } from '../core/status.service';
 import { CHAVE_DO_TEMA_DA_EQUIPE } from '../cliente/tema.service';
 import { Shell } from './shell';
-import { lerArquivo } from '../test/spec40';
+import { abrirSistema, lerArquivo } from '../test/spec40';
 
 @Component({ template: '<p>tela</p>' })
 class Vazio {}
@@ -93,6 +93,7 @@ describe('CAU5.22.3: ATENDIMENTO conhecido pelo <html>, sem status e sem /api/eu
     expect((f.nativeElement as HTMLElement).querySelector('.otz-topbar__marca')?.textContent?.trim()).toBe('Deu Retorno');
     expect(texto(f)).not.toContain('Assistente');
     expect(texto(f)).not.toContain('Consultando status');
+    abrirSistema(f);
     expect(texto(f)).toContain('Cadastros');
     f.destroy();
   });

@@ -162,18 +162,19 @@ const PRINCIPAL_ATENDIMENTO = [
   ['Documentação', '/docs', 'pi-book'],
 ];
 // Spec U3, D12 e K3: o grupo "Deu Retorno" (a equipe) abre a barra, com "Cores do painel" junto; Clientes só com a chave do suporte (status.recursos.suporte)
+// Spec menu-compacto: a ordem é a dos três grupos por assunto (Atendimento e IA, Clientes e cobrança, Equipe e painel)
 const DEU_RETORNO = [
-  // Spec O, O4: a fila única de todos os clientes, logo depois de Clientes (que só aparece com a chave do suporte)
+  // Spec O, O4: a fila única de todos os clientes
   ['Esperando a equipe', '/equipe/esperando', 'pi-clock'],
+  ['Configurações da IA', '/equipe/ia', 'pi-sliders-h'],
   ['Cadastros', '/equipe/cadastros', 'pi-inbox'],
   ['Planos e preços', '/equipe/planos', 'pi-tag'],
   ['Prévia dos avisos de cobrança', '/equipe/cobranca/previa', 'pi-calendar'],
-  ['Atualizações', '/equipe/atualizacoes', 'pi-megaphone'],
-  ['Cores do painel', '/equipe/cores', 'pi-palette'],
-  ['Configurações da IA', '/equipe/ia', 'pi-sliders-h'],
-  ['Pessoas', '/equipe/pessoas', 'pi-users'],
   // Spec O5: as funções extras de cada cliente
   ['Acessos do cliente', '/equipe/acessos', 'pi-lock-open'],
+  ['Atualizações', '/equipe/atualizacoes', 'pi-megaphone'],
+  ['Cores do painel', '/equipe/cores', 'pi-palette'],
+  ['Pessoas', '/equipe/pessoas', 'pi-users'],
 ];
 const ADMINISTRACAO = [
   ['Logs', '/logs', 'pi-list'],
