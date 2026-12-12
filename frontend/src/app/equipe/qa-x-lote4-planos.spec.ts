@@ -55,7 +55,7 @@ describe('QA X lote 4: CAX16.7 anual no cartão, ataques', () => {
 
   it.each([
     ['2', '0,01', 2, 1],
-    ['24', '999.999,99', 24, 99999999],
+    ['24', '100.000,00', 24, 10000000],
     ['012', '237', 12, 23700],
     [' 12 ', ' R$ 237,5 ', 12, 23750],
     ['12', '1.234,56', 12, 123456],
@@ -149,10 +149,10 @@ describe('QA X lote 4: CAX16.7 anual no cartão, ataques', () => {
     expect(texto(f.nativeElement)).not.toMatch(/undefined|NaN|null/);
   });
 
-  it('CAX16_6_qa_o_campo_do_numero_adicional_vem_sem_valor_e_o_exemplo_fica_no_placeholder', () => {
+  it('CAX16_6_qa_o_campo_do_numero_adicional_vem_sem_valor_e_o_exemplo_fica_na_ajuda_embaixo', () => {
     const campo = q<HTMLInputElement>('[data-plano="pro"] [data-adicional]')!;
     expect(campo.value).toBe('');
-    expect(campo.placeholder).not.toMatch(/R\$/);
+    expect(campo.placeholder).toBe('');
     expect(texto(q('[data-plano="pro"]'))).not.toMatch(/R\$ 97,00/);
   });
 });

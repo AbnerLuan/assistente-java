@@ -127,7 +127,7 @@ const FICHA = (id: number, nome: string, clinica: string | null): FichaDoCliente
     cadastro: clinica ? { clinica, responsavel: { nome: 'Ana', telefone: null, whatsapp: null, telefone_origem: null } } : null,
   }) as unknown as FichaDoCliente;
 
-describe('Spec X lote 4: CAX16.2 e CAX16.4 a ficha', () => {
+describe('Spec X lote 4: CAX16.2 a ficha', () => {
   function abrir(id: number, ficha: FichaDoCliente): void {
     configurar(String(id));
     f = TestBed.createComponent(FichaClientePage);
@@ -143,7 +143,7 @@ describe('Spec X lote 4: CAX16.2 e CAX16.4 a ficha', () => {
     expect(el().querySelector('.otz-cabecalho-pagina__acoes [data-ver-como]')).toBeNull();
     expect(texto(el().querySelector('[data-abrir-demonstracao]'))).toBe('Abrir demonstração');
     expect(el().querySelector('[data-sem-assinatura]')).toBeNull();
-    expect(texto(el().querySelector('[data-demonstracao-sem-cobranca]'))).toBe('A conta de demonstração não é cobrada.');
+    expect(texto(el().querySelector('[data-demonstracao-sem-cobranca]'))).toBe('Conta de demonstração: sem cobrança');
   });
 
   it('um cliente comum segue com "Ver como" e "Sem assinatura"', () => {
@@ -152,13 +152,27 @@ describe('Spec X lote 4: CAX16.2 e CAX16.4 a ficha', () => {
     expect(el().querySelector('[data-sem-assinatura]')).not.toBeNull();
   });
 
-  it('CAX16.4: o título é o nome da lista e o nome do formulário vai numa linha à parte quando difere', () => {
+  it('CAX16.2: o título é o nome da lista e o nome do formulário vai numa linha à parte quando difere', () => {
     abrir(7, FICHA(7, 'Clínica Sintética', 'Aurora Estética'));
     expect(texto(el().querySelector('[data-titulo]'))).toBe('Clínica Sintética');
     expect(texto(el().querySelector('[data-nome-no-formulario]'))).toBe('Nome no formulário de cadastro: Aurora Estética');
   });
 
-  it('CAX16.4: nomes iguais, nenhuma linha extra', () => {
+  it('D7 (CAX16.4): o custo de IA da ficha também diz "do limite"', () => {
+    abrir(7, { ...FICHA(7, 'Clínica Sintética', null), resumo: { custo_ia_mes_usd: 1, limite_custo_ia_usd: 20, custo_ia_percentual: 5 } } as never);
+    expect(texto(el().querySelector('[data-custo]'))).toContain('(5% do limite)');
+  });
+
+  it('D8: a lista de Clientes sem o percentual na resposta não escreve "undefined"', () => {
+    configurar('11');
+    f = TestBed.createComponent(ClientesPage);
+    f.detectChanges();
+    http.expectOne('/api/equipe/suporte/clientes').flush([cliente({ custo_ia_mes_usd: 1, custo_ia_percentual: undefined as never })]);
+    f.detectChanges();
+    expect(el().textContent).not.toMatch(/undefined|NaN/);
+  });
+
+  it('CAX16.2: nomes iguais, nenhuma linha extra', () => {
     abrir(7, FICHA(7, 'Aurora Estética', 'Aurora Estética'));
     expect(texto(el().querySelector('[data-titulo]'))).toBe('Aurora Estética');
     expect(el().querySelector('[data-nome-no-formulario]')).toBeNull();
@@ -184,7 +198,7 @@ describe('Spec X lote 4: CAX16.3 cobrança e dados cadastrais da demonstração'
     cobranca('1');
     expect(el().querySelector('[data-selo-dados]')).toBeNull();
     expect(texto(el().querySelector('#cob-nova'))).toBe('Conta de demonstração');
-    expect(texto(el().querySelector('[data-demonstracao-sem-cobranca]'))).toBe('A conta de demonstração não é cobrada.');
+    expect(texto(el().querySelector('[data-demonstracao-sem-cobranca]'))).toBe('Conta de demonstração: sem cobrança');
     expect(el().textContent).not.toContain('Sem assinatura');
   });
 

@@ -77,6 +77,15 @@ describe('QA X lote 4: ajustes em reais, funções puras', () => {
     expect(dolarDoTexto(texto, cotacao)).toBe(esperado);
   });
 
+  it.each([
+    ['1.100,00', 5.5, 200],
+    ['R$ 1.234,56', 1, 1234.56],
+    ['1.100', 5.5, 200],
+    ['5.5', 5.5, 1],
+  ])('CAX15_3_qa_milhar_dolarDoTexto(%j, %s) = %s', (texto, cotacao, esperado) => {
+    expect(dolarDoTexto(texto, cotacao)).toBe(esperado);
+  });
+
   it.each(['', '   ', 'abc', '-1', '-0', '1e3', '5,5,5', '5.5.5', ',5', '5,', 'R$', 'R$ ', '1 000', '１２', 'Infinity', 'NaN', '0x10', '5,5 reais'])(
     'CAX15_3_qa_dolarDoTexto recusa %j',
     (texto) => {
@@ -137,6 +146,63 @@ describe('QA X lote 4: ajustes padrão na tela', () => {
     const r = http.expectOne(`${BASE}/ajustes-padrao`);
     expect(r.request.body.ajustes.limite_diario_usd).toBe(0);
     r.flush({ publicada: null, valores: {}, campos: CAMPOS, modelos: MODELOS, historico: [], pode_publicar: true });
+  });
+
+  // D10: o texto inválido virava NaN (null no JSON) e o servidor publicava sem o campo, voltando ao padrão de fábrica sem aviso
+  it.each(['abc', '-5', '1e3', '', '5,5,5'])('CAX15_3_qa_limite_digitado_%j_nao_vai_para_a_API_como_NaN_ou_null', (digitado) => {
+    const f = abrirAjustes({ limite_diario_usd: 1, agrupamento_s: 8, ia_modelo: 'claude-sonnet-5' });
+    escrever(f, q(f, '[data-ajuste="limite_diario_usd"]'), digitado);
+    expect(q(f, '[data-erro-ajuste="limite_diario_usd"]').textContent).toMatch(/\S/);
+    clicar(f, '[data-publicar]');
+    expect(f.nativeElement.querySelector('[data-confirmar]')).toBeNull();
+    expect(q(f, '[data-erro]').textContent).toContain('Corrija os campos marcados');
+    expect(http.match(`${BASE}/ajustes-padrao`).filter((r) => r.request.method === 'PUT')).toEqual([]);
+  });
+
+  it('CAX15_3_qa_limite_acima_do_maximo_e_recusado_na_tela_com_a_faixa_na_mensagem', () => {
+    const campos = [{ ...CAMPOS[0], maximo: 10000 }, ...CAMPOS.slice(1)];
+    const f = abrirAjustes({ limite_diario_usd: 1, agrupamento_s: 8, ia_modelo: 'claude-sonnet-5' }, MODELOS, campos);
+    escrever(f, q(f, '[data-ajuste="limite_diario_usd"]'), '60.000,00');
+    expect(q(f, '[data-erro-ajuste="limite_diario_usd"]').textContent).toContain('Entre R$ 0,00 e R$ 55.000,00');
+    escrever(f, q(f, '[data-ajuste="limite_diario_usd"]'), '55.000,00');
+    expect(f.nativeElement.querySelector('[data-erro-ajuste="limite_diario_usd"]')).toBeNull();
+  });
+
+  it.each(['', '-3', '1', '121', 'abc', '2,5'])('CAX15_3_qa_campo_inteiro_%j_fora_da_regra_e_recusado_na_tela', (digitado) => {
+    const f = abrirAjustes({ limite_diario_usd: 1, agrupamento_s: 8, ia_modelo: 'claude-sonnet-5' });
+    escrever(f, q(f, '[data-ajuste="agrupamento_s"]'), digitado);
+    expect(q(f, '[data-erro-ajuste="agrupamento_s"]').textContent).toMatch(/\S/);
+    clicar(f, '[data-publicar]');
+    expect(f.nativeElement.querySelector('[data-confirmar]')).toBeNull();
+  });
+
+  it('CAX15_3_qa_campo_inteiro_valido_publica_e_o_erro_some_ao_corrigir', () => {
+    const f = abrirAjustes({ limite_diario_usd: 1, agrupamento_s: 8, ia_modelo: 'claude-sonnet-5' });
+    escrever(f, q(f, '[data-ajuste="agrupamento_s"]'), '500');
+    expect(f.nativeElement.querySelector('[data-erro-ajuste="agrupamento_s"]')).not.toBeNull();
+    escrever(f, q(f, '[data-ajuste="agrupamento_s"]'), '15');
+    expect(f.nativeElement.querySelector('[data-erro-ajuste="agrupamento_s"]')).toBeNull();
+    publicar(f);
+    const r = http.expectOne(`${BASE}/ajustes-padrao`);
+    expect(r.request.body.ajustes.agrupamento_s).toBe(15);
+    r.flush({ publicada: null, valores: {}, campos: CAMPOS, modelos: MODELOS, historico: [], pode_publicar: true });
+  });
+
+  // D11: Planos e preços aceita "1.234,56"; o limite diário em reais também
+  it('CAX15_3_qa_milhar_com_ponto_e_virgula_no_limite_diario_e_aceito_como_em_Planos', () => {
+    const f = abrirAjustes({ limite_diario_usd: 1, agrupamento_s: 8, ia_modelo: 'claude-sonnet-5' });
+    escrever(f, q(f, '[data-ajuste="limite_diario_usd"]'), '1.100,00');
+    publicar(f);
+    const r = http.expectOne(`${BASE}/ajustes-padrao`);
+    expect(r.request.body.ajustes.limite_diario_usd).toBe(200);
+    r.flush({ publicada: null, valores: {}, campos: CAMPOS, modelos: MODELOS, historico: [], pode_publicar: true });
+  });
+
+  it('CAX15_3_qa_padrao_de_fabrica_do_modelo_aparece_pelo_nome_e_nao_pelo_id', () => {
+    const f = abrirAjustes({ limite_diario_usd: 1, agrupamento_s: 8, ia_modelo: 'claude-opus-5' });
+    const t = q(f, '[data-explicacao="ia_modelo"]').textContent ?? '';
+    expect(t).toContain('Padrão de fábrica: Claude Sonnet 5.');
+    expect(t).not.toContain('claude-sonnet-5');
   });
 
   it('CAX16_10_qa_o_select_mostra_so_o_que_a_API_mandou_e_marca_o_modelo_em_vigor', () => {

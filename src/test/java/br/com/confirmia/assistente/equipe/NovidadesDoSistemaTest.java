@@ -111,13 +111,13 @@ class NovidadesDoSistemaTest {
 		}
 	}
 
-	/** Termos de bastidor que o cliente não conhece: o que aparece em "Para: clientes" é dito do jeito de quem usa (spec X lote 4, CAX16.10). */
+	/** Termos de bastidor que o cliente não conhece: o que aparece em "Para: clientes" é dito do jeito de quem usa (spec X lote 4, CAX16.8). */
 	private static final java.util.regex.Pattern TERMOS_INTERNOS = java.util.regex.Pattern.compile(
-			"ver como|ficha do cliente|sombra|servidor|fotografia|token|endpoint|backend|deploy|webhook|\\bAPI\\b|migra[çc]|flyway|painel da equipe|inst[âa]ncia|\\bjid\\b|\\bRLS\\b|banco de dados|Evolution",
+			"ver como|ficha do cliente|sombra|servidor|fotografia|token|endpoint|backend|deploy|webhook|\\bAPI\\b|migra[çc]|flyway|painel da equipe|inst[âa]ncia|\\bjid\\b|\\bRLS\\b|banco de dados|Evolution|atend-",
 			java.util.regex.Pattern.CASE_INSENSITIVE);
 
 	@Test
-	void cax16_10_as_entradas_para_clientes_nao_falam_em_termo_de_bastidor() throws Exception {
+	void cax16_8_as_entradas_para_clientes_nao_falam_em_termo_de_bastidor() throws Exception {
 		String texto;
 		try (var in = new ClassPathResource(NovidadesDoSistema.ARQUIVO).getInputStream()) {
 			texto = new String(in.readAllBytes(), StandardCharsets.UTF_8);
@@ -140,7 +140,7 @@ class NovidadesDoSistemaTest {
 	}
 
 	@Test
-	void cax16_10_o_leitor_pega_um_termo_de_bastidor_numa_entrada_para_clientes() {
+	void cax16_8_o_leitor_pega_um_termo_de_bastidor_numa_entrada_para_clientes() {
 		var ruim = NovidadesDoSistema.ler("## 2026-12-12 — Teste\n- Para: clientes\n- A equipe abre o Ver como do cliente.\n").entradas().get(0);
 		assertThat(TERMOS_INTERNOS.matcher(ruim.linhas().get(0)).find()).isTrue();
 	}

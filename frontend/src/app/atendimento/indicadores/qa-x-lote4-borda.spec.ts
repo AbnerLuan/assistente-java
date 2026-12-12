@@ -123,7 +123,7 @@ describe('QA X lote 4: tempoLegivel nas fronteiras de 48 h', () => {
     [59, '59 s'],
     [60, '1 min'],
     [47 * 3600 + 59 * 60, '47 h 59 min'],
-    [48 * 3600 - 1, '48 h'],
+    [48 * 3600 - 1, '47 h 59 min'],
     [48 * 3600, '2 dias'],
     [48 * 3600 + 60, '2 dias'],
     [48 * 3600 + 1, '2 dias'],
@@ -289,6 +289,6 @@ describe('QA X lote 4: Visão geral com dados de borda', () => {
     d.por_numero[0].sem_resposta = 0;
     const el = await abrir(d, semResposta(0));
     expect(texto(el.querySelector('[data-por-colaborador] tbody tr td:last-child'))).toBe('0');
-    expect(texto(el.querySelector('[data-destaque="sem-resposta"]'))).toContain('Ao vivo, fora do período escolhido');
+    expect(texto(el.querySelector('[data-destaque="sem-resposta"]'))).toContain('Conversas ao vivo, fora do período escolhido');
   });
 });

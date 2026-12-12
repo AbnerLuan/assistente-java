@@ -91,8 +91,8 @@ describe('Fila de cadastros (C3)', () => {
     expect(el.querySelector('[data-ritmo]')?.textContent).not.toContain('combinado');
   });
 
-  // Spec X, lote 4 (CAX15.3): plural certo, nunca "aprovado(s)"
-  it('CAX15.3: um aprovado na semana fica no singular', () => {
+  // Spec X, lote 4 (CAX15.4): plural certo, nunca "aprovado(s)"
+  it('CAX15.4: um aprovado na semana fica no singular', () => {
     preparar();
     const f = TestBed.createComponent(FilaDeCadastrosPage);
     f.detectChanges();

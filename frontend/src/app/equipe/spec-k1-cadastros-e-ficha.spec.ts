@@ -311,7 +311,7 @@ describe('Ficha do cliente (K1)', () => {
     return f.nativeElement as HTMLElement;
   }
 
-  it('CAK1.5 (CAX16.4): o título é o nome da lista; o nome do formulário vem numa linha à parte; o responsável embaixo, com o WhatsApp e o botão "Abrir conversa"', () => {
+  it('CAK1.5 (CAX16.2): o título é o nome da lista; o nome do formulário vem numa linha à parte; o responsável embaixo, com o WhatsApp e o botão "Abrir conversa"', () => {
     const el = abrir(FICHA_DO_CLIENTE);
     expect(texto(el.querySelector('[data-titulo]'))).toBe('ana souza');
     expect(texto(el.querySelector('[data-nome-no-formulario]'))).toBe('Nome no formulário de cadastro: Clínica Aurora');
@@ -352,7 +352,7 @@ describe('Ficha do cliente (K1)', () => {
     expect(t).not.toContain('Pior status');
     expect(t).not.toContain('Fotografia de');
     expect(texto(el.querySelector('[data-atualizado]'))).toBe('Atualizado às 09:00 de 29/11/2026.');
-    expect(texto(el.querySelector('[data-custo]'))).toBe('R$ 10,00 de R$ 100,00 (10%)');
+    expect(texto(el.querySelector('[data-custo]'))).toBe('R$ 10,00 de R$ 100,00 (10% do limite)');
     expect(t).not.toContain('US$');
     expect(texto(el.querySelector('[data-cotacao]'))).toContain('R$ 5,00 por dólar');
   });

@@ -152,7 +152,7 @@ describe('CA33.2 topo do ATENDIMENTO: números conectados', () => {
     const t = tagNumeros(f)!;
     expect(t.tagName).toBe('A');
     expect(t.getAttribute('href')).toBe('/numeros');
-    expect(txt(t)).toBe('3 de 3 números conectados');
+    expect(txt(t)).toBe('3 conectados');
     expect(t.classList.contains('otz-tag--concluido')).toBe(true);
     expect(t.querySelector('i.pi.pi-mobile')).not.toBeNull();
     expect(topo(f).querySelector('[data-estado]')).toBeNull();
@@ -166,7 +166,7 @@ describe('CA33.2 topo do ATENDIMENTO: números conectados', () => {
     comoEu(master());
     const f = await abrir(status('ATENDIMENTO', { numeros: { conectados: 1, ativos: 3 } }));
     const t = tagNumeros(f)!;
-    expect(txt(t)).toBe('1 de 3 números conectados');
+    expect(txt(t)).toBe('1 conectado · 2 desconectados');
     expect(t.classList.contains('otz-tag--erro')).toBe(true);
     expect(t.classList.contains('otz-tag--concluido')).toBe(false);
     f.destroy();
@@ -189,14 +189,14 @@ describe('CA33.2 topo do ATENDIMENTO: números conectados', () => {
     f.destroy();
   });
 
-  // Spec X, lote 4 (CAX14.4): dois cadastrados, um desativado: nunca "1 de 1 números conectados"
+  // Spec X, lote 4 (CAX14.4): dois cadastrados, um desativado: nunca "1 de 1"; sem desativado, "N conectados"
   it.each([
     [{ conectados: 1, ativos: 1, desativados: 1 }, '1 conectado · 1 desativado'],
     [{ conectados: 1, ativos: 2, desativados: 1 }, '1 conectado · 1 desconectado · 1 desativado'],
     [{ conectados: 2, ativos: 2, desativados: 3 }, '2 conectados · 3 desativados'],
     [{ conectados: 0, ativos: 0, desativados: 2 }, 'Nenhum número ativo · 2 desativados'],
-    [{ conectados: 1, ativos: 1, desativados: 0 }, '1 de 1 número conectado'],
-    [{ conectados: 1, ativos: 1 }, '1 de 1 número conectado'],
+    [{ conectados: 1, ativos: 1, desativados: 0 }, '1 conectado'],
+    [{ conectados: 1, ativos: 1 }, '1 conectado'],
   ])('CAX14_4_topo_com_desativados_%j', async (numeros, esperado) => {
     comoEu(master());
     const f = await abrir(status('ATENDIMENTO', { numeros }));
@@ -220,7 +220,7 @@ describe('CA33.2 topo do ATENDIMENTO: números conectados', () => {
     const t = tagNumeros(f)!;
     expect(t.tagName).toBe('SPAN');
     expect(t.hasAttribute('href')).toBe(false);
-    expect(txt(t)).toBe('2 de 2 números conectados');
+    expect(txt(t)).toBe('2 conectados');
     expect(topo(f).querySelector('a[href="/numeros"]')).toBeNull();
     f.destroy();
   });
@@ -237,7 +237,7 @@ describe('CA33.2 topo do ATENDIMENTO: números conectados', () => {
   it('CA33_2_atendimento_com_evolution_estado_nulo_(35b)_ainda_mostra_numeros', async () => {
     comoEu(master());
     const f = await abrir(status('ATENDIMENTO', { evolution: { estado: null }, numeros: { conectados: 1, ativos: 2 } }));
-    expect(txt(tagNumeros(f))).toBe('1 de 2 números conectados');
+    expect(txt(tagNumeros(f))).toBe('1 conectado · 1 desconectado');
     f.destroy();
   });
 
@@ -280,7 +280,7 @@ describe('CA33.2 topo do ATENDIMENTO: números conectados', () => {
     const f = await abrir(status('ATENDIMENTO', { numeros: { conectados: 1, ativos: 2 } }));
     falso.status.set(status('ATENDIMENTO', { numeros: { conectados: 2, ativos: 2 } }));
     await estabilizar(f);
-    expect(txt(tagNumeros(f))).toBe('2 de 2 números conectados');
+    expect(txt(tagNumeros(f))).toBe('2 conectados');
     expect(tagNumeros(f)!.classList.contains('otz-tag--concluido')).toBe(true);
     f.destroy();
   });
@@ -535,7 +535,7 @@ describe('CA33.3 menu "Conta" em tela estreita', () => {
     simularLargura(true);
     comoEu(master());
     const f = await abrir(status('ATENDIMENTO', { numeros: { conectados: 1, ativos: 2 } }));
-    expect(txt(tagNumeros(f))).toBe('1 de 2 números conectados');
+    expect(txt(tagNumeros(f))).toBe('1 conectado · 1 desconectado');
     expect(botaoConta(f)).not.toBeNull();
     f.destroy();
   });

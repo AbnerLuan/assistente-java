@@ -66,3 +66,18 @@ describe('Spec X lote 4: CAX14.7 a cor segue bom ou ruim', () => {
     expect(qualidadeDaVariacao('menor-melhor', dir)).toBe('ruim');
   });
 });
+
+describe('Spec X lote 4: tempoLegivel nas bordas (QA D3 e D5)', () => {
+  it('D3: infinito não vira "Infinity dias": é ausência', () => {
+    expect(tempoLegivel(Number.POSITIVE_INFINITY)).toBeNull();
+    expect(tempoLegivel(Number.NEGATIVE_INFINITY)).toBeNull();
+    expect(tempoLegivel(Number.NaN)).toBeNull();
+  });
+
+  it('D5: a faixa se decide antes de arredondar: 47 h 59 min 45 s não vira "48 h"; 48 h exatas são "2 dias"', () => {
+    expect(tempoLegivel(48 * 3600 - 15)).toBe('47 h 59 min');
+    expect(tempoLegivel(48 * 3600 - 0.4)).toBe('47 h 59 min');
+    expect(tempoLegivel(48 * 3600)).toBe('2 dias');
+    expect(tempoLegivel(3585)).toBe('1 h');
+  });
+});

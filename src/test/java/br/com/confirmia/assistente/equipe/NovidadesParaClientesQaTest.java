@@ -14,7 +14,7 @@ class NovidadesParaClientesQaTest {
 
 	private static final Pattern TERMOS = Pattern.compile(
 			"ver como|ficha do cliente|sombra|servidor|token|endpoint|backend|deploy|webhook|\\bAPI\\b|migra[çc]|flyway|inst[âa]ncia|\\bjid\\b|\\bRLS\\b|banco de dados|Evolution|"
-					+ "\\bJSON\\b|\\bSQL\\b|\\bcron\\b|\\.env|\\bspec\\b|stack ?trace|traceback|\\bUUID\\b",
+					+ "\\bJSON\\b|\\bSQL\\b|\\bcron\\b|\\.env|\\bspec\\b|atend-|stack ?trace|traceback|\\bUUID\\b",
 			Pattern.CASE_INSENSITIVE);
 
 	private static NovidadesDoSistema.Leitura ler() throws Exception {

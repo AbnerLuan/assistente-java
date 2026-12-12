@@ -9,7 +9,6 @@ import org.springframework.test.context.TestPropertySource;
 @TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste"})
 class StatusDosNumerosQaTest extends BaseDePainel {
 
-
 	@Test
 	void cax14_4_qa_sem_nenhum_numero_tudo_zero() {
 		var n = corpo(obter("/api/status", tokenDoDono())).get("numeros");

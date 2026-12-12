@@ -17,17 +17,22 @@ class MigracaoDaV53Test {
 		return MigracaoDaV44Test.um(s, sql);
 	}
 
+	/** A 52 é do lote 3: com ela na árvore a V53 é a segunda a aplicar sobre a 51 (ou a primeira sobre a 52); sem ela, a V53 vem logo depois da 51. */
+	private static String anteriorA53() {
+		return MigracaoDaV53Test.class.getResource("/db/migration/V52__acompanhado_ate.sql") != null ? "52" : "51";
+	}
+
 	@Test
 	void a_v53_acrescenta_so_duas_colunas_nulas_ao_plano_com_limites() {
 		var banco = PostgresDeTeste.vazio();
 		var dono = banco.comoDonoSemCliente();
-		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "51");
+		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, anteriorA53());
 		var s = banco.comoSuperusuario();
 		assertThat(
 				um(s, "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'equipe' AND table_name = 'plano' AND column_name LIKE 'anual_%'"))
 				.isEqualTo("0");
 
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V53 é nova sobre a V51").isEqualTo(1);
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("só a V53 é nova sobre a versão anterior").isEqualTo(1);
 		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("53");
 		assertThat(
 				um(s, "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'equipe' AND table_name = 'plano' AND column_name LIKE 'anual_%' "

@@ -95,12 +95,13 @@ class PlanoAnualNoCartaoQaTest extends BaseDaCobranca {
 
 	@Test
 	void cax16_7_qa_motivo_com_unicode_e_aceito() {
-		assertThat(status(anual("{\"parcelas\":12,\"parcela_centavos\":23700}", ",\"motivo\":\"combinado com a diretoria \\u00e7\\u00e3o \\ud83d\\ude00\""))).isEqualTo(200);
+		assertThat(status(anual("{\"parcelas\":12,\"parcela_centavos\":23700}", ",\"motivo\":\"combinado com a diretoria \\u00e7\\u00e3o \\ud83d\\ude00\"")))
+				.isEqualTo(200);
 	}
 
 	@Test
 	void v53_qa_o_banco_recusa_so_uma_das_duas_colunas_e_valores_fora_do_limite() {
-		for (String sql : new String[] {"UPDATE equipe.plano SET anual_parcelas = 12 WHERE codigo = 'estetica-essencial'",
+		for (String sql : new String[]{"UPDATE equipe.plano SET anual_parcelas = 12 WHERE codigo = 'estetica-essencial'",
 				"UPDATE equipe.plano SET anual_parcela_centavos = 100 WHERE codigo = 'estetica-essencial'",
 				"UPDATE equipe.plano SET anual_parcelas = 1, anual_parcela_centavos = 100 WHERE codigo = 'estetica-essencial'",
 				"UPDATE equipe.plano SET anual_parcelas = 25, anual_parcela_centavos = 100 WHERE codigo = 'estetica-essencial'",

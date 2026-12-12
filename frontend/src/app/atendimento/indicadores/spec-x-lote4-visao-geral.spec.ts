@@ -136,6 +136,16 @@ describe('Spec X lote 4: CAX14.2 a mediana mostra de quantas respostas vem', () 
     const amostras = el.querySelector('[data-destaque="primeira-resposta"] [data-amostras]')!;
     expect(texto(amostras)).toBe('de 31 respostas');
     expect(amostras.getAttribute('title')).toContain('Ela se mexe ao longo do dia');
+    // visível também no toque e a 390 px, onde o title não aparece
+    expect(texto(el.querySelector('[data-destaque="primeira-resposta"] [data-explicacao-mediana]'))).toBe('Só as respostas já dadas até agora: o número muda ao longo do dia.');
+  });
+
+  it('D2: sem as amostras na resposta da API, nunca "NaN" nem "undefined"', async () => {
+    const d = dados(totais(4, 0.25, 90, 600), totais(2, 0.2, 90, 600));
+    delete (d.tempos.primeira_resposta as Qualquer).amostras;
+    const el = await abrir(d);
+    expect(el.textContent).not.toMatch(/NaN|undefined/);
+    expect(texto(el.querySelector('[data-destaque="primeira-resposta"] [data-amostras]'))).toBe('de — respostas');
   });
 
   it('com uma resposta só, o singular', async () => {
@@ -156,7 +166,7 @@ describe('Spec X lote 4: CAX14.3 dois "sem resposta", dois nomes', () => {
   it('a coluna da tabela diz "no período" e explica; o cartão segue ao vivo', async () => {
     const el = await abrir(dados(totais(4, 0.25, 90, 600), totais(2, 0.2, 90, 600)), semResposta(13));
     expect(texto(el.querySelector('[data-destaque="sem-resposta"] .otz-kpi__valor'))).toBe('13');
-    expect(texto(el.querySelector('[data-destaque="sem-resposta"]'))).toContain('Ao vivo, fora do período escolhido');
+    expect(texto(el.querySelector('[data-destaque="sem-resposta"]'))).toContain('Conversas ao vivo, fora do período escolhido');
     const cabecalho = Array.from(el.querySelectorAll('[data-por-colaborador] thead th button')).find((b) => texto(b).startsWith('Sem resposta'))!;
     expect(texto(cabecalho)).toBe('Sem resposta no período');
     expect(cabecalho.getAttribute('title')).toContain('conversas, ao vivo');
@@ -222,6 +232,13 @@ describe('Spec X lote 4: CAX14.9 e CAX15.1 vocabulário da Visão geral', () => 
   });
 });
 
+describe('Spec X lote 4: CAX14.3 o cartão "Sem resposta agora" diz que conta conversas', () => {
+  it('D4: o texto do cartão (não só o title da coluna) diz "conversas"', async () => {
+    const el = await abrir(dados(totais(4, 0.25, 90, 600), totais(2, 0.2, 90, 600)), semResposta(13));
+    expect(texto(el.querySelector('[data-destaque="sem-resposta"]'))).toMatch(/conversas/i);
+  });
+});
+
 describe('Spec X lote 4: CAX14.8 o gráfico', () => {
   function serie(n: number) {
     const f = TestBed.createComponent(SerieDiaria);
@@ -244,6 +261,47 @@ describe('Spec X lote 4: CAX14.8 o gráfico', () => {
     const rotulos = Array.from(el.querySelectorAll('[data-eixo] li')).map((l) => texto(l));
     expect(rotulos.length).toBe(12);
     expect(rotulos.slice(0, 3)).toEqual(['11', '12', '13']);
+  });
+
+  describe('o eixo conforme a largura medida', () => {
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+    const observadorOriginal = (globalThis as Qualquer).ResizeObserver;
+    afterEach(() => {
+      if (original) Object.defineProperty(HTMLElement.prototype, 'clientWidth', original);
+      (globalThis as Qualquer).ResizeObserver = observadorOriginal;
+    });
+
+    function serieComLargura(n: number, largura: number) {
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => largura });
+      (globalThis as Qualquer).ResizeObserver = class {
+        constructor(private readonly aoMedir: () => void) {}
+        observe(): void {
+          this.aoMedir();
+        }
+        disconnect(): void {}
+      };
+      const f = TestBed.createComponent(SerieDiaria);
+      f.componentRef.setInput(
+        'dias',
+        Array.from({ length: n }, (_, i) => ({ dia: `2026-10-${String(11 + i).padStart(2, '0')}`, conversas: 2, respondidas_ia: 1, respondidas_colaborador: 1 })),
+      );
+      f.componentRef.setInput('rotulo', 'x');
+      f.detectChanges();
+      TestBed.inject(ApplicationRef).tick();
+      f.detectChanges();
+      return f.nativeElement as HTMLElement;
+    }
+
+    it('D12: 10 dias em 330 px (390 px de tela) usam só "dd"; em 800 px, "dd/mm"', () => {
+      const estreito = serieComLargura(10, 330);
+      expect(Array.from(estreito.querySelectorAll('[data-eixo] li')).map((l) => texto(l))).toEqual(['11', '12', '13', '14', '15', '16', '17', '18', '19', '20']);
+      const largo = serieComLargura(10, 800);
+      expect(texto(largo.querySelector('[data-eixo] li'))).toBe('11/10');
+    });
+
+    it('7 dias em 330 px cabem com "dd/mm"', () => {
+      expect(texto(serieComLargura(7, 330).querySelector('[data-eixo] li'))).toBe('11/10');
+    });
   });
 
   it('acima de 14 dias, o primeiro e o último', () => {

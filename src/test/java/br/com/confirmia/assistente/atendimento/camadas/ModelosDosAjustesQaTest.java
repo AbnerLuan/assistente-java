@@ -36,8 +36,10 @@ class ModelosDosAjustesQaTest extends BaseDaConta {
 	}
 
 	private void semear(String ajustesJson) {
-		publicacao.publicarSegmento("ajustes_padrao", new br.com.confirmia.assistente.base.equipe.ia.PublicacaoDasCamadas.ModeloParaPublicar("Ajustes padrão", "r", "",
-				"[]", "[]", "", ajustesJson), "semente", 1L, null);
+		publicacao.publicarSegmento("ajustes_padrao",
+				new br.com.confirmia.assistente.base.equipe.ia.PublicacaoDasCamadas.ModeloParaPublicar("Ajustes padrão", "r", "",
+						"[]", "[]", "", ajustesJson),
+				"semente", 1L, null);
 	}
 
 	@Test
@@ -64,7 +66,7 @@ class ModelosDosAjustesQaTest extends BaseDaConta {
 
 	@Test
 	void cax16_10_qa_em_vigor_vazio_ou_de_tipo_errado_nao_acrescenta_item_nem_quebra_a_rota() {
-		for (String j : new String[] {"{\"ia_modelo\":\"\"}", "{\"ia_modelo\":\"   \"}", "{\"ia_modelo\":null}", "{\"ia_modelo\":42}", "{}"}) {
+		for (String j : new String[]{"{\"ia_modelo\":\"\"}", "{\"ia_modelo\":\"   \"}", "{\"ia_modelo\":null}", "{\"ia_modelo\":42}", "{}"}) {
 			semear(j);
 			assertThat(ids()).as(j).containsExactlyInAnyOrder("claude-sonnet-5", "claude-opus-5", "claude-haiku-4-5");
 		}
@@ -72,7 +74,7 @@ class ModelosDosAjustesQaTest extends BaseDaConta {
 
 	@Test
 	void cax16_10_qa_modelo_invalido_na_publicacao_da_422_e_a_lista_nao_muda() {
-		for (Object ruim : new Object[] {"gpt-4", "", "claude-sonnet-5; DROP TABLE x", 5, List.of("claude-sonnet-5"), "‮claude-sonnet-5"}) {
+		for (Object ruim : new Object[]{"gpt-4", "", "claude-sonnet-5; DROP TABLE x", 5, List.of("claude-sonnet-5"), "‮claude-sonnet-5"}) {
 			assertThat(status(publicar(Map.of("ia_modelo", ruim)))).as(String.valueOf(ruim)).isEqualTo(422);
 		}
 		assertThat(ids()).containsExactlyInAnyOrder("claude-sonnet-5", "claude-opus-5", "claude-haiku-4-5");

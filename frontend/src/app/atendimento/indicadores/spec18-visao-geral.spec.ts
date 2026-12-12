@@ -362,7 +362,7 @@ describe('CA18.4 os quatro estados', () => {
       expect(card.querySelector(`.otz-secao__cabecalho #${id}`), id).not.toBeNull();
       expect(card.querySelector(componente), componente).not.toBeNull();
     }
-    expect(texto(raiz(h).querySelector('[data-destaque="sem-resposta"]'))).toContain('Ao vivo, fora do período escolhido');
+    expect(texto(raiz(h).querySelector('[data-destaque="sem-resposta"]'))).toContain('Conversas ao vivo, fora do período escolhido');
     // Por colaborador em otz-tabela dentro de otz-tabela-rolagem
     const tabela = raiz(h).querySelector('table[data-por-colaborador]')!;
     expect(tabela.classList.contains('otz-tabela')).toBe(true);
@@ -957,13 +957,15 @@ describe('CA18.5 série diária (barras empilhadas)', () => {
     expect(tabela.querySelectorAll('tbody th[scope="row"]').length).toBe(7);
   });
 
-  it('cores: só --otz-color-chart-1..3 (IA, equipe em azul, sem resposta em vermelho); legenda com a mesma ordem', () => {
+  it('cores pelo significado: IA em chart-1, equipe na cor de informação (azul), sem resposta na cor de erro do tema; legenda com a mesma ordem', () => {
     const { el } = criar(SerieDiaria, { dias: dias(3), rotulo: 'x' });
     const estilos = css();
     expect(estilos).toMatch(/\.serie__parte--1[^{]*\{[^}]*var\(--otz-color-chart-1\)/);
-    // Spec X, lote 4: "Pela equipe" não usa a cor de erro (chart-2, vermelha no tema da equipe); "sem resposta" usa
-    expect(estilos).toMatch(/\.serie__parte--2[^{]*\{[^}]*var\(--otz-color-chart-3\)/);
-    expect(estilos).toMatch(/\.serie__parte--3[^{]*\{[^}]*var\(--otz-color-chart-2\)/);
+    // Spec X, lote 4 (D13): a cor segue o significado em todos os temas, não a posição na paleta (chart-2 é azul num tema e vermelha em outro):
+    // "Pela equipe" nunca usa a cor de erro; "sem resposta" usa a de erro do tema
+    expect(estilos).toMatch(/\.serie__parte--2[^{]*\{[^}]*var\(--otz-color-feedback-info-border\)/);
+    expect(estilos).toMatch(/\.serie__parte--3[^{]*\{[^}]*var\(--otz-color-feedback-error-border\)/);
+    expect(estilos).not.toMatch(/\.serie__parte--[23][^{]*\{[^}]*var\(--otz-color-chart-[23]\)/);
     const amostras = Array.from(el.querySelectorAll('.serie__legenda .serie__amostra')).map((a) =>
       ['serie__parte--1', 'serie__parte--2', 'serie__parte--3'].find((c) => a.classList.contains(c)),
     );

@@ -46,8 +46,36 @@ afterEach(() => {
 });
 
 describe('Spec X lote 4: CAX16.6 Planos e preços', () => {
-  it('o placeholder do número adicional é um exemplo ("ex.: 97,00"), não um valor com "R$"', () => {
-    expect(q<HTMLInputElement>('[data-plano="essencial"] [data-adicional]')!.placeholder).toBe('ex.: 97,00');
+  it('CAX16.6: o exemplo dos campos vira texto de ajuda embaixo do campo ("Exemplo: 97,00"), sem placeholder com valor', () => {
+    const cartao = q('[data-plano="essencial"]')!;
+    for (const campo of ['[data-adicional]', '[data-anual-parcelas]', '[data-anual-parcela]']) {
+      const entrada = cartao.querySelector<HTMLInputElement>(campo)!;
+      expect(entrada.placeholder, campo).toBe('');
+      if (campo === '[data-adicional]') expect(entrada.value, campo).toBe('');
+      const ajuda = cartao.querySelector(`#${entrada.getAttribute('aria-describedby')}`)!;
+      expect(ajuda.className).toContain('otz-campo__ajuda');
+      expect(entrada.closest('.otz-campo')!.contains(ajuda)).toBe(true);
+    }
+    expect(Array.from(cartao.querySelectorAll('[data-exemplo]')).map((e) => texto(e))).toEqual(['Exemplo: 97,00', 'Exemplo: 12', 'Exemplo: 237,00']);
+  });
+
+  it('CAX16.6: o preço novo também traz o exemplo como ajuda, não como placeholder', () => {
+    clicar('[data-plano="essencial"] [data-abrir-preco-novo]');
+    const valor = q<HTMLInputElement>('[data-plano="essencial"] [data-preco-novo] [data-valor]')!;
+    expect(valor.placeholder).toBe('');
+    expect(texto(q('[data-plano="essencial"] [data-preco-novo] [data-exemplo]'))).toBe('Exemplo: 297,00');
+  });
+
+  it('a parcela do anual no cartão acima de R$ 100.000,00 é recusada na tela, como no servidor', () => {
+    const parcelas = q<HTMLInputElement>('[data-plano="essencial"] [data-anual-parcelas]')!;
+    const parcela = q<HTMLInputElement>('[data-plano="essencial"] [data-anual-parcela]')!;
+    parcelas.value = '12';
+    parcelas.dispatchEvent(new Event('input'));
+    parcela.value = '100.000,01';
+    parcela.dispatchEvent(new Event('input'));
+    clicar('[data-plano="essencial"] [data-salvar-anual]');
+    expect(texto(q('[data-erro]'))).toContain('R$ 100.000,00');
+    expect(q('[data-confirmar]')).toBeNull();
   });
 
   it('"Desligar o plano" fica no fim do cartão, em perigo e separado do preço novo; pede confirmação com motivo', () => {

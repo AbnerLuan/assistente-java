@@ -91,7 +91,9 @@ describe('K2: Planos e preços', () => {
     const f = abrir();
     expect(texto(q(f, '[data-plano="estetica-essencial"]'))).not.toContain('centavos');
     expect(q(f, '#planos-motivo')).toBeNull();
-    expect(q<HTMLInputElement>(f, '[data-valor]')!.placeholder).toBe('R$ 297,00');
+    // o exemplo é texto de ajuda embaixo do campo, nunca um valor dentro dele (CAX16.6)
+    expect(q<HTMLInputElement>(f, '[data-valor]')!.placeholder).toBe('');
+    expect(texto(q(f, '[data-valor]')!.closest('.otz-campo')!.querySelector('[data-exemplo]'))).toBe('Exemplo: 297,00');
   });
 
   it('confirma o preço novo para assinaturas novas, com a data escolhida, e envia centavos com o motivo (CAK2.1, CAK2.2)', () => {

@@ -147,7 +147,7 @@ describe('QA X lote 4: CAX14.4 topo dos números nos casos de borda', () => {
     [{ conectados: 0, ativos: 0, desativados: 0 }, 'Nenhum número ativo'],
     [{ conectados: 0, ativos: 0 }, 'Nenhum número ativo'],
     [{ conectados: 0, ativos: 1, desativados: 1 }, '0 conectados · 1 desconectado · 1 desativado'],
-    [{ conectados: 0, ativos: 3, desativados: 0 }, '0 de 3 números conectados'],
+    [{ conectados: 0, ativos: 3, desativados: 0 }, '0 conectados · 3 desconectados'],
     [{ conectados: 2, ativos: 5, desativados: 12 }, '2 conectados · 3 desconectados · 12 desativados'],
     [{ conectados: 1, ativos: 1, desativados: 1000 }, '1 conectado · 1000 desativados'],
   ])('CAX14_4_qa_topo_%j', async (numeros, esperado) => {
