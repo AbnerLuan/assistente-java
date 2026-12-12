@@ -158,16 +158,13 @@ class ContaDeTesteNaEquipeTest extends BaseDoSuporte {
 	}
 
 	@Test
-	void cax20_8_a_conta_marcada_sai_do_esperando_a_equipe_e_a_outra_continua_contando() {
+	void cax20_9_a_conversa_esperando_da_conta_marcada_continua_na_fila_e_no_contador() {
 		assertThat(esperando().get("total").asLong()).isEqualTo(2);
 		marcarB();
 		var fila = esperando();
-		assertThat(fila.get("total").asLong()).isEqualTo(1);
-		assertThat(fila.get("clientes")).hasSize(1);
-		assertThat(fila.get("clientes").get(0).get("cliente_id").asLong()).isEqualTo(C);
-		assertThat(fila.get("conversas")).hasSize(1);
-		assertThat(fila.get("conversas").get(0).get("cliente_id").asLong()).isEqualTo(C);
-		// a ficha dela segue mostrando o que espera: a marca não esconde a conversa de quem abre a conta
+		assertThat(fila.get("total").asLong()).as("a fila é trabalho a fazer, não estatística").isEqualTo(2);
+		assertThat(fila.get("clientes")).hasSize(2);
+		assertThat(fila.get("conversas")).extracting(c -> c.get("cliente_id").asLong()).contains(B, C);
 		assertThat(ficha(B).get("resumo").get("esperando_agora").asInt()).isEqualTo(1);
 	}
 

@@ -12874,7 +12874,7 @@
   },
   "/api/equipe/clientes/{id}/conta-de-teste": {
    "put": {
-    "description": "Spec X, lote 6 (DX20.3): a equipe marca ou tira a marca de conta de teste do cliente. Corpo: conta_de_teste (true marca, false tira) e motivo (3 a 500 caracteres, obrigatório). A marca tira a conta dos totais (esperando a equipe, bases em bloco único, aprovados na semana) e do relógio do período de teste (sem dia do teste, sem aviso, bloqueio nem e-mail de fim de teste), mas nunca desliga função. Idempotente: repetir o estado atual responde 200 e não grava histórico novo; cada mudança grava quem, quando e o motivo na camada da equipe. Responde {conta_de_teste, marca: {marcada, motivo, em, por} ou null}. Só a sessão da equipe, sem acesso a um cliente (403 master); 404 se o cliente não existe ou não tem ativação (o da instalação). O cliente nunca recebe a marca.",
+    "description": "Spec X, lote 6 (DX20.3): a equipe marca ou tira a marca de conta de teste do cliente. Corpo: conta_de_teste (true marca, false tira) e motivo (3 a 500 caracteres, obrigatório). A marca tira a conta dos totais (bases em bloco único, aprovados na semana) e do relógio do período de teste (sem dia do teste, sem aviso, bloqueio nem e-mail de fim de teste), mas nunca desliga função. Idempotente: repetir o estado atual responde 200 e não grava histórico novo; cada mudança grava quem, quando e o motivo na camada da equipe. Responde {conta_de_teste, marca: {marcada, motivo, em, por} ou null}. Só a sessão da equipe, sem acesso a um cliente (403 master); 404 se o cliente não existe ou não tem ativação (o da instalação). O cliente nunca recebe a marca.",
     "operationId": "marcar_conta_de_teste_api_equipe_clientes__id__conta_de_teste_put",
     "parameters": [
      {
@@ -12948,7 +12948,7 @@
   },
   "/api/equipe/esperando": {
    "get": {
-    "description": "A fila única \"Esperando a equipe\" de todos os clientes (spec O, O4): conversas que a IA passou para a equipe e ainda não foram respondidas, a espera maior primeiro, com o nome do cliente em cada linha. Só contagens e nomes de contato (nunca texto de mensagem, telefone ou jid); fora os contatos ignorados e bloqueados. Só o membro da equipe na instalação dele (403 \"master\" aos demais). Spec X, lote 6 (X20): a conta marcada como teste fica fora de total, clientes e conversas.",
+    "description": "A fila única \"Esperando a equipe\" de todos os clientes (spec O, O4): conversas que a IA passou para a equipe e ainda não foram respondidas, a espera maior primeiro, com o nome do cliente em cada linha. Só contagens e nomes de contato (nunca texto de mensagem, telefone ou jid); fora os contatos ignorados e bloqueados. Só o membro da equipe na instalação dele (403 \"master\" aos demais). Spec X, lote 6 (X20): a conta marcada como teste continua na fila e no total (é trabalho a fazer).",
     "operationId": "esperando_de_todos_os_clientes_api_equipe_esperando_get",
     "parameters": [
      {

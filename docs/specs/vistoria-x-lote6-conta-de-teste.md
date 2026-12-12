@@ -50,7 +50,7 @@ Dias, avisos, bloqueios e e-mails de teste:
 8. `base/equipe/suporte/FichasDosClientes` (assinatura na ficha: `teste_ate`) e `Cobranca.ler` (GET `/api/equipe/clientes/{id}/cobranca`): ganham `conta_de_teste` para a tela dizer "o teste não vence".
 
 Totais:
-9. `suporte/EsperandoDeTodosOsClientes` (GET `/api/equipe/esperando`: o contador do menu "Esperando a equipe" e a fila de todos os clientes): **a conta marcada não entra** (total, por cliente e conversas).
+9. `suporte/EsperandoDeTodosOsClientes` (GET `/api/equipe/esperando`: o contador do menu "Esperando a equipe" e a fila de todos os clientes): é trabalho a fazer, não estatística; **a conta marcada CONTINUA nela** (decisão do dono, 12/12).
 10. `suporte/BasesEmBlocoUnico.contas` (GET `/api/equipe/suporte/bases-em-bloco-unico`: o aviso e o número de contas da lista): **fora**.
 11. `base/equipe/provisionamento/RepositorioDeAtivacao.aprovadosDesde` / `aprovadasDesde` e `equipe.aprovados_desde` (V22; `aprovados_na_semana` da fila de cadastros e o limite de 5 por semana): **fora**.
 12. Fila de cadastros pendentes (`GET /api/equipe/cadastros`, contador do menu): cliente pendente ainda não tem aceite nem ativação concluída; **sem mudança** (a marca só vale para quem já tem ativação e a fila só tem pendentes que aguardam decisão real).
@@ -87,10 +87,9 @@ Totais:
   `GET /api/conta/cobranca` vem sem `teste_ate`, sem atraso e sem suspensão. Cancelada ou suspensa pela equipe continua cancelada ou suspensa.
 - **CAX20.6** Marcar uma conta que a régua já tinha suspendido por atraso a devolve a `teste` e o cliente a `ativo`, na hora, sem esperar a volta da régua.
 - **CAX20.7** Sem avisos: o e-mail de fim do teste ao responsável e o aviso à equipe não saem para a conta marcada; para a não marcada, continuam saindo (teste de regressão).
-- **CAX20.8** Fora dos totais: a conta marcada não entra em `total`, `clientes` e `conversas` de `/api/equipe/esperando`, no `total` e nas `contas` de `bases-em-bloco-unico`, nem em
-  `aprovados_na_semana`; a não marcada segue contando.
+- **CAX20.8** Fora dos totais estatísticos: a conta marcada não entra no `total` e nas `contas` de `bases-em-bloco-unico`, nem em `aprovados_na_semana`; a não marcada segue contando.
 - **CAX20.9** Nada desliga: a conta marcada segue com situação `ativo`, os relatórios do atendimento continuam saindo no início do teste dela (`MarcosDoRelatorio`), e os selos de atenção
-  (número desconectado, falhas, custo) continuam na lista e na ficha.
+  (número desconectado, falhas, custo) continuam na lista e na ficha; a conversa esperando a equipe da conta marcada aparece em `/api/equipe/esperando` (fila e contador).
 - **CAX20.10** A V54 tem RLS ligada e forçada na tabela de histórico, a coluna nova tem o padrão falso, e a imagem anterior sobe sobre o banco na V54 (migração só aditiva; o elo `54) echo 53`).
 - **CAX20.11** `ContratoDasRotas*Test` e os testes de contrato verdes com o OpenAPI atualizado.
 - **CAX20.12** Front: o botão e o diálogo da ficha (motivo obrigatório, confirmação), o selo na lista e na ficha, a lista sem "Dia N" para a conta marcada, a nota na tela de cobrança da equipe.

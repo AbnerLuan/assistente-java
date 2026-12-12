@@ -3,7 +3,7 @@
 ## 2026-12-12 — Conta de teste na ficha do cliente
 - Para: equipe
 - Na ficha do cliente há um cartão "Conta de teste": a equipe marca (ou tira a marca) informando o motivo, que fica registrado com quem marcou e quando. A conta marcada ganha o selo "Conta de teste" na lista e na ficha, só para a equipe.
-- Ela sai dos totais (a fila "Esperando a equipe", a contagem de bases em bloco único e os aprovados da semana) e o período de teste dela não conta nem vence: sem "Dia N de 30", sem aviso, bloqueio ou e-mail de fim de teste.
+- Ela sai dos totais (a contagem de bases em bloco único e os aprovados da semana; a fila "Esperando a equipe" continua mostrando a conta, porque é trabalho a fazer) e o período de teste dela não conta nem vence: sem "Dia N de 30", sem aviso, bloqueio ou e-mail de fim de teste.
 - A conta marcada continua funcionando normalmente: WhatsApp, IA, agenda, painel, envios e relatórios. O cliente não vê a marca.
 - O que fazer: equipe, marcar as contas de demonstração e a conta de teste da Plena Saúde pela ficha, depois da atualização.
 
