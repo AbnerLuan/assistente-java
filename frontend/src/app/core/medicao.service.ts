@@ -11,6 +11,8 @@ export const CHAVE_DA_ORIGEM = 'dr-origem-do-cadastro';
 export const CHAVE_DO_CONSENTIMENTO = 'dr-consentimento-meta';
 export const VALIDADE_DA_ORIGEM_MS = 7 * 24 * 60 * 60 * 1000;
 const LIMITE_DO_VALOR = 60;
+const DIGITOS_DE_TELEFONE = 7;
+const PARAMETROS_DE_ORIGEM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid', 'origem', 'ref'];
 // Só letras, dígitos e separadores de campanha: sem @ nem qualquer coisa que pareça e-mail, telefone ou endereço
 const VALOR_SEGURO = /^[\p{L}\p{N}_.\-: ]+$/u;
 const EVENTOS_DA_META: Record<EventoDoCadastro, { padrao: boolean; nome: string }> = {
@@ -28,6 +30,8 @@ interface JanelaDaMedicao {
 /** Um valor de campanha só entra se for curto e sem cara de dado pessoal; o resto é descartado. */
 export function valorSeguro(bruto: string | null | undefined): string | null {
   const v = (bruto ?? '').trim().slice(0, LIMITE_DO_VALOR);
+  // 7 ou mais dígitos no total parecem telefone (ou documento), com ou sem espaço, hífen, ponto, parênteses e +
+  if ((v.match(/\d/g) ?? []).length >= DIGITOS_DE_TELEFONE) return null;
   return v && VALOR_SEGURO.test(v) ? v : null;
 }
 
@@ -74,6 +78,21 @@ export class MedicaoService {
   /** Lê a origem da URL da tela de cadastro (só em memória; nada é guardado aqui). */
   capturarOrigem(): void {
     this.origemDaVisita = origemDaBusca(this.documento.location.search);
+    this.limparABarra();
+  }
+
+  // Tira da barra de endereço só os parâmetros da origem (a origem já está em memória), para o pixel e o Umami não levarem utm_*, fbclid e gclid na URL; o resto da query fica
+  private limparABarra(): void {
+    const janela = this.janela();
+    const url = new URL(this.documento.location.href);
+    let mudou = false;
+    for (const nome of PARAMETROS_DE_ORIGEM) {
+      if (!url.searchParams.has(nome)) continue;
+      url.searchParams.delete(nome);
+      mudou = true;
+    }
+    if (!mudou || !janela) return;
+    janela.history.replaceState(janela.history.state, '', url.pathname + url.search + url.hash);
   }
 
   registrar(evento: EventoDoCadastro): void {
@@ -130,6 +149,9 @@ export class MedicaoService {
         s.setAttribute('data-website-id', umami.website_id);
         // Sem visita automática: o site já conta as páginas; o painel só manda os eventos do cadastro
         s.setAttribute('data-auto-track', 'false');
+        // Se algum dia houver visita automática, a query e o fragmento (token, origem) nunca vão junto
+        s.setAttribute('data-exclude-search', 'true');
+        s.setAttribute('data-exclude-hash', 'true');
         s.addEventListener('load', () => resolve());
         s.addEventListener('error', () => resolve());
         this.documento.head.appendChild(s);

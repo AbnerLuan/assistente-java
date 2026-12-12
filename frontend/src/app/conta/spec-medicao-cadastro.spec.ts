@@ -9,6 +9,7 @@ import { authInterceptor } from '../core/auth.interceptor';
 import { MarcaService } from '../core/marca.service';
 import { CHAVE_DA_ORIGEM, CHAVE_DO_CONSENTIMENTO, MedicaoService, origemDaBusca, valorSeguro } from '../core/medicao.service';
 import { CadastroPage } from './cadastro.page';
+import { TermosPage } from './termos.page';
 import { VerificarPage } from './verificar.page';
 
 const TERMOS = [
@@ -132,6 +133,8 @@ describe('CAM.2 Umami: eventos do cadastro com a origem', () => {
     expect(s.src).toBe(UMAMI.umami.script_url);
     expect(s.getAttribute('data-website-id')).toBe(UMAMI.umami.website_id);
     expect(s.getAttribute('data-auto-track')).toBe('false');
+    expect(s.getAttribute('data-exclude-search')).toBe('true');
+    expect(s.getAttribute('data-exclude-hash')).toBe('true');
     const track = await carregarUmami();
     expect(track).toHaveBeenCalledWith('cadastro_criado', { fonte: 'instagram', meio: 'cpc', campanha: 'lancamento', local: 'hero' });
     // nunca o identificador de clique, o e-mail ou o nome
@@ -249,6 +252,11 @@ describe('CAM.4 origem do acesso', () => {
     expect(valorSeguro('(42) 99999-9999')).toBeNull();
     expect(valorSeguro('a'.repeat(200))).toBe('a'.repeat(60));
     expect(valorSeguro('   ')).toBeNull();
+    // telefone: 7 ou mais dígitos, com ou sem separadores
+    for (const tel of ['42999999999', '42 99999-9999', '+55 42 9 9999-9999', '(42) 9999.9999', '1234567']) expect(valorSeguro(tel)).toBeNull();
+    // campanha normal passa
+    for (const ok of ['black-friday-2026', 'promo_12', 'lancamento', 'abril 2026']) expect(valorSeguro(ok)).toBe(ok);
+    expect(origemDaBusca('?utm_source=42999999999&utm_campaign=promo_12')).toEqual({ fonte: 'direto', campanha: 'promo_12' });
     expect(origemDaBusca('?utm_source=ana@clinica.com.br&utm_medium=<script>')).toEqual({ fonte: 'direto' });
   });
 });
@@ -351,5 +359,55 @@ describe('CAM.6 telas: cadastro e confirmação de e-mail', () => {
     expect(aviso).not.toBeNull();
     expect(texto(aviso)).toContain('pixel da Meta');
     expect(aviso!.querySelector('a')!.getAttribute('href')).toBe('/termos/privacidade');
+  });
+});
+
+describe('CAM.4 a barra de endereço sai sem a origem', () => {
+  it('ao abrir o cadastro, utm_*, fbclid, gclid, origem e ref somem da URL (sem recarregar); o resto da query fica e a origem segue valendo no evento', async () => {
+    const medicao = preparar('?nicho=estetica&utm_source=meta&utm_campaign=lancamento&fbclid=ABC&gclid=DEF&origem=hero&ref=exemplo.com.br');
+    medicao.configurar(UMAMI);
+    abrirCadastro();
+    expect(location.search).toBe('?nicho=estetica');
+    expect(location.pathname).toBe('/admin/cadastro');
+    medicao.registrar('cadastro_criado');
+    const track = await carregarUmami();
+    expect(track).toHaveBeenCalledWith('cadastro_criado', { fonte: 'meta', campanha: 'lancamento', local: 'hero' });
+    expect(location.href).not.toMatch(/fbclid|gclid|utm_|origem=|ref=/);
+  });
+
+  it('sem parâmetro de origem a URL fica como estava', () => {
+    preparar('?nicho=estetica#x');
+    abrirCadastro();
+    expect(location.search + location.hash).toBe('?nicho=estetica#x');
+  });
+});
+
+describe('Termos: quem aceitou a versão anterior não fica pendente se a vigente não exige novo aceite', () => {
+  it('privacidade v3 sem novo aceite: aceito para quem aceitou a v2; pendente para quem nunca aceitou; pendente se exige', () => {
+    localStorage.setItem('assistente.token', 'tok');
+    localStorage.setItem('assistente.expira_em', new Date(Date.now() + 3_600_000).toISOString());
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const f = TestBed.createComponent(TermosPage);
+    f.detectChanges();
+    http.expectOne('/api/conta/termos').flush([
+      { documento: 'privacidade', titulo: 'Política de privacidade', versao: '3', sha256: 'c'.repeat(64), exige_novo_aceite: false },
+      { documento: 'termos-de-uso', titulo: 'Termos de uso', versao: '3', sha256: 'd'.repeat(64), exige_novo_aceite: true },
+      { documento: 'termo-do-teste', titulo: 'Termo do teste', versao: '2', sha256: 'e'.repeat(64), exige_novo_aceite: false },
+    ]);
+    http.expectOne('/api/conta/aceites').flush([
+      { documento: 'privacidade', versao: '2', aceito_em: '2026-12-01T10:00:00Z', origem: 'painel' },
+      { documento: 'termos-de-uso', versao: '2', aceito_em: '2026-12-01T10:00:00Z', origem: 'painel' },
+    ]);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    const linha = (d: string) => el.querySelector(`[data-documento="${d}"]`)!;
+    expect(linha('privacidade').querySelector('[data-aceito]')).not.toBeNull();
+    expect(linha('privacidade').querySelector('[data-pendente]')).toBeNull();
+    expect(linha('termos-de-uso').querySelector('[data-pendente]')).not.toBeNull();
+    expect(linha('termo-do-teste').querySelector('[data-pendente]')).not.toBeNull();
+    localStorage.clear();
   });
 });
