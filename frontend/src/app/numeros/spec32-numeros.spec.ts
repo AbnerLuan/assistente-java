@@ -164,7 +164,7 @@ describe('Spec 32 CA32.8: coluna Modo em Números', () => {
     expect(cabecalhos(f)).toContain('Quem responde agora');
     expect(cabecalhos(f)).not.toContain('Modo');
     expect(quemRespondeDa(f, 1)).toBe('Sim: IA primeiro');
-    expect(quemRespondeDa(f, 2)).toBe('Não: modo acompanhado, a IA só sugere');
+    expect(quemRespondeDa(f, 2)).toBe('Não: a IA sugere, a equipe acompanha');
     expect(quemRespondeDa(f, 3)).toBe('Não: a IA está pausada');
     expect(quemRespondeDa(f, 4)).toBe('Não: é o número de comandos');
     expect(quemRespondeDa(f, 5)).toBe('—');

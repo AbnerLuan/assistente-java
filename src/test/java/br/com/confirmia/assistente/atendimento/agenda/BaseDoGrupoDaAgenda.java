@@ -18,6 +18,22 @@ public abstract class BaseDoGrupoDaAgenda extends BaseDaAgendaNaIa {
 		config(numA, "grupo_interno_jid", GRUPO_INTERNO);
 	}
 
+	/**
+	 * Espera o fim do tratamento das mensagens postadas: nenhum evento da caixa do webhook ainda {@code recebido} (a caixa grava antes do 200 e
+	 * marca {@code tratado} só depois do laço, do envio ao grupo e do fim do lock). O lock sozinho não prova nada: o laço do comando roda antes de
+	 * pegar o lock de envio, e a vaga da conversa só nasce depois da fila do webhook. Um evento que falha e fica {@code recebido} não trava o teste
+	 * (a espera acaba no prazo e as asserções dele decidem).
+	 */
+	@Override
+	protected void assentar() {
+		long limite = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(15);
+		while (System.nanoTime() < limite
+				&& jdbc.sql("SELECT count(*) FROM webhook_evento WHERE estado = 'recebido'").query(Long.class).single() > 0) {
+			dormir(10);
+		}
+		super.assentar();
+	}
+
 	/** Uma mensagem do grupo da equipe, de um membro, e a espera até o processamento assentar. */
 	protected void equipeDiz(String texto) {
 		postar("atend-a", msg(GRUPO_INTERNO).participant(MEMBRO).texto(texto));

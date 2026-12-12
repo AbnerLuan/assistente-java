@@ -181,24 +181,36 @@ class CadastroPorEmailTest extends BaseDoCadastro {
 	void cac10_o_tempo_de_resposta_nao_distingue_conta_nova_de_conta_existente() {
 		cadastrar("existente@clinica.com.br");
 		verificar(carteiro.tokenDoUltimo());
-		// aquece o scrypt e a JVM
-		for (int i = 0; i < 2; i++) {
-			cadastrar("aquece" + i + "@clinica.com.br");
-		}
-		long novo = 0;
-		long existente = 0;
-		for (int i = 0; i < 3; i++) {
+		// Aquece a JVM e os dois caminhos; depois mede pares alternados e compara a MEDIANA de cada lado: uma pausa de GC ou do JIT numa medição
+		// não move a mediana (a soma de poucas medições de ~50 ms era dominada por ela). O limite de 1,6 não muda.
+		final int aquecimento = 6;
+		final int medicoes = 21;
+		var novos = new long[medicoes];
+		var existentes = new long[medicoes];
+		for (int i = 0; i < aquecimento + medicoes; i++) {
 			long t0 = System.nanoTime();
 			cadastrar("novo" + i + "@clinica.com.br");
-			novo += System.nanoTime() - t0;
+			long tNovo = System.nanoTime() - t0;
 			t0 = System.nanoTime();
 			cadastrar("existente@clinica.com.br");
-			existente += System.nanoTime() - t0;
-			// o limite por e-mail é por hora: vira o relógio para não esbarrar nele
-			relogio.avancar(Duration.ofHours(1).plusMinutes(1));
+			long tExistente = System.nanoTime() - t0;
+			if (i >= aquecimento) {
+				novos[i - aquecimento] = tNovo;
+				existentes[i - aquecimento] = tExistente;
+			}
+			// os limites por e-mail, por IP e o total do dia (30) são por janela: um dia a mais por par volta todos a zero
+			relogio.avancar(Duration.ofDays(1).plusMinutes(1));
 		}
-		double razao = (double) Math.max(novo, existente) / Math.min(novo, existente);
-		assertThat(razao).as("novo=%dms existente=%dms", novo / 3_000_000, existente / 3_000_000).isLessThan(1.6);
+		long medianaNovo = mediana(novos);
+		long medianaExistente = mediana(existentes);
+		double razao = (double) Math.max(medianaNovo, medianaExistente) / Math.min(medianaNovo, medianaExistente);
+		assertThat(razao).as("novo=%dus existente=%dus (medianas)", medianaNovo / 1_000, medianaExistente / 1_000).isLessThan(1.6);
+	}
+
+	private static long mediana(long[] valores) {
+		long[] ordenados = valores.clone();
+		java.util.Arrays.sort(ordenados);
+		return ordenados[ordenados.length / 2];
 	}
 
 	@Test

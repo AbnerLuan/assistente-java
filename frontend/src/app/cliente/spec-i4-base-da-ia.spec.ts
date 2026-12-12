@@ -180,6 +180,11 @@ describe('Base da IA em seções (spec I, I4)', () => {
     await estabilizar(fixture);
     (el.querySelector('[data-etapa="mensagens"]') as HTMLElement).click();
     await estabilizar(fixture);
+    // O Salvar só habilita com alteração na etapa (spec X lote 3, CAX13.6)
+    const mensagem = el.querySelector('#cfg-passar') as HTMLTextAreaElement;
+    mensagem.value = 'Já te retorno.';
+    mensagem.dispatchEvent(new Event('input'));
+    await estabilizar(fixture);
     (el.querySelector('[data-salvar]') as HTMLElement).click();
     const r = http.expectOne('/api/cliente/atendimento/7');
     expect(Object.keys(r.request.body)).not.toContain('informacoes');

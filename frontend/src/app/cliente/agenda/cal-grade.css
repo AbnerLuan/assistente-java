@@ -36,6 +36,11 @@
   border-left-color: var(--otz-color-border-subtle);
 }
 
+.cal-grade__fechado {
+  font-weight: normal;
+  color: var(--otz-color-text-secondary);
+}
+
 .cal-grade__titulo--hoje {
   background-color: var(--otz-color-bg-tint);
 }

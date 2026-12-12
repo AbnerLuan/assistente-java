@@ -285,7 +285,7 @@ const INTERVALO_DA_LISTA_MS = 15_000;
             }
             @if (abasDoNumero(n.id); as destino) {
               <!-- U20a: o atalho da equipe ("ver como") é um link no cartão de cada número, não um botão -->
-              <a [routerLink]="destino" data-abrir-abas [attr.data-numero-abas]="n.id">Abrir todas as abas deste número</a>
+              <a [routerLink]="destino" data-abrir-abas [attr.data-numero-abas]="n.id">Ver detalhes do número</a>
             }
             @if (n.status_em) {
               <p class="otz-kpi__referencia" data-desde>

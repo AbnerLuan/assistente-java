@@ -147,6 +147,20 @@ const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
           <p class="otz-kpi__valor">{{ tempo(d.espera_apos_transferencia.mediana_s) ?? '—' }}</p>
           <p class="otz-kpi__referencia">{{ fraseDaEspera() }}</p>
         </section>
+        @if (d.retomadas; as r) {
+          <section class="otz-kpi" data-cartao="retomadas">
+            <p class="otz-kpi__rotulo">Voltaram depois da retomada</p>
+            <p class="otz-kpi__valor">{{ inteiro(r.responderam) }} de {{ inteiro(r.enviadas) }}</p>
+            <p class="otz-kpi__referencia">Clientes que responderam à retomada</p>
+          </section>
+        }
+        @if (d.avaliacoes; as a) {
+          <section class="otz-kpi" data-cartao="avaliacoes">
+            <p class="otz-kpi__rotulo">Avaliações marcadas</p>
+            <p class="otz-kpi__valor">{{ inteiro(a.marcados + a.pre_agendados) }}</p>
+            <p class="otz-kpi__referencia">{{ inteiro(a.marcados) }} marcadas e {{ inteiro(a.pre_agendados) }} pré-agendadas</p>
+          </section>
+        }
       </div>
 
       <section class="otz-card" aria-labelledby="ind-mapa" data-bloco="mapa">

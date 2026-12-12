@@ -114,6 +114,8 @@ describe('CAO3.1 a equipe, na ficha, vê todas as abas', () => {
     const { el, fixture } = await abrirMeuWhatsapp();
     const atalho = el.querySelector<HTMLAnchorElement>('[data-abrir-abas]');
     expect(atalho?.getAttribute('href')).toBe('/cliente/whatsapp/numero/7');
+    // Spec X lote 3 (CAX13.4)
+    expect((atalho?.textContent ?? '').trim()).toBe('Ver detalhes do número');
     fixture.destroy();
     TestBed.resetTestingModule();
     prepararCliente(false);

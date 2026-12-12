@@ -35,7 +35,7 @@ class MigracaoDaV46Test {
 				usuario(23, "b.ja.tem"), permissao(23, "atendimento_conversas", "editar"), permissao(23, "agenda", "ver"));
 		var s = banco.comoSuperusuario();
 
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V46, a V47 e a V48 são novas sobre a V45").isEqualTo(7);
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V46, a V47 e a V48 são novas sobre a V45").isEqualTo(8);
 		assertThat(MigracaoDaV44Test.um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("53");
 		assertThat(MigracaoDaV44Test.um(s, "SELECT nivel FROM painel_permissao WHERE usuario_id = 20 AND funcao = 'agenda'"))
 				.as("quem edita conversas ganha agenda editar").isEqualTo("editar");

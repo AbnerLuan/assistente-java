@@ -546,6 +546,8 @@ export interface ModoDoNumero {
   numero_id: number;
   modo: ModoAtendimento;
   papel: PapelNumero;
+  // Spec X lote 3 (DXL3.2): o término previsto do acompanhado (ISO local); nulo fora dele
+  acompanhado_ate?: string | null;
 }
 
 // Spec 38: GET /api/atendimento/numeros/resumo, uma linha por número. O motivo é decidido no servidor
@@ -872,6 +874,8 @@ export interface TransferenciasIndicadores {
   por_motivo: TransferenciaPorMotivo[];
   sem_resposta: number;
   com_realerta: number;
+  // Spec X lote 3 (DXL3.5): a equipe escreveu ou assumiu pelo painel; não é passagem e não entra em total nem em por_motivo
+  assumidas_pela_equipe?: { total: number; conversas: number };
 }
 
 export interface TotaisIndicadores {

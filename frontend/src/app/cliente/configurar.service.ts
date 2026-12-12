@@ -25,9 +25,20 @@ export interface AtendimentoDoCliente {
   fuso: string;
   mensagem_ao_passar: string;
   avisar_sem_resposta_min: number;
+  // Spec X lote 3 (DXL3.2): o término previsto do acompanhado (ISO local no fuso do número), só quando a resposta é "acompanhado"
+  acompanhado_ate?: string | null;
+  // Spec X lote 3 (DXL3.4): a retomada em leitura; null quando a função está desligada (a aba não aparece)
+  retomada?: RetomadaDoCliente | null;
 }
 
-export type GravacaoDoAtendimento = Partial<Omit<AtendimentoDoCliente, 'como_responde'>> & {
+export interface RetomadaDoCliente {
+  estado: 'ligada' | 'pausada' | 'desligada';
+  tentativas_dias: number[];
+  enviadas_30_dias: number;
+  responderam_30_dias: number;
+}
+
+export type GravacaoDoAtendimento = Partial<Omit<AtendimentoDoCliente, 'como_responde' | 'acompanhado_ate' | 'retomada'>> & {
   como_responde?: ComoResponde;
 };
 

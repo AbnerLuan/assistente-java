@@ -7,6 +7,15 @@
 - Em Planos e preços dá para cadastrar o anual parcelado no cartão ao lado do preço à vista (só cadastro: a cobrança parcelada ainda não existe). A conta de demonstração abre direto e não aparece como "Sem assinatura". Em Logs, a linha inteira abre o registro.
 - O que fazer: conferir os números e os planos com anual no cartão em Planos e preços.
 
+## 2026-12-08 — O estado da IA diz a mesma coisa em todas as telas
+- Para: clientes e equipe
+- Início, Meu WhatsApp e Configurar a IA passam a dizer a mesma frase para o mesmo estado: "Não: a IA está pausada" e "Não: a IA sugere, a equipe acompanha". Na lista de conversas, o número acompanhado mostra "A IA sugere, a equipe acompanha" em vez de "IA pausada". Em Configurar a IA, a escolha se chama "IA pausada" e a frase do estado aparece no topo de "Como a IA responde".
+- Na primeira semana de acompanhamento, Configurar a IA diz até quando: "Termina em dd/mm ou quando você pedir". Passada a data, o acompanhamento continua até a equipe concluir, e a equipe vê "venceu em dd/mm" na aba Qualidade da IA. Configurar a IA ganhou a aba "Retomada", só para ler: se está ligada, quando as mensagens saem e quantos clientes receberam e responderam nos últimos 30 dias.
+- "Passadas para a equipe" passa a contar só quando a IA ou o sistema passa a conversa; quando a equipe escreve ou assume por conta própria, não conta (a Visão geral mostra essa parte à parte). Com a IA pausada o período inteiro, o cartão mostra 0 e "A IA esteve pausada neste período".
+- O Início ganhou o título "Atendidas fora do horário" no destaque e o link "Ver o relatório do mês". Os Indicadores mostram "Voltaram depois da retomada" e "Avaliações marcadas". A Agenda marca os dias sem expediente como "Fechado" e não estica mais a grade por causa deles. O botão Salvar de Configurar a IA só habilita quando há alteração e fica desabilitado na visualização só de leitura.
+- O que fazer: nada.
+
+
 ## 2026-12-07 — Acompanhe a configuração do seu atendimento
 - Para: clientes e equipe
 - Enquanto a equipe configura o seu atendimento, o Início mostra "Estamos configurando o seu atendimento" com as seis etapas: cadastro aprovado, serviços, preços e horários conferidos, conversa de ativação (com a data e a hora combinadas), WhatsApp conectado, primeira semana em modo acompanhado e IA respondendo. O único botão é "Falar com a gente". Quando a IA começa a responder, o Início volta ao normal.

@@ -90,7 +90,7 @@ class AtendimentoDoClienteControllerTest extends BaseDoPainelDoCliente {
 		assertThat(status(r)).isEqualTo(200);
 		var c = corpo(r);
 		assertThat(c.propertyNames()).containsExactly("como_responde", "instrucoes", "informacoes", "horario", "fuso", "mensagem_ao_passar",
-				"avisar_sem_resposta_min", "exemplos_das_secoes");
+				"avisar_sem_resposta_min", "exemplos_das_secoes", "retomada");
 		assertThat(c.get("como_responde").asString()).isEqualTo("ia_primeiro");
 		assertThat(c.get("instrucoes").asString()).isEqualTo("instrucoes de antes");
 		assertThat(c.get("informacoes").asString()).isEqualTo("base de antes");

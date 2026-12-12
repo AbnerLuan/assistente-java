@@ -235,12 +235,15 @@ class ConfigDoNumeroTest extends BaseDoPainelDoAtendimento {
 
 	@Test
 	void ca14_11_ia_modelo_na_empresa_so_da_reserva_sem_pedido_a_anthropic_e_null_volta_ao_padrao() {
+		// A falsa é compartilhada na JVM: pedidos de testes anteriores (ex.: ConfigNaNuvemTest) ficam nela. Conta só os desta ação.
+		int antes = AnthropicFalsa.compartilhada().pedidos().size();
 		var r = put(url(numA), "{\"ia_modelo\":\"modelo-que-nao-existe\"}");
 		assertThat(r.status()).isEqualTo(422);
 		assertThat(r.detail()).isEqualTo("modelo de IA desconhecido: escolha um da lista");
 		assertThat(put(url(numA), "{\"ia_modelo\":\"claude-sonnet-5\"}").status()).isEqualTo(200);
 		assertThat(put(url(numA), "{\"ia_modelo\":null}").json().get("ia_modelo").isNull()).isTrue();
-		assertThat(AnthropicFalsa.compartilhada().pedidos()).as("empresa: nenhum pedido de modelos").isEmpty();
+		var depois = AnthropicFalsa.compartilhada().pedidos();
+		assertThat(depois.subList(Math.min(antes, depois.size()), depois.size())).as("empresa: nenhum pedido de modelos durante a ação").isEmpty();
 	}
 
 	@Test

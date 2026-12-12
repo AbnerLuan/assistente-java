@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { BloqueioOut, CalendarioDaAgenda, CompromissoOut } from './agenda.tipos';
 import { CelulaTocada, ColunaDaGrade, ColunasDaGrade } from './colunas-da-grade';
-import { Faixa, faixaVisivel, pedacoDoBloqueio, pedacoDoCompromisso, rotuloCurtoDoDia, somarDias } from './posicao-na-grade';
+import { Faixa, diaFechado, faixaDoIntervalo, pedacoDoBloqueio, pedacoDoCompromisso, rotuloCurtoDoDia, somarDias } from './posicao-na-grade';
 
 // A visão Semana (spec AG3, DAG3.15): sete colunas, de segunda a domingo, de um recurso por vez (o filtro escolhe).
 @Component({
@@ -45,8 +45,7 @@ export class GradeDaSemana {
   protected readonly faixa = computed<Faixa>(() => {
     const cal = this.calendario();
     const recurso = cal.recursos.find((r) => r.id === this.recursoId());
-    let inicio = 24 * 60;
-    let fim = 0;
+    const dias = [];
     for (const data of this.datas()) {
       const ocupados: Faixa[] = [];
       for (const c of this.doRecurso()) {
@@ -57,11 +56,14 @@ export class GradeDaSemana {
         const p = pedacoDoBloqueio(b, data);
         if (p && !(p.inicio === 0 && p.fim === 24 * 60)) ocupados.push(p);
       }
-      const f = faixaVisivel([cal.agenda.expediente, recurso?.expediente], data, ocupados);
-      inicio = Math.min(inicio, f.inicio);
-      fim = Math.max(fim, f.fim);
+      dias.push({ expedientes: [cal.agenda.expediente, recurso?.expediente], data, ocupados });
     }
-    return { inicio, fim };
+    return faixaDoIntervalo(dias);
+  });
+
+  private readonly expedientesDoRecurso = computed(() => {
+    const cal = this.calendario();
+    return [cal.agenda.expediente, cal.recursos.find((r) => r.id === this.recursoId())?.expediente];
   });
 
   protected readonly colunas = computed<ColunaDaGrade[]>(() =>
@@ -73,6 +75,7 @@ export class GradeDaSemana {
       compromissos: this.doRecurso().filter((c) => pedacoDoCompromisso(c, data) !== null),
       bloqueios: this.bloqueiosDoRecurso(),
       ehHoje: data === this.calendario().hoje,
+      fechado: diaFechado(this.expedientesDoRecurso(), data),
     })),
   );
 }

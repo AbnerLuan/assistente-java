@@ -1,7 +1,6 @@
 package br.com.confirmia.assistente.atendimento.indicadores;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 
@@ -10,7 +9,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import br.com.confirmia.assistente.atendimento.ContagemDeTransferencias;
-import br.com.confirmia.assistente.base.erro.ErroInternoDoPython;
 
 /**
  * CA15.7, CA15.12, CA15.1 e D10 (spec 15), unitario: ContagemDeTransferencias.grupoDaTransferencia, o _previa e o ordenar do sem
@@ -47,8 +45,8 @@ class TransferenciasEPreviaUnidadeTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = {"{quebrado", "[]", "\"texto\"", "7", "{\"motivo\": []}", "{\"motivo\": {}}", "{\"motivo\": [\"erro_ia\"]}"})
-	void ca15_7_dados_json_ilegivel_nao_objeto_ou_motivo_nao_hashavel_da_500(String dados) {
-		assertThatThrownBy(() -> g("sistema", dados)).isInstanceOf(ErroInternoDoPython.class);
+	void ca15_7_dados_json_ilegivel_nao_objeto_ou_motivo_composto_vira_sistema_sem_500(String dados) {
+		assertThat(g("sistema", dados)).isEqualTo("sistema");
 	}
 
 	@Test

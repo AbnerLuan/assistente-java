@@ -125,6 +125,8 @@ const INDICADORES_DO_CLIENTE = () => ({
   resolvidas_pela_ia: { ligada: true, conversas: 40, resolvidas: 31, taxa: 0.775 },
   transferencias: { total: 9, conversas: 6, por_motivo: [{ motivo: 'empresa', texto: 'Pedido da equipe', total: 5 }, { motivo: 'muitos_turnos', texto: 'Conversa longa', total: 4 }] },
   espera_apos_transferencia: { mediana_s: 420, amostras: 9 },
+  retomadas: { enviadas: 12, responderam: 5 },
+  avaliacoes: { marcados: 4, pre_agendados: 3 },
 });
 const ACESSOS = { funcoes: [
   { funcao: 'agenda', rotulo: 'Agenda', descricao: 'Calendário e marcação pela IA.', tipo: 'liga', ligada: true, limite: null, padrao: 0, maximo: null, motivo: 'Combinado no contrato', por: 'Marina', em: iso(900) },
@@ -149,7 +151,7 @@ export function exemplo(caminho: string, consulta: URLSearchParams): unknown {
     case '/api/atendimento/sugestoes/resumo': return { total: 12, sem_avaliacao: 3, avaliadas: 9, boas: 7 };
     case '/api/conta/config': return { cadastro_aberto: true, google: false, email: true };
     case '/api/cliente/uso': return { mes: new Date().toISOString().slice(0, 7), respostas_da_ia: 320, franquia: 1000, situacao: 'normal' };
-    case '/api/cliente/inicio': return { periodo: { desde: dia(6), ate: dia(0) }, atendidas: 48, fora_do_horario: 8, primeira_resposta_mediana_s: 42, esperando_agora: 2, sem_resposta_agora: 1, passadas_para_a_equipe: 9, passadas_em_conversas: 6, anterior: { existe: true, atendidas: 40, fora_do_horario: 6, primeira_resposta_mediana_s: 55 }, retomadas: null, proximos_passos: null };
+    case '/api/cliente/inicio': return { periodo: { desde: dia(6), ate: dia(0) }, atendidas: 48, fora_do_horario: 8, primeira_resposta_mediana_s: 42, esperando_agora: 2, sem_resposta_agora: 1, passadas_para_a_equipe: 9, passadas_em_conversas: 6, ia_pausada_no_periodo: false, anterior: { existe: true, atendidas: 40, fora_do_horario: 6, primeira_resposta_mediana_s: 55 }, retomadas: null, proximos_passos: null };
     case '/api/conta/termos': return TERMOS;
     case '/api/conta/aceites': return TERMOS.map((t) => ({ documento: t.documento, versao: t.versao, aceito_em: iso(5000), origem: 'cadastro' }));
     case '/api/conta/dados-cadastrais': return { versao: 1, atualizado_em: iso(3000), dados: DADOS_CADASTRAIS, completo: false, faltando: ['cep', 'documento'], pode_trocar_documento: true, somente_leitura: false };
@@ -209,7 +211,7 @@ export function exemplo(caminho: string, consulta: URLSearchParams): unknown {
       if (/^\/api\/atendimento\/numeros\/\d+\/agente$/.test(caminho)) return { numero_id: 1, segmento: 'estetica', nome_do_modelo: 'Estética', versao_do_cliente: 1, versao_publicada: 2, atualizacao: { de: 1, para: 2, diferencas: [{ campo: 'ia_instrucoes', situacao: 'atualiza', antes: 'Texto antigo', depois: 'Texto novo' }, { campo: 'ia_base', situacao: 'mantem', antes: 'Base do cliente', depois: 'Base do modelo' }] }, ajustes: { proprios: {}, padrao: { turnos: 12 } }, historico: [{ quando: iso(9000), quem: 'Marina', acao: 'Aplicou o modelo' }] };
       if (/^\/api\/atendimento\/numeros\/\d+\/contexto$/.test(caminho)) return { regras_fixas_versao: 3, segmento: 'estetica', segmento_versao: 2, system: [{ type: 'text', text: 'Regras fixas de exemplo.' }, { type: 'text', text: 'Instruções do cliente de exemplo.' }] };
       if (/^\/api\/atendimento\/numeros\/\d+\/memoria$/.test(caminho)) return { numero_id: 1, chave_ativa: true, lembrar: true };
-      if (/^\/api\/cliente\/atendimento\/\d+$/.test(caminho)) return { como_responde: 'ia_primeiro', instrucoes: 'Seja cordial e objetivo.', informacoes: 'Serviços e preços\n- Limpeza de pele: R$ 180,00', exemplos_das_secoes: {}, horario: HORARIO, fuso: 'America/Sao_Paulo', mensagem_ao_passar: 'Vou chamar uma pessoa da equipe.', avisar_sem_resposta_min: 10 };
+      if (/^\/api\/cliente\/atendimento\/\d+$/.test(caminho)) return { como_responde: 'ia_primeiro', instrucoes: 'Seja cordial e objetivo.', informacoes: 'Serviços e preços\n- Limpeza de pele: R$ 180,00', exemplos_das_secoes: {}, horario: HORARIO, fuso: 'America/Sao_Paulo', mensagem_ao_passar: 'Vou chamar uma pessoa da equipe.', avisar_sem_resposta_min: 10, retomada: { estado: 'ligada', tentativas_dias: [1, 3, 7], enviadas_30_dias: 4, responderam_30_dias: 2 } };
       if (/^\/api\/agentes\/\d+\/conversas$/.test(caminho)) return [1, 2].map((id) => ({ id, numero_id: 1, numero_apelido: 'Recepção', jid: `55119999000${id}@s.whatsapp.net`, apelido: `Contato ${id}`, tipo_jid: 'contato', destino_tipo: 'agente', destino_id: 1, destino_nome: 'Assistente do dono', autorizada: true, responder_sempre: false, criada_em: iso(9000), ultima_mensagem_em: iso(30) }));
       if (/^\/api\/conversas\/\d+\/mensagens$/.test(caminho)) return { mensagens: mensagensDeExemplo(40, 5000).map((m) => ({ id: m.id, jid: '5511999990001@s.whatsapp.net', papel: m.papel, autor_jid: null, autor_nome: m.autor_nome, conteudo: m.texto, criado_em: m.criado_em, tipo: m.tipo, autor: m.autor_nome, texto: m.texto })), proximo: null };
       if (/^\/api\/conversas\/\d+\/fatos$/.test(caminho)) return Array.from({ length: 6 }, (_, i) => ({ id: i + 1, jid: '5511999990001@s.whatsapp.net', texto: `Fato de exemplo número ${i + 1}: a pessoa prefere atendimento pela manhã.`, origem: i % 2 ? 'manual' : 'auto', criado_em: iso(i * 500) }));

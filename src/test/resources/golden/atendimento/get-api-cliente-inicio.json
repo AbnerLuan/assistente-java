@@ -12,6 +12,7 @@
     "sem_resposta_agora" : 1,
     "passadas_para_a_equipe" : 0,
     "passadas_em_conversas" : 0,
+    "ia_pausada_no_periodo" : false,
     "anterior" : {
       "atendidas" : 0,
       "fora_do_horario" : null,
