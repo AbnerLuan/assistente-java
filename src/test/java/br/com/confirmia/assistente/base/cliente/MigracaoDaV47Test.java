@@ -28,8 +28,8 @@ class MigracaoDaV47Test {
 		assertThat(um(s, "SELECT count(*) FROM information_schema.columns WHERE table_name = 'atendimento_pedido' AND column_name = 'agenda_json'"))
 				.isEqualTo("0");
 
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V47 e a V48 são novas sobre a V46").isEqualTo(5);
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("51");
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V47 e a V48 são novas sobre a V46").isEqualTo(6);
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("53");
 		assertThat(um(s,
 				"SELECT count(*) FROM information_schema.columns WHERE table_name = 'agenda_envio' AND column_name = 'evento_id' AND is_nullable = 'YES'"))
 				.isEqualTo("1");
