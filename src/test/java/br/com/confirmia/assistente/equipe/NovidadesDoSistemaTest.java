@@ -110,4 +110,38 @@ class NovidadesDoSistemaTest {
 			assertThat(leitura.entradas().get(i).data()).as("mais recente em cima").isBeforeOrEqualTo(leitura.entradas().get(i - 1).data());
 		}
 	}
+
+	/** Termos de bastidor que o cliente não conhece: o que aparece em "Para: clientes" é dito do jeito de quem usa (spec X lote 4, CAX16.10). */
+	private static final java.util.regex.Pattern TERMOS_INTERNOS = java.util.regex.Pattern.compile(
+			"ver como|ficha do cliente|sombra|servidor|fotografia|token|endpoint|backend|deploy|webhook|\\bAPI\\b|migra[çc]|flyway|painel da equipe|inst[âa]ncia|\\bjid\\b|\\bRLS\\b|banco de dados|Evolution",
+			java.util.regex.Pattern.CASE_INSENSITIVE);
+
+	@Test
+	void cax16_10_as_entradas_para_clientes_nao_falam_em_termo_de_bastidor() throws Exception {
+		String texto;
+		try (var in = new ClassPathResource(NovidadesDoSistema.ARQUIVO).getInputStream()) {
+			texto = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+		}
+		for (var e : NovidadesDoSistema.ler(texto).entradas()) {
+			if (!e.para().contains("clientes")) {
+				continue;
+			}
+			for (var linha : e.linhas()) {
+				// "Para a equipe: ..." é a parte da entrada dirigida à equipe
+				if (linha.startsWith("Para a equipe")) {
+					continue;
+				}
+				assertThat(TERMOS_INTERNOS.matcher(linha).find()).as(e.titulo() + ": " + linha).isFalse();
+			}
+			if (e.oQueFazer() != null) {
+				assertThat(TERMOS_INTERNOS.matcher(e.oQueFazer()).find()).as(e.titulo() + ": o que fazer").isFalse();
+			}
+		}
+	}
+
+	@Test
+	void cax16_10_o_leitor_pega_um_termo_de_bastidor_numa_entrada_para_clientes() {
+		var ruim = NovidadesDoSistema.ler("## 2026-12-12 — Teste\n- Para: clientes\n- A equipe abre o Ver como do cliente.\n").entradas().get(0);
+		assertThat(TERMOS_INTERNOS.matcher(ruim.linhas().get(0)).find()).isTrue();
+	}
 }

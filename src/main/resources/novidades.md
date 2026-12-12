@@ -1,5 +1,12 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-12-12 — Números e telas da equipe mais claros
+- Para: equipe
+- Na Visão geral, o gráfico diz que conta as conversas de cada dia (por isso a soma passa do total), o tempo de primeira resposta mostra de quantas respostas vem, e "Sem resposta no período" é outra conta que "Sem resposta agora". A cor mostra o que é bom e o que é ruim, e o tempo acima de 48 horas aparece em dias.
+- O topo diz quantos números estão desativados, em vez de "1 de 1 conectado". Em Números, "Ouvido" virou "Recebendo mensagens". O limite diário dos Ajustes padrão aparece em reais.
+- Em Planos e preços dá para cadastrar o anual parcelado no cartão ao lado do preço à vista (só cadastro: a cobrança parcelada ainda não existe). A conta de demonstração abre direto e não aparece como "Sem assinatura". Em Logs, a linha inteira abre o registro.
+- O que fazer: conferir os números e os planos com anual no cartão em Planos e preços.
+
 ## 2026-12-07 — Acompanhe a configuração do seu atendimento
 - Para: clientes e equipe
 - Enquanto a equipe configura o seu atendimento, o Início mostra "Estamos configurando o seu atendimento" com as seis etapas: cadastro aprovado, serviços, preços e horários conferidos, conversa de ativação (com a data e a hora combinadas), WhatsApp conectado, primeira semana em modo acompanhado e IA respondendo. O único botão é "Falar com a gente". Quando a IA começa a responder, o Início volta ao normal.
@@ -30,7 +37,7 @@
 ## 2026-12-01 — Um nome para cada coisa
 - Para: clientes e equipe
 - O painel passa a falar a mesma língua em todas as telas: "IA pausada" no lugar de "Desligado (só registra)", "equipe" no lugar de colaborador, atendente e pessoa (o modo "Colaborador primeiro" virou "Equipe primeiro"), e "a IA" no lugar de "a empresa" ou "IA na nuvem". O modelo da IA padrão aparece como "Modelo padrão" e "Ouvido: Ativo" como "Recebendo mensagens: Sim".
-- O gasto da IA e o limite diário aparecem em reais, pela mesma cotação da ficha do cliente. Sumiram da tela o nome técnico da conexão (atend-…) e as notas "(substitui …)" do quadro "Como ler esta tela". A explicação do fuso horário ficou só com o que importa.
+- O gasto da IA e o limite diário aparecem em reais, pela mesma cotação em todas as telas. Sumiram da tela o nome técnico da conexão (atend-…) e as notas "(substitui …)" do quadro "Como ler esta tela". A explicação do fuso horário ficou só com o que importa.
 - O que fazer: nada.
 
 ## 2026-11-30 — Instruções e base da IA num lugar só
@@ -38,13 +45,13 @@
 - Instruções e base de conhecimento agora se escrevem só em Configurar a IA, por seção. Em WhatsApp e IA (Quem responde) e em IA (avançado) elas aparecem montadas, só para ler, com o botão "Editar em Configurar a IA". Antes havia três lugares e cada um escrevia de um jeito.
 - Cada seção da base tem até 5.000 caracteres, e agora o sistema confere isso ao salvar: se passar, a mensagem diz qual seção. As instruções seguem com até 4.000.
 - Para a equipe: a ficha do cliente avisa "Base em bloco único: distribuir nas seções" quando o texto da base está todo em "Outras informações" (a IA não acha os serviços), e a lista de Clientes mostra quantas contas estão assim.
-- O que fazer: abrir as contas avisadas no "Ver como", em Configurar a IA, e passar cada parte do texto para a sua seção.
+- O que fazer: abrir as contas avisadas, em Configurar a IA, e passar cada parte do texto para a sua seção.
 
 ## 2026-11-30 — Acabamento do painel do cliente
 - Para: clientes e equipe
 - Todas as telas do painel têm a mesma largura, centralizadas ao lado do menu. Em Configurar a IA, cada opção de "Como a IA responde" é um cartão inteiro clicável, com o título ao lado do círculo. As caixas de "Instruções para a IA" e das seções crescem com o texto, sem rolagem própria, e os exemplos em cinza vêm do modelo do segmento da sua conta.
 - Em Meu WhatsApp e em WhatsApp e IA, só o passo que você precisa dar agora fica em laranja (aceitar o termo, reconectar, configurar a IA ou conectar outro número); os outros botões têm contorno. Os dois formulários de contatos usam o mesmo campo de número, com máscara e exemplo (11) 99999-8888, e as telas vazias ganharam ícone no lugar do boneco. O botão do horário diz "Preencher: seg a sex, 8h às 18h".
-- Em Plano e pagamento, quem ainda não tem assinatura lê "Seu plano ainda não foi ativado. Fale com a gente." e "Faltam dados para a sua nota fiscal" leva a Minha conta. Em Minha conta, ao lado de "Faltam: …" há o botão "Completar". Na Equipe, a única pessoa responsável não tem "Desativar", e quem entrou pelo Google ou pelo link de verificação deixa de aparecer como "Ainda não entrou". Em Indicadores, os quatro números ficam em grade; no Início, os passos que faltam vêm primeiro. Para a equipe: no "Ver como" os dados cadastrais continuam só para leitura; no lugar do botão aparece "A equipe edita estes dados pela ficha do cliente.". O atalho "Abrir todas as abas" agora é um link dentro do cartão de cada número em Meu WhatsApp.
+- Em Plano e pagamento, quem ainda não tem assinatura lê "Seu plano ainda não foi ativado. Fale com a gente." e "Faltam dados para a sua nota fiscal" leva a Minha conta. Em Minha conta, ao lado de "Faltam: …" há o botão "Completar". Na Equipe, a única pessoa responsável não tem "Desativar", e quem entrou pelo Google ou pelo link de verificação deixa de aparecer como "Ainda não entrou". Em Indicadores, os quatro números ficam em grade; no Início, os passos que faltam vêm primeiro. Para a equipe: ao ver a conta do cliente, os dados cadastrais continuam só para leitura. O atalho "Abrir todas as abas" agora é um link dentro do cartão de cada número em Meu WhatsApp.
 - O que fazer: nada.
 
 ## 2026-11-30 — Conversa em formato de chat e lista com busca
@@ -52,14 +59,14 @@
 - Ao abrir uma conversa, as mensagens têm rolagem própria e abrem na última; o nome (ou o número) com o estado, "Eu respondo" e "Opções da conversa" ficam no alto e o campo de resposta fica fixo embaixo, sem rolar a página. Apelido, "A IA responde esta conversa", Memória e "O que aconteceu" (com os dois últimos eventos e "Ver tudo") ficam recolhidos em "Opções da conversa".
 - Em cada bolha o autor só aparece quando muda quem fala; a IA sempre se identifica. "Apagar os dados do contato" fica separado por uma linha e a confirmação mostra o nome do contato.
 - A lista de conversas ganha busca por nome ou número (também com parênteses e traços, como "(85) 98466"), uma linha por conversa e, com "Todos" os números, o apelido do número em cada linha.
-- Conversas novas do contato aparecem em negrito com um ponto até a pessoa abrir; a marca é de cada pessoa da equipe do cliente, e o "ver como" da equipe Deu Retorno nunca marca como lida. Quem já usa o painel vê como não lidas, no começo, as conversas com mensagem do contato.
+- Conversas novas do contato aparecem em negrito com um ponto até a pessoa abrir; a marca é de cada pessoa da equipe do cliente, e a equipe Deu Retorno, ao olhar a conta, nunca marca como lida. Quem já usa o painel vê como não lidas, no começo, as conversas com mensagem do contato.
 - O que fazer: nada.
 ## 2026-11-30 — Os números batem em todas as telas
 - Para: clientes e equipe
 - "Esperando a equipe" agora é um número só: a conversa que a IA ou o sistema passou para a equipe e que ninguém da equipe respondeu. É o mesmo na lista de Clientes, na ficha, no menu, no Início e na fila geral. "Sem resposta agora" continua na Visão geral como outro número (a última mensagem é do cliente há mais de 15 minutos), e a ajuda diz a diferença.
 - No Início do cliente, o destaque "fora do horário" conta conversas (antes contava rodadas e dizia "clientes"), e nunca passa de "Conversas atendidas". Sem período anterior, os dois cartões dizem "Sem período anterior para comparar".
 - Os nomes dizem o que medem: "Primeira resposta (IA ou equipe)" e "Espera pela equipe depois da passagem". "Passadas para a equipe" diz "11 passagens em 5 conversas"; a tabela por dia fala em "Respondidas pela IA"; "Sem identificação" virou "Pelo celular (sem identificar a pessoa)".
-- Na ficha do cliente, o cartão "Próximo passo da equipe" só aparece quando as instruções e a base ainda são as do modelo (ou vazias), e pede "Preencher Serviços e preços" quando o modelo já foi aplicado e faltam os serviços. O telefone do responsável sai de uma fonte só: Dados cadastrais, ou o do formulário de ativação (avisado na tela) quando eles não têm.
+- Para a equipe, o cartão "Próximo passo da equipe" só aparece quando as instruções e a base ainda são as do modelo (ou vazias), e pede "Preencher Serviços e preços" quando o modelo já foi aplicado e faltam os serviços. O telefone do responsável sai de uma fonte só: Dados cadastrais, ou o do formulário de ativação (avisado na tela) quando eles não têm.
 - O que fazer: nada. Se um cliente mostrar "Esperando a equipe" diferente do painel dele, espere até 5 minutos (a lista de Clientes se atualiza nesse intervalo).
 
 ## 2026-11-30 — A IA e o WhatsApp contam a mesma história em todas as telas
@@ -99,7 +106,7 @@
 
 ## 2026-11-29 — Mais de um WhatsApp por cliente
 - Para: equipe e clientes
-- O limite de "Números de WhatsApp" de cada cliente (começa em 1; a equipe ajusta em Acessos do cliente, com motivo) agora vale: no limite, o botão "Conectar outro número" não aparece e o servidor recusa mais um, mesmo pelo endereço. Em Meu WhatsApp, o cliente vê cada número com o estado e o apelido (Recepção, Dra. Ana); abaixo do limite, "Conectar outro número" pede só o apelido e leva ao QR; no limite, aparece "Fale com a gente para liberar mais números".
+- O limite de "Números de WhatsApp" de cada cliente (começa em 1; a equipe ajusta em Acessos do cliente, com motivo) agora vale: no limite, o botão "Conectar outro número" não aparece e o sistema recusa mais um. Em Meu WhatsApp, o cliente vê cada número com o estado e o apelido (Recepção, Dra. Ana); abaixo do limite, "Conectar outro número" pede só o apelido e leva ao QR; no limite, aparece "Fale com a gente para liberar mais números".
 - Configurar a IA, IA (avançado) e Números ignorados ganham a escolha do número: cada número tem a sua configuração, e o botão "Copiar a configuração de outro número" passa a de um para o outro. Conversas, Início e Relatórios mostram a soma de todos os números ("Todos") e deixam escolher um só.
 - O termo de conexão aceito uma vez vale para os números novos. Em Planos e preços, cada plano ganha o preço do número adicional; por enquanto só fica cadastrado, sem cobrança automática.
 - A equipe vê e opera todos os números do cliente na ficha (aba WhatsApp e IA).
@@ -123,7 +130,7 @@
 
 ## 2026-11-29 — Uma página só para o número do WhatsApp
 - Para: clientes e equipe
-- Em "Meu WhatsApp" o cliente continua vendo o estado do número, o código para conectar e o termo; a equipe, na ficha do cliente, abre "WhatsApp e IA" com todas as abas do número, inclusive desconectar, excluir e limites.
+- Em "Meu WhatsApp" o cliente continua vendo o estado do número, o código para conectar e o termo; a equipe abre "WhatsApp e IA" com todas as abas do número, inclusive desconectar, excluir e limites.
 - A lista "IA não responde" ficou igual nos dois lados, com dois tipos: "Não é cliente" (colegas, família, fornecedores; o cliente adiciona e remove) e "Pediu para não ser atendido" (só a equipe bloqueia e desbloqueia).
 - Mudar "IA responde" numa conversa agora exige a permissão das listas, e o contato bloqueado vale com ou sem o nono dígito.
 - O que fazer: nada.
@@ -145,7 +152,7 @@
 ## 2026-11-29 — Conversas, Esperando a equipe e Indicadores
 - Para: clientes e equipe
 - Na ficha de cada cliente, a equipe ganhou as abas "Conversas" (com o filtro "Esperando a equipe") e "Indicadores" (a Visão geral daquele cliente, com a saúde do sistema). Elas abrem um acesso só de leitura ao cliente, registrado na auditoria dele.
-- No menu "Deu Retorno" há agora "Esperando a equipe (todos os clientes)": uma fila só, com o nome do cliente em cada linha e o botão "Abrir", que leva à conversa na ficha do cliente certo. Aparecem só o nome do contato e há quanto tempo ele espera.
+- No menu "Deu Retorno" há agora "Esperando a equipe (todos os clientes)": uma fila só, com o nome do cliente em cada linha e o botão "Abrir", que leva à conversa do cliente certo. Aparecem só o nome do contato e há quanto tempo ele espera.
 - No painel do cliente, "Ver todos os indicadores" (no Início) mostra quando os clientes chamam (dia da semana e hora), as conversas por dia, quanto a IA resolveu sozinha, por que ela passou para a equipe e quanto a equipe demora depois que a IA passa, para hoje, 7 ou 30 dias ou datas à escolha, com download em CSV. O responsável da conta vê também o atendimento de cada pessoa da equipe.
 - O que fazer: nada; a equipe pode usar a fila geral logo cedo para ver quem está esperando em qualquer cliente.
 
@@ -214,7 +221,7 @@
 ## 2026-11-29 — Dados cadastrais do cliente
 - Para: clientes e equipe
 - Em Minha conta, o responsável preenche os dados do negócio, do responsável e da cobrança. O CEP completa o endereço sozinho.
-- A equipe vê os dados na ficha do cliente, com o histórico do que mudou, e um selo "Dados incompletos" na lista e na cobrança.
+- A equipe vê os dados cadastrais do cliente, com o histórico do que mudou, e um selo "Dados incompletos" na lista e na cobrança.
 - O que fazer: pedir ao cliente que complete os dados para a nota fiscal.
 
 ## 2026-11-29 — Configurar a IA por etapas
