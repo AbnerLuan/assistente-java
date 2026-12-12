@@ -93,7 +93,9 @@ class TelefonesEMotivosTest extends BaseDoAtendimento {
 			String motivo = l.get(0).isNull() ? null : l.get(0).asString();
 			boolean automatica = l.get(1).asBoolean();
 			String obtido = transferencias.motivoParaEquipe(motivo, automatica);
-			if (!l.get(2).asString().equals(obtido)) {
+			// Vistoria X15 (CAX15.1): o rótulo de nao_associado trocou "colaborador ou cliente" por "contato" de propósito; o resto segue o Python.
+			String esperado = l.get(2).asString().replace("colaborador ou cliente não associado", "contato não associado");
+			if (!esperado.equals(obtido)) {
 				falhas.add(l.get(0) + "/" + automatica + " -> esperado " + l.get(2) + ", veio " + obtido);
 			}
 		}
