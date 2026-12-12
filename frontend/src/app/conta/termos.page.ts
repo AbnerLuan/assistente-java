@@ -109,7 +109,9 @@ export class TermosPage {
   }
 
   protected aceito(t: TermoVigente): boolean {
-    return this.aceites().some((a) => a.documento === t.documento && a.versao === t.versao);
+    // Como o servidor (RegistroDeAceites.emDia): a vigente aceita, ou uma versão anterior aceita e a vigente não exige novo aceite
+    const doDocumento = this.aceites().filter((a) => a.documento === t.documento);
+    return doDocumento.some((a) => a.versao === t.versao) || (!t.exige_novo_aceite && doDocumento.length > 0);
   }
 
   protected carregar(): void {

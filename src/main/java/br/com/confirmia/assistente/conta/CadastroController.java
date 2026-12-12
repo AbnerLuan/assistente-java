@@ -49,9 +49,10 @@ class CadastroController {
 	private final EnvioDeEmail envio;
 	private final boolean cadastroAberto;
 	private final ConfigDoGoogle google;
+	private final ConfigDaMedicao medicao;
 
 	CadastroController(PreCadastro preCadastro, Verificacao verificacao, RedefinicaoDeSenha redefinicao, ServicoDeToken token, EnvioDeEmail envio,
-			ConfigDoGoogle google, @Value("${assistente.conta.cadastro-aberto:false}") boolean cadastroAberto) {
+			ConfigDoGoogle google, ConfigDaMedicao medicao, @Value("${assistente.conta.cadastro-aberto:false}") boolean cadastroAberto) {
 		this.preCadastro = preCadastro;
 		this.verificacao = verificacao;
 		this.redefinicao = redefinicao;
@@ -59,6 +60,7 @@ class CadastroController {
 		this.envio = envio;
 		this.cadastroAberto = cadastroAberto;
 		this.google = google;
+		this.medicao = medicao;
 	}
 
 	/** O que a tela precisa saber antes de mostrar "Criar conta": nunca {@code 404}. */
@@ -70,6 +72,10 @@ class CadastroController {
 		saida.put("cadastro_aberto", cadastroAberto);
 		saida.put("google", google.disponivel());
 		saida.put("email", envio.ligado());
+		var aMedir = medicao.paraATela();
+		if (aMedir != null) {
+			saida.put("medicao", aMedir);
+		}
 		return saida;
 	}
 

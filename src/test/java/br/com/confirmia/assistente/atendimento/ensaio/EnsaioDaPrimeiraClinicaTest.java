@@ -44,7 +44,8 @@ class EnsaioDaPrimeiraClinicaTest extends BaseDoEnsaio {
 		var aceites = linhas(c.clienteId, "SELECT documento, versao, sha256, origem, evidencia, registrado_por FROM aceite ORDER BY id");
 		assertThat(aceites).hasSize(3);
 		for (var a : aceites) {
-			assertThat(a).containsEntry("versao", "2").containsEntry("origem", "manual").containsEntry("registrado_por", 1L);
+			assertThat(a).containsEntry("versao", "privacidade".equals(a.get("documento")) ? "3" : "2").containsEntry("origem", "manual")
+					.containsEntry("registrado_por", 1L);
 			assertThat(a.get("sha256")).isEqualTo(sha256Do(a.get("documento") + "/2.md"));
 			assertThat((String) a.get("evidencia")).isNotBlank();
 		}
@@ -65,8 +66,8 @@ class EnsaioDaPrimeiraClinicaTest extends BaseDoEnsaio {
 		var aceites = linhas(c.clienteId, "SELECT documento, versao, sha256, origem, usuario_id, ip FROM aceite WHERE origem = 'painel' ORDER BY id");
 		assertThat(aceites).extracting(l -> l.get("documento")).containsExactly("termos-de-uso", "privacidade", "termo-de-risco-da-conexao");
 		for (var a : aceites) {
-			assertThat(a).containsEntry("versao", "2").containsEntry("usuario_id", c.usuarioId);
-			assertThat(a.get("sha256")).isEqualTo(sha256Do(a.get("documento") + "/2.md"));
+			assertThat(a).containsEntry("versao", "privacidade".equals(a.get("documento")) ? "3" : "2").containsEntry("usuario_id", c.usuarioId);
+			assertThat(a.get("sha256")).isEqualTo(sha256Do(a.get("documento") + ("privacidade".equals(a.get("documento")) ? "/3.md" : "/2.md")));
 			assertThat((String) a.get("ip")).isNotBlank();
 		}
 		assertThat(json(httpGet("/api/conta/aceites", c.token))).hasSize(6);

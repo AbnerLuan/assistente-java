@@ -17,13 +17,16 @@ import tools.jackson.databind.JsonNode;
  */
 public record FatosDaCobranca(Assinatura assinatura, List<Pagamento> pagamentos, List<Condicao> condicoes, ZoneId zona) {
 
-	/** A assinatura; os valores das duas versões de preço vêm junto ({@code null} na assinatura antiga da F4, sem versão). */
+	/**
+	 * A assinatura; os valores das duas versões de preço vêm junto ({@code null} na assinatura antiga da F4, sem versão). {@code contaDeTeste}: a equipe marcou a conta como teste (X20): o estado
+	 * fica em teste e nada vence.
+	 */
 	public record Assinatura(long id, long clienteId, String planoCodigo, String planoNome, String periodicidade, String estado,
 			@Nullable OffsetDateTime testeAte,
 			@Nullable String suspensaPor, @Nullable LocalDate cancelarEm, @Nullable OffsetDateTime canceladaEm, @Nullable Long precoId,
 			@Nullable Long reajustePrecoId,
 			@Nullable LocalDate reajusteEm, @Nullable String asaasAssinaturaId, @Nullable String forma, @Nullable Long valorNoAsaasCentavos,
-			@Nullable OffsetDateTime cartaoConfirmadoEm, @Nullable Long precoValor, @Nullable Long reajusteValor) {
+			@Nullable OffsetDateTime cartaoConfirmadoEm, @Nullable Long precoValor, @Nullable Long reajusteValor, boolean contaDeTeste) {
 	}
 
 	/** Uma cobrança. */
@@ -43,7 +46,8 @@ public record FatosDaCobranca(Assinatura assinatura, List<Pagamento> pagamentos,
 				exigir(a, "estado"), instante(a, "teste_ate"), texto(a, "suspensa_por"), data(a, "cancelar_em"), instante(a, "cancelada_em"),
 				longo(a, "preco_id"),
 				longo(a, "reajuste_preco_id"), data(a, "reajuste_em"), texto(a, "asaas_assinatura_id"), texto(a, "forma"), longo(a, "valor_no_asaas_centavos"),
-				instante(a, "cartao_confirmado_em"), longo(a, "preco_valor_centavos"), longo(a, "reajuste_valor_centavos"));
+				instante(a, "cartao_confirmado_em"), longo(a, "preco_valor_centavos"), longo(a, "reajuste_valor_centavos"),
+				a.has("conta_de_teste") && a.get("conta_de_teste").asBoolean(false));
 		var pagamentos = new ArrayList<Pagamento>();
 		for (JsonNode g : json.get("pagamentos")) {
 			pagamentos.add(new Pagamento(g.get("id").asLong(), dataObrigatoria(g, "vencimento"), g.get("valor_centavos").asLong(), exigir(g, "forma"),
@@ -134,7 +138,7 @@ public record FatosDaCobranca(Assinatura assinatura, List<Pagamento> pagamentos,
 		var parcelas = pagamentos.stream().map(p -> new EstadoDaAssinatura.Parcela(p.estado(), p.vencimento())).toList();
 		return new EstadoDaAssinatura.Entrada("cancelada".equals(assinatura.estado()), assinatura.cancelarEm(), "equipe".equals(assinatura.suspensaPor()),
 				fimDoTeste(hoje),
-				cortesiaVigente(hoje), ultimoDiaGratis(hoje), parcelas);
+				cortesiaVigente(hoje), ultimoDiaGratis(hoje), parcelas, assinatura.contaDeTeste());
 	}
 
 	/** O preço da versão de um vencimento: a do reajuste se ele é {@code >= reajuste_em}, senão a da assinatura (D15). Vazio na assinatura sem versão. */

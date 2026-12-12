@@ -498,6 +498,14 @@ Tudo atrás da chave `CADASTRO_ABERTO` (padrão `false`: a produção segue idê
 - `EMAIL_API_KEY` (segredo): a chave do provedor de e-mail (Resend). Sem ela o carteiro fica desligado e o cadastro responde `503 email_indisponivel` (a ativação pela equipe segue com a senha temporária).
 - `CADASTRO_ABERTO`: `true` liga as rotas públicas do cadastro e os links "Criar conta" e "Esqueci a senha" no login.
 - `ENDERECO_PUBLICO_DO_PAINEL`: o endereço dos links dos e-mails (padrão `https://app.deuretorno.com.br`).
+### Medição do cadastro (spec medicao-do-cadastro): variáveis do `.env.atendimento`
+
+Tudo desligado por padrão: sem estas variáveis o painel não carrega script, não faz requisição e não guarda nada. Não são segredos (o navegador precisa dos valores).
+
+- `MEDICAO_UMAMI_ATIVO` (`true` liga), `MEDICAO_UMAMI_SCRIPT_URL` (https, o `script.js` do Umami) e `MEDICAO_UMAMI_WEBSITE_ID` (UUID do site no Umami; o Umami não usa cookies). Ligada sem a URL https ou sem o UUID, continua desligada.
+- `MEDICAO_META_PIXEL_ATIVO` (`true` liga) e `MEDICAO_META_PIXEL_ID` (só dígitos). O pixel só carrega depois do "Aceitar" no aviso de cookies do cadastro.
+- Eventos: `cadastro_criado` e `email_confirmado` (Umami) e `CompleteRegistration` (pixel, ao criar o cadastro). Ligar só no dia de anunciar, com a Política de privacidade já no ar.
+
 - `EMAIL_DA_EQUIPE`: quem recebe os avisos da equipe: cota de e-mails a 80% e, desde a C3, "cadastro enviado" quando um cliente envia o formulário de ativação (o endereço de contato da equipe é daqui, nunca do código). Vazio, esses avisos não saem (a fila de cadastros do painel mostra o cadastro de qualquer jeito).
 - `EMAIL_REMETENTE`, `EMAIL_RESPONDER_PARA`, `EMAIL_URL`, `EMAIL_PROVEDOR`: remetente (domínio verificado no provedor), endereço de resposta, URL da API e provedor (`resend`).
 - Cota do plano grátis: `assistente.email.limite-diario=90` e `assistente.email.limite-mensal=2900` (propriedades; a reserva de 10 por dia fica para os e-mails da operação).

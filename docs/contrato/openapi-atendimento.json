@@ -10154,7 +10154,7 @@
   },
   "/api/conta/config": {
    "get": {
-    "description": "O que a tela precisa saber antes de mostrar o cadastro: cadastro_aberto, google e email. Pública e nunca 404 (spec C, C2, D16).",
+    "description": "O que a tela precisa saber antes de mostrar o cadastro: cadastro_aberto, google e email, mais o bloco opcional medicao (umami: script_url e website_id; meta_pixel: id), que só existe com a medição ligada no servidor (spec medicao-do-cadastro). Pública e nunca 404 (spec C, C2, D16).",
     "operationId": "config_api_conta_config_get",
     "responses": {
      "200": {
@@ -12023,7 +12023,7 @@
   },
   "/api/equipe/cadastros/aprovados": {
    "get": {
-    "description": "Os cadastros aprovados nos últimos 7 dias (os mesmos que a fila conta), os mais recentes primeiro, com aprovado_em e aprovado_por (nome de quem aprovou). Só a sessão da equipe, sem acesso a um cliente (spec K1, G3).",
+    "description": "Os cadastros aprovados nos últimos 7 dias (os mesmos que a fila conta), os mais recentes primeiro, com aprovado_em e aprovado_por (nome de quem aprovou). Só a sessão da equipe, sem acesso a um cliente (spec K1, G3). Spec X, lote 6 (X20): a conta marcada como teste não conta em aprovados_na_semana nem entra na lista.",
     "operationId": "listar_aprovados_api_equipe_cadastros_aprovados_get",
     "parameters": [
      {
@@ -12546,7 +12546,7 @@
   },
   "/api/equipe/suporte/bases-em-bloco-unico": {
    "get": {
-    "description": "A contagem de contas com a base em bloco único (spec U14, a Visão geral da equipe): clientes ativos e suspensos com ao menos um número cuja base é um texto só em \"Outras informações\" (ou acima de 5.000 nessa seção). 200 {total, contas: [{cliente_id, nome, numeros}], clientes_com_falha}, as contas com mais números primeiro; só ids, nomes de cliente e contagens, nunca o texto da base. Nada é migrado: a distribuição nas seções é manual. Só a sessão da equipe, sem acesso a um cliente; só com assistente.suporte.ativo ligado (desligada, 404).",
+    "description": "A contagem de contas com a base em bloco único (spec U14, a Visão geral da equipe): clientes ativos e suspensos com ao menos um número cuja base é um texto só em \"Outras informações\" (ou acima de 5.000 nessa seção). 200 {total, contas: [{cliente_id, nome, numeros}], clientes_com_falha}, as contas com mais números primeiro; só ids, nomes de cliente e contagens, nunca o texto da base. Nada é migrado: a distribuição nas seções é manual. Só a sessão da equipe, sem acesso a um cliente; só com assistente.suporte.ativo ligado (desligada, 404). Spec X, lote 6 (X20): a conta marcada como teste fica fora de total e contas.",
     "operationId": "bases_em_bloco_unico_api_equipe_suporte_bases_em_bloco_unico_get",
     "parameters": [
      {
@@ -12575,7 +12575,7 @@
   },
   "/api/equipe/suporte/clientes": {
    "get": {
-    "description": "A lista de clientes da equipe na ordem de atenção, lida da fotografia dos clientes (spec Suporte, S1): situação, assinatura, números, última mensagem recebida, falhas, custo de IA do mês e dia do teste (esperando_agora é a conversa passada para a equipe e sem resposta dela; sem_resposta_agora é outro indicador, spec U5 lote 4, U9), com o selo de atenção de cada um. Só a sessão da equipe, sem acesso a um cliente; só com assistente.suporte.ativo ligado (desligada, 404).",
+    "description": "A lista de clientes da equipe na ordem de atenção, lida da fotografia dos clientes (spec Suporte, S1): situação, assinatura, números, última mensagem recebida, falhas, custo de IA do mês e dia do teste (esperando_agora é a conversa passada para a equipe e sem resposta dela; sem_resposta_agora é outro indicador, spec U5 lote 4, U9), com o selo de atenção de cada um. Só a sessão da equipe, sem acesso a um cliente; só com assistente.suporte.ativo ligado (desligada, 404). Spec X, lote 6 (X20): cada item traz conta_de_teste; na conta marcada inicio_do_teste e dia_do_teste vão nulos (o período de teste não corre) e os selos de atenção continuam.",
     "operationId": "listar_clientes_do_suporte_api_equipe_suporte_clientes_get",
     "parameters": [
      {
@@ -12636,7 +12636,7 @@
   },
   "/api/equipe/suporte/clientes/{id}": {
    "get": {
-    "description": "A ficha do cliente para a equipe (spec Suporte, S2): conta, assinatura com as cobranças, a fotografia (números, limites), os avisos de limite do mês, os acessos da equipe (as aberturas seguidas da mesma pessoa, no mesmo modo e com o mesmo motivo, a até 15 minutos uma da outra, vêm numa linha só: membro, modo, motivo, aberto_em, fim, aberturas e situacao aberto, encerrado ou vencido; spec U5, U7) e o suporte (minutos do mês e últimos atendimentos), mais o cadastro (clínica, responsável com nome, e-mail, o WhatsApp do formulário e telefone com telefone_origem: dados_cadastrais, ou formulario quando os dados não têm; só para exibir, nada é copiado para o banco; quem aprovou) e o proximo_passo da equipe (spec K1; aplicar_modelo ou preencher_servicos, U13). resumo traz esperando_agora e sem_resposta_agora (U9). bases_em_bloco_unico (U14) lista os números (numero_id, apelido) cuja base ainda é um texto só em \"Outras informações\" (ou acima de 5.000 nessa seção): a tela avisa \"Base em bloco único: distribuir nas seções\"; só id e apelido, nunca o texto. Tudo da camada da equipe: abrir a ficha não é acesso ao cliente. Só a sessão da equipe, sem acesso a um cliente; 404 com assistente.suporte.ativo desligado. Spec X, lote 2 (DXL2.3): ativacao é a lista das seis etapas da ativação [{etapa, estado, marcada_para?}] do cadastro aprovado (nulo antes disso).",
+    "description": "A ficha do cliente para a equipe (spec Suporte, S2): conta, assinatura com as cobranças, a fotografia (números, limites), os avisos de limite do mês, os acessos da equipe (as aberturas seguidas da mesma pessoa, no mesmo modo e com o mesmo motivo, a até 15 minutos uma da outra, vêm numa linha só: membro, modo, motivo, aberto_em, fim, aberturas e situacao aberto, encerrado ou vencido; spec U5, U7) e o suporte (minutos do mês e últimos atendimentos), mais o cadastro (clínica, responsável com nome, e-mail, o WhatsApp do formulário e telefone com telefone_origem: dados_cadastrais, ou formulario quando os dados não têm; só para exibir, nada é copiado para o banco; quem aprovou) e o proximo_passo da equipe (spec K1; aplicar_modelo ou preencher_servicos, U13). resumo traz esperando_agora e sem_resposta_agora (U9). bases_em_bloco_unico (U14) lista os números (numero_id, apelido) cuja base ainda é um texto só em \"Outras informações\" (ou acima de 5.000 nessa seção): a tela avisa \"Base em bloco único: distribuir nas seções\"; só id e apelido, nunca o texto. Tudo da camada da equipe: abrir a ficha não é acesso ao cliente. Só a sessão da equipe, sem acesso a um cliente; 404 com assistente.suporte.ativo desligado. Spec X, lote 2 (DXL2.3): ativacao é a lista das seis etapas da ativação [{etapa, estado, marcada_para?}] do cadastro aprovado (nulo antes disso). Spec X, lote 6 (X20): cliente.conta_de_teste e cliente.conta_de_teste_marca ({marcada, motivo, em, por} da última mudança, ou null se nunca foi marcada); na conta marcada o resumo vem sem inicio_do_teste e dia_do_teste.",
     "operationId": "ficha_do_cliente_api_equipe_suporte_clientes__id__get",
     "parameters": [
      {
@@ -12872,9 +12872,83 @@
     "summary": "Marcar Etapa Da Ativacao"
    }
   },
+  "/api/equipe/clientes/{id}/conta-de-teste": {
+   "put": {
+    "description": "Spec X, lote 6 (DX20.3): a equipe marca ou tira a marca de conta de teste do cliente. Corpo: conta_de_teste (true marca, false tira) e motivo (3 a 500 caracteres, obrigatório). A marca tira a conta dos totais (bases em bloco único, aprovados na semana) e do relógio do período de teste (sem dia do teste, sem aviso, bloqueio nem e-mail de fim de teste), mas nunca desliga função. Idempotente: repetir o estado atual responde 200 e não grava histórico novo; cada mudança grava quem, quando e o motivo na camada da equipe. Responde {conta_de_teste, marca: {marcada, motivo, em, por} ou null}. Só a sessão da equipe, sem acesso a um cliente (403 master); 404 se o cliente não existe ou não tem ativação (o da instalação). O cliente nunca recebe a marca.",
+    "operationId": "marcar_conta_de_teste_api_equipe_clientes__id__conta_de_teste_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "conta_de_teste": {
+          "type": "boolean"
+         },
+         "motivo": {
+          "maxLength": 500,
+          "minLength": 3,
+          "type": "string"
+         }
+        },
+        "required": [
+         "conta_de_teste",
+         "motivo"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Marcar Conta De Teste"
+   }
+  },
   "/api/equipe/esperando": {
    "get": {
-    "description": "A fila única \"Esperando a equipe\" de todos os clientes (spec O, O4): conversas que a IA passou para a equipe e ainda não foram respondidas, a espera maior primeiro, com o nome do cliente em cada linha. Só contagens e nomes de contato (nunca texto de mensagem, telefone ou jid); fora os contatos ignorados e bloqueados. Só o membro da equipe na instalação dele (403 \"master\" aos demais).",
+    "description": "A fila única \"Esperando a equipe\" de todos os clientes (spec O, O4): conversas que a IA passou para a equipe e ainda não foram respondidas, a espera maior primeiro, com o nome do cliente em cada linha. Só contagens e nomes de contato (nunca texto de mensagem, telefone ou jid); fora os contatos ignorados e bloqueados. Só o membro da equipe na instalação dele (403 \"master\" aos demais). Spec X, lote 6 (X20): a conta marcada como teste continua na fila e no total (é trabalho a fazer).",
     "operationId": "esperando_de_todos_os_clientes_api_equipe_esperando_get",
     "parameters": [
      {
@@ -14923,7 +14997,7 @@
   },
   "/api/equipe/clientes/{id}/cobranca": {
    "get": {
-    "description": "A assinatura do cliente, as condições, as cobranças e os eventos (spec A, D21).",
+    "description": "A assinatura do cliente, as condições, as cobranças e os eventos (spec A, D21). Spec X, lote 6 (X20): assinatura.conta_de_teste; na conta marcada o estado calculado é sempre teste (salvo cancelada ou suspensa pela equipe) e não há atraso.",
     "operationId": "ficha_da_cobranca_api_equipe_clientes__id__cobranca_get",
     "parameters": [
      {
@@ -15772,7 +15846,7 @@
   },
   "/api/conta/cobranca": {
    "get": {
-    "description": "O que o cliente vê da própria cobrança: a faixa para todos, o resto só para o responsável (spec A, D19). Spec X, lote 2 (DXL2.6): para o responsável (e para a equipe no Ver como, só leitura) vem também cobranca_ativa (booleano: a assinatura está ligada no Asaas; o id nunca sai). Com false, proximo_vencimento é só um cálculo e a tela não o mostra como cobrança marcada.",
+    "description": "O que o cliente vê da própria cobrança: a faixa para todos, o resto só para o responsável (spec A, D19). Spec X, lote 2 (DXL2.6): para o responsável (e para a equipe no Ver como, só leitura) vem também cobranca_ativa (booleano: a assinatura está ligada no Asaas; o id nunca sai). Com false, proximo_vencimento é só um cálculo e a tela não o mostra como cobrança marcada. Spec X, lote 6 (X20): a conta que a equipe marcou como teste recebe teste_ate nulo, dias_de_atraso 0 e suspensao_em nulo; a marca em si nunca é devolvida ao cliente.",
     "operationId": "cobranca_do_cliente_api_conta_cobranca_get",
     "parameters": [
      {

@@ -7,6 +7,18 @@
 - Em Planos e preços dá para cadastrar o anual parcelado no cartão ao lado do preço à vista (só cadastro: a cobrança parcelada ainda não existe). A conta de demonstração abre direto e não aparece como "Sem assinatura". Em Logs, a linha inteira abre o registro.
 - O que fazer: conferir os números e os planos com anual no cartão em Planos e preços.
 
+## 2026-12-12 — Conta de teste na ficha do cliente
+- Para: equipe
+- Na ficha do cliente há um cartão "Conta de teste": a equipe marca (ou tira a marca) informando o motivo, que fica registrado com quem marcou e quando. A conta marcada ganha o selo "Conta de teste" na lista e na ficha, só para a equipe.
+- Ela sai dos totais (a contagem de bases em bloco único e os aprovados da semana; a fila "Esperando a equipe" continua mostrando a conta, porque é trabalho a fazer) e o período de teste dela não conta nem vence: sem "Dia N de 30", sem aviso, bloqueio ou e-mail de fim de teste.
+- A conta marcada continua funcionando normalmente: WhatsApp, IA, agenda, painel, envios e relatórios. O cliente não vê a marca.
+- O que fazer: equipe, marcar as contas de demonstração e a conta de teste da Plena Saúde pela ficha, depois da atualização.
+
+## 2026-12-12 — Medição do cadastro pronta, desligada
+- Para: equipe
+- O cadastro e a confirmação do e-mail já sabem medir "criou a conta" e "confirmou o e-mail" (Umami, sem cookies) e "cadastro concluído" (pixel da Meta, só depois do "Aceitar" num aviso de cookies), com a origem do anúncio ou do link. As duas ferramentas estão desligadas: nada é carregado enquanto não forem ligadas na VPS. A Política de privacidade passou a descrever a medição e o aviso de cookies.
+- O que fazer: ligar só no dia de anunciar (variáveis em deploy/vps/README.md) e conferir os eventos no Umami e no gerenciador de eventos da Meta.
+
 ## 2026-12-08 — O estado da IA diz a mesma coisa em todas as telas
 - Para: clientes e equipe
 - Início, Meu WhatsApp e Configurar a IA passam a dizer a mesma frase para o mesmo estado: "Não: a IA está pausada" e "Não: a IA sugere, a equipe acompanha". Na lista de conversas, o número acompanhado mostra "A IA sugere, a equipe acompanha" em vez de "IA pausada". Em Configurar a IA, a escolha se chama "IA pausada" e a frase do estado aparece no topo de "Como a IA responde".
@@ -14,7 +26,6 @@
 - "Passadas para a equipe" passa a contar só quando a IA ou o sistema passa a conversa; quando a equipe escreve ou assume por conta própria, não conta (a Visão geral mostra essa parte à parte). Com a IA pausada o período inteiro, o cartão mostra 0 e "A IA esteve pausada neste período".
 - O Início ganhou o título "Atendidas fora do horário" no destaque e o link "Ver o relatório do mês". Os Indicadores mostram "Voltaram depois da retomada" e "Avaliações marcadas". A Agenda marca os dias sem expediente como "Fechado" e não estica mais a grade por causa deles. O botão Salvar de Configurar a IA só habilita quando há alteração e fica desabilitado na visualização só de leitura.
 - O que fazer: nada.
-
 
 ## 2026-12-07 — Acompanhe a configuração do seu atendimento
 - Para: clientes e equipe

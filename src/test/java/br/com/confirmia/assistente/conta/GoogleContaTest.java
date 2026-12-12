@@ -257,9 +257,9 @@ class GoogleContaTest extends BaseDoGoogle {
 		String codigo = codigoDeTroca(entrarComGoogle("sub-nova", "nova@clinica.com.br"));
 		for (List<java.util.Map<String, String>> ruim : List.of(
 				List.of(java.util.Map.of("documento", "termos-de-uso", "versao", "2")),
-				List.of(java.util.Map.of("documento", "termos-de-uso", "versao", "9"), java.util.Map.of("documento", "privacidade", "versao", "2")),
+				List.of(java.util.Map.of("documento", "termos-de-uso", "versao", "9"), java.util.Map.of("documento", "privacidade", "versao", "3")),
 				List.of(java.util.Map.of("documento", "termos-de-uso", "versao", "2"), java.util.Map.of("documento", "termos-de-uso", "versao", "2"),
-						java.util.Map.of("documento", "privacidade", "versao", "2")))) {
+						java.util.Map.of("documento", "privacidade", "versao", "3")))) {
 			assertThat(status(trocar(codigo, ruim))).isEqualTo(422);
 		}
 		assertThat(clientesPendentes()).isZero();

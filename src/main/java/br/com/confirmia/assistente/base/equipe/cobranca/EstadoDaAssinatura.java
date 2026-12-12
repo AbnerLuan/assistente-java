@@ -47,11 +47,19 @@ public final class EstadoDaAssinatura {
 
 	/**
 	 * Os fatos. {@code fimDoTeste}: o maior entre o {@code teste_ate} e o fim de um teste estendido vigente. {@code ultimoDiaGratis}: o último dia sem cobrança (o fim do teste ou o da
-	 * última cortesia, o que for maior; a cortesia encerrada vale até o dia em que foi encerrada). {@code cortesiaVigente}: a condição cortesia vale hoje.
+	 * última cortesia, o que for maior; a cortesia encerrada vale até o dia em que foi encerrada). {@code cortesiaVigente}: a condição cortesia vale hoje. {@code contaDeTeste}: a equipe marcou a
+	 * conta como teste (spec X, lote 6): o estado é sempre {@code teste}, salvo cancelada ou suspensa pela equipe.
 	 */
 	public record Entrada(boolean canceladaGravada, @Nullable LocalDate cancelarEm, boolean suspensaPelaEquipe, @Nullable LocalDate fimDoTeste,
 			boolean cortesiaVigente,
-			@Nullable LocalDate ultimoDiaGratis, List<Parcela> cobrancas) {
+			@Nullable LocalDate ultimoDiaGratis, List<Parcela> cobrancas, boolean contaDeTeste) {
+
+		/** Sem a marca de conta de teste (a conta comum). */
+		public Entrada(boolean canceladaGravada, @Nullable LocalDate cancelarEm, boolean suspensaPelaEquipe, @Nullable LocalDate fimDoTeste,
+				boolean cortesiaVigente,
+				@Nullable LocalDate ultimoDiaGratis, List<Parcela> cobrancas) {
+			this(canceladaGravada, cancelarEm, suspensaPelaEquipe, fimDoTeste, cortesiaVigente, ultimoDiaGratis, cobrancas, false);
+		}
 	}
 
 	/** O estado e os dias de atraso (0 sem atraso). */
@@ -67,6 +75,10 @@ public final class EstadoDaAssinatura {
 		}
 		if (fatos.suspensaPelaEquipe()) {
 			return new Resultado(Estado.SUSPENSA, 0);
+		}
+		if (fatos.contaDeTeste()) {
+			// X20: a conta de teste não vence nem atrasa: o período de teste não corre (cancelada e suspensa pela equipe, acima, continuam valendo)
+			return new Resultado(Estado.TESTE, 0);
 		}
 		boolean noTeste = fatos.fimDoTeste() != null && !hoje.isAfter(fatos.fimDoTeste());
 		if (fatos.cortesiaVigente()) {

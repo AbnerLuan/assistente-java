@@ -119,7 +119,8 @@ public class ReguaDaCobranca implements SmartLifecycle {
 	/** O aviso à equipe 3 dias antes do fim de um teste sem cobrança nem cortesia (D16): uma vez por assinatura, marcado como evento. */
 	private void avisarFimDoTeste(long clienteId, long assinaturaId) {
 		var f = ContextoDoCliente.naCamadaDaEquipe(() -> repositorio.fatos(clienteId));
-		if (f == null || f.assinatura().id() != assinaturaId || !"teste".equals(f.assinatura().estado())) {
+		// Conta de teste (X20): o teste não corre, então não há fim para avisar
+		if (f == null || f.assinatura().id() != assinaturaId || !"teste".equals(f.assinatura().estado()) || f.assinatura().contaDeTeste()) {
 			return;
 		}
 		LocalDate hoje = cobranca.hoje();

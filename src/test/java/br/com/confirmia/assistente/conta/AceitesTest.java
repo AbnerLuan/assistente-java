@@ -39,8 +39,9 @@ class AceitesTest extends BaseDaConta {
 				"termo-de-risco-da-conexao");
 		for (var d : lista) {
 			assertThat(d.propertyNames()).containsExactly("documento", "titulo", "versao", "sha256", "exige_novo_aceite");
-			assertThat(d.get("versao").asString()).isEqualTo("2");
-			assertThat(d.get("sha256").asString()).isEqualTo(sha256Do(d.get("documento").asString() + "/2.md"));
+			assertThat(d.get("versao").asString()).isEqualTo("privacidade".equals(d.get("documento").asString()) ? "3" : "2");
+			assertThat(d.get("sha256").asString())
+					.isEqualTo(sha256Do(d.get("documento").asString() + ("privacidade".equals(d.get("documento").asString()) ? "/3.md" : "/2.md")));
 			assertThat(d.get("exige_novo_aceite").asBoolean()).isFalse();
 		}
 	}
@@ -114,7 +115,7 @@ class AceitesTest extends BaseDaConta {
 		String token = tokenDoUsuarioNoCliente(a.usuarioId());
 		assertThat(corpo(obter("/api/conta/aceites", token))).isEmpty();
 		var r = enviar("POST", "/api/conta/aceites", token, json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "2"),
-				Map.of("documento", "privacidade", "versao", "2"))), Map.of("User-Agent", AGENTE));
+				Map.of("documento", "privacidade", "versao", "3"))), Map.of("User-Agent", AGENTE));
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
 		var linhas = linhasNoCliente(a.clienteId(),
 				"SELECT usuario_id, documento, versao, sha256, aceito_em IS NOT NULL AS tem_data, ip, agente, origem, evidencia, "
