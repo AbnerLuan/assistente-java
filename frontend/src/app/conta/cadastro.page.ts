@@ -15,6 +15,8 @@ import { RouterLink } from '@angular/router';
 import { MolduraDeEntrada } from '../shared/entrada/moldura-de-entrada';
 import { PassosDoCadastro } from '../shared/entrada/passos-do-cadastro';
 import { TermoVigente } from '../core/api';
+import { MedicaoService } from '../core/medicao.service';
+import { AvisoDeCookies } from './aviso-de-cookies';
 import { BotaoDoGoogle } from './botao-do-google';
 import { ContaService } from './conta.service';
 
@@ -28,7 +30,7 @@ const ICONE_ERRO = 'M12 7.5v5.5M12 16.5v.5';
 // A resposta é sempre a mesma (202), exista o e-mail ou não: a tela nunca diz que um e-mail já tem conta.
 @Component({
   selector: 'app-cadastro-page',
-  imports: [MolduraDeEntrada, PassosDoCadastro, BotaoDoGoogle, RouterLink],
+  imports: [MolduraDeEntrada, PassosDoCadastro, BotaoDoGoogle, RouterLink, AvisoDeCookies],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .cadastro__envelope {
@@ -195,11 +197,13 @@ const ICONE_ERRO = 'M12 7.5v5.5M12 16.5v.5';
         </p>
         <app-passos-do-cadastro />
       }
+      <app-aviso-de-cookies />
     </app-moldura-de-entrada>
   `,
 })
 export class CadastroPage {
   private readonly conta = inject(ContaService);
+  private readonly medicao = inject(MedicaoService);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly iconeErro = ICONE_ERRO;
@@ -240,6 +244,8 @@ export class CadastroPage {
   protected readonly politica = computed(() => this.termos().find((t) => t.documento === DO_CADASTRO[1]) ?? null);
 
   constructor() {
+    // A origem do acesso que o site repassa na URL (utm_*, fbclid, gclid, origem, ref); só em memória até o cadastro sair
+    this.medicao.capturarOrigem();
     // As versões vigentes dos termos; se a consulta falha, a frase fica sem os links (o aceite de verdade é na tela do link)
     this.conta.termos().subscribe({ next: (t) => this.termos.set(t), error: () => this.termos.set([]) });
     this.destroyRef.onDestroy(() => this.pararRelogio());
@@ -276,6 +282,7 @@ export class CadastroPage {
       })
       .subscribe({
         next: () => {
+          this.medicao.registrar('cadastro_criado');
           this.enviando.set(false);
           this.emailEnviado.set(this.email().trim());
           this.enviado.set(true);

@@ -61,7 +61,7 @@ class PublicacaoDosTermosTest {
 	void cau1_1_documento_vigente_sem_nota_interna_sem_link_do_cofre_e_sem_cabecalho_do_cofre() {
 		assertThat(real().vigentes()).hasSize(6);
 		for (var d : real().vigentes()) {
-			assertThat(d.versao()).as(d.codigo()).isEqualTo("2");
+			assertThat(d.versao()).as(d.codigo()).isEqualTo("privacidade".equals(d.codigo()) ? "3" : "2");
 			assertThat(problemas(real().texto(d.codigo(), d.versao()).orElseThrow(), false)).as(d.codigo()).isEmpty();
 		}
 	}

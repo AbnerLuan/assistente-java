@@ -47,7 +47,9 @@ class MapaDeVariaveisTest {
 			// spec A, cobrança: o modo da régua, as chaves do Asaas e do webhook, a URL e os dois segredos (a chave da API e o token do webhook nunca vão a log, resposta, prompt ou banco)
 			"COBRANCA_REGUA_MODO", "ASAAS_ATIVO", "ASAAS_URL", "ASAAS_WEBHOOK_ATIVO", "ASAAS_API_KEY", "ASAAS_WEBHOOK_TOKEN",
 			// spec AG1: a chave geral da agenda (padrão desligada)
-			"AGENDA_ATIVO");
+			"AGENDA_ATIVO",
+			// spec medicao-do-cadastro: a medição do cadastro (Umami e pixel da Meta, desligados por padrão). Nenhuma é segredo: o navegador precisa da URL do script, do id do site e do id do pixel
+			"MEDICAO_UMAMI_ATIVO", "MEDICAO_UMAMI_SCRIPT_URL", "MEDICAO_UMAMI_WEBSITE_ID", "MEDICAO_META_PIXEL_ATIVO", "MEDICAO_META_PIXEL_ID");
 	/** Do processo ou da imagem, sem leitura no codigo. */
 	private static final Set<String> DA_IMAGEM = Set.of("TZ", "SERVER_PORT");
 

@@ -10154,7 +10154,7 @@
   },
   "/api/conta/config": {
    "get": {
-    "description": "O que a tela precisa saber antes de mostrar o cadastro: cadastro_aberto, google e email. Pública e nunca 404 (spec C, C2, D16).",
+    "description": "O que a tela precisa saber antes de mostrar o cadastro: cadastro_aberto, google e email, mais o bloco opcional medicao (umami: script_url e website_id; meta_pixel: id), que só existe com a medição ligada no servidor (spec medicao-do-cadastro). Pública e nunca 404 (spec C, C2, D16).",
     "operationId": "config_api_conta_config_get",
     "responses": {
      "200": {

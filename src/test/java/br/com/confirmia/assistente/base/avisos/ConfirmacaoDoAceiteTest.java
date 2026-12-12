@@ -57,10 +57,10 @@ class ConfirmacaoDoAceiteTest extends BaseDosAvisos {
 		assertThat(email.para()).isEqualTo("ana@clinica.exemplo.test");
 		long primeiro = contar("SELECT min(id) FROM aceite");
 		assertThat(email.chaveDeIdempotencia()).isEqualTo("aceite:" + primeiro);
-		assertThat(email.texto()).contains("Termos de uso, versão 2").contains("Política de privacidade, versão 2")
+		assertThat(email.texto()).contains("Termos de uso, versão 2").contains("Política de privacidade, versão 3")
 				.contains("https://app.deuretorno.com.br/api/conta/termos/termos-de-uso/2")
-				.contains("https://app.deuretorno.com.br/api/conta/termos/privacidade/2");
-		assertThat(email.html()).contains("/api/conta/termos/privacidade/2");
+				.contains("https://app.deuretorno.com.br/api/conta/termos/privacidade/3");
+		assertThat(email.html()).contains("/api/conta/termos/privacidade/3");
 	}
 
 	@Test

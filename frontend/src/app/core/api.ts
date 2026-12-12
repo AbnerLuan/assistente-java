@@ -1306,6 +1306,13 @@ export interface ConfigDaConta {
   cadastro_aberto: boolean;
   google: boolean;
   email: boolean;
+  // Spec medicao-do-cadastro: só vem com o Umami e/ou o pixel da Meta ligados no servidor
+  medicao?: ConfigDaMedicao;
+}
+
+export interface ConfigDaMedicao {
+  umami?: { script_url: string; website_id: string };
+  meta_pixel?: { id: string };
 }
 
 export interface CadastroIn {

@@ -347,10 +347,10 @@ class CadastroPorEmailTest extends BaseDoCadastro {
 		cadastrar("a@clinica.com.br");
 		String token = carteiro.tokenDoUltimo();
 		var semPrivacidade = List.of(Map.of("documento", "termos-de-uso", "versao", "2"));
-		var versaoAntiga = List.of(Map.of("documento", "termos-de-uso", "versao", "0"), Map.of("documento", "privacidade", "versao", "2"));
+		var versaoAntiga = List.of(Map.of("documento", "termos-de-uso", "versao", "0"), Map.of("documento", "privacidade", "versao", "3"));
 		var repetido = List.of(Map.of("documento", "termos-de-uso", "versao", "2"), Map.of("documento", "termos-de-uso", "versao", "2"),
-				Map.of("documento", "privacidade", "versao", "2"));
-		var deOutroDocumento = List.of(Map.of("documento", "termos-de-uso", "versao", "2"), Map.of("documento", "privacidade", "versao", "2"),
+				Map.of("documento", "privacidade", "versao", "3"));
+		var deOutroDocumento = List.of(Map.of("documento", "termos-de-uso", "versao", "2"), Map.of("documento", "privacidade", "versao", "3"),
 				Map.of("documento", "contrato-de-servico", "versao", "2"));
 		for (var aceites : List.of(List.of(), semPrivacidade, versaoAntiga, repetido, deOutroDocumento)) {
 			var r = enviar("POST", "/api/conta/verificar", null, json("token", token, "senha", SENHA, "aceites", aceites));

@@ -4,6 +4,8 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { MolduraDeEntrada } from '../shared/entrada/moldura-de-entrada';
 import { TermoVigente } from '../core/api';
+import { MedicaoService } from '../core/medicao.service';
+import { AvisoDeCookies } from './aviso-de-cookies';
 import { ContaService } from './conta.service';
 import { lerTokenDoLink } from './hash-do-link';
 
@@ -14,7 +16,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // e-mail no cadastro. O token sai da barra de endereço na hora e vai por POST.
 @Component({
   selector: 'app-verificar-page',
-  imports: [MolduraDeEntrada, RouterLink],
+  imports: [MolduraDeEntrada, RouterLink, AvisoDeCookies],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .verificar__aceite {
@@ -111,12 +113,14 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
           <button class="dr-botao" type="submit" [disabled]="enviando()" [attr.aria-busy]="enviando() ? 'true' : null">Confirmar e entrar</button>
         </form>
       }
+      <app-aviso-de-cookies />
     </app-moldura-de-entrada>
   `,
 })
 export class VerificarPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly medicao = inject(MedicaoService);
   private readonly token: string | null = lerTokenDoLink(inject(DOCUMENT));
   protected readonly senha = signal('');
   protected readonly confirmar = signal('');
@@ -209,7 +213,10 @@ export class VerificarPage {
     this.erro.set(null);
     const aceites = this.termosDoCadastro().map((t) => ({ documento: t.documento, versao: t.versao }));
     this.auth.verificarEmail(this.token, this.senha(), aceites).subscribe({
-      next: () => void this.router.navigateByUrl('/conta/aguardando'),
+      next: () => {
+        this.medicao.registrar('email_confirmado');
+        void this.router.navigateByUrl('/conta/aguardando');
+      },
       error: (e: unknown) => {
         this.enviando.set(false);
         if (e instanceof HttpErrorResponse && e.status === 410) this.vencido.set(true);
