@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -19,9 +20,9 @@ public class ConfigDaMedicao {
 	private static final Pattern UUID = Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
 	private static final Pattern DIGITOS = Pattern.compile("\\d{5,20}");
 
-	private final String umamiUrl;
-	private final String umamiSite;
-	private final String pixel;
+	private final @Nullable String umamiUrl;
+	private final @Nullable String umamiSite;
+	private final @Nullable String pixel;
 
 	ConfigDaMedicao(@Value("${assistente.medicao.umami.ativo:false}") boolean umamiAtivo,
 			@Value("${assistente.medicao.umami.script-src:}") String umamiScriptUrl,
@@ -46,16 +47,20 @@ public class ConfigDaMedicao {
 	}
 
 	/** O bloco {@code medicao} da config pública; {@code null} quando as duas ferramentas estão desligadas. */
+	@Nullable
 	Map<String, Object> paraATela() {
 		if (umamiUrl == null && pixel == null) {
 			return null;
 		}
 		var saida = new LinkedHashMap<String, Object>();
-		if (umamiUrl != null) {
-			saida.put("umami", Map.of("script_url", umamiUrl, "website_id", umamiSite));
+		var url = umamiUrl;
+		var site = umamiSite;
+		if (url != null && site != null) {
+			saida.put("umami", Map.of("script_url", url, "website_id", site));
 		}
-		if (pixel != null) {
-			saida.put("meta_pixel", Map.of("id", pixel));
+		var id = pixel;
+		if (id != null) {
+			saida.put("meta_pixel", Map.of("id", id));
 		}
 		return saida;
 	}
