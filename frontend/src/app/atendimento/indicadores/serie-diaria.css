@@ -71,13 +71,14 @@
   background-color: var(--otz-color-chart-1);
 }
 
-/* Pela equipe é azul e "sem resposta" é a vermelha: a cor de erro do tema fica só para o que é problema (spec X, lote 4, X14). */
+/* A cor segue o significado, não a posição na paleta (que muda de tema para tema): pela equipe é a cor de informação (azul) e "sem resposta" é a cor de erro do tema,
+   a única série que é problema (spec X, lote 4, X14). */
 .serie__parte--2 {
-  background-color: var(--otz-color-chart-3);
+  background-color: var(--otz-color-feedback-info-border);
 }
 
 .serie__parte--3 {
-  background-color: var(--otz-color-chart-2);
+  background-color: var(--otz-color-feedback-error-border);
 }
 
 .serie__eixo {
@@ -92,6 +93,11 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* De 11 a 14 dias os dias ficam estreitos a 390 px: a fonte do eixo encolhe um pouco para os números nunca se encostarem */
+.serie__eixo--denso {
+  font-size: calc(var(--otz-font-size-xs) * 0.85);
 }
 
 .serie__eixo-dia {

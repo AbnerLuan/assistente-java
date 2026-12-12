@@ -198,7 +198,7 @@ const INTERVALO_DA_LISTA_MS = 15_000;
                 @if (n.ativo) {
                   <span class="otz-tag otz-tag--concluido otz-tag--pequena" data-ativo>Ativo</span>
                 } @else {
-                  <span class="otz-tag otz-tag--pequena" data-inativo><i class="pi pi-pause" aria-hidden="true"></i>Inativo</span>
+                  <span class="otz-tag otz-tag--pequena" data-inativo><i class="pi pi-pause" aria-hidden="true"></i>Desativado</span>
                 }
               }
             </div>

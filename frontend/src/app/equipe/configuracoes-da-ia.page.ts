@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 import { Ajuda } from '../shared/ajuda/ajuda';
 import { cotacaoDoDolar, dataHoraSp } from '../shared/formatos-da-equipe';
 import { plural } from '../atendimento/indicadores/formato';
-import { dolarDoTexto, emDolar, limitesLegiveis, padraoLegivel, rotuloDoAjuste, textoEmReais } from './ajustes-em-reais';
+import { dolarDoTexto, emDolar, erroDoCampoNumerico, limitesLegiveis, padraoLegivel, rotuloDoAjuste, textoEmReais } from './ajustes-em-reais';
 import { ConfirmacaoComMotivo } from './confirmacao-com-motivo';
 import { FRASES, erroDaIa } from './erros-da-ia';
 import { RegrasDaAgendaAba } from './regras-da-agenda.aba';
@@ -366,7 +366,10 @@ function copiar(m: ModeloEmEdicao): ModeloEmEdicao {
                     }
                   </select>
                 } @else {
-                  <input class="otz-campo__controle" [id]="'ia-ajp-' + c.chave" [attr.data-ajuste]="c.chave" inputmode="decimal" [value]="valorNaTela('padrao', c)" (input)="mudarCampo('padrao', c, valorDe($event))" />
+                  <input class="otz-campo__controle" [id]="'ia-ajp-' + c.chave" [attr.data-ajuste]="c.chave" inputmode="decimal" [value]="valorNaTela('padrao', c)" [attr.aria-invalid]="erroDoAjuste(c.chave) ? 'true' : null" [attr.aria-describedby]="erroDoAjuste(c.chave) ? 'ia-ajp-erro-' + c.chave : null" (input)="mudarCampo('padrao', c, valorDe($event))" />
+                  @if (erroDoAjuste(c.chave); as e) {
+                    <p class="otz-campo__erro" role="alert" [id]="'ia-ajp-erro-' + c.chave" [attr.data-erro-ajuste]="c.chave">{{ e }}</p>
+                  }
                 }
                 <span class="otz-kpi__referencia" [attr.data-explicacao]="c.chave">{{ c.explicacao }} Padrão de fábrica: {{ padraoDeFabrica(c) }}.@if (limitesDe(c); as l) { {{ l }} }</span>
               </div>
@@ -705,6 +708,7 @@ export class ConfiguracoesDaIaPage {
       next: (a) => {
         this.ajustes.set(a);
         this.padroes.set({ ...a.valores });
+        this.digitadosDosPadroes.set({});
       },
       error: this.falha,
     });
@@ -715,6 +719,8 @@ export class ConfiguracoesDaIaPage {
   }
 
   protected padraoDeFabrica(c: CampoDeAjuste): string {
+    // O modelo aparece pelo nome ("Claude Sonnet 5"), não pelo id; sem o nome na lista, o id
+    if (c.tipo === 'modelo') return this.ajustes()?.modelos.find((m) => m.id === c.padrao)?.nome ?? String(c.padrao);
     return padraoLegivel(c, this.cotacao);
   }
 
@@ -737,7 +743,25 @@ export class ConfiguracoesDaIaPage {
     return esperado === null ? '' : textoEmReais(esperado, this.cotacao);
   }
 
+  // O que foi digitado nos campos numéricos dos ajustes padrão, e o erro de cada um (vazio = vale). Quem nunca foi editado vem do servidor e não tem erro.
+  private readonly digitadosDosPadroes = signal<Record<string, string>>({});
+  private readonly errosDosAjustes = computed<Record<string, string>>(() => {
+    const campos = this.ajustes()?.campos ?? [];
+    const erros: Record<string, string> = {};
+    for (const [chave, texto] of Object.entries(this.digitadosDosPadroes())) {
+      const campo = campos.find((c) => c.chave === chave);
+      const erro = campo && campo.tipo !== 'modelo' ? erroDoCampoNumerico(campo, texto, this.cotacao) : '';
+      if (erro) erros[chave] = erro;
+    }
+    return erros;
+  });
+
+  protected erroDoAjuste(chave: string): string {
+    return this.errosDosAjustes()[chave] ?? '';
+  }
+
   protected mudarCampo(escopo: 'padrao' | 'modelo', c: CampoDeAjuste, texto: string): void {
+    if (escopo === 'padrao') this.digitadosDosPadroes.update((d) => ({ ...d, [c.chave]: texto }));
     if (!emDolar(c.chave)) {
       if (escopo === 'padrao') this.mudarPadrao(c.chave, texto);
       else this.mudarAjuste(c.chave, texto);
@@ -763,6 +787,10 @@ export class ConfiguracoesDaIaPage {
 
   protected pedirPublicacaoDosAjustes(): void {
     this.limpar();
+    if (Object.keys(this.errosDosAjustes()).length) {
+      this.erro.set('Corrija os campos marcados antes de publicar os ajustes padrão.');
+      return;
+    }
     this.pendente.set({ acao: 'publicar-ajustes', titulo: 'Publicar os ajustes padrão', mensagem: 'Valem para todos os números sem ajuste próprio.', rotulo: 'Publicar' });
   }
 
@@ -801,6 +829,7 @@ export class ConfiguracoesDaIaPage {
         this.executar(this.servico.publicarAjustes({ ajustes: this.padroes(), motivo }), 'Ajustes padrão publicados.', (a) => {
           this.ajustes.set(a);
           this.padroes.set({ ...a.valores });
+          this.digitadosDosPadroes.set({});
         });
         break;
     }

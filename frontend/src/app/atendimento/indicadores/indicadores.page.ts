@@ -292,6 +292,8 @@ interface Destaque {
               }
               @if (c.amostras) {
                 <span class="otz-kpi__referencia" data-amostras title="Mediana das primeiras respostas já dadas no período, até agora. Ela se mexe ao longo do dia: entram respostas novas e, às vezes, respostas atrasadas de dias anteriores.">{{ c.amostras }}</span>
+                <!-- Visível também no toque e a 390 px, onde não há title: o porquê de o número mudar ao longo do dia -->
+                <span class="otz-kpi__referencia" data-explicacao-mediana>Só as respostas já dadas até agora: o número muda ao longo do dia.</span>
               }
               @if (c.referencia) {
                 <span class="otz-kpi__referencia">{{ c.referencia }}</span>
@@ -706,6 +708,11 @@ export class IndicadoresPage {
     return !!d && !d.volume.mensagens_recebidas && !d.tempos.rodadas && !d.transferencias.total;
   });
 
+  // "de 12 respostas"; sem o número (a API não mandou), "de — respostas": nunca "NaN" nem "undefined".
+  private deQuantasRespostas(amostras: number | null | undefined): string {
+    return typeof amostras === 'number' && Number.isFinite(amostras) ? 'de ' + plural(amostras, 'resposta', 'respostas') : 'de — respostas';
+  }
+
   protected readonly destaques = computed<Destaque[]>(() => {
     const d = this.servico.dados();
     if (!d) return [];
@@ -749,7 +756,7 @@ export class IndicadoresPage {
         referencia: delta(pr, prAnterior, dias),
         tendencia: tendencia(pr, prAnterior),
         sentido: 'menor-melhor',
-        amostras: pr === null ? null : 'de ' + plural(d.tempos.primeira_resposta.amostras, 'resposta', 'respostas'),
+        amostras: pr === null ? null : this.deQuantasRespostas(d.tempos.primeira_resposta.amostras),
         ajuda: 'indicadores.primeiraResposta',
         link: false,
       },
@@ -770,7 +777,7 @@ export class IndicadoresPage {
         rotulo: ROTULOS_DESTAQUE[4],
         valor: semResposta ? inteiro(semResposta.total) : null,
         vazio: this.servico.erroSemResposta() ? 'Indisponível' : 'Carregando…',
-        referencia: 'Ao vivo, fora do período escolhido',
+        referencia: 'Conversas ao vivo, fora do período escolhido',
         tendencia: null,
         sentido: 'neutro',
         amostras: null,

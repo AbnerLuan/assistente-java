@@ -5,11 +5,12 @@ const LIMITE_EM_DIAS_S = 48 * 3600;
 
 // 45 s, 3 min, 1 h 5 min, 12 dias. Mediana em segundos (pode ter meio segundo); null é ausência.
 export function tempoLegivel(segundos: number | null | undefined): string | null {
-  if (segundos === null || segundos === undefined || Number.isNaN(segundos)) return null;
+  if (segundos === null || segundos === undefined || !Number.isFinite(segundos)) return null;
+  // A faixa se decide pelo valor de verdade, depois se arredonda: 47 h 59 min 45 s nunca vira "48 h" (48 h exatas são "2 dias").
+  if (segundos >= LIMITE_EM_DIAS_S) return `${Math.floor(segundos / 86400)} dias`;
   const s = Math.round(segundos);
   if (s < 60) return `${s} s`;
-  if (s >= LIMITE_EM_DIAS_S) return `${Math.floor(s / 86400)} dias`;
-  const minutos = Math.round(s / 60);
+  const minutos = Math.min(Math.round(s / 60), LIMITE_EM_DIAS_S / 60 - 1);
   if (minutos < 60) return `${minutos} min`;
   const horas = Math.floor(minutos / 60);
   const resto = minutos % 60;

@@ -576,7 +576,7 @@ export class ClientesPage {
 
   protected custo(c: ClienteDoSuporte): string {
     if (c.custo_ia_mes_usd === null) return '—';
-    const pct = c.custo_ia_percentual === null ? '' : ` (${c.custo_ia_percentual}% do limite)`;
+    const pct = c.custo_ia_percentual == null ? '' : ` (${c.custo_ia_percentual}% do limite)`;
     return formatarBrl(Number(c.custo_ia_mes_usd) * this.cotacao) + pct;
   }
 

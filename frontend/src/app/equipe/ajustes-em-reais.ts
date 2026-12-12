@@ -19,14 +19,34 @@ export function textoEmReais(usd: number, cotacao: number): string {
   return (usd * cotacao).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-// O que se digitou em reais ("5,5", "10", "R$ 7,25") vira dólar com 4 casas; null quando não é um número >= 0
+// O que se digitou em reais ("5,5", "10", "R$ 7,25", "1.100,00") vira dólar com 4 casas; null quando não é um número >= 0.
+// O ponto antes de grupos de 3 dígitos é separador de milhar, como em Planos e preços ("1.100,00" = 1100 reais).
 export function dolarDoTexto(texto: string, cotacao: number): number | null {
   const limpo = texto.replace(/^\s*R\$\s*/, '').trim();
-  if (!/^\d+([.,]\d+)?$/.test(limpo)) return null;
-  const reais = Number(limpo.replace(',', '.'));
+  const comMilhar = /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(limpo);
+  if (!comMilhar && !/^\d+([.,]\d+)?$/.test(limpo)) return null;
+  const reais = Number((comMilhar ? limpo.replaceAll('.', '') : limpo).replace(',', '.'));
   if (!Number.isFinite(reais) || !(cotacao > 0)) return null;
   const fator = 10 ** CASAS_DO_DOLAR;
   return Math.round((reais / cotacao) * fator) / fator;
+}
+
+// A mensagem do campo numérico dos ajustes padrão, ou '' quando o texto digitado vale: nada de NaN, negativo, vazio nem acima do máximo chegam à API.
+export function erroDoCampoNumerico(c: CampoDeAjuste, texto: string, cotacao: number): string {
+  const limites = limitesLegiveis(c, cotacao);
+  const ajuda = limites ? ` ${limites}` : '';
+  if (texto.trim() === '') return emDolar(c.chave) ? 'Informe o limite em reais, por exemplo 5,00.' : `Informe um número.${ajuda}`;
+  if (emDolar(c.chave)) {
+    const dolar = dolarDoTexto(texto, cotacao);
+    if (dolar === null) return 'Digite o valor em reais, só com números e vírgula, por exemplo 5,00.';
+    const fora = (c.minimo !== null && dolar < c.minimo) || (c.maximo !== null && dolar > c.maximo);
+    return fora ? `Valor fora da faixa.${ajuda}` : '';
+  }
+  const limpo = texto.trim();
+  if (!/^\d+$/.test(limpo)) return `Digite um número inteiro, sem sinal nem letras.${ajuda}`;
+  const n = Number(limpo);
+  const fora = (c.minimo !== null && n < c.minimo) || (c.maximo !== null && n > c.maximo);
+  return fora ? `Valor fora da faixa.${ajuda}` : '';
 }
 
 function valorLegivel(chave: string, valor: number | string, cotacao: number): string {

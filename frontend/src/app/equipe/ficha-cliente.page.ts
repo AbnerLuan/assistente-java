@@ -228,7 +228,7 @@ const RESUMO_MAXIMO = 500;
             }
           } @else {
             @if (demonstracao) {
-              <p data-demonstracao-sem-cobranca>A conta de demonstração não é cobrada.</p>
+              <p data-demonstracao-sem-cobranca>Conta de demonstração: sem cobrança</p>
             } @else {
               <p data-sem-assinatura>Sem assinatura.</p>
             }
@@ -292,7 +292,7 @@ const RESUMO_MAXIMO = 500;
             <dl class="ficha__dl">
               <dt>Custo de IA do mês</dt>
               <dd>
-                <span data-custo>{{ custo(r.custo_ia_mes_usd) }}@if (r.limite_custo_ia_usd !== null) { de {{ custo(r.limite_custo_ia_usd) }} ({{ r.custo_ia_percentual ?? 0 }}%) }</span>
+                <span data-custo>{{ custo(r.custo_ia_mes_usd) }}@if (r.limite_custo_ia_usd !== null) { de {{ custo(r.limite_custo_ia_usd) }} ({{ r.custo_ia_percentual ?? 0 }}% do limite) }</span>
               </dd>
             </dl>
             <p class="otz-campo__ajuda" data-cotacao>Em reais pela cotação de {{ reaisDe(cotacao) }} por dólar, a mesma da tela Custos (estimativa, sem consulta externa).</p>

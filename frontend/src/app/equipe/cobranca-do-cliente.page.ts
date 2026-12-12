@@ -187,7 +187,7 @@ import { ID_DA_INSTALACAO, nomeDoCliente } from '../core/nome-do-cliente';
         <section class="otz-card" aria-labelledby="cob-nova" data-sem-assinatura>
           <h2 class="otz-secao__titulo" id="cob-nova">{{ demonstracao ? 'Conta de demonstração' : 'Sem assinatura' }}</h2>
           @if (demonstracao) {
-            <p data-demonstracao-sem-cobranca>A conta de demonstração não é cobrada.</p>
+            <p data-demonstracao-sem-cobranca>Conta de demonstração: sem cobrança</p>
           } @else {
             <p>Este cliente ainda não tem assinatura: a cobrança nunca o toca. Crie a assinatura para começar o teste.</p>
           }

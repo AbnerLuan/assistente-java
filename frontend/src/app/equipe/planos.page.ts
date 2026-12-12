@@ -4,6 +4,9 @@ import { CobrancaDaEquipeService, PlanoDaEquipe, dia, reais } from './cobranca.s
 import { ConfirmacaoComMotivo } from './confirmacao-com-motivo';
 import { centavosDeReais, reaisDeCentavos } from './dinheiro';
 
+// O mesmo teto do servidor para a parcela do anual no cartão (R$ 100.000,00)
+const PARCELA_MAXIMA_CENTAVOS = 10_000_000;
+
 // Spec A, D15: "Planos e preços". As versões de preço com data, motivo e autor; o preço novo com a escolha do que acontece com as assinaturas existentes; ligar e desligar o plano.
 // Nenhum preço mora no painel: tudo vem da API (o preço é do banco).
 @Component({
@@ -30,6 +33,15 @@ import { centavosDeReais, reaisDeCentavos } from './dinheiro';
     }
     .planos__tabela {
       margin-block: var(--otz-space-md);
+    }
+    /* Respiro entre o botão do bloco de cima e o título do de baixo */
+    .planos__subtitulo {
+      margin-top: var(--otz-space-lg);
+    }
+    /* O exemplo do campo fica embaixo dele, nunca dentro (não pode parecer um valor já preenchido) */
+    [data-exemplo] {
+      color: var(--otz-color-text-secondary);
+      font: var(--otz-typography-caption);
     }
     .planos__novo {
       margin-top: var(--otz-space-md);
@@ -90,18 +102,19 @@ import { centavosDeReais, reaisDeCentavos } from './dinheiro';
             </tbody>
           </table>
         </div>
-        <h3 class="otz-secao__titulo">Número de WhatsApp adicional</h3>
+        <h3 class="otz-secao__titulo planos__subtitulo">Número de WhatsApp adicional</h3>
         <p class="otz-campo__ajuda" data-adicional-ajuda>Quanto custa cada número além do primeiro. Só fica cadastrado: a cobrança deste valor ainda é combinada à parte.</p>
         <div class="planos__form">
           <div class="otz-campo">
             <label class="otz-campo__rotulo" for="preco-adicional-{{ p.codigo }}">Preço por número adicional (em reais, vazio = não definido)</label>
-            <input class="otz-campo__controle" id="preco-adicional-{{ p.codigo }}" data-adicional inputmode="decimal" autocomplete="off" placeholder="ex.: 97,00" [value]="adicional(p)" (input)="mudarAdicional(p.codigo, valorDe($event))" />
+            <input class="otz-campo__controle" id="preco-adicional-{{ p.codigo }}" data-adicional inputmode="decimal" autocomplete="off" aria-describedby="exemplo-adicional-{{ p.codigo }}" [value]="adicional(p)" (input)="mudarAdicional(p.codigo, valorDe($event))" />
+            <span class="otz-campo__ajuda" id="exemplo-adicional-{{ p.codigo }}" data-exemplo>Exemplo: 97,00</span>
           </div>
           <div>
             <button class="otz-botao" type="button" data-salvar-adicional (click)="pedirAdicional(p)">Salvar o preço do número adicional</button>
           </div>
         </div>
-        <h3 class="otz-secao__titulo">Anual no cartão</h3>
+        <h3 class="otz-secao__titulo planos__subtitulo">Anual no cartão</h3>
         <p class="otz-campo__ajuda" data-anual-ajuda>O mesmo plano anual, parcelado no cartão. Só fica cadastrado ao lado do preço à vista: a cobrança parcelada ainda não existe.</p>
         @if (resumoDoAnual(p); as resumo) {
           <p data-anual-resumo>{{ resumo }}</p>
@@ -109,11 +122,13 @@ import { centavosDeReais, reaisDeCentavos } from './dinheiro';
         <div class="planos__form">
           <div class="otz-campo">
             <label class="otz-campo__rotulo" for="anual-parcelas-{{ p.codigo }}">Número de parcelas (2 a 24, vazio = sem anual no cartão)</label>
-            <input class="otz-campo__controle" id="anual-parcelas-{{ p.codigo }}" data-anual-parcelas inputmode="numeric" autocomplete="off" placeholder="ex.: 12" [value]="anualParcelas(p)" (input)="mudarAnual(p.codigo, 'parcelas', valorDe($event))" />
+            <input class="otz-campo__controle" id="anual-parcelas-{{ p.codigo }}" data-anual-parcelas inputmode="numeric" autocomplete="off" aria-describedby="exemplo-anual-parcelas-{{ p.codigo }}" [value]="anualParcelas(p)" (input)="mudarAnual(p.codigo, 'parcelas', valorDe($event))" />
+            <span class="otz-campo__ajuda" id="exemplo-anual-parcelas-{{ p.codigo }}" data-exemplo>Exemplo: 12</span>
           </div>
           <div class="otz-campo">
             <label class="otz-campo__rotulo" for="anual-parcela-{{ p.codigo }}">Valor de cada parcela (em reais)</label>
-            <input class="otz-campo__controle" id="anual-parcela-{{ p.codigo }}" data-anual-parcela inputmode="decimal" autocomplete="off" placeholder="ex.: 237,00" [value]="anualParcela(p)" (input)="mudarAnual(p.codigo, 'parcela', valorDe($event))" />
+            <input class="otz-campo__controle" id="anual-parcela-{{ p.codigo }}" data-anual-parcela inputmode="decimal" autocomplete="off" aria-describedby="exemplo-anual-parcela-{{ p.codigo }}" [value]="anualParcela(p)" (input)="mudarAnual(p.codigo, 'parcela', valorDe($event))" />
+            <span class="otz-campo__ajuda" id="exemplo-anual-parcela-{{ p.codigo }}" data-exemplo>Exemplo: 237,00</span>
           </div>
           <div>
             <button class="otz-botao" type="button" data-salvar-anual (click)="pedirAnual(p)">Salvar o anual no cartão</button>
@@ -133,7 +148,8 @@ import { centavosDeReais, reaisDeCentavos } from './dinheiro';
           </div>
           <div class="otz-campo">
             <label class="otz-campo__rotulo" for="preco-valor-{{ p.codigo }}">Preço (em reais)</label>
-            <input class="otz-campo__controle" id="preco-valor-{{ p.codigo }}" data-valor inputmode="decimal" autocomplete="off" placeholder="R$ 297,00" [value]="f(p.codigo).valor" (input)="mudar(p.codigo, 'valor', valorDe($event))" (blur)="arrumarValor(p.codigo)" />
+            <input class="otz-campo__controle" id="preco-valor-{{ p.codigo }}" data-valor inputmode="decimal" autocomplete="off" aria-describedby="exemplo-preco-{{ p.codigo }}" [value]="f(p.codigo).valor" (input)="mudar(p.codigo, 'valor', valorDe($event))" (blur)="arrumarValor(p.codigo)" />
+            <span class="otz-campo__ajuda" id="exemplo-preco-{{ p.codigo }}" data-exemplo>Exemplo: 297,00</span>
           </div>
           <div class="otz-campo">
             <label class="otz-campo__rotulo" for="preco-desde-{{ p.codigo }}">Vale a partir de (vazio = hoje)</label>
@@ -288,6 +304,10 @@ export class PlanosPage {
       }
       if (centavos === null || centavos <= 0) {
         this.erro.set('Informe o valor de cada parcela em reais, por exemplo 237,00.');
+        return;
+      }
+      if (centavos > PARCELA_MAXIMA_CENTAVOS) {
+        this.erro.set('A parcela pode ir até R$ 100.000,00.');
         return;
       }
       valor = { parcelas, parcela_centavos: centavos };

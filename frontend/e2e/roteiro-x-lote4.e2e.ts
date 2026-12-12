@@ -180,7 +180,8 @@ for (const tema of TEMAS) {
       await preparar(page, tema.id, tamanho.largura, tamanho.altura);
       await abrir(page, '/equipe/planos');
       await expect(page.locator('[data-plano="essencial"] [data-anual-resumo]')).toHaveText('Anual: à vista R$ 1.990,00 · 12x de R$ 237,00 no cartão (R$ 2.844,00)');
-      await expect(page.locator('[data-plano="essencial"] [data-adicional]')).toHaveAttribute('placeholder', 'ex.: 97,00');
+      await expect(page.locator('[data-plano="essencial"] [data-adicional]')).not.toHaveAttribute('placeholder', /\S/);
+      await expect(page.locator('[data-plano="essencial"] [data-exemplo]').first()).toHaveText('Exemplo: 97,00');
       await capturar(page, `planos-${sufixo}`);
     });
 

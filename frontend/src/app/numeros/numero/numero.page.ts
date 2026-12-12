@@ -254,7 +254,7 @@ export class NumeroPage {
     const partes: string[] = [];
     const n = this.ctx.numero();
     if (n) partes.push(rotuloDaConexao(n));
-    if (n && !n.ativo) partes.push('Inativo');
+    if (n && !n.ativo) partes.push('Desativado');
     const c = this.ctx.config();
     if (c) partes.push(c.papel === 'comandos' ? 'Número de comandos' : MODO_CURTO[c.modo]);
     const r = this.ctx.resumo();
