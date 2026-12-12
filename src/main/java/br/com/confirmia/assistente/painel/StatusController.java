@@ -56,6 +56,10 @@ class StatusController {
 		var numeros = new LinkedHashMap<String, Object>();
 		numeros.put("conectados", contagemDeNumeros.conectados());
 		numeros.put("ativos", contagemDeNumeros.ativos());
+		if (perfil.atendimento()) {
+			// Spec X, lote 4, X14: o topo diz quantos estão desativados; o PESSOAL segue com as duas chaves de sempre
+			numeros.put("desativados", contagemDeNumeros.desativados());
+		}
 		var evolucao = new LinkedHashMap<String, Object>();
 		evolucao.put("estado", estadoDaEvolution());
 		var corpo = new LinkedHashMap<String, Object>();

@@ -101,3 +101,16 @@
   flex-wrap: wrap;
   align-items: center;
 }
+
+/* Spec X, lote 4, X16: a linha inteira abre o registro; a seta diz que abre */
+.logs__clicavel {
+  cursor: pointer;
+}
+
+.logs__seta {
+  margin-right: var(--otz-space-xs);
+}
+
+.logs__rodape {
+  margin: var(--otz-space-sm) 0 0;
+}

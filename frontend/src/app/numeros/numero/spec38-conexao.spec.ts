@@ -83,6 +83,7 @@ describe('Conexão: botões conforme o estado', () => {
     const h = await conexao({ ativo: false });
     expect(texto(botao(h, 'ativo'))).toBe('Ativar');
     expect(q(h, '[data-inativo]')).not.toBeNull();
+    expect(texto(q(h, '[data-inativo]'))).toBe('Desativado');
   });
 
   it('principal ou com conversas: Excluir desabilitado, com o motivo em texto', async () => {

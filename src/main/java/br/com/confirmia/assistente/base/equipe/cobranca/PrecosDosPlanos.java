@@ -52,7 +52,8 @@ public class PrecosDosPlanos {
 	}
 
 	/** Um plano da lista e o preço do número de WhatsApp adicional dele (spec O, O7). */
-	private record PlanoComPrecoDoNumero(RepositorioDaCobranca.Plano plano, @Nullable Long precoDoNumeroAdicional) {
+	private record PlanoComPrecoDoNumero(RepositorioDaCobranca.Plano plano, @Nullable Long precoDoNumeroAdicional, @Nullable Integer anualParcelas,
+			@Nullable Long anualParcelaCentavos) {
 	}
 
 	/** Os planos com todas as versões (a tela "Planos e preços") e a vigente de cada periodicidade. */
@@ -60,15 +61,28 @@ public class PrecosDosPlanos {
 		return ContextoDoCliente.naCamadaDaEquipe(() -> {
 			var planos = new ArrayList<Map<String, Object>>();
 			OffsetDateTime agora = OffsetDateTime.now(relogio);
-			for (var p : jdbc.sql("SELECT id, codigo, nome, ativo, preco_numero_adicional_centavos FROM equipe.plano ORDER BY id")
+			for (var p : jdbc.sql(
+					"SELECT id, codigo, nome, ativo, preco_numero_adicional_centavos, anual_parcelas, anual_parcela_centavos FROM equipe.plano ORDER BY id")
 					.query((rs, i) -> new PlanoComPrecoDoNumero(new RepositorioDaCobranca.Plano(rs.getLong("id"), rs.getString("codigo"), rs.getString("nome"),
-							rs.getBoolean("ativo")), rs.getObject("preco_numero_adicional_centavos", Long.class)))
+							rs.getBoolean("ativo")), rs.getObject("preco_numero_adicional_centavos", Long.class), rs.getObject("anual_parcelas", Integer.class),
+							rs.getObject("anual_parcela_centavos", Long.class)))
 					.list()) {
 				var plano = new LinkedHashMap<String, Object>();
 				plano.put("codigo", p.plano().codigo());
 				plano.put("nome", p.plano().nome());
 				plano.put("ativo", p.plano().ativo());
 				plano.put("preco_numero_adicional_centavos", p.precoDoNumeroAdicional());
+				// O anual parcelado no cartão (spec X lote 4, X16): só cadastro; o total é parcelas x parcela. Nulo = a equipe não definiu.
+				if (p.anualParcelas() == null || p.anualParcelaCentavos() == null) {
+					plano.put("anual_no_cartao", null);
+				}
+				else {
+					var cartao = new LinkedHashMap<String, Object>();
+					cartao.put("parcelas", p.anualParcelas());
+					cartao.put("parcela_centavos", p.anualParcelaCentavos());
+					cartao.put("total_centavos", Math.multiplyExact((long) p.anualParcelas(), p.anualParcelaCentavos()));
+					plano.put("anual_no_cartao", cartao);
+				}
 				List<Map<String, Object>> precos = jdbc
 						.sql("SELECT x.id, x.periodicidade, x.valor_centavos, x.vigente_desde, x.aplicacao, x.dias_para_existentes, "
 								+ "x.existentes_a_partir_de, x.motivo, m.nome AS criado_por FROM equipe.preco_do_plano x LEFT JOIN equipe.membro m ON m.id = x.criado_por "
@@ -122,16 +136,46 @@ public class PrecosDosPlanos {
 	 * Liga ou desliga o plano, muda o nome e o preço do número de WhatsApp adicional (spec O, O7: só cadastro, nada é cobrado por ele; {@code precoEnviado} com preço nulo
 	 * apaga o preço). Desligar não toca nas assinaturas existentes. {@code 404} se não existe.
 	 */
-	public void alterarPlano(String codigo, @Nullable String nome, @Nullable Boolean ativo, boolean precoEnviado, @Nullable Long precoDoNumeroAdicional,
+	public @Nullable Map<String, Object> alterarPlano(String codigo, @Nullable String nome, @Nullable Boolean ativo, boolean precoEnviado,
+			@Nullable Long precoDoNumeroAdicional, boolean anualEnviado, @Nullable Integer anualParcelas, @Nullable Long anualParcelaCentavos,
 			Cobranca.Quem quem) {
+		record Anual(@Nullable Integer parcelas, @Nullable Long parcelaCentavos) {
+			@Nullable
+			Map<String, Object> comoMapa() {
+				if (parcelas == null || parcelaCentavos == null) {
+					return null;
+				}
+				var m = new LinkedHashMap<String, Object>();
+				m.put("parcelas", parcelas);
+				m.put("parcela_centavos", parcelaCentavos);
+				return m;
+			}
+		}
+		var antes = ContextoDoCliente.naCamadaDaEquipe(() -> anualEnviado
+				? jdbc.sql("SELECT anual_parcelas, anual_parcela_centavos FROM equipe.plano WHERE codigo = ?").param(codigo)
+						.query((rs, i) -> new Anual(rs.getObject("anual_parcelas", Integer.class), rs.getObject("anual_parcela_centavos", Long.class)))
+						.optional()
+						.orElse(null)
+				: null);
 		int linhas = ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql(
 				"UPDATE equipe.plano SET nome = coalesce(?, nome), ativo = coalesce(?, ativo), "
-						+ "preco_numero_adicional_centavos = CASE WHEN ?::boolean THEN ?::bigint ELSE preco_numero_adicional_centavos END WHERE codigo = ?")
-				.params(RepositorioDaCobranca.p(nome, ativo, precoEnviado, precoDoNumeroAdicional, codigo)).update());
+						+ "preco_numero_adicional_centavos = CASE WHEN ?::boolean THEN ?::bigint ELSE preco_numero_adicional_centavos END, "
+						+ "anual_parcelas = CASE WHEN ?::boolean THEN ?::smallint ELSE anual_parcelas END, "
+						+ "anual_parcela_centavos = CASE WHEN ?::boolean THEN ?::bigint ELSE anual_parcela_centavos END WHERE codigo = ?")
+				.params(RepositorioDaCobranca.p(nome, ativo, precoEnviado, precoDoNumeroAdicional, anualEnviado, anualParcelas, anualEnviado,
+						anualParcelaCentavos, codigo))
+				.update());
 		if (linhas == 0) {
 			throw new ErroHttp(404, "Plano não encontrado");
 		}
 		LOG.info("Plano {} alterado pelo membro {} (ativo={})", codigo, quem.membroId(), ativo);
+		if (!anualEnviado) {
+			return null;
+		}
+		var mudanca = new LinkedHashMap<String, Object>();
+		mudanca.put("antes", antes == null ? null : antes.comoMapa());
+		mudanca.put("depois", new Anual(anualParcelas, anualParcelaCentavos).comoMapa());
+		return mudanca;
 	}
 
 	/** A versão nova de preço (CAA.30, CAA.31) e o que acontece com as assinaturas existentes. */

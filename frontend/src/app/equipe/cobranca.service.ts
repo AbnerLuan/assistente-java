@@ -85,6 +85,8 @@ export interface PlanoDaEquipe {
   vigentes: { mensal: number | null; anual: number | null };
   // Spec O, O7: o preço combinado de cada número de WhatsApp adicional (só cadastro; a cobrança automática vem depois)
   preco_numero_adicional_centavos?: number | null;
+  // Spec X, lote 4, X16: o anual parcelado no cartão (só cadastro; o total é parcelas x parcela). Ausente em backend anterior.
+  anual_no_cartao?: { parcelas: number; parcela_centavos: number; total_centavos: number } | null;
 }
 
 export interface LinhaDaPrevia {
@@ -150,6 +152,11 @@ export class CobrancaDaEquipeService {
 
   precoDoNumeroAdicional(codigo: string, centavos: number | null, motivo: string): Observable<unknown> {
     return this.http.patch(`/api/equipe/planos/${codigo}`, { preco_numero_adicional_centavos: centavos, motivo });
+  }
+
+  // Spec X, lote 4, X16: o anual no cartão (parcelas x parcela); nulo apaga. Só cadastro: nada é cobrado parcelado
+  anualNoCartao(codigo: string, valor: { parcelas: number; parcela_centavos: number } | null, motivo: string): Observable<unknown> {
+    return this.http.patch(`/api/equipe/planos/${codigo}`, { anual_no_cartao: valor, motivo });
   }
 
   novoPreco(codigo: string, corpo: Record<string, unknown>): Observable<unknown> {

@@ -13,7 +13,7 @@ public class RepositorioDoStatus {
 	public record Conversas(long total, long autorizadas, @Nullable String ultimaMensagemEm) {
 	}
 
-	public record Numeros(long ativos, long conectados) {
+	public record Numeros(long ativos, long conectados, long desativados) {
 	}
 
 	private final JdbcClient jdbc;
@@ -29,9 +29,11 @@ public class RepositorioDoStatus {
 	}
 
 	public Numeros numeros() {
-		return jdbc.sql("SELECT count(*) AS ativos, coalesce(sum(CASE WHEN status = 'conectado' THEN 1 ELSE 0 END), 0) AS conectados "
-				+ "FROM numero WHERE ativo")
-				.query((rs, i) -> new Numeros(rs.getLong("ativos"), rs.getLong("conectados"))).single();
+		// Os desativados saem das duas contas de cima e vêm à parte: o topo diz "1 conectado · 1 desativado" em vez de esconder o número (spec X, lote 4, X14)
+		return jdbc.sql("SELECT coalesce(sum(CASE WHEN ativo THEN 1 ELSE 0 END), 0) AS ativos, "
+				+ "coalesce(sum(CASE WHEN ativo AND status = 'conectado' THEN 1 ELSE 0 END), 0) AS conectados, "
+				+ "coalesce(sum(CASE WHEN ativo THEN 0 ELSE 1 END), 0) AS desativados FROM numero")
+				.query((rs, i) -> new Numeros(rs.getLong("ativos"), rs.getLong("conectados"), rs.getLong("desativados"))).single();
 	}
 
 	/** A instância do número principal, se houver. */

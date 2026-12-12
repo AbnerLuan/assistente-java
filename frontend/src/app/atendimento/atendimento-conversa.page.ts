@@ -46,6 +46,7 @@ import { AtualizacaoComponent } from '../shared/atualizacao';
 import { apararComoServidor, caracteres } from '../shared/aparar';
 import { BolhaMensagem, ImagemDaBolha } from './bolha/bolha-mensagem';
 import { Confirmacao } from '../shared/confirmacao';
+import { plural } from './indicadores/formato';
 import { ROTULO_DESCARTE_RESPOSTA, rotuloDoCodigo } from './rotulos-pedido';
 import { descricaoDoEventoDaAgenda } from '../shared/evento-da-agenda';
 
@@ -963,7 +964,7 @@ export class AtendimentoConversaPage {
     if (p.erro) return `Falhou: ${p.erro}`;
     if (!p.acao) return this.aguardandoResposta(p);
     if (p.acao === 'responder') {
-      return `${ROTULO_ACAO.responder}: ${p.enviadas} de ${p.mensagens.length} mensagem(ns) enviada(s)`;
+      return `${ROTULO_ACAO.responder}: ${p.enviadas} de ${plural(p.mensagens.length, 'mensagem', 'mensagens')} ${p.mensagens.length === 1 ? 'enviada' : 'enviadas'}`;
     }
     if (p.acao === 'transferir') {
       return `${ROTULO_ACAO.transferir}: ${p.enviadas ? 'mensagem enviada ao cliente' : 'nada enviado'}`;
@@ -1195,7 +1196,7 @@ export class AtendimentoConversaPage {
         this.servico.apagarContato(d.numero_id, d.jid).subscribe({
           next: (r) => {
             const outra = this.outraConversa(d);
-            const mensagem = `Dados do cliente apagados: ${r.mensagens} mensagem(ns), ${r.pedidos} resposta(s) da IA.`;
+            const mensagem = `Dados do cliente apagados: ${plural(r.mensagens, 'mensagem', 'mensagens')}, ${plural(r.pedidos, 'resposta', 'respostas')} da IA.`;
             this.avisos.sucesso(outra ? `${outra}: ${mensagem}` : mensagem);
             if (visita === this.visita) this.ocupado.set(false);
             this.servico.carregar(true);

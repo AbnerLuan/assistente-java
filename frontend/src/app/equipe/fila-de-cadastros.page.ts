@@ -69,9 +69,9 @@ import { dataHoraSp } from '../shared/formatos-da-equipe';
         <i class="pi pi-info-circle" aria-hidden="true"></i>
         <span>
           @if (f.aprovados_na_semana > 0) {
-            <button type="button" class="fila__link" data-ver-aprovados (click)="abrirAba('aprovados')">{{ f.aprovados_na_semana }} aprovado(s) nos últimos 7 dias</button>.
+            <button type="button" class="fila__link" data-ver-aprovados (click)="abrirAba('aprovados')">{{ f.aprovados_na_semana }} {{ f.aprovados_na_semana === 1 ? 'aprovado' : 'aprovados' }} nos últimos 7 dias</button>.
           } @else {
-            {{ f.aprovados_na_semana }} aprovado(s) nos últimos 7 dias.
+            {{ f.aprovados_na_semana }} {{ f.aprovados_na_semana === 1 ? 'aprovado' : 'aprovados' }} nos últimos 7 dias.
           }
           @if (f.aprovados_na_semana >= 5) {
             O combinado é no máximo 5 por semana: é só um aviso, a decisão é da equipe.

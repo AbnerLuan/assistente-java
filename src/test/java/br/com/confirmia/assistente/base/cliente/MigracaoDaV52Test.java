@@ -32,7 +32,7 @@ class MigracaoDaV52Test {
 		assertThat(um(s, "SELECT count(*) FROM information_schema.columns WHERE table_name = 'atendimento_config' AND column_name = 'acompanhado_ate'"))
 				.isEqualTo("0");
 
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V52 é nova sobre a V51").isEqualTo(1);
+		assertThat(SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "52")).as("a V52 é nova sobre a V51").isEqualTo(1);
 		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("52");
 		assertThat(um(s, "SELECT count(*) FROM atendimento_config WHERE numero_id = 1 AND acompanhado_ate = atualizado_em + interval '7 days'"))
 				.as("em sombra: atualizado_em + 7 dias")

@@ -61,10 +61,17 @@ class TransferenciasEPreviaUnidadeTest {
 		assertThat(ContagemDeTransferencias.ROTULOS.keySet()).containsExactly("ia", "limite_hora", "erro_ia", "muitos_turnos",
 				"sem_telefone", "limite_custo", "nao_associado", "falha_cadastro", "pergunta_de_saude", "pre_agendamento", "atendente", "painel");
 		assertThat(ContagemDeTransferencias.ROTULOS).containsEntry("ia", "pedida pela empresa").containsEntry("atendente",
-				"o colaborador assumiu escrevendo").containsEntry("painel", "passada pelo painel").containsEntry("limite_hora",
+				"a equipe assumiu escrevendo").containsEntry("painel", "passada pelo painel").containsEntry("limite_hora",
 						"limite de respostas por hora")
 				.containsEntry("erro_ia", "falhas seguidas do sistema da empresa");
 		assertThat(ContagemDeTransferencias.ESPERAM_ATENDENTE).containsExactly("ia", "sistema");
+	}
+
+	/** Spec X lote 4 (X15): nenhum rótulo que a equipe lê diz "colaborador", inclusive o do motivo "nao_associado" (a massa com todos os motivos). */
+	@Test
+	void cax15_1_nenhum_rotulo_diz_colaborador_e_nao_associado_diz_contato() {
+		assertThat(ContagemDeTransferencias.ROTULOS.values()).noneMatch(r -> r.toLowerCase(java.util.Locale.ROOT).contains("colaborador"));
+		assertThat(ContagemDeTransferencias.ROTULOS).containsEntry("nao_associado", "contato não associado no sistema da empresa");
 	}
 
 	// --- _previa (CA15.12 e test_qa_spec25_envio.py::test_ca25_12_v2_..., so as asserções de indicadores._previa) ---

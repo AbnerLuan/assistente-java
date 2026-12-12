@@ -106,7 +106,7 @@ let f: ComponentFixture<unknown>;
 const el = () => f.nativeElement as HTMLElement;
 const q = <T extends Element>(s: string) => el().querySelector<T>(s);
 const texto = (e: Element | null) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
-const URL_DADOS = '/api/equipe/clientes/1/dados-cadastrais';
+const URL_DADOS = '/api/equipe/clientes/21/dados-cadastrais';
 
 function digitar(id: string, valor: string): void {
   const i = q<HTMLInputElement>('#' + id)!;
@@ -137,7 +137,7 @@ function configurar(): void {
       provideHttpClientTesting(),
       {
         provide: ActivatedRoute,
-        useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } },
+        useValue: { snapshot: { paramMap: convertToParamMap({ id: '21' }) } },
       },
     ],
   });
@@ -148,7 +148,7 @@ function configurar(): void {
 function bloco(v: DadosCadastraisDaEquipe = visao()): void {
   configurar();
   const fx = TestBed.createComponent(DadosCadastraisDaEquipeComponent);
-  fx.componentRef.setInput('clienteId', 1);
+  fx.componentRef.setInput('clienteId', 21);
   f = fx;
   f.detectChanges();
   http.expectOne(URL_DADOS).flush(v);
@@ -178,7 +178,7 @@ describe('D3 — dados cadastrais na ficha da equipe', () => {
   it('sem telefone cadastrado mostra só o do formulário, dito como tal', () => {
     configurar();
     const fx = TestBed.createComponent(DadosCadastraisDaEquipeComponent);
-    fx.componentRef.setInput('clienteId', 1);
+    fx.componentRef.setInput('clienteId', 21);
     fx.componentRef.setInput('telefoneDoFormulario', '5542987654321');
     f = fx;
     f.detectChanges();
@@ -484,9 +484,9 @@ describe('D3 — a ficha traz o bloco', () => {
     configurar();
     f = TestBed.createComponent(FichaClientePage);
     f.detectChanges();
-    http.expectOne('/api/equipe/suporte/clientes/1').flush({
+    http.expectOne('/api/equipe/suporte/clientes/21').flush({
       cliente: {
-        id: 1,
+        id: 21,
         nome: 'Negócio Sintético',
         situacao: 'ativo',
         criado_em: '2026-09-01T10:00:00',
@@ -509,7 +509,7 @@ describe('D3 — a ficha traz o bloco', () => {
 describe('D3 — selo "Dados incompletos"', () => {
   function cliente(extra: Partial<ClienteDoSuporte>): ClienteDoSuporte {
     return {
-      id: 1,
+      id: 21,
       nome: 'Negócio A',
       situacao: 'ativo',
       assinatura: 'ativa',
@@ -541,11 +541,11 @@ describe('D3 — selo "Dados incompletos"', () => {
     http
       .expectOne('/api/equipe/suporte/clientes')
       .flush([
-        cliente({ id: 1, dados_completos: false, dados_faltando: ['nome_legal', 'cep'] }),
+        cliente({ id: 21, dados_completos: false, dados_faltando: ['nome_legal', 'cep'] }),
         cliente({ id: 2, nome: 'Negócio B', dados_completos: true, dados_faltando: [] }),
       ]);
     f.detectChanges();
-    const linhaA = q('[data-cliente][data-id="1"]')!;
+    const linhaA = q('[data-cliente][data-id="21"]')!;
     const linhaB = q('[data-cliente][data-id="2"]')!;
     const selo = linhaA.querySelector('[data-selo-dados]')!;
     expect(texto(selo)).toBe('Dados incompletos');
@@ -553,7 +553,7 @@ describe('D3 — selo "Dados incompletos"', () => {
     expect(selo.getAttribute('aria-label')).toContain('Faltam: Nome legal, CEP');
     expect(linhaB.querySelector('[data-selo-dados]')).toBeNull();
     expect((linhaA.querySelector('[data-ficha]') as HTMLAnchorElement).getAttribute('href')).toBe(
-      '/equipe/clientes/1',
+      '/equipe/clientes/21',
     );
     expect((linhaA.querySelector('[data-ver-como]') as HTMLButtonElement).disabled).toBe(false);
     expect(el().querySelectorAll('[data-cartao] [data-selo-dados]').length).toBe(1);
@@ -564,9 +564,9 @@ describe('D3 — selo "Dados incompletos"', () => {
     f = TestBed.createComponent(CobrancaDoClientePage);
     f.detectChanges();
     http
-      .expectOne('/api/equipe/clientes/1/cobranca')
+      .expectOne('/api/equipe/clientes/21/cobranca')
       .flush({ assinatura: null, condicoes: [], pagamentos: [], eventos: [], cortesias_no_mes: 0 });
-    http.expectOne('/api/equipe/suporte/clientes/1').flush({ cliente: { id: 1, nome: 'Studio', situacao: 'ativo', criado_em: null } });
+    http.expectOne('/api/equipe/suporte/clientes/21').flush({ cliente: { id: 21, nome: 'Studio', situacao: 'ativo', criado_em: null } });
     http.expectOne('/api/equipe/planos').flush([]);
     http.expectOne(URL_DADOS).flush(visao());
     f.detectChanges();
@@ -579,9 +579,9 @@ describe('D3 — selo "Dados incompletos"', () => {
     f = TestBed.createComponent(CobrancaDoClientePage);
     f.detectChanges();
     http
-      .expectOne('/api/equipe/clientes/1/cobranca')
+      .expectOne('/api/equipe/clientes/21/cobranca')
       .flush({ assinatura: null, condicoes: [], pagamentos: [], eventos: [], cortesias_no_mes: 0 });
-    http.expectOne('/api/equipe/suporte/clientes/1').flush({ cliente: { id: 1, nome: 'Studio', situacao: 'ativo', criado_em: null } });
+    http.expectOne('/api/equipe/suporte/clientes/21').flush({ cliente: { id: 21, nome: 'Studio', situacao: 'ativo', criado_em: null } });
     http.expectOne('/api/equipe/planos').flush([]);
     http.expectOne(URL_DADOS).flush({ detail: 'x' }, { status: 500, statusText: 'Erro' });
     f.detectChanges();

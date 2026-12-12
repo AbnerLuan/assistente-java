@@ -35,6 +35,7 @@ import { documentoSemPontuacao, mascararDocumento } from '../shared/documento/do
 import { mensagemErro } from '../shared/erro';
 import { whatsappLegivel } from '../shared/formatos-da-equipe';
 import { focarPrimeiroErro } from '../shared/foco-erro';
+import { ID_DA_INSTALACAO } from '../core/nome-do-cliente';
 import { EquipeService } from './equipe.service';
 import { SeloDadosIncompletosComponent } from './selo-dados-incompletos';
 
@@ -154,7 +155,7 @@ const MENSAGENS_DO_CEP: Record<string, string> = {
       <div class="otz-secao__cabecalho">
         <h2 class="otz-secao__titulo" id="ficha-dados">Dados cadastrais</h2>
         @if (dados(); as d) {
-          <app-selo-dados-incompletos [faltando]="d.faltando" />
+          <app-selo-dados-incompletos [faltando]="demonstracao() ? null : d.faltando" />
         }
       </div>
 
@@ -377,6 +378,8 @@ export class DadosCadastraisDaEquipeComponent implements OnInit {
   private readonly injetor = inject(Injector);
 
   readonly clienteId = input.required<number>();
+  // Spec X, lote 4, X16: a conta de demonstração não tem cadastro a preencher: sem o selo "Dados incompletos"
+  protected readonly demonstracao = computed(() => this.clienteId() === ID_DA_INSTALACAO);
   // U13: quando os dados cadastrais não têm o telefone do responsável, vale o do formulário de ativação (só para exibir; nada é copiado para o banco)
   readonly telefoneDoFormulario = input<string | null>(null);
 

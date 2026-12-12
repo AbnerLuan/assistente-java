@@ -79,7 +79,7 @@
         "total" : 0
       }, {
         "motivo" : "nao_associado",
-        "rotulo" : "colaborador ou cliente não associado no sistema da empresa",
+        "rotulo" : "contato não associado no sistema da empresa",
         "total" : 0
       }, {
         "motivo" : "falha_cadastro",
@@ -285,7 +285,7 @@
           "total" : 0
         }, {
           "motivo" : "nao_associado",
-          "rotulo" : "colaborador ou cliente não associado no sistema da empresa",
+          "rotulo" : "contato não associado no sistema da empresa",
           "total" : 0
         }, {
           "motivo" : "falha_cadastro",

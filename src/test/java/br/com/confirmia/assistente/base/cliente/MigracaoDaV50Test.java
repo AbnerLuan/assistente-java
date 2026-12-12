@@ -25,8 +25,8 @@ class MigracaoDaV50Test {
 		var s = banco.comoSuperusuario();
 		assertThat(um(s, "SELECT count(*) FROM information_schema.tables WHERE table_name IN ('agenda_comando', 'agenda_aviso_telefone')")).isEqualTo("0");
 
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V50 é nova sobre a V49").isEqualTo(3);
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("52");
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V50 é nova sobre a V49").isEqualTo(4);
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("53");
 		assertThat(
 				um(s, "SELECT count(*) FROM pg_class WHERE relname IN ('agenda_comando', 'agenda_aviso_telefone') AND relrowsecurity AND relforcerowsecurity"))
 				.as("RLS ligada e forçada").isEqualTo("2");

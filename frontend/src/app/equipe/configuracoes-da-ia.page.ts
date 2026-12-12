@@ -1,12 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Ajuda } from '../shared/ajuda/ajuda';
-import { dataHoraSp } from '../shared/formatos-da-equipe';
+import { cotacaoDoDolar, dataHoraSp } from '../shared/formatos-da-equipe';
+import { plural } from '../atendimento/indicadores/formato';
+import { dolarDoTexto, emDolar, erroDoCampoNumerico, limitesLegiveis, padraoLegivel, rotuloDoAjuste, textoEmReais } from './ajustes-em-reais';
 import { ConfirmacaoComMotivo } from './confirmacao-com-motivo';
 import { FRASES, erroDaIa } from './erros-da-ia';
 import { RegrasDaAgendaAba } from './regras-da-agenda.aba';
 import {
   AjustesPadrao,
+  CampoDeAjuste,
   ConfiguracoesDaIaService,
   ModeloEmEdicao,
   ModeloPublicado,
@@ -229,7 +232,7 @@ function copiar(m: ModeloEmEdicao): ModeloEmEdicao {
           @for (s of segmentos(); track s.segmento) {
             <li class="ia__linha" [attr.data-segmento]="s.segmento">
               <button type="button" class="otz-botao otz-botao--secundario" data-abrir-segmento (click)="abrirSegmento(s.segmento)">{{ s.nome ?? s.segmento }}</button>
-              <span class="otz-kpi__referencia">{{ s.versao ? 'versão ' + s.versao : 'ainda não publicado' }}@if (s.com_rascunho) { · com rascunho } · {{ s.clientes }} cliente(s), {{ s.numeros }} número(s)</span>
+              <span class="otz-kpi__referencia">{{ s.versao ? 'versão ' + s.versao : 'ainda não publicado' }}@if (s.com_rascunho) { · com rascunho } · {{ plural(s.clientes, 'cliente', 'clientes') }}, {{ plural(s.numeros, 'número', 'números') }}</span>
             </li>
           }
         </ul>
@@ -245,7 +248,7 @@ function copiar(m: ModeloEmEdicao): ModeloEmEdicao {
       @if (segmento(); as s) {
         <section class="otz-card" [attr.data-editor-segmento]="s.segmento">
           <h2 class="otz-secao__titulo">{{ modelo().nome || s.segmento }}@if (s.publicada) { (versão {{ s.publicada.versao }}) }</h2>
-          <p class="otz-kpi__referencia" data-uso>Usado por {{ s.uso.clientes }} cliente(s), em {{ s.uso.numeros }} número(s).</p>
+          <p class="otz-kpi__referencia" data-uso>Usado por {{ plural(s.uso.clientes, 'cliente', 'clientes') }}, em {{ plural(s.uso.numeros, 'número', 'números') }}.</p>
           @if (s.rascunho) {
             <p class="otz-kpi__referencia" data-tem-rascunho>Rascunho salvo em {{ data(s.rascunho.atualizado_em) }}@if (s.rascunho.atualizado_por) { por {{ s.rascunho.atualizado_por }} }.</p>
           }
@@ -292,8 +295,8 @@ function copiar(m: ModeloEmEdicao): ModeloEmEdicao {
               <h3 class="otz-secao__titulo">Ajustes deste modelo (vazio = o padrão)</h3>
               @for (c of aj.campos; track c.chave) {
                 <div class="otz-campo">
-                  <label class="otz-campo__rotulo" [for]="'ia-aj-' + c.chave">{{ c.rotulo }} (padrão: {{ aj.valores[c.chave] }})</label>
-                  <input class="otz-campo__controle" [id]="'ia-aj-' + c.chave" [attr.data-m-ajuste]="c.chave" [value]="modelo().ajustes[c.chave] ?? ''" (input)="mudarAjuste(c.chave, valorDe($event))" />
+                  <label class="otz-campo__rotulo" [for]="'ia-aj-' + c.chave">{{ rotuloAjuste(c) }} (padrão: {{ padraoEmVigor(c, aj) }})</label>
+                  <input class="otz-campo__controle" [id]="'ia-aj-' + c.chave" [attr.data-m-ajuste]="c.chave" [value]="valorNaTela('modelo', c)" (input)="mudarCampo('modelo', c, valorDe($event))" />
                 </div>
               }
             }
@@ -355,7 +358,7 @@ function copiar(m: ModeloEmEdicao): ModeloEmEdicao {
           <fieldset class="ia__secao" [disabled]="!aj.pode_publicar">
             @for (c of aj.campos; track c.chave) {
               <div class="otz-campo">
-                <label class="otz-campo__rotulo" [for]="'ia-ajp-' + c.chave">{{ c.rotulo }}</label>
+                <label class="otz-campo__rotulo" [for]="'ia-ajp-' + c.chave">{{ rotuloAjuste(c) }}</label>
                 @if (c.tipo === 'modelo') {
                   <select class="otz-campo__controle" [id]="'ia-ajp-' + c.chave" [attr.data-ajuste]="c.chave" (change)="mudarPadrao(c.chave, valorDe($event))">
                     @for (m of aj.modelos; track m.id) {
@@ -363,9 +366,12 @@ function copiar(m: ModeloEmEdicao): ModeloEmEdicao {
                     }
                   </select>
                 } @else {
-                  <input class="otz-campo__controle" [id]="'ia-ajp-' + c.chave" [attr.data-ajuste]="c.chave" inputmode="decimal" [value]="valorDoPadrao(c.chave)" (input)="mudarPadrao(c.chave, valorDe($event))" />
+                  <input class="otz-campo__controle" [id]="'ia-ajp-' + c.chave" [attr.data-ajuste]="c.chave" inputmode="decimal" [value]="valorNaTela('padrao', c)" [attr.aria-invalid]="erroDoAjuste(c.chave) ? 'true' : null" [attr.aria-describedby]="erroDoAjuste(c.chave) ? 'ia-ajp-erro-' + c.chave : null" (input)="mudarCampo('padrao', c, valorDe($event))" />
+                  @if (erroDoAjuste(c.chave); as e) {
+                    <p class="otz-campo__erro" role="alert" [id]="'ia-ajp-erro-' + c.chave" [attr.data-erro-ajuste]="c.chave">{{ e }}</p>
+                  }
                 }
-                <span class="otz-kpi__referencia">{{ c.explicacao }} Padrão de fábrica: {{ c.padrao }}.@if (c.minimo !== null || c.maximo !== null) { Limites: {{ c.minimo ?? '—' }} a {{ c.maximo ?? '—' }}. }</span>
+                <span class="otz-kpi__referencia" [attr.data-explicacao]="c.chave">{{ c.explicacao }} Padrão de fábrica: {{ padraoDeFabrica(c) }}.@if (limitesDe(c); as l) { {{ l }} }</span>
               </div>
             }
           </fieldset>
@@ -416,6 +422,11 @@ export class ConfiguracoesDaIaPage {
   protected readonly novaChave = signal('');
 
   protected readonly ajustes = signal<AjustesPadrao | null>(null);
+  protected readonly plural = plural;
+  protected readonly rotuloAjuste = rotuloDoAjuste;
+  // Spec X, lote 4 (X15): o limite diário é digitado em reais (cotação da ficha) e guardado em dólar; o texto digitado fica à parte para o campo não mudar sob os dedos
+  private readonly cotacao = cotacaoDoDolar();
+  private readonly digitados = signal<Record<string, string>>({});
   private readonly padroes = signal<Record<string, string | number>>({});
 
   protected readonly caminhoDoSegmento = computed(() => {
@@ -650,7 +661,7 @@ export class ConfiguracoesDaIaPage {
     this.limpar();
     const pendentes = this.pendentesDoModelo(this.modelo());
     const linhas = [
-      `As regras do segmento valem na hora para os ${s.uso.numeros} número(s) de ${s.uso.clientes} cliente(s) do segmento, se as regras do nicho estiverem ligadas.`,
+      `As regras do segmento valem na hora para ${s.uso.numeros === 1 ? 'o' : 'os'} ${plural(s.uso.numeros, 'número', 'números')} de ${plural(s.uso.clientes, 'cliente', 'clientes')} do segmento, se as regras do nicho estiverem ligadas.`,
       'Os textos do modelo (instruções, base, mensagem de transferência e retomada) não mudam nos números que já existem: são copiados para os números criados daqui para frente. Um cliente atual só recebe a versão nova quando a equipe clica em Aplicar na ficha dele, e só nos campos que ele não mudou.',
     ];
     if (pendentes.length) {
@@ -672,7 +683,7 @@ export class ConfiguracoesDaIaPage {
     this.servico.versao<ModeloPublicado>(this.caminhoDoSegmento(), versao).subscribe({
       next: (v) => {
         const pendentes = this.pendentesDoModelo(v);
-        const linhas = [`Publica uma versão nova com o conteúdo da versão ${versao}. Vale na hora para ${s.uso.clientes} cliente(s).`];
+        const linhas = [`Publica uma versão nova com o conteúdo da versão ${versao}. Vale na hora para ${plural(s.uso.clientes, 'cliente', 'clientes')}.`];
         if (pendentes.length) linhas.push(`Atenção: essa versão tem ${pendentes.length} trecho(s) entre colchetes por escrever.`);
         this.pendente.set({ acao: 'voltar-modelo', versao, titulo: `Voltar para a versão ${versao}`, mensagem: linhas.join('\n'), rotulo: 'Voltar para esta versão', pendentes: pendentes.length > 0 });
       },
@@ -697,6 +708,7 @@ export class ConfiguracoesDaIaPage {
       next: (a) => {
         this.ajustes.set(a);
         this.padroes.set({ ...a.valores });
+        this.digitadosDosPadroes.set({});
       },
       error: this.falha,
     });
@@ -706,12 +718,79 @@ export class ConfiguracoesDaIaPage {
     return this.padroes()[chave] ?? '';
   }
 
+  protected padraoDeFabrica(c: CampoDeAjuste): string {
+    // O modelo aparece pelo nome ("Claude Sonnet 5"), não pelo id; sem o nome na lista, o id
+    if (c.tipo === 'modelo') return this.ajustes()?.modelos.find((m) => m.id === c.padrao)?.nome ?? String(c.padrao);
+    return padraoLegivel(c, this.cotacao);
+  }
+
+  protected limitesDe(c: CampoDeAjuste): string {
+    return limitesLegiveis(c, this.cotacao);
+  }
+
+  protected padraoEmVigor(c: CampoDeAjuste, aj: AjustesPadrao): string | number {
+    const v = aj.valores[c.chave];
+    return emDolar(c.chave) && typeof v === 'number' ? textoEmReais(v, this.cotacao) : (v ?? '');
+  }
+
+  // O que o campo mostra: o valor como está, ou (no limite diário) o texto em reais; o digitado vale enquanto ainda corresponde ao valor guardado
+  protected valorNaTela(escopo: 'padrao' | 'modelo', c: CampoDeAjuste): string | number {
+    const atual = escopo === 'padrao' ? this.padroes()[c.chave] : this.modelo().ajustes[c.chave];
+    if (!emDolar(c.chave)) return atual ?? '';
+    const esperado = typeof atual === 'number' && Number.isFinite(atual) ? atual : null;
+    const digitado = this.digitados()[`${escopo}:${c.chave}`];
+    if (digitado !== undefined && dolarDoTexto(digitado, this.cotacao) === esperado) return digitado;
+    return esperado === null ? '' : textoEmReais(esperado, this.cotacao);
+  }
+
+  // O que foi digitado nos campos numéricos dos ajustes padrão, e o erro de cada um (vazio = vale). Quem nunca foi editado vem do servidor e não tem erro.
+  private readonly digitadosDosPadroes = signal<Record<string, string>>({});
+  private readonly errosDosAjustes = computed<Record<string, string>>(() => {
+    const campos = this.ajustes()?.campos ?? [];
+    const erros: Record<string, string> = {};
+    for (const [chave, texto] of Object.entries(this.digitadosDosPadroes())) {
+      const campo = campos.find((c) => c.chave === chave);
+      const erro = campo && campo.tipo !== 'modelo' ? erroDoCampoNumerico(campo, texto, this.cotacao) : '';
+      if (erro) erros[chave] = erro;
+    }
+    return erros;
+  });
+
+  protected erroDoAjuste(chave: string): string {
+    return this.errosDosAjustes()[chave] ?? '';
+  }
+
+  protected mudarCampo(escopo: 'padrao' | 'modelo', c: CampoDeAjuste, texto: string): void {
+    if (escopo === 'padrao') this.digitadosDosPadroes.update((d) => ({ ...d, [c.chave]: texto }));
+    if (!emDolar(c.chave)) {
+      if (escopo === 'padrao') this.mudarPadrao(c.chave, texto);
+      else this.mudarAjuste(c.chave, texto);
+      return;
+    }
+    this.digitados.update((d) => ({ ...d, [`${escopo}:${c.chave}`]: texto }));
+    const dolar = dolarDoTexto(texto, this.cotacao);
+    if (escopo === 'padrao') {
+      this.padroes.update((p) => ({ ...p, [c.chave]: dolar ?? Number.NaN }));
+      return;
+    }
+    this.modelo.update((m) => {
+      const ajustes = { ...m.ajustes };
+      if (texto.trim() === '') delete ajustes[c.chave];
+      else ajustes[c.chave] = dolar ?? Number.NaN;
+      return { ...m, ajustes };
+    });
+  }
+
   protected mudarPadrao(chave: string, valor: string): void {
     this.padroes.update((p) => ({ ...p, [chave]: this.converter(chave, valor) }));
   }
 
   protected pedirPublicacaoDosAjustes(): void {
     this.limpar();
+    if (Object.keys(this.errosDosAjustes()).length) {
+      this.erro.set('Corrija os campos marcados antes de publicar os ajustes padrão.');
+      return;
+    }
     this.pendente.set({ acao: 'publicar-ajustes', titulo: 'Publicar os ajustes padrão', mensagem: 'Valem para todos os números sem ajuste próprio.', rotulo: 'Publicar' });
   }
 
@@ -750,6 +829,7 @@ export class ConfiguracoesDaIaPage {
         this.executar(this.servico.publicarAjustes({ ajustes: this.padroes(), motivo }), 'Ajustes padrão publicados.', (a) => {
           this.ajustes.set(a);
           this.padroes.set({ ...a.valores });
+          this.digitadosDosPadroes.set({});
         });
         break;
     }

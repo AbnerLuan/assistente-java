@@ -11,7 +11,7 @@ import { ClientesPage } from './clientes.page';
 
 function cliente(extra: Partial<ClienteDoSuporte>): ClienteDoSuporte {
   return {
-    id: 1,
+    id: 11,
     nome: 'Clínica Alfa',
     situacao: 'ativo',
     assinatura: 'teste',
@@ -66,7 +66,7 @@ afterEach(() => {
 describe('CAK3.1 situação como etiqueta colorida', () => {
   it('ativo, pendente e suspenso ganham etiqueta com a cor da situação e o texto dela, ao lado do nome', () => {
     abrir([
-      cliente({ id: 1, nome: 'A', situacao: 'ativo' }),
+      cliente({ id: 11, nome: 'A', situacao: 'ativo' }),
       cliente({ id: 2, nome: 'B', situacao: 'pendente' }),
       cliente({ id: 3, nome: 'C', situacao: 'suspenso' }),
     ]);
@@ -93,7 +93,7 @@ describe('CAK3.1 situação como etiqueta colorida', () => {
 describe('CAK3.2 "Dia X de 30" com destaque nos últimos cinco dias', () => {
   it('mostra "Dia 3 de 30"; do dia 26 em diante vai em destaque; sem teste (0 ou vazio) é traço', () => {
     abrir([
-      cliente({ id: 1, nome: 'A', dia_do_teste: 3 }),
+      cliente({ id: 11, nome: 'A', dia_do_teste: 3 }),
       cliente({ id: 2, nome: 'B', dia_do_teste: 25 }),
       cliente({ id: 3, nome: 'C', dia_do_teste: 26 }),
       cliente({ id: 4, nome: 'D', dia_do_teste: 30 }),
@@ -109,23 +109,23 @@ describe('CAK3.2 "Dia X de 30" com destaque nos últimos cinco dias', () => {
 describe('CAK3.3 custo de IA em reais', () => {
   it('usa a cotação padrão (R$ 5,50) e, com a cotação da tela Custos, a dela', () => {
     abrir([cliente({ custo_ia_mes_usd: 2, custo_ia_percentual: 10 })]);
-    expect(texto(el().querySelector('[data-tabela] [data-cliente]'))).toContain('R$ 11,00 (10%)');
+    expect(texto(el().querySelector('[data-tabela] [data-cliente]'))).toContain('R$ 11,00 (10% do limite)');
     expect(texto(el())).not.toContain('US$');
   });
 
   it('com a cotação gravada na tela Custos, converte por ela', () => {
     localStorage.setItem(CHAVE_COTACAO, '6');
     abrir([cliente({ custo_ia_mes_usd: 2, custo_ia_percentual: 10 })]);
-    expect(texto(el().querySelector('[data-tabela] [data-cliente]'))).toContain('R$ 12,00 (10%)');
+    expect(texto(el().querySelector('[data-tabela] [data-cliente]'))).toContain('R$ 12,00 (10% do limite)');
   });
 });
 
 describe('CAK3.4 coluna Atenção', () => {
   it('sem nada que peça atenção, a coluna some; com atenção, vem logo depois do cliente', () => {
-    abrir([cliente({ id: 1, nome: 'A' })]);
+    abrir([cliente({ id: 11, nome: 'A' })]);
     expect(Array.from(el().querySelectorAll('[data-tabela] thead th')).map((t) => texto(t))).not.toContain('Atenção');
     TestBed.resetTestingModule();
-    abrir([cliente({ id: 1, nome: 'A', atencao: ['falhas'] }), cliente({ id: 2, nome: 'B' })]);
+    abrir([cliente({ id: 11, nome: 'A', atencao: ['falhas'] }), cliente({ id: 2, nome: 'B' })]);
     const cab = Array.from(el().querySelectorAll('[data-tabela] thead th')).map((t) => texto(t));
     expect(cab[0]).toBe('Cliente');
     expect(cab[1]).toBe('Atenção');

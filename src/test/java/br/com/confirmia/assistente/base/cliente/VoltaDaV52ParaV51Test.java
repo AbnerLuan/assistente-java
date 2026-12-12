@@ -22,6 +22,6 @@ class VoltaDaV52ParaV51Test {
 				.load();
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 52 é de versão futura para a imagem anterior").isZero();
 		anterior.validate();
-		assertThat(anterior.info().current().getVersion().getVersion()).as("a V52 segue aplicada").isEqualTo("52");
+		assertThat(anterior.info().current().getVersion().getVersion()).as("a V52 e a V53 seguem aplicadas").isEqualTo("53");
 	}
 }
