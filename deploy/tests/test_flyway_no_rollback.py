@@ -22,12 +22,11 @@ SENHA_DO_ENV = "senha-sintetica-do-dono-no-env-0001"
 
 
 class Label(unittest.TestCase):
-    def test_o_label_do_dockerfile_e_a_maior_migracao_do_flyway(self):
-        maior = max(int(m.group(1)) for f in (RAIZ / "src/main/resources/db/migration").glob("V*__*.sql")
-                    if (m := re.match(r"V(\d+)__", f.name)))
-        rotulo = re.search(r'^LABEL br\.com\.confirmia\.flyway="(\d+)"', (RAIZ / "Dockerfile").read_text(encoding="utf-8"), re.M)
-        self.assertIsNotNone(rotulo, "o Dockerfile precisa do label br.com.confirmia.flyway")
-        self.assertEqual(int(rotulo.group(1)), maior)
+    def test_o_label_do_dockerfile_e_derivado_da_maior_migracao_do_flyway(self):
+        # acelerar-esteira: o label vem do build-arg FLYWAY_ROTULO (scripts/ci_rotulo_flyway.py); o estagio build recusa valor diferente do maior V*__*.sql
+        d = (RAIZ / "Dockerfile").read_text(encoding="utf-8")
+        self.assertRegex(d, r'(?m)^LABEL br\.com\.confirmia\.flyway=\$FLYWAY_ROTULO\s*$')
+        self.assertIn('[ "$FLYWAY_ROTULO" = "$maior" ]', d)
 
 
 class RollbackComSchemaAFrente(Troca):

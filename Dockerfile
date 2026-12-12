@@ -8,13 +8,20 @@ COPY frontend/ ./
 RUN npm ci --no-audit --no-fund && npx ng build
 
 # --- 2. Build do Java: os testes já rodaram no job `backend` ---
-FROM eclipse-temurin:25-jdk AS build
+# Spec acelerar-esteira: imagem oficial com o Maven da MESMA versão do wrapper (.mvn/wrapper/maven-wrapper.properties) e Java 25; o
+# o wrapper (mvnw) baixava o Maven do Maven Central a cada build (HTTP 429 na CI). O test_imagem.py confere que as versões andam juntas.
+FROM maven:3.10.0-eclipse-temurin-25 AS build
+# O rótulo do Flyway vem do CI (scripts/ci_rotulo_flyway.py); aqui só se confere que é a maior migração do db/migration
+ARG FLYWAY_ROTULO
 WORKDIR /src
 COPY .mvn/ .mvn/
-COPY mvnw pom.xml ./
+COPY pom.xml ./
 COPY src/ src/
+RUN maior=$(ls src/main/resources/db/migration | sed -n 's/^V\([0-9][0-9]*\)__.*\.sql$/\1/p' | sort -n | tail -1) \
+    && [ -n "$maior" ] && [ "$FLYWAY_ROTULO" = "$maior" ] \
+    || { echo "ERRO: --build-arg FLYWAY_ROTULO=${FLYWAY_ROTULO:-<vazio>} não é a maior migração (${maior:-?}); use \$(python scripts/ci_rotulo_flyway.py)"; exit 1; }
 RUN --mount=type=cache,target=/root/.m2 \
-    ./mvnw -q -B package -DskipTests \
+    mvn -q -B package -DskipTests \
     && mkdir /app \
     && cp target/assistente-*.jar /app/assistente.jar
 
@@ -39,8 +46,9 @@ LABEL org.opencontainers.image.revision=$REVISION
 # está no SQLite quando vê este label; a imagem anterior (sem ele) segue sendo a da volta
 LABEL br.com.confirmia.banco="pg1"
 # Spec F2a: a maior versão do Flyway que a imagem traz (db/migration). O rollback do atualizar-java.sh compara com a do banco; sem o label, conta como 3
-# (a F1c). Quem cria migração nova atualiza aqui (o test_flyway_no_rollback.py dos testes de deploy confere)
-LABEL br.com.confirmia.flyway="53"
+# (a F1c). Spec acelerar-esteira: vem do build-arg (derivado do maior V*__*.sql pelo CI); ninguém atualiza à mão
+ARG FLYWAY_ROTULO
+LABEL br.com.confirmia.flyway=$FLYWAY_ROTULO
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 CMD curl -fsS -m 4 http://127.0.0.1:8000/saude || curl -fsS -m 4 http://127.0.0.1:8000/
