@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- O Maven Central (repo.maven.apache.org) devolve HTTP 429 aos IPs dos runners do GitHub e o build da imagem falhava no
+     primeiro arquivo. Tudo que o projeto usa vem do Central: o espelho público do Google (cópia fiel do Central, listado na
+     documentação do Maven) atende no lugar dele. Lido por todas as execuções pelo .mvn/maven.config (opção settings). -->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">
+  <mirrors>
+    <mirror>
+      <id>google-maven-central</id>
+      <name>Espelho do Maven Central no Google</name>
+      <mirrorOf>central</mirrorOf>
+      <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+    </mirror>
+  </mirrors>
+</settings>

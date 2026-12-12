@@ -38,9 +38,14 @@ class CA18_20_Dockerfile(unittest.TestCase):
         self.assertRegex(self.t, r"(?m)^COPY frontend/ \./")  # spec 20b, CA20b.3: o painel vem do contexto deste repo
 
     def test_CA18_20_3_estagio_build_so_empacota_sem_testes(self):
-        self.assertIn("mvn -q -B package -DskipTests", self.t)
+        self.assertIn("mvn -q -B -Dmaven.repo.local=/deps package -DskipTests", self.t)
         self.assertNotIn("./mvnw", self.t)  # acelerar-esteira: o wrapper baixava o Maven a cada build (HTTP 429)
-        self.assertRegex(self.t, r"--mount=type=cache,target=[^ ]*\.m2")
+        # fix-imagem-camada-de-dependencias: o cache mount não persiste no runner hospedado (o type=gha só guarda camadas);
+        # as dependências vão numa camada própria, só com o pom.xml, antes do código, e o build usa o mesmo repo local
+        self.assertNotIn("--mount=type=cache", self.t)
+        deps = self.t.index("mvn -q -B -Dmaven.repo.local=/deps dependency:go-offline")
+        self.assertLess(self.t.index("COPY pom.xml"), deps)
+        self.assertLess(deps, self.t.index("COPY src/"))
 
     def test_CA18_20_4_usuario_app_uid_1000_removendo_o_ubuntu(self):
         self.assertRegex(self.f, r"userdel[^\n]*ubuntu")
