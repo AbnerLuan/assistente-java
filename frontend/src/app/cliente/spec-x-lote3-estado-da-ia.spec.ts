@@ -390,6 +390,26 @@ describe('CAX13.6: o Salvar do Configurar', () => {
     expect((el.querySelector('[data-salvar]') as HTMLButtonElement).disabled).toBe(true);
     expect((el.querySelector('[data-copiar-abrir]') as HTMLButtonElement).disabled).toBe(true);
     expect(texto(el.querySelector('[data-so-leitura]'))).toBe('Só leitura: passe a editar para salvar.');
+    expect(texto(el.querySelector('[data-so-leitura-salvar]'))).toBe('Só leitura: passe a editar para salvar.');
+    fixture.destroy();
+  });
+
+  it('no modo guiado em "Ver como" modo ver, o Salvar do último passo mostra a dica como texto visível', async () => {
+    preparar(painel('ia_primeiro', { ver_como: { modo: 'ver' }, primeiros_passos: [{ passo: 'instrucoes', feito: false }] }));
+    const fixture = TestBed.createComponent(ConfigurarPage);
+    fixture.detectChanges();
+    await estabilizar(fixture, 2);
+    http.expectOne('/api/numeros').flush([NUMERO]);
+    await estabilizar(fixture, 2);
+    http.expectOne('/api/cliente/atendimento/7').flush(CONFIG);
+    await estabilizar(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    for (let i = 0; i < 3; i++) {
+      (el.querySelector('[data-continuar]') as HTMLElement).click();
+      await estabilizar(fixture);
+    }
+    expect((el.querySelector('[data-salvar]') as HTMLButtonElement).disabled).toBe(true);
+    expect(texto(el.querySelector('[data-so-leitura-salvar]'))).toBe('Só leitura: passe a editar para salvar.');
     fixture.destroy();
   });
 });

@@ -635,6 +635,9 @@ export function erroAmigavel(erro: unknown): string {
                 >
                   {{ salvando() ? 'Salvando…' : 'Salvar' }}
                 </button>
+                @if (somenteLeitura()) {
+                  <span class="otz-kpi__referencia" data-so-leitura-salvar>{{ dicaSoLeitura }}</span>
+                }
               }
             } @else {
               <button

@@ -182,7 +182,9 @@ Configurar a IA ganham os acertos do X13.
 - **CAX13.5** Dado o expediente da agenda de segunda a sábado, 06:00–17:00, quando a visão Semana é aberta, então a grade vai de 06 a 17 e o domingo aparece
   "Fechado"; com um compromisso às 18:00 de terça a grade vai até 19:00; agenda sem expediente nenhum usa 07–20 e todos os dias aparecem "Fechado".
 - **CAX13.6** Dado Configurar a IA sem alteração, então "Salvar" está desabilitado; ao mudar um campo, habilita; no "Ver como" em modo `ver`, "Salvar" e
-  "Copiar de outro número" ficam desabilitados com "Só leitura: passe a editar para salvar.".
+  "Copiar de outro número" ficam desabilitados com "Só leitura: passe a editar para salvar.". A dica aparece como texto visível, não só `title`.
+  Exceção: no modo guiado (primeira configuração) o "Salvar" do último passo fica habilitado sem alteração, porque o primeiro salvar marca as instruções
+  como revisadas (decisão registrada em `docs/pendencias.md`).
 - **CAX13.7** `ContratoDasRotas*Test` e os testes de contrato verdes com o OpenAPI atualizado; a subida local com a V52 passa na conferência do isolamento; a
   entrada em Atualizações existe e não contém "sombra", "Ver como", "ficha do cliente" nem nome de tabela.
 
