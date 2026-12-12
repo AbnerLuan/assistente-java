@@ -1,4 +1,4 @@
-// Spec X, lote 3 (X10 a X13) em navegador real, API simulada (e2e/api.ts): CAX10.1, CAX10.2, CAX11.2, CAX11.5, CAX12.2, CAX13.1, CAX13.2, CAX13.5 e CAX13.6. Capturas só com CAPTURAS.
+// Spec X, lote 3 (X10 a X13) em navegador real, API simulada (e2e/api.ts): CAX10.1, CAX10.2, CAX11.2, CAX11.5, CAX12.2, CAX13.1, CAX13.2 e CAX13.6 (o CAX13.5 fica em qa-x-lote3-agenda.e2e.ts). Capturas só com CAPTURAS.
 import { expect, test } from '@playwright/test';
 import { entrarComoSessao, simularApi, type Cenario } from './api';
 import { capturar } from './capturas';
@@ -73,15 +73,6 @@ test.describe('CAX13.2: os cartões novos dos Indicadores', () => {
     await expect(page.locator('[data-cartao="retomadas"]')).toContainText('5 de 12');
     await expect(page.locator('[data-cartao="avaliacoes"]')).toContainText('Avaliações marcadas');
     await capturar(page, 'x-lote3-indicadores');
-  });
-});
-
-test.describe('CAX13.5: a Agenda marca o dia sem expediente', () => {
-  test('na Semana o domingo (sem expediente) é "Fechado" e os outros dias não', async ({ page }) => {
-    await abrir(page, '/cliente/agenda');
-    await page.locator('[data-visao="grade"]').click().catch(() => undefined);
-    await expect(page.locator('[data-fechado]').first()).toContainText('Fechado');
-    await capturar(page, 'x-lote3-agenda-fechado');
   });
 });
 
