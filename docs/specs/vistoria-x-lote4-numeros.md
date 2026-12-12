@@ -55,21 +55,24 @@ Onde o pedido deu alternativa, decidi pela recomendação (registrado também em
   escreveu em mais de um dia aparece em cada dia; por isso a soma dos dias passa do total do período." A coluna da tabela vira "Conversas no dia". O cartão
   continua contando cada conversa uma vez. (A alternativa, contar cada conversa só no primeiro dia, esconderia a atividade dos dias seguintes.)
 - **DXL4.2 [recomendação] — Mediana explicada, não recalculada.** O cálculo não muda. O cartão "Primeira resposta (mediana)" mostra "de N respostas" (as
-  `amostras` que a API já manda) e o `title` de "de N respostas" explica na tela que a mediana é das primeiras respostas já dadas no período até agora e que ela se mexe ao
-  longo do dia (a Ajuda "Como os números são contados" não é tocada: restrição do dono).
+  `amostras` que a API já manda) e, logo abaixo, um texto curto **visível** ("Só as respostas já dadas até agora: o número muda ao longo do dia."), que
+  também vale no toque e a 390 px, onde `title` não aparece (o `title` do "de N respostas" fica como complemento). A Ajuda "Como os números são contados"
+  não é tocada (restrição do dono). Sem `amostras` na resposta, "de — respostas", nunca "NaN".
 - **DXL4.3 [recomendação] — Dois números, dois nomes.** A coluna da tabela vira "Sem resposta no período" (com `title` explicando "rodadas do período ainda sem
-  resposta") e o cartão "Sem resposta agora" diz na própria tela que conta conversas, ao vivo, fora do período escolhido. O catálogo da Ajuda
+  resposta") e o cartão "Sem resposta agora" diz na própria tela "Conversas ao vivo, fora do período escolhido". O catálogo da Ajuda
   (`shared/ajuda/textos.ts`) não é tocado (restrição do dono: não mexer em Ajuda). Nenhuma das duas contas muda.
 - **DXL4.4 [recomendação] — O topo diz o desativado.** `GET /api/status` ganha `numeros.desativados` (os cadastrados com `ativo = false`). O topo mostra
-  "1 conectado · 1 desativado" (e, havendo ativo fora do ar, "1 conectado · 1 desconectado · 1 desativado"); sem ativo, "Nenhum número ativo" mais o
-  desativado. O número desativado continua no filtro e na tabela "Por número" (é histórico); a conta do topo e a da Saúde deixam de omiti-lo em silêncio.
+  "1 conectado · 1 desativado" (e, havendo ativo fora do ar, "1 conectado · 1 desconectado · 1 desativado"); sem desativado, "3 conectados" ou
+  "1 conectado · 1 desconectado" (nunca "X de Y"); sem ativo, "Nenhum número ativo" mais o desativado. O número desativado continua no filtro e na tabela "Por número" (é histórico); a conta do topo e a da Saúde deixam de omiti-lo em silêncio.
 - **DXL4.5** "Igual aos 7 dias anteriores" / "Igual ao dia anterior" (contração certa de "a" + "os"/"o").
 - **DXL4.6** Tempo acima de 48 h em dias inteiros ("12 dias"), nunca "311 h 51 min". Vale para todo `tempoLegivel` (Visão geral, espera da lista).
 - **DXL4.7 [recomendação] — Cor da variação.** Quem decide é o sentido do indicador: tempos (primeira resposta, espera): menor = bom (verde), maior = ruim
   (alerta); "Resolvidas pela IA": maior = bom, menor = ruim; "Conversas atendidas": neutro nos dois sentidos (volume não é bom nem ruim). A seta e o texto
   "Maior"/"Menor" continuam (a cor nunca vai sozinha).
-- **DXL4.8 [recomendação] — Gráfico.** "Pela equipe" usa a cor de série azul (`--otz-color-chart-3`) e "Sem resposta" a vermelha (`--otz-color-chart-2`), a
-  única série que é problema. O eixo ganha um rótulo por dia: "dd/mm" até 10 dias, só "dd" de 11 a 14 e, acima de 14, o primeiro e o último como hoje.
+- **DXL4.8 [recomendação] — Gráfico.** "Pela equipe" usa `--otz-color-feedback-info-border` e "Sem resposta" `--otz-color-feedback-error-border`, a
+  única série que é problema. O eixo ganha um rótulo por dia: "dd/mm" até 10 dias e só quando cabe (a largura de cada dia, medida na tela, de pelo menos 46 px), senão só "dd"; "dd" de 11 a 14 e, acima de 14, o primeiro e o último como hoje.
+  As cores seguem o significado em todos os temas, não a posição na paleta (`chart-2` é azul num tema e vermelha em outro): "Pela equipe" usa a cor de
+  informação do tema (azul) e "Sem resposta" a cor de erro do tema.
 - **DXL4.9 [recomendação] — "Quem responde agora" vira "A IA responde agora?"** (a pergunta da U4, que a frase do servidor responde). A frase não é
   reescrita aqui: é a de `RespostaDaIa`, que o Lote 3 (X10) já troca para "Não: a IA sugere, a equipe acompanha". "Falhas do sistema da empresa" vira
   "Pedidos à IA com falha" e "Tempo do sistema da empresa" vira "Tempo da IA para responder".
@@ -126,23 +129,24 @@ Onde o pedido deu alternativa, decidi pela recomendação (registrado também em
 ## Critérios de aceite
 - **CAX14.1** O gráfico se chama "Conversas com mensagem por dia", traz a nota de que a soma dos dias passa do total e a tabela diz "Conversas no dia"; o
   cartão "Conversas atendidas" segue contando cada conversa uma vez (uma conversa com mensagens em 3 dias: cartão 1, barras 1+1+1).
-- **CAX14.2** O cartão "Primeira resposta (mediana)" mostra "de N respostas" (N = `amostras`); "Como os números são contados" traz a frase da mediana e de que
-  ela muda ao longo do dia.
-- **CAX14.3** A coluna da tabela diz "Sem resposta no período" e o cartão "Sem resposta agora" diz na tela que conta conversas ao vivo, fora do período.
+- **CAX14.2** O cartão "Primeira resposta (mediana)" mostra "de N respostas" (N = `amostras`) e um texto curto visível (também no toque e a 390 px) dizendo que a
+  mediana é das respostas já dadas até agora e muda ao longo do dia; sem `amostras`, "de — respostas". A Ajuda não é tocada.
+- **CAX14.3** A coluna da tabela diz "Sem resposta no período" e o cartão "Sem resposta agora" diz na tela "Conversas ao vivo, fora do período escolhido".
 - **CAX14.4** Com dois números cadastrados e um desativado, `GET /api/status` traz `ativos: 1, conectados: 1, desativados: 1` e o topo diz "1 conectado · 1
   desativado" (sem "1 de 1"); sem desativado, "N conectados" / "1 conectado · 1 desconectado"; sem ativo, "Nenhum número ativo".
 - **CAX14.5** "Igual aos 7 dias anteriores", "Igual ao dia anterior"; nunca "Igual a os".
 - **CAX14.6** 311 h 51 min aparece como "12 dias"; abaixo de 48 h continua "h min" (47 h 59 min).
 - **CAX14.7** Primeira resposta mais lenta que o período anterior: seta com cor de alerta; mais rápida: cor de bom; "Conversas atendidas" menores: sem cor;
   "Resolvidas pela IA" menor: alerta, maior: bom.
-- **CAX14.8** A série "Pela equipe" não usa a cor de erro e "Sem resposta" usa; o eixo tem um rótulo por dia até 14 dias (sem sobreposição a 390 px: "dd"
-  de 11 a 14 dias).
+- **CAX14.8** A série "Pela equipe" não usa a cor de erro e "Sem resposta" usa, em todos os temas (a cor segue o significado, não a posição na paleta); o eixo
+  tem um rótulo por dia até 14 dias, sem sobreposição a 390 px ("dd" quando "dd/mm" não cabe e de 11 a 14 dias).
 - **CAX14.9** A coluna é "A IA responde agora?"; os cartões da saúde são "Pedidos à IA com falha" e "Tempo da IA para responder".
 - **CAX15.1** A Visão geral não contém "olaborador" em nenhum texto visível (legenda, tabela, títulos, linha de motivos, estado vazio, texto da barra) nem o
   servidor devolve "o colaborador assumiu escrevendo".
 - **CAX15.2** A lista de Números diz "Recebendo mensagens" com Sim/Não e não mostra `atend-…`; a aba Conexão do número, na operação da equipe, mostra.
 - **CAX15.3** Ajustes padrão mostra o limite diário em R$ (valor e "Padrão de fábrica"), grava em dólar e nunca escreve "US$"; "Limites" nunca tem "—" nem
-  "0 a".
+  "0 a"; o "Padrão de fábrica" do modelo mostra o nome, não o id. Os campos numéricos são validados na tela antes de publicar (inválido, negativo, vazio, fora da
+  faixa: mensagem no campo e nada vai à API); "1.100,00" vale como em Planos; o servidor recusa com 422 o limite acima do máximo (US$ 10.000).
 - **CAX15.4** "1 cliente, 1 número", "2 clientes, 3 números", "0 aprovados", "1 aprovado" (e os do conversa e IA avançada) pela tabela da U15.
 - **CAX16.1** A conta 1 não mostra "Dados incompletos" nem "Sem assinatura" na lista, no cartão e na ficha; outra conta com os mesmos dados mostra.
 - **CAX16.2** Lista e ficha mostram o mesmo título; com a resposta do formulário diferente, a ficha traz a linha "Nome no formulário de cadastro".
@@ -150,10 +154,11 @@ Onde o pedido deu alternativa, decidi pela recomendação (registrado também em
   em outro cliente; nos demais clientes o "Ver como" segue igual.
 - **CAX16.4** "Custo de IA (0% do limite)" na lista, no cartão e na ficha.
 - **CAX16.5** O filtro Situação tem "Todas, Ativo, Pendente, Suspenso, Encerrado" (o valor enviado ao servidor continua em minúsculas).
-- **CAX16.6** Planos e preços: o exemplo está num texto de ajuda e o campo vem vazio (placeholder sem "R$ 97,00"); "Desligar o plano" fica fora das ações de preço
+- **CAX16.6** Planos e preços: o exemplo ("Exemplo: 97,00") está num texto de ajuda embaixo do campo, também nos campos do anual e do preço novo, e o campo vem vazio e sem placeholder; "Desligar o plano" fica fora das ações de preço
   e só age depois da confirmação com motivo.
 - **CAX16.7** O plano anual guarda as duas formas: com `anual_no_cartao` = 12 x R$ 237,00, a tela mostra "Anual: à vista R$ 2.673,00 · 12x de R$ 237,00 no
-  cartão (R$ 2.844,00)"; o PATCH sem motivo dá 422, com nulo apaga, com parcelas fora de 2 a 24 dá 422; a V53 só acrescenta colunas anuláveis.
+  cartão (R$ 2.844,00)"; o PATCH sem motivo dá 422, com nulo apaga, com parcelas fora de 2 a 24 ou parcela acima de R$ 100.000,00 dá 422 (o total nunca estoura); cada mudança do anual
+  deixa uma linha na auditoria (`painel_auditoria`, rota `/api/equipe/planos/{codigo}#anual_no_cartao`) com o motivo, quem mudou e o valor de antes e de depois; a V53 só acrescenta colunas anuláveis.
 - **CAX16.8** Nenhuma entrada "Para: clientes" do `novidades.md` contém "Ver como", "ficha do cliente", "sombra", "servidor" nem outro termo da lista do teste;
   a entrada deste lote existe.
 - **CAX16.9** Logs: a linha abre ao clicar em qualquer célula; com `proximo`, "Carregar mais" traz a página seguinte e o rodapé diz "Mostrando N registros";
