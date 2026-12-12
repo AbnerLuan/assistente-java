@@ -315,9 +315,15 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-buildx-action@v4
+      # Spec acelerar-esteira: o label do Flyway da imagem vem da maior migração (o Dockerfile confere)
+      - name: Rótulo do Flyway
+        id: flyway
+        run: echo "rotulo=$(python3 scripts/ci_rotulo_flyway.py)" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v7
         with:
           context: .
+          build-args: |
+            FLYWAY_ROTULO=${{ steps.flyway.outputs.rotulo }}
           push: false
           cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha' || '' }}
           cache-to: ${{ runner.environment == 'github-hosted' && 'type=gha,mode=max' || '' }}
@@ -347,12 +353,16 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-buildx-action@v4
+      - name: Rótulo do Flyway
+        id: flyway
+        run: echo "rotulo=$(python3 scripts/ci_rotulo_flyway.py)" >> "$GITHUB_OUTPUT"
       - name: Constrói o Java (local, sem publicar)
         uses: docker/build-push-action@v7
         with:
           context: .
           build-args: |
             REVISION=${{ github.sha }}
+            FLYWAY_ROTULO=${{ steps.flyway.outputs.rotulo }}
           load: true
           push: false
           tags: assistente-java:prova-${{ github.run_id }}-${{ github.run_attempt }}
@@ -475,6 +485,7 @@ jobs:
           context: .
           build-args: |
             REVISION=${{ github.sha }}
+            FLYWAY_ROTULO=${{ steps.flyway.outputs.rotulo }}
           push: true
           tags: |
             ghcr.io/abnerluan/assistente-java:${{ github.sha }}
