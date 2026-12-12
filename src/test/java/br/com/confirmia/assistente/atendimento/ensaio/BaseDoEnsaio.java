@@ -172,7 +172,7 @@ abstract class BaseDoEnsaio extends BaseDaNuvem {
 	protected void passo2(Clinica c) {
 		entrar(c);
 		var r = http("POST", "/api/conta/aceites", c.token, mapa("documentos", List.of(mapa("documento", "termos-de-uso", "versao", "2"),
-				mapa("documento", "privacidade", "versao", "2"), mapa("documento", "termo-de-risco-da-conexao", "versao", "2"))));
+				mapa("documento", "privacidade", "versao", "3"), mapa("documento", "termo-de-risco-da-conexao", "versao", "2"))));
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
 	}
 

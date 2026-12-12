@@ -107,7 +107,7 @@ class AceitesQuebraQaTest extends BaseDaConta {
 			for (int i = 0; i < 8; i++) {
 				futuros.add(executor.submit(() -> {
 					largada.await();
-					return statusOuExcecao("POST", "/api/conta/aceites", token, umAceite("privacidade", "2"));
+					return statusOuExcecao("POST", "/api/conta/aceites", token, umAceite("privacidade", "3"));
 				}));
 			}
 			largada.countDown();

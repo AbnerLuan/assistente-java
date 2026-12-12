@@ -29,3 +29,6 @@ src/main/resources/termos/** -text
 
 # Os termos de teste também: o SHA-256 vale sobre os bytes
 src/test/resources/termos-*/** -text
+
+# acelerar-esteira: o log de pendências só cresce por acréscimo; duas branches que acrescentam linhas juntam as duas em vez de conflitar
+docs/pendencias.md merge=union

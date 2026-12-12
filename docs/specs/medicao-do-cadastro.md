@@ -19,9 +19,9 @@ Terminar o X19 da vistoria no que cabe no app: os eventos "criou conta" e "confi
 - D6. A origem é guardada só no navegador (`localStorage`, por 7 dias, só depois de a medição estar ligada e só no `cadastro_criado`), para a confirmação do e-mail, que abre numa
   aba nova pelo link do e-mail, e é apagada ao confirmar. Sem origem guardada (outro aparelho, mais de 7 dias), `fonte = desconhecida`. Nada vai para o banco: a origem no servidor
   fica como pendência (mudaria o contrato do cadastro e o banco).
-- D7. Política: a versão vigente é a **2** (`manifesto.json`); `1.md` é o rascunho antigo e fica como está. Os dois marcadores citados no pedido só existem no `1.md`; no `2.md` os
-  textos equivalentes eram genéricos (base legal e seção 9). Foram concretizados no `2.md` **sem versão nova e sem novo aceite** (`exige_novo_aceite: false` continua): o texto não
-  amplia o que já estava dito ("consentimento para cookies de medição"), só nomeia as ferramentas. O `sha256` do manifesto foi atualizado.
+- D7. Política: a vigente era a **2**, com 1 aceite em produção (com o `sha256` do texto de então); por isso o `2.md` não muda. O texto novo (base legal e seção 9, que
+  ficavam genéricos no `2.md`) é a **versão 3** (`3.md`), vigente no manifesto com `exige_novo_aceite: false` (só nomeia as ferramentas do "consentimento para cookies de medição" que
+  já estava dito; quem aceitou a 2 não é chamado de novo, e o texto aceito continua servido). Os dois marcadores do pedido só existiam no `1.md` (rascunho antigo, intacto).
 - D8. Os outros `[A CONFIRMAR]` (hospedagem, Anthropic, cláusulas, prazo) ficam como estão.
 
 ## Escopo
@@ -51,8 +51,7 @@ Terminar o X19 da vistoria no que cabe no app: os eventos "criou conta" e "confi
 - **CAM.5** A origem do cadastro chega à confirmação do e-mail por até 7 dias, só com os campos da origem, e é apagada ao confirmar; sem ela, `desconhecida`.
 - **CAM.6** A tela de cadastro mede ao criar a conta e a de confirmação ao confirmar, nunca em erro; as duas mostram o aviso de cookies quando cabe.
 - **CAM.7** `GET /api/conta/config`: desligada, as três chaves de sempre; ligada e completa, a chave `medicao` com `umami` e/ou `meta_pixel`; dado inválido não liga.
-- **CAM.8** A Política vigente descreve o Umami (sem cookies) e o pixel (só com consentimento, só quando ligados) sem os dois marcadores, o hash do manifesto confere e a versão
-  continua 2 sem novo aceite.
+- **CAM.8** A Política vigente descreve o Umami (sem cookies) e o pixel (só com consentimento, só quando ligados) sem os dois marcadores, o hash do manifesto confere, a vigente é a 3 sem novo aceite e a 2 segue servida com o hash de antes.
 
 ## Testes exigidos
 - CAM.1 a CAM.6: `frontend/src/app/conta/spec-medicao-cadastro.spec.ts`.
