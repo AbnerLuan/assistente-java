@@ -179,7 +179,7 @@ describe('QA spec 08: Apagar dados do cliente', () => {
     expect(botao(f, ROTULO).disabled).toBe(true);
     req.flush(APAGADO);
     await bombear(f);
-    expect(avisos().some((a) => a.startsWith('sucesso|') && a.includes('7 mensagem'))).toBe(true);
+    expect(avisos().some((a) => a.startsWith('sucesso|') && a.includes('7 mensagens'))).toBe(true);
     expect(avisos().some((a) => a.includes('2 resposta'))).toBe(true);
     expect(nav).toHaveBeenCalledWith(['/atendimento']);
     expect(http.match((r) => r.method === 'GET' && r.url === `${BASE}/conversas`).length).toBeGreaterThan(0);

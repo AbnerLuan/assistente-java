@@ -740,7 +740,7 @@ describe('CA20.11 conversa: Respostas da IA, Transferências e Eventos', () => {
     expect(tabela.classList.contains('otz-tabela--compacta')).toBe(true);
     expect(Array.from(tabela.querySelectorAll('thead th')).map(texto)).toEqual(['Quando', 'Resumo', 'Mensagens', 'Motivo', 'Situação']);
     const tr = tabela.querySelector('tbody tr') as HTMLTableRowElement;
-    expect(texto(tr.cells[1])).toBe('Responder: 1 de 3 mensagem(ns) enviada(s)');
+    expect(texto(tr.cells[1])).toBe('Responder: 1 de 3 mensagens enviadas');
     expect(Array.from(tr.cells[2].querySelectorAll('li')).map(texto)).toEqual(['um', 'dois (não enviada)', 'três (não enviada)']);
     expect(texto(tr.cells[3])).toBe('—');
     expect(tr.cells[0].querySelector('time')!.getAttribute('datetime')).toBe('2026-10-16T09:10:00');
@@ -1015,7 +1015,7 @@ describe('CA20.15 conversa: diálogos pela Confirmacao', () => {
     expect(del.request.url).toBe(`${BASE}/contatos/2/${encodeURIComponent(JID)}`);
     del.flush({ conversas: 1, mensagens: 3, pedidos: 1, eventos: 2, uso_anonimizado: 0 });
     await bombear(f);
-    expect(avisos()).toContain('sucesso|Dados do cliente apagados: 3 mensagem(ns), 1 resposta(s) da IA.');
+    expect(avisos()).toContain('sucesso|Dados do cliente apagados: 3 mensagens, 1 resposta da IA.');
     expect(navegar).toHaveBeenCalledWith(['/atendimento']);
     expect(pedidosLista()).toHaveLength(1);
     f.destroy();
@@ -1124,7 +1124,7 @@ describe('CA20.15 conversa: diálogos pela Confirmacao', () => {
     await bombear(f);
     del.flush({ conversas: 1, mensagens: 2, pedidos: 0, eventos: 0, uso_anonimizado: 0 });
     await bombear(f);
-    expect(avisos()).toContain('sucesso|Maria Exemplo: Dados do cliente apagados: 2 mensagem(ns), 0 resposta(s) da IA.');
+    expect(avisos()).toContain('sucesso|Maria Exemplo: Dados do cliente apagados: 2 mensagens, 0 respostas da IA.');
     expect(navegar).not.toHaveBeenCalled();
     f.destroy();
   });
