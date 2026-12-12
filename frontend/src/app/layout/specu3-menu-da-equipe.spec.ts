@@ -13,7 +13,7 @@ import { Eu, Status } from '../core/api';
 import { EuService } from '../core/eu.service';
 import { StatusService } from '../core/status.service';
 import { CadastrosAguardandoService, INTERVALO_CADASTROS_MS } from '../equipe/cadastros-aguardando.service';
-import { master, sessaoGravada, usuario } from '../test/spec40';
+import { abrirSistema, master, sessaoGravada, usuario } from '../test/spec40';
 import { Shell } from './shell';
 
 @Component({ template: '<p>tela</p>' })
@@ -87,6 +87,8 @@ async function abrir(s: Status, eu: Eu, esperarOTimer = true): Promise<Component
   await f.whenStable();
   if (esperarOTimer) await new Promise((r) => setTimeout(r, 0));
   f.detectChanges();
+  // Spec menu-compacto: os grupos da equipe nascem fechados; aqui interessa a lista inteira
+  abrirSistema(f);
   return f;
 }
 
@@ -110,14 +112,14 @@ function existeNoApp(href: string): boolean {
 }
 
 describe('CAU3.1 grupo "Deu Retorno" no menu lateral da equipe', () => {
-  it('o administrador no ATENDIMENTO, com a chave do suporte ligada, vê Clientes, Esperando a equipe, Cadastros, Planos e preços, Prévia dos avisos de cobrança, Atualizações, Cores do painel, Configurações da IA, Pessoas e Acessos do cliente, nessa ordem', async () => {
+  it('o administrador no ATENDIMENTO, com a chave do suporte ligada, vê os dez itens (Clientes, Esperando a equipe, Cadastros, Planos e preços, Prévia dos avisos de cobrança, Atualizações, Cores do painel, Configurações da IA, Pessoas e Acessos do cliente), agora na ordem dos três grupos por assunto', async () => {
     const f = await abrir(status('ATENDIMENTO', { suporte: true }), master());
     const g = grupo(f)!;
     expect(g).not.toBeNull();
     expect(g.getAttribute('role')).toBe('group');
     expect(titulo(g)).toBe('Deu Retorno');
     expect(document.getElementById(g.getAttribute('aria-labelledby')!)).toBe(g.querySelector('.shell__grupo-titulo'));
-    expect(hrefs(g)).toEqual(['/equipe/clientes', '/equipe/esperando', '/equipe/cadastros', '/equipe/planos', '/equipe/cobranca/previa', '/equipe/atualizacoes', '/equipe/cores', '/equipe/ia', '/equipe/pessoas', '/equipe/acessos']);
+    expect(hrefs(g)).toEqual(['/equipe/esperando', '/equipe/ia', '/equipe/clientes', '/equipe/cadastros', '/equipe/planos', '/equipe/cobranca/previa', '/equipe/acessos', '/equipe/atualizacoes', '/equipe/cores', '/equipe/pessoas']);
     http.expectOne(URL_CADASTROS).flush(cadastros(0));
     f.destroy();
   });
@@ -125,7 +127,7 @@ describe('CAU3.1 grupo "Deu Retorno" no menu lateral da equipe', () => {
   it('com a chave do suporte desligada (ou sem o campo, de um servidor anterior), o item Clientes some e o resto fica', async () => {
     for (const recursos of [{ suporte: false }, undefined]) {
       const f = await abrir(status('ATENDIMENTO', recursos), master());
-      expect(hrefs(grupo(f))).toEqual(['/equipe/esperando', '/equipe/cadastros', '/equipe/planos', '/equipe/cobranca/previa', '/equipe/atualizacoes', '/equipe/cores', '/equipe/ia', '/equipe/pessoas', '/equipe/acessos']);
+      expect(hrefs(grupo(f))).toEqual(['/equipe/esperando', '/equipe/ia', '/equipe/cadastros', '/equipe/planos', '/equipe/cobranca/previa', '/equipe/acessos', '/equipe/atualizacoes', '/equipe/cores', '/equipe/pessoas']);
       http.expectOne(URL_CADASTROS).flush(cadastros(0));
       f.destroy();
       TestBed.resetTestingModule();

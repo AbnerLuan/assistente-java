@@ -118,11 +118,12 @@ export function semComentarios(codigo: string): string {
   return codigo.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 }
 
-// Spec U5, U24: o grupo "Sistema" da barra do ATENDIMENTO nasce recolhido; os testes que listam o menu inteiro o abrem antes (idempotente).
+// Spec U5, U24 e menu-compacto: os grupos recolhíveis da barra do ATENDIMENTO (Sistema e, para a equipe, os grupos do "Deu Retorno") nascem fechados, salvo o da rota
+// ativa; os testes que listam o menu inteiro os abrem antes (idempotente).
 export function abrirSistema(f: ComponentFixture<unknown>): void {
-  const botao = (f.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-sistema-botao]');
-  if (botao && botao.getAttribute('aria-expanded') !== 'true') {
-    botao.click();
-    f.detectChanges();
+  const botoes = Array.from((f.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('[data-grupo-botao]'));
+  for (const botao of botoes) {
+    if (botao.getAttribute('aria-expanded') !== 'true') botao.click();
   }
+  if (botoes.length) f.detectChanges();
 }

@@ -12,7 +12,7 @@ import { Eu, Status } from '../core/api';
 import { EuService } from '../core/eu.service';
 import { StatusService } from '../core/status.service';
 import { AtualizacoesService } from '../equipe/atualizacoes.service';
-import { master, sessaoGravada, usuario } from '../test/spec40';
+import { abrirSistema, master, sessaoGravada, usuario } from '../test/spec40';
 import { Shell } from './shell';
 
 @Component({ template: '<p>tela</p>' })
@@ -83,6 +83,8 @@ describe('CAH.2: selo "Novo" do menu Atualizações', () => {
     const f = await abrir('ATENDIMENTO', master());
     http.expectOne('/api/equipe/atualizacoes').flush(LISTA);
     f.detectChanges();
+    // Spec menu-compacto: os grupos da equipe nascem fechados
+    abrirSistema(f);
     expect(item(f)!.textContent).toContain('Atualizações');
     expect(selo(f)!.textContent!.trim()).toBe('Novo 2');
     expect(item(f)!.getAttribute('aria-label')).toBe('Atualizações: 2 nova(s)');
@@ -93,6 +95,8 @@ describe('CAH.2: selo "Novo" do menu Atualizações', () => {
     const f = await abrir('ATENDIMENTO', master());
     http.expectOne('/api/equipe/atualizacoes').flush(LISTA);
     f.detectChanges();
+    abrirSistema(f);
+    expect(selo(f)).not.toBeNull();
     TestBed.inject(AtualizacoesService).marcarComoVistas(LISTA.atualizacoes as never);
     f.detectChanges();
     expect(selo(f)).toBeNull();
@@ -105,6 +109,7 @@ describe('CAH.2: selo "Novo" do menu Atualizações', () => {
     TestBed.inject(AtualizacoesService).marcarComoVistas(LISTA.atualizacoes as never);
     TestBed.inject(AtualizacoesService).lista.set([{ data: '2026-11-30', titulo: 'C', para: ['equipe'], linhas: ['z'], o_que_fazer: null, pr: null }, ...LISTA.atualizacoes] as never);
     f.detectChanges();
+    abrirSistema(f);
     expect(selo(f)!.textContent!.trim()).toBe('Novo 1');
     f.destroy();
   });
