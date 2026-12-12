@@ -15,6 +15,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.equipe.cobranca.ContasDeTeste;
 import br.com.confirmia.assistente.base.equipe.cadastral.RegrasDosDados;
 import br.com.confirmia.assistente.base.equipe.cadastral.DadosCadastrais;
 import br.com.confirmia.assistente.base.equipe.suporte.ResumoDoCliente;
@@ -37,8 +38,10 @@ public class ListaDeClientes {
 	private final ResumosDosClientes resumos;
 	private final DadosCadastrais dadosCadastrais;
 	private final Clock relogio;
+	private final ContasDeTeste contasDeTeste;
 
-	ListaDeClientes(ResumosDosClientes resumos, DadosCadastrais dadosCadastrais, Clock relogio) {
+	ListaDeClientes(ResumosDosClientes resumos, DadosCadastrais dadosCadastrais, Clock relogio, ContasDeTeste contasDeTeste) {
+		this.contasDeTeste = contasDeTeste;
 		this.resumos = resumos;
 		this.dadosCadastrais = dadosCadastrais;
 		this.relogio = relogio;
@@ -51,10 +54,11 @@ public class ListaDeClientes {
 		var itens = new ArrayList<Item>();
 		// Uma leitura só para a lista inteira (a tela não faz um pedido por cliente): o que falta na ficha cadastral vigente de cada um
 		Map<Long, List<String>> faltando = dadosCadastrais.faltandoDosClientes();
+		var deTeste = contasDeTeste.ids();
 		for (ClienteNaLista cliente : resumos.listar(situacao)) {
 			ResumoDoCliente resumo = cliente.resumo();
 			List<String> atencao = atencao(resumo);
-			var corpo = corpo(cliente, resumo, atencao);
+			var corpo = corpo(cliente, resumo, atencao, deTeste.contains(cliente.id()));
 			List<String> falta = faltando.getOrDefault(cliente.id(), RegrasDosDados.faltando(Map.of()));
 			corpo.put("dados_completos", falta.isEmpty());
 			corpo.put("dados_faltando", falta);
@@ -101,17 +105,18 @@ public class ListaDeClientes {
 		}
 	}
 
-	private Map<String, Object> corpo(ClienteNaLista cliente, @Nullable ResumoDoCliente resumo, List<String> atencao) {
+	private Map<String, Object> corpo(ClienteNaLista cliente, @Nullable ResumoDoCliente resumo, List<String> atencao, boolean deTeste) {
 		var corpo = new LinkedHashMap<String, Object>();
 		corpo.put("id", cliente.id());
 		corpo.put("nome", cliente.nome());
 		corpo.put("situacao", cliente.situacao());
-		corpo.putAll(medidas(resumo, atencao));
+		corpo.put("conta_de_teste", deTeste);
+		corpo.putAll(medidas(resumo, atencao, deTeste));
 		return corpo;
 	}
 
-	/** Os campos da fotografia (todos nulos se ela ainda não rodou) mais o dia do teste, o "atualizado há" e os selos de atenção: a lista e a ficha mostram os mesmos. */
-	Map<String, Object> medidas(@Nullable ResumoDoCliente resumo, List<String> atencao) {
+	/** Os campos da fotografia (todos nulos se ela ainda não rodou; sem dia de teste na conta de teste) mais o dia do teste, o "atualizado há" e os selos de atenção: a lista e a ficha mostram os mesmos. */
+	Map<String, Object> medidas(@Nullable ResumoDoCliente resumo, List<String> atencao, boolean deTeste) {
 		var corpo = new LinkedHashMap<String, Object>();
 		corpo.put("assinatura", resumo == null ? null : resumo.assinatura());
 		corpo.put("numeros_total", resumo == null ? null : resumo.numerosTotal());
@@ -125,8 +130,9 @@ public class ListaDeClientes {
 		corpo.put("custo_ia_mes_usd", resumo == null ? null : resumo.custoIaMesUsd());
 		corpo.put("limite_custo_ia_usd", resumo == null ? null : resumo.limiteCustoIaUsd());
 		corpo.put("custo_ia_percentual", resumo == null ? null : resumo.custoIaPercentual());
-		corpo.put("inicio_do_teste", resumo == null ? null : resumo.inicioDoTeste());
-		corpo.put("dia_do_teste", resumo == null ? null : DiaDoTeste.de(resumo.inicioDoTeste(), relogio));
+		// Spec X, lote 6 (X20): a conta de teste não conta dias de teste (o teste não corre); o resto da fotografia, selos de atenção inclusive, segue
+		corpo.put("inicio_do_teste", resumo == null || deTeste ? null : resumo.inicioDoTeste());
+		corpo.put("dia_do_teste", resumo == null || deTeste ? null : DiaDoTeste.de(resumo.inicioDoTeste(), relogio));
 		corpo.put("minutos_de_suporte_mes", resumo == null ? null : resumo.minutosDeSuporteMes());
 		// A linha que só tem o erro (a primeira fotografia falhou) nunca foi calculada: sem "calculado em" nem "atualizado há"
 		ResumoDoCliente calculada = resumo != null && resumo.numerosTotal() != null ? resumo : null;

@@ -57,7 +57,7 @@ class MigracaoDaV34Test {
 		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "32");
 		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP))
 				.as("a V33 (spec D), a V34, a V35 (G3), a V36 (I3) a V37 (M) , a V38 (I2c), a V39 (O5), a V40 (O6) e a V41 (O7) são novas sobre a V32")
-				.isEqualTo(21);
+				.isEqualTo(UltimaMigracao.TOTAL - 32);
 		var camada = banco.comoDonoNaCamada();
 		assertThat(um(camada, "SELECT count(*) FROM equipe.ia_regras_fixas_versao")).isEqualTo("1");
 		assertThat(um(camada, "SELECT texto FROM equipe.ia_regras_fixas_versao WHERE versao = 1")).isEqualTo(IaNaNuvem.REGRAS);

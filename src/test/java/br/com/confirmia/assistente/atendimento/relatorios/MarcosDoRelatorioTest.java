@@ -55,6 +55,18 @@ class MarcosDoRelatorioTest extends BaseDosRelatorios {
 		assertThat(quantos(2, "teste_d10") + quantos(2, "teste_d20")).isZero();
 	}
 
+	/** Spec X, lote 6 (X20, CAX20.9): a marca de conta de teste tira a conta dos totais e do relógio de cobrança, mas nunca o relatório do atendimento dela. */
+	@Test
+	void cax20_9_a_conta_marcada_como_teste_continua_recebendo_os_marcos_do_relatorio() {
+		aprovadoEm(2, "2026-11-29 10:00:00-03");
+		naCamada("UPDATE equipe.ativacao SET conta_de_teste = true WHERE cliente_id = 2");
+		relogio.definir(LocalDateTime.of(2026, 12, 2, 7, 0, 0));
+		var resultado = volta();
+		assertThat(resultado.falhas()).isZero();
+		assertThat(quantos(2, "teste_d3")).isEqualTo(1);
+		assertThat(campo(2, "teste_d3", "desde")).isEqualTo("2026-11-29");
+	}
+
 	@Test
 	void car9_duas_voltas_ao_mesmo_tempo_emitem_o_marco_uma_vez_so() throws Exception {
 		aprovadoEm(2, "2026-11-29 10:00:00-03");

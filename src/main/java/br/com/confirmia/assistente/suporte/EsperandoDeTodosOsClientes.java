@@ -17,7 +17,7 @@ import br.com.confirmia.assistente.base.equipe.suporte.LeituraEmCadaCliente;
 /**
  * A fila única "Esperando a equipe (todos os clientes)" (spec O, O4, CAO4.1): as conversas que a IA passou para a equipe e ainda não foram respondidas, de todos os clientes, a espera maior
  * primeiro. Só contagens e nomes de contato: nunca o texto de uma mensagem, o telefone, o motivo livre nem o {@code jid}. Cada cliente é lido dentro do contexto dele ({@link LeituraEmCadaCliente}),
- * então o RLS vale em cada leitura. Ficam de fora os contatos que a IA não responde (a lista do G3) e os bloqueados.
+ * então o RLS vale em cada leitura. Ficam de fora os contatos que a IA não responde (a lista do G3) e os bloqueados. A conta marcada como teste (X20) ENTRA: a fila é trabalho a fazer, não estatística.
  */
 @Component
 @NoPerfilAtendimento

@@ -107,8 +107,8 @@ class RollbackComSchemaAFrente(Troca):
         self.assertIn("Rollback ok", r.stdout)
         self.assertEqual(self.rodando(a), ANTERIOR_V3)
 
-    def test_banco_na_v54_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
-        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="54")
+    def test_banco_na_v55_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
+        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="55")
         envp = a.pasta / ".env"
         envp.write_text(envp.read_text(encoding="utf-8") + "ADMIN_PASSWORD=senha-sintetica-do-env\n", encoding="utf-8", newline="\n")
         r = self.deploy(a)
@@ -226,7 +226,7 @@ class RollbackComSchemaAFrente(Troca):
         self.assertEqual(self.rodando(a), ANTERIOR_V7)
 
 
-# Migracoes reservadas a uma frente que ainda nao entrou na main.
+# Migracoes reservadas a uma frente que ainda nao entrou na main (nenhuma agora).
 MIGRACOES_RESERVADAS: set[int] = set()
 
 

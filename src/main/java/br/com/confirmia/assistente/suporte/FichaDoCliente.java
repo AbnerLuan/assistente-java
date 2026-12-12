@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.ProximoPassoDaEquipe;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.equipe.cobranca.ContasDeTeste;
 import br.com.confirmia.assistente.base.equipe.provisionamento.Aprovacao;
 import br.com.confirmia.assistente.base.equipe.provisionamento.EtapasDaAtivacao;
 import br.com.confirmia.assistente.base.equipe.provisionamento.FormularioDeAtivacao;
@@ -45,9 +46,12 @@ public class FichaDoCliente {
 	private final BasesEmBlocoUnico blocoUnico;
 	private final EtapasDaAtivacao etapas;
 	private final Clock relogio;
+	private final ContasDeTeste contasDeTeste;
 
 	FichaDoCliente(ResumosDosClientes resumos, FichasDosClientes fichas, AtendimentosDeSuporte atendimentos, ListaDeClientes lista, Aprovacao aprovacao,
-			ProximoPassoDaEquipe proximoPasso, BasesEmBlocoUnico blocoUnico, EtapasDaAtivacao etapas, Clock relogio) {
+			ProximoPassoDaEquipe proximoPasso, BasesEmBlocoUnico blocoUnico, EtapasDaAtivacao etapas, Clock relogio,
+			ContasDeTeste contasDeTeste) {
+		this.contasDeTeste = contasDeTeste;
 		this.etapas = etapas;
 		this.blocoUnico = blocoUnico;
 		this.relogio = relogio;
@@ -74,6 +78,17 @@ public class FichaDoCliente {
 		dados.put("nome", cliente.nome());
 		dados.put("situacao", cliente.situacao());
 		dados.put("criado_em", conta == null ? null : conta.get("criado_em"));
+		boolean deTeste = contasDeTeste.e(clienteId);
+		dados.put("conta_de_teste", deTeste);
+		// A marca (motivo, quando e quem) é só da equipe; some quando a conta nunca foi marcada
+		dados.put("conta_de_teste_marca", contasDeTeste.ultima(clienteId).map(m -> {
+			var marca = new LinkedHashMap<String, Object>();
+			marca.put("marcada", m.marcada());
+			marca.put("motivo", m.motivo());
+			marca.put("em", m.em().toString());
+			marca.put("por", m.por());
+			return marca;
+		}).orElse(null));
 		ficha.put("cliente", dados);
 		ficha.put("conta", conta);
 		var cadastro = aprovacao.doCliente(clienteId);
@@ -82,7 +97,7 @@ public class FichaDoCliente {
 		// Spec X, lote 2 (DXL2.3): as seis etapas da ativação, só para o cadastro já aprovado
 		ficha.put("ativacao", cadastro.filter(c -> c.aprovadoEm() != null).map(c -> etapas.doCliente(clienteId, "ativo".equals(c.situacao()))).orElse(null));
 		ficha.put("assinatura", fichas.assinatura(clienteId));
-		ficha.put("resumo", resumo == null ? null : lista.medidas(resumo, lista.atencao(resumo)));
+		ficha.put("resumo", resumo == null ? null : lista.medidas(resumo, lista.atencao(resumo), deTeste));
 		ficha.put("avisos", avisos(resumo));
 		// U14: os números com a base num bloco só (id e apelido); a tela avisa "distribuir nas seções"
 		ficha.put("bases_em_bloco_unico", blocoUnico.doCliente(clienteId));

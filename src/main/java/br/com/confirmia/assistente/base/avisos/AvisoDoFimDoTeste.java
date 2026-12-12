@@ -28,6 +28,7 @@ import br.com.confirmia.assistente.base.email.CotaDeEmail.Classe;
 import br.com.confirmia.assistente.base.email.Email;
 import br.com.confirmia.assistente.base.email.EnvioDeEmail;
 import br.com.confirmia.assistente.base.equipe.InicioDoTeste;
+import br.com.confirmia.assistente.base.equipe.cobranca.ContasDeTeste;
 import br.com.confirmia.assistente.base.equipe.provisionamento.EmailDeLogin;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
 import br.com.confirmia.assistente.base.termos.DocumentosVigentes;
@@ -55,6 +56,7 @@ public class AvisoDoFimDoTeste implements SmartLifecycle {
 	private static final int DIAS_DO_TESTE = 30;
 
 	private final InicioDoTeste inicioDoTeste;
+	private final ContasDeTeste contasDeTeste;
 	private final PercursoDosClientes percurso;
 	private final RepositorioDeAvisos repositorio;
 	private final EnvioDeEmail envio;
@@ -67,11 +69,13 @@ public class AvisoDoFimDoTeste implements SmartLifecycle {
 	private final boolean laco;
 	private volatile @Nullable Thread thread;
 
-	AvisoDoFimDoTeste(InicioDoTeste inicioDoTeste, PercursoDosClientes percurso, RepositorioDeAvisos repositorio, EnvioDeEmail envio, DocumentosVigentes termos,
+	AvisoDoFimDoTeste(InicioDoTeste inicioDoTeste, ContasDeTeste contasDeTeste, PercursoDosClientes percurso, RepositorioDeAvisos repositorio,
+			EnvioDeEmail envio, DocumentosVigentes termos,
 			Clock relogio, ClienteDaInstalacao instalacao, Monotonico monotonico, @Value("${assistente.avisos-juridicos.hora:09:00}") String hora,
 			@Value("${assistente.conta.endereco-publico:https://app.deuretorno.com.br}") String endereco,
 			@Value("${assistente.avisos-juridicos.tarefas-de-fundo:true}") boolean laco) {
 		this.inicioDoTeste = inicioDoTeste;
+		this.contasDeTeste = contasDeTeste;
 		this.percurso = percurso;
 		this.repositorio = repositorio;
 		this.envio = envio;
@@ -100,10 +104,12 @@ public class AvisoDoFimDoTeste implements SmartLifecycle {
 		}
 		LocalDate hoje = agora.toLocalDate();
 		var fins = new HashMap<Long, LocalDate>();
+		// Spec X, lote 6 (X20): a conta que a equipe marcou como teste não tem fim de teste, então nada a avisar
+		var marcadas = contasDeTeste.ids();
 		inicioDoTeste.dosClientes().forEach((cliente, teste) -> {
 			LocalDate fim = teste.fimDaAssinatura() != null ? teste.fimDaAssinatura() : teste.inicio().plusDays(DIAS_DO_TESTE - 1L);
 			// O cliente da instalação é a operação, não uma clínica em teste: nunca recebe o aviso, mesmo com aprovado_em
-			if (hoje.equals(fim.minusDays(DIAS_ANTES)) && cliente != instalacao.id().valor()) {
+			if (hoje.equals(fim.minusDays(DIAS_ANTES)) && cliente != instalacao.id().valor() && !marcadas.contains(cliente)) {
 				fins.put(cliente, fim);
 			}
 		});

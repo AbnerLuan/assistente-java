@@ -245,6 +245,8 @@ class GoldenAtendimentoTest extends GoldenBase {
 				"rota nova da C1 (spec C), só da equipe e com senha temporária aleatória: coberta por CriacaoDeClientePelaEquipeTest");
 		m.put("POST /api/equipe/clientes/{id}/aceites", "rota nova da C1 (spec C), só da equipe: coberta por AceitesTest");
 		m.put("PUT /api/equipe/clientes/{id}/ativacao/etapas/{etapa}", "rota nova da vistoria X (Lote 2), só da equipe: coberta por AtivacaoDoClienteTest");
+		m.put("PUT /api/equipe/clientes/{id}/conta-de-teste",
+				"rota nova da vistoria X (Lote 6), só da equipe: coberta por ContaDeTesteNaEquipeTest e ContaDeTesteNaCobrancaTest");
 		// spec R, R1: rotas novas do painel do cliente, sem comportamento do Python para comparar, e só existem com a chave dos relatórios ligada
 		for (String rota : new String[]{"GET /api/cliente/relatorios", "POST /api/cliente/relatorios", "GET /api/cliente/relatorios/previa",
 				"GET /api/cliente/relatorios/{id}", "GET /api/cliente/relatorios/config", "PUT /api/cliente/relatorios/config"}) {

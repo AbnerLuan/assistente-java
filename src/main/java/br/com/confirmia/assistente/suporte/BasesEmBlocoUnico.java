@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.equipe.cobranca.ContasDeTeste;
 import br.com.confirmia.assistente.base.equipe.suporte.LeituraEmCadaCliente;
 import br.com.confirmia.assistente.base.texto.SecoesDaBase;
 
@@ -28,8 +29,10 @@ public class BasesEmBlocoUnico {
 
 	private final LeituraEmCadaCliente leitura;
 	private final JdbcClient jdbc;
+	private final ContasDeTeste contasDeTeste;
 
-	BasesEmBlocoUnico(LeituraEmCadaCliente leitura, JdbcClient jdbc) {
+	BasesEmBlocoUnico(LeituraEmCadaCliente leitura, JdbcClient jdbc, ContasDeTeste contasDeTeste) {
+		this.contasDeTeste = contasDeTeste;
 		this.leitura = leitura;
 		this.jdbc = jdbc;
 	}
@@ -57,10 +60,12 @@ public class BasesEmBlocoUnico {
 
 	/** As contas ativas e suspensas com ao menos um número em bloco único, e os clientes em que a leitura falhou. */
 	public Map<String, Object> contas() {
+		// Spec X, lote 6 (X20): a conta marcada como teste não entra na contagem
+		var marcadas = contasDeTeste.ids();
 		var lido = leitura.ler(SITUACOES, this::numerosDoCliente);
 		var contas = new ArrayList<Map<String, Object>>();
 		for (var cliente : lido.clientes()) {
-			if (cliente.valor().isEmpty()) {
+			if (cliente.valor().isEmpty() || marcadas.contains(cliente.clienteId())) {
 				continue;
 			}
 			var m = new LinkedHashMap<String, Object>();

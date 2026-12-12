@@ -41,6 +41,8 @@ export interface AssinaturaDaCobranca {
   id: number;
   estado: string;
   estado_calculado: string;
+  // Spec X, lote 6 (X20): a equipe marcou a conta como teste; o teste não vence
+  conta_de_teste?: boolean;
   plano: string;
   plano_nome: string;
   periodicidade: string;

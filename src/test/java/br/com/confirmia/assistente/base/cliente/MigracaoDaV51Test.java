@@ -22,8 +22,8 @@ class MigracaoDaV51Test {
 		var s = banco.comoSuperusuario();
 		assertThat(um(s, "SELECT count(*) FROM information_schema.tables WHERE table_name = 'ativacao_etapa'")).isEqualTo("0");
 
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V51 é nova sobre a V50").isEqualTo(3);
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("53");
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V51 e as seguintes são novas sobre a V50").isEqualTo(UltimaMigracao.TOTAL - 50);
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo(UltimaMigracao.VERSAO);
 		assertThat(um(s, "SELECT count(*) FROM pg_class WHERE relname = 'ativacao_etapa' AND relrowsecurity AND relforcerowsecurity"))
 				.as("RLS ligada e forçada")
 				.isEqualTo("1");

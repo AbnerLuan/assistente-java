@@ -72,7 +72,11 @@ import { ID_DA_INSTALACAO, nomeDoCliente } from '../core/nome-do-cliente';
           <dl class="ficha__dl">
             <div><dt>Estado</dt><dd data-estado>{{ a.estado }}@if (a.cortesia) { (cortesia) }</dd></div>
             <div><dt>Plano</dt><dd>{{ a.plano_nome }} · {{ a.periodicidade }}</dd></div>
-            <div><dt>Teste até</dt><dd>{{ dia(a.teste_ate) }}</dd></div>
+            @if (a.conta_de_teste) {
+              <div><dt>Teste até</dt><dd data-conta-de-teste>Não vence: conta de teste</dd></div>
+            } @else {
+              <div><dt>Teste até</dt><dd>{{ dia(a.teste_ate) }}</dd></div>
+            }
             <div><dt>Valor hoje</dt><dd data-valor-hoje>{{ reais(a.valor_hoje_centavos) }}</dd></div>
             <div><dt>Próximo vencimento</dt><dd data-proximo>{{ dia(a.proximo_vencimento) }} · {{ reais(a.valor_proximo_vencimento_centavos) }}</dd></div>
             @if (a.dias_de_atraso > 0) {

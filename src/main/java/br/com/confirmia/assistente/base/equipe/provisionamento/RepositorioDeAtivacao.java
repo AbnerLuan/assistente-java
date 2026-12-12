@@ -119,7 +119,7 @@ class RepositorioDeAtivacao {
 	/** As ativações aprovadas desde o momento, as mais recentes primeiro: as mesmas que {@link #aprovadosDesde} conta (autocadastro). */
 	List<Registro> aprovadasDesde(OffsetDateTime desde, int limite) {
 		return jdbc.sql("SELECT " + COLUNAS
-				+ " FROM equipe.ativacao WHERE origem = 'autocadastro' AND aprovado_em >= ? ORDER BY aprovado_em DESC, cliente_id DESC LIMIT ?")
+				+ " FROM equipe.ativacao WHERE origem = 'autocadastro' AND aprovado_em >= ? AND NOT conta_de_teste ORDER BY aprovado_em DESC, cliente_id DESC LIMIT ?")
 				.params(desde, limite).query((rs, i) -> registro(rs)).list();
 	}
 
