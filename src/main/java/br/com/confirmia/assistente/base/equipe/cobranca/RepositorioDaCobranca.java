@@ -133,9 +133,12 @@ public class RepositorioDaCobranca {
 	public record MarcaDaConta(boolean marcada, String motivo, OffsetDateTime em, @Nullable String por) {
 	}
 
-	/** A marca de conta de teste do cliente (spec X, lote 6); vazio se o cliente não tem ativação (o da instalação) ou não existe. Só na camada da equipe. */
+	/**
+	 * A marca de conta de teste do cliente (spec X, lote 6); vazio se o cliente não tem ativação (o da instalação) ou não existe. Só na camada da equipe. Trava a linha
+	 * ({@code FOR UPDATE}): lida na transação de {@link Cobranca#definirContaDeTeste}, dois pedidos iguais ao mesmo tempo gravam uma só linha do histórico.
+	 */
 	public Optional<Boolean> contaDeTeste(long clienteId) {
-		return jdbc.sql("SELECT conta_de_teste FROM equipe.ativacao WHERE cliente_id = ?").param(clienteId).query(Boolean.class).optional();
+		return jdbc.sql("SELECT conta_de_teste FROM equipe.ativacao WHERE cliente_id = ? FOR UPDATE").param(clienteId).query(Boolean.class).optional();
 	}
 
 	/** Os clientes marcados como conta de teste, pelo id. Só na camada da equipe. */

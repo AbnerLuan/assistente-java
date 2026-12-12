@@ -84,6 +84,15 @@ class ContaDeTesteNaCobrancaTest extends BaseDaCobranca {
 		assertThat(depois.get("dias_de_atraso").asInt()).isZero();
 		assertThat(depois.get("suspensao_em").isNull()).isTrue();
 		assertThat(texto(resposta)).doesNotContain("conta_de_teste").doesNotContainIgnoringCase("conta de teste").doesNotContain("demonstração");
+		// o cliente não vê a marca em nenhuma outra leitura dele
+		var tokenAtual = tokenDoUsuarioNoCliente(c.usuarioId());
+		for (var rota : java.util.List.of("/api/cliente/painel", "/api/conta/situacao", "/api/conta/config", "/api/conta/dados-cadastrais",
+				"/api/conta/ativacao",
+				"/api/conta/aceites", "/api/conta/termos")) {
+			var lida = obter(rota, tokenAtual);
+			assertThat(status(lida)).as(rota).isLessThan(500);
+			assertThat(texto(lida)).as(rota).doesNotContain("conta_de_teste").doesNotContainIgnoringCase("conta de teste").doesNotContain("demonstração");
+		}
 	}
 
 	@Test

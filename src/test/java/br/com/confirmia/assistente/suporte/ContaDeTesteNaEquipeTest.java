@@ -97,11 +97,38 @@ class ContaDeTesteNaEquipeTest extends BaseDoSuporte {
 	@Test
 	void cax20_1_so_a_equipe_marca_e_cliente_sem_ativacao_ou_inexistente_e_404() {
 		var painel = usuarioDoCliente(B, USUARIO_DE_B, "bia.b", Map.of("atendimento_indicadores", "ver"));
-		assertThat(status(pedirFora("PUT", rota(B), painel, "{\"conta_de_teste\":true,\"motivo\":\"conta de demonstração\"}"))).isEqualTo(403);
+		var proibido = pedirFora("PUT", rota(B), painel, "{\"conta_de_teste\":true,\"motivo\":\"conta de demonstração\"}");
+		assertThat(status(proibido)).isEqualTo(403);
+		assertThat(corpo(proibido).get("detail").asString()).isEqualTo("master");
 		assertThat(status(pedirFora("PUT", rota(B), null, "{\"conta_de_teste\":true,\"motivo\":\"conta de demonstração\"}"))).isEqualTo(401);
 		assertThat(marcar(A, "{\"conta_de_teste\":true,\"motivo\":\"a instalação não tem ativação\"}")).as("o cliente da instalação").isEqualTo(404);
 		assertThat(marcar(999, "{\"conta_de_teste\":true,\"motivo\":\"cliente que não existe\"}")).isEqualTo(404);
 		assertThat(comoSuperusuario("SELECT count(*) FROM equipe.historico_da_conta_de_teste")).isEqualTo("0");
+	}
+
+	@Test
+	void cax20_1_dois_pedidos_iguais_ao_mesmo_tempo_gravam_uma_linha_so_de_historico() throws Exception {
+		var corpo = "{\"conta_de_teste\":true,\"motivo\":\"conta de demonstração\"}";
+		var largada = new java.util.concurrent.CountDownLatch(1);
+		var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+		try {
+			var token = tokenDoDonoDaEquipe();
+			java.util.List<java.util.concurrent.Future<Integer>> respostas = new java.util.ArrayList<>();
+			for (int i = 0; i < 2; i++) {
+				respostas.add(pool.submit(br.com.confirmia.assistente.base.cliente.ContextoDoCliente.propagar((java.util.concurrent.Callable<Integer>) () -> {
+					largada.await();
+					return status(pedirFora("PUT", rota(B), token, corpo));
+				})));
+			}
+			largada.countDown();
+			for (var r : respostas) {
+				assertThat(r.get(30, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(200);
+			}
+		}
+		finally {
+			pool.shutdownNow();
+		}
+		assertThat(comoSuperusuario("SELECT count(*) FROM equipe.historico_da_conta_de_teste WHERE cliente_id = " + B)).isEqualTo("1");
 	}
 
 	@Test
