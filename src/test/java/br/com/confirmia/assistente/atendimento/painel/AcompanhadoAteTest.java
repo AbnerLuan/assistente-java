@@ -111,8 +111,10 @@ class AcompanhadoAteTest extends BaseDoPainelDoAtendimento {
 				config(numA, "modo", rodada % 2 == 0 ? "ia_primeiro" : "sombra");
 				jdbc.sql("UPDATE atendimento_config SET acompanhado_ate = " + (rodada % 2 == 0 ? "NULL" : "now()") + " WHERE numero_id = ?").param(numA)
 						.update();
-				var entrada = pool.submit(() -> configs.atualizarConfig(numA, java.util.Map.of("modo", "sombra")));
-				var saida = pool.submit(() -> configs.atualizarConfig(numA, java.util.Map.of("modo", "ia_primeiro")));
+				var entrada = pool.submit(br.com.confirmia.assistente.base.cliente.ContextoDoCliente.propagar(
+						(java.util.concurrent.Callable<Object>) () -> configs.atualizarConfig(numA, java.util.Map.of("modo", "sombra"))));
+				var saida = pool.submit(br.com.confirmia.assistente.base.cliente.ContextoDoCliente.propagar(
+						(java.util.concurrent.Callable<Object>) () -> configs.atualizarConfig(numA, java.util.Map.of("modo", "ia_primeiro"))));
 				entrada.get();
 				saida.get();
 				boolean emSombra = "sombra".equals(modo());
