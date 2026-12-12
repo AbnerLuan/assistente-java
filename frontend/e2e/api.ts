@@ -26,6 +26,10 @@ export interface Cenario {
   // Spec X, lote 2: a ativação feita pela equipe. 'sem-whatsapp': só o cadastro aprovado; 'andamento': a equipe conferiu os serviços e marcou a conversa; 'acompanhada': número
   // conectado em modo acompanhado. Sem a chave, o painel é o de uma conta já ativa (sem a lista).
   ativacao?: 'sem-whatsapp' | 'andamento' | 'acompanhada';
+  // Spec X, lote 3: o estado da IA do número 1 ('pausada' ou 'acompanhada', com o término daqui a 5 dias); sem a chave, a IA responde
+  estadoDaIa?: 'pausada' | 'acompanhada';
+  // Spec X, lote 3: o estado da retomada na configuração do cliente (padrão: ligada); 'sem' devolve retomada nula
+  retomada?: 'ligada' | 'pausada' | 'desligada' | 'sem';
   // O cartão do teste do Plano: sem ou com a assinatura ligada no Asaas (sem a chave, a rota responde 404 como antes)
   cobranca?: 'teste-sem-asaas' | 'teste-com-asaas';
   // A pessoa do painel do cliente é o responsável (padrão) ou outra pessoa da clínica
@@ -45,6 +49,13 @@ function etapasDaAtivacao(modo: NonNullable<Cenario['ativacao']>): EtapaDeExempl
   if (modo === 'andamento')
     return [feito('cadastro_aprovado'), feito('servicos_conferidos'), { etapa: 'conversa_de_ativacao', estado: 'andamento', marcada_para: conversa.toISOString() }, falta('whatsapp_conectado'), falta('primeira_semana_acompanhada'), falta('ia_respondendo')];
   return [feito('cadastro_aprovado'), falta('servicos_conferidos'), falta('conversa_de_ativacao'), falta('whatsapp_conectado'), falta('primeira_semana_acompanhada'), falta('ia_respondendo')];
+}
+
+function iaPorNumero(estado: Cenario['estadoDaIa']): unknown[] {
+  const base = { numero_id: 1, apelido: 'Recepção', principal: true, conexao: 'conectado', com_servicos: true };
+  if (estado === 'pausada') return [{ ...base, responde: false, motivo: 'desligado', frase: 'Não: a IA está pausada' }];
+  if (estado === 'acompanhada') return [{ ...base, responde: false, motivo: 'sombra', frase: 'Não: a IA sugere, a equipe acompanha' }];
+  return [];
 }
 
 function cobrancaDeExemplo(modo: NonNullable<Cenario['cobranca']>) {
@@ -114,12 +125,19 @@ export function simularApi(pagina: Page, cenario: Cenario): { semSimulacao: Set<
     if (caminho === '/api/cliente/painel')
       return json(rota, cenario.painel === 'equipe'
         ? { modo: 'operacao', cliente: null, responsavel: false, ver_como: null, menu: [], primeiros_passos: null, suporte: null }
-        : { modo: 'cliente', cliente: { nome: 'Clínica Exemplo', nome_exibicao: null, tem_logo: false }, responsavel: cenario.responsavel ?? true, ver_como: cenario.verComo ? { modo: 'editar' } : null, menu: cenario.menu ?? MENU, primeiros_passos: null, suporte: { whatsapp: '5511900000000', link: 'https://wa.me/5511900000000' }, numeros_limite: 3, ia_por_numero: [], ...(cenario.ativacao ? { ativacao: etapasDaAtivacao(cenario.ativacao) } : {}) });
+        : { modo: 'cliente', cliente: { nome: 'Clínica Exemplo', nome_exibicao: null, tem_logo: false }, responsavel: cenario.responsavel ?? true, ver_como: cenario.verComo ? { modo: 'editar' } : null, menu: cenario.menu ?? MENU, primeiros_passos: null, suporte: { whatsapp: '5511900000000', link: 'https://wa.me/5511900000000' }, numeros_limite: 3, ia_por_numero: iaPorNumero(cenario.estadoDaIa), ...(cenario.ativacao ? { ativacao: etapasDaAtivacao(cenario.ativacao) } : {}) });
     if (caminho === '/api/equipe/acesso-atual')
       return cenario.verComo ? json(rota, { acesso_id: 1, cliente_id: 1, cliente_nome: 'Clínica Exemplo', modo: 'editar', expira_em: new Date(Date.now() + 3_600_000).toISOString() }) : json(rota, { detail: 'sem acesso' }, 404);
     if (caminho === '/api/docs') return rota.fulfill({ status: 200, contentType: 'text/markdown; charset=utf-8', body: DOCUMENTACAO_DE_EXEMPLO });
     if (cenario.numeroDeComandos && caminho === '/api/atendimento/comandos') return json(rota, { numero_id: 1, gateway_ativo: false });
     if (cenario.numeroDeComandos && /^\/api\/atendimento\/numeros\/1\/config$/.test(caminho)) return json(rota, { ...(exemplo(caminho, url.searchParams) as object), papel: 'comandos', modo: 'desligado' });
+    if (/^\/api\/cliente\/atendimento\/\d+$/.test(caminho) && (cenario.estadoDaIa || cenario.retomada)) {
+      const base = exemplo(caminho, url.searchParams) as Record<string, unknown>;
+      const retomada = cenario.retomada === 'sem' ? null : { estado: cenario.retomada ?? 'ligada', tentativas_dias: [1, 3, 7], enviadas_30_dias: 4, responderam_30_dias: 2 };
+      const ate = new Date(Date.now() + 5 * 86_400_000 - 3 * 3_600_000).toISOString().slice(0, 19);
+      const como = cenario.estadoDaIa === 'pausada' ? { como_responde: 'desligado' } : cenario.estadoDaIa === 'acompanhada' ? { como_responde: 'acompanhado', acompanhado_ate: ate } : {};
+      return json(rota, { ...base, ...como, retomada });
+    }
     if (caminho === '/api/cliente/uso') return json(rota, { mes: new Date().toISOString().slice(0, 7), respostas_da_ia: cenario.uso === 'alto' ? 900 : 320, franquia: 1000, situacao: cenario.uso === 'alto' ? 'alto' : 'normal' });
     if (caminho === '/api/numeros' && (cenario.ativacao === 'sem-whatsapp' || cenario.ativacao === 'andamento')) return json(rota, []);
     if (caminho === '/api/numeros' && !cenario.numeroDesconectado) return json(rota, (exemplo(caminho, url.searchParams) as { status: string; conexao: string; motivo: string | null }[]).map((n) => ({ ...n, status: 'conectado', conexao: 'conectado', motivo: null })));

@@ -61,11 +61,17 @@
     "transferencias" : {
       "total" : 0,
       "por_motivo" : [ ],
-      "conversas" : 0
+      "conversas" : 0,
+      "assumidas_pela_equipe" : {
+        "total" : 0,
+        "conversas" : 0
+      }
     },
     "espera_apos_transferencia" : {
       "mediana_s" : null,
       "amostras" : 0
-    }
+    },
+    "retomadas" : null,
+    "avaliacoes" : null
   }
 }

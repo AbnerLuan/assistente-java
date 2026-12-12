@@ -13,6 +13,8 @@ export interface ColunaDaGrade {
   compromissos: CompromissoOut[];
   bloqueios: BloqueioOut[];
   ehHoje: boolean;
+  // Spec X lote 3 (DXL3.9): o dia sem expediente leva a marca "Fechado" (a coluna segue, os compromissos que houver continuam à vista)
+  fechado?: boolean;
 }
 
 export interface CelulaTocada {
@@ -48,7 +50,9 @@ interface BloqueioPosicionado {
       <div class="cal-grade__cabecalho">
         <span class="cal-grade__canto" aria-hidden="true"></span>
         @for (col of colunas(); track col.chave) {
-          <span class="cal-grade__titulo" [class.cal-grade__titulo--hoje]="col.ehHoje" [attr.data-titulo]="col.chave">{{ col.titulo }}</span>
+          <span class="cal-grade__titulo" [class.cal-grade__titulo--hoje]="col.ehHoje" [attr.data-titulo]="col.chave">{{ col.titulo }}@if (col.fechado) {
+            <span class="cal-grade__fechado" data-fechado> · Fechado</span>
+          }</span>
         }
       </div>
       <div class="cal-grade__corpo" [style.--cal-linhas]="linhas().length">

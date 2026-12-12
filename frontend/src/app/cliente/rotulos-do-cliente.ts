@@ -42,6 +42,8 @@ export function situacaoDaConversa(
 // "IA pausada neste número". Sem a resposta do número (servidor antigo, painel ainda não lido) vale só a conversa.
 export const ROTULO_IA_PAUSADA_NO_NUMERO = 'IA pausada neste número';
 export const ROTULO_IA_FORA_DO_HORARIO = 'IA responde fora do horário';
+// Spec X lote 3 (DXL3.7): o número acompanhado tem estado próprio, nunca "IA pausada"
+export const ROTULO_IA_ACOMPANHADA = 'A IA sugere, a equipe acompanha';
 
 export function seloDaConversa(
   c: Pick<ConversaAtendimento, 'estado' | 'aguardando_humano_desde' | 'ia_desligada'>,
@@ -53,6 +55,8 @@ export function seloDaConversa(
     // Motivo passageiro (dentro do horário, no modo só fora do horário): não é pausa, é a regra do horário
     if (numero && !numero.responde && numero.motivo === 'dentro_do_horario')
       return { situacao: 'silenciada', rotulo: ROTULO_IA_FORA_DO_HORARIO, tag: TAG_DA_SITUACAO.silenciada };
+    if (numero && !numero.responde && numero.motivo === 'sombra')
+      return { situacao: 'silenciada', rotulo: ROTULO_IA_ACOMPANHADA, tag: TAG_DA_SITUACAO.silenciada };
     if (numero && !numero.responde)
       return { situacao: 'silenciada', rotulo: ROTULO_IA_PAUSADA_NO_NUMERO, tag: TAG_DA_SITUACAO.silenciada };
   }
@@ -151,9 +155,9 @@ export const ROTULO_DO_COMO_RESPONDE: Record<string, { titulo: string; texto: st
     texto: 'A equipe responde; se demorar, a IA cobre a demora.',
   },
   so_fora_do_horario: { titulo: 'A IA só fora do horário', texto: 'Dentro do horário a equipe atende; fora dele a IA responde.' },
-  desligado: { titulo: 'IA pausada neste número', texto: 'A IA não responde; as mensagens continuam guardadas.' },
+  desligado: { titulo: 'IA pausada', texto: 'A IA não responde; as mensagens continuam guardadas.' },
   acompanhado: {
     titulo: 'Acompanhado pela equipe Deu Retorno',
-    texto: 'A equipe do Deu Retorno acompanha este número. Para mudar, fale com a gente.',
+    texto: 'A IA sugere, a equipe do Deu Retorno acompanha este número. Para mudar, fale com a gente.',
   },
 };

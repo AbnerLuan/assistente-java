@@ -97,15 +97,15 @@ public final class RespostaDaIa {
 			case "inativo" -> "Não: o número está desativado";
 			case "comandos" -> "Não: é o número de comandos";
 			case "desconectado" -> "Não: o número está desconectado";
-			case "desligado" -> "Não: modo Desligado";
-			case "sombra" -> "Não: modo acompanhado, a IA só sugere";
+			case "desligado" -> "Não: a IA está pausada";
+			case "sombra" -> "Não: a IA sugere, a equipe acompanha";
 			case "sem_servicos" -> "Não: faltam os Serviços e preços";
 			case "sem_provedor" -> "Não: a IA não está configurada no servidor";
 			case "dentro_do_horario" -> "Não agora: dentro do horário comercial";
 			case "limite" -> "Não: o limite de uso da IA foi atingido";
 			case "limite_hora" -> "Não: o limite de respostas por hora foi atingido";
 			case "ia_primeiro" -> "Sim: IA primeiro";
-			case "humano_primeiro" -> "Sim, se o colaborador não responder em " + carencia(carenciaS);
+			case "humano_primeiro" -> "Sim, se a equipe não responder em " + carencia(carenciaS);
 			case "fora_do_horario" -> "Sim: fora do horário comercial";
 			case "fora_do_horario_sem_horario" -> "Sim, a qualquer hora: não há horário cadastrado";
 			default -> motivo;

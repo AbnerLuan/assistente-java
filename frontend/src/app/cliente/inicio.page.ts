@@ -351,6 +351,7 @@ export function fraseDoDestaque(n: number): string {
             >
           }
         } @else {
+          <p class="otz-kpi__rotulo" data-destaque-titulo>Atendidas fora do horário</p>
           <p class="cliente-destaque__numero otz-num" id="destaque">{{ i.fora_do_horario }}</p>
           <p class="cliente-destaque__frase">{{ frase() }}</p>
           <p class="otz-kpi__referencia">Últimos {{ dias() }} dias</p>
@@ -375,8 +376,13 @@ export function fraseDoDestaque(n: number): string {
         </a>
         <section class="otz-kpi" data-cartao="passadas">
           <p class="otz-kpi__rotulo">Passadas para a equipe</p>
-          <p class="otz-kpi__valor">{{ i.passadas_para_a_equipe }}</p>
-          <p class="otz-kpi__referencia" data-passagens>{{ fraseDasPassagens(i.passadas_para_a_equipe, i.passadas_em_conversas) }}</p>
+          @if (i.ia_pausada_no_periodo) {
+            <p class="otz-kpi__valor">0</p>
+            <p class="otz-kpi__referencia" data-passagens data-ia-pausada>A IA esteve pausada neste período</p>
+          } @else {
+            <p class="otz-kpi__valor">{{ i.passadas_para_a_equipe }}</p>
+            <p class="otz-kpi__referencia" data-passagens>{{ fraseDasPassagens(i.passadas_para_a_equipe, i.passadas_em_conversas) }}</p>
+          }
         </section>
         @if (i.retomadas; as r) {
           <section class="otz-kpi" data-cartao="retomadas">
@@ -393,6 +399,9 @@ export function fraseDoDestaque(n: number): string {
       </div>
       <p class="inicio-mais-indicadores">
         <a routerLink="/cliente/indicadores" data-ver-indicadores>Ver todos os indicadores</a>
+        @if (painel.temNoMenu('relatorios')) {
+          · <a routerLink="/cliente/relatorios" data-ver-relatorio>Ver o relatório do mês</a>
+        }
       </p>
       }
     } @else if (!erro()) {

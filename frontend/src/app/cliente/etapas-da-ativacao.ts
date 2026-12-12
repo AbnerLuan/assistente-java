@@ -26,9 +26,9 @@ export const TEXTO_DAS_ETAPAS: Record<CodigoDaEtapa, TextoDaEtapa> = {
     apoio: 'Você lê o código na conversa de ativação',
   },
   primeira_semana_acompanhada: {
-    titulo: 'Primeira semana em modo acompanhado',
-    tituloFeito: 'Primeira semana em modo acompanhado',
-    apoio: 'A IA sugere e você aprova',
+    titulo: 'Primeira semana acompanhada',
+    tituloFeito: 'Primeira semana acompanhada',
+    apoio: 'A IA sugere, a equipe acompanha',
   },
   ia_respondendo: { titulo: 'IA respondendo', tituloFeito: 'IA respondendo', apoio: 'A IA passa a responder por você' },
 };

@@ -139,7 +139,7 @@ describe('CA38.6 painel de Números (ATENDIMENTO): colunas e conteúdo', () => {
       ['inativo', 'Não: o número está desativado', { ativo: false }],
       ['comandos', 'Não: é o número de comandos', {}],
       ['desligado', 'Não: a IA está pausada', {}],
-      ['sombra', 'Não: modo acompanhado, a IA só sugere', {}],
+      ['sombra', 'Não: a IA sugere, a equipe acompanha', {}],
       ['sem_provedor', 'Não: a IA não está configurada no servidor', {}],
       ['dentro_do_horario', 'Não agora: dentro do horário comercial', {}],
       ['ia_primeiro', 'Sim: IA primeiro', {}],

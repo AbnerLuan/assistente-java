@@ -82,6 +82,29 @@ export function faixaVisivel(expedientes: (HorarioDoCliente | null | undefined)[
   return { inicio, fim };
 }
 
+// Spec X lote 3 (DXL3.9): o dia sem nenhuma faixa de expediente (agenda e recurso) é dia fechado
+export function diaFechado(expedientes: (HorarioDoCliente | null | undefined)[], data: string): boolean {
+  return expedientes.every((e) => expedienteDoDia(e, data).length === 0);
+}
+
+// A faixa de um intervalo de dias (a visão Semana ou o dia): a união só dos dias COM expediente, mais o que estiver ocupado em qualquer dia. Dia fechado
+// não alarga a grade. Se nenhum dia do intervalo tem expediente, parte do padrão 07:00 a 20:00 e só então amplia pelos ocupados (DXL3.9).
+export function faixaDoIntervalo(
+  dias: { expedientes: (HorarioDoCliente | null | undefined)[]; data: string; ocupados: Faixa[] }[],
+): Faixa {
+  const doExpediente = dias.flatMap((d) => d.expedientes.flatMap((e) => expedienteDoDia(e, d.data)));
+  let inicio = doExpediente.length ? Math.min(...doExpediente.map((f) => f.inicio)) : FAIXA_PADRAO.inicio;
+  let fim = doExpediente.length ? Math.max(...doExpediente.map((f) => f.fim)) : FAIXA_PADRAO.fim;
+  for (const o of dias.flatMap((d) => d.ocupados)) {
+    inicio = Math.min(inicio, o.inicio);
+    fim = Math.max(fim, o.fim);
+  }
+  return {
+    inicio: Math.floor(inicio / 60) * 60,
+    fim: Math.min(Math.ceil(fim / 60) * 60, 24 * 60),
+  };
+}
+
 // O topo e a altura em porcentagem da faixa visível (minuto → posição)
 export function posicaoNaGrade(item: Faixa, faixa: Faixa): { topo: number; altura: number } {
   const total = faixa.fim - faixa.inicio;

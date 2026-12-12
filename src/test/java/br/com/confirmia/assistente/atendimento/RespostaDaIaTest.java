@@ -59,7 +59,7 @@ class RespostaDaIaTest {
 	@Test
 	void cau5_4_6_o_cliente_ve_uma_frase_propria_para_o_provedor_ausente() {
 		assertThat(RespostaDaIa.fraseDoCliente("sem_provedor", 0)).isEqualTo("A IA está indisponível agora; fale com a gente");
-		assertThat(RespostaDaIa.fraseDoCliente("desligado", 0)).isEqualTo("Não: modo Desligado");
+		assertThat(RespostaDaIa.fraseDoCliente("desligado", 0)).isEqualTo("Não: a IA está pausada");
 	}
 
 	@Test
@@ -68,7 +68,7 @@ class RespostaDaIaTest {
 				"ia_primeiro");
 		var humano = RespostaDaIa.decidir(new Fatos(true, "atendimento", "conectado", "humano_primeiro", true, true, true, false, false, false, 120));
 		assertThat(humano.responde()).isTrue();
-		assertThat(humano.frase()).isEqualTo("Sim, se o colaborador não responder em 2 min");
+		assertThat(humano.frase()).isEqualTo("Sim, se a equipe não responder em 2 min");
 		assertThat(motivo(new Fatos(true, "atendimento", "conectado", "so_fora_do_horario", true, true, false, false, false, false, 0)))
 				.isEqualTo("fora_do_horario");
 		assertThat(motivo(new Fatos(true, "atendimento", "conectado", "so_fora_do_horario", true, true, false, true, false, false, 0)))
@@ -91,8 +91,20 @@ class RespostaDaIaTest {
 	@Test
 	void cau5_4_6_a_frase_e_a_mesma_para_o_mesmo_motivo() {
 		assertThat(RespostaDaIa.decidir(com(f -> new Fatos(true, f.papel(), f.conexao(), "desligado", true, true, true, false, false, false, 0))).frase())
-				.isEqualTo("Não: modo Desligado");
+				.isEqualTo("Não: a IA está pausada");
 		assertThat(RespostaDaIa.frase("sem_servicos", 0)).startsWith("Não");
-		assertThat(RespostaDaIa.frase("sombra", 0)).contains("acompanhado");
+		assertThat(RespostaDaIa.frase("sombra", 0)).isEqualTo("Não: a IA sugere, a equipe acompanha");
+	}
+
+	@Test
+	void cax10_3_uma_frase_por_estado_sem_modo_nem_desligado_nem_colaborador() {
+		assertThat(RespostaDaIa.frase("desligado", 0)).isEqualTo("Não: a IA está pausada");
+		assertThat(RespostaDaIa.fraseDoCliente("desligado", 0)).isEqualTo("Não: a IA está pausada");
+		assertThat(RespostaDaIa.fraseDoCliente("sombra", 0)).isEqualTo("Não: a IA sugere, a equipe acompanha");
+		assertThat(RespostaDaIa.fraseDoCliente("humano_primeiro", 180)).isEqualTo("Sim, se a equipe não responder em 3 min");
+		for (String motivo : java.util.List.of("inativo", "comandos", "desconectado", "desligado", "sombra", "sem_servicos", "dentro_do_horario",
+				"limite", "limite_hora", "ia_primeiro", "humano_primeiro", "fora_do_horario", "fora_do_horario_sem_horario")) {
+			assertThat(RespostaDaIa.fraseDoCliente(motivo, 120)).doesNotContain("Desligado").doesNotContain("modo").doesNotContain("colaborador");
+		}
 	}
 }
