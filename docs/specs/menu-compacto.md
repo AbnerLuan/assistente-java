@@ -27,7 +27,7 @@ O administrador não vê a demonstração (`naFicha`): a ficha do cliente a subs
 - **DMN2 — O que não agrupa.** O menu do usuário comum no ATENDIMENTO (até 6 + Sistema) e o do PESSOAL (até 6) cabem sem rolar: continuam como estão (o
   grupo "Deu Retorno (demonstração)" fica estático). Agrupar o que já cabe só acrescentaria um clique. Os "mesmos grupos" no celular valem para o que é agrupado.
 - **DMN3 — Aberto/fechado.** Aberto = escolha da pessoa, se houver; senão, o grupo da rota ativa. Ao entrar numa rota de um grupo que ela havia fechado,
-  o grupo reabre (a escolha de fechado é descartada). Só a escolha explícita (clique) é lembrada, no `localStorage` (`assistente.menu-grupos`, JSON
+  o grupo reabre (a escolha de fechado é descartada). A reabertura vale a cada navegação para uma rota do grupo, inclusive dentro do mesmo grupo e em rota filha. O "Sistema" (de todos os perfis) não entra na memória: volta à regra da rota ativa a cada navegação, como antes. Só a escolha explícita (clique) dos três grupos da equipe é lembrada, no `localStorage` (`assistente.menu-grupos`, JSON
   `{id: boolean}`); ilegível ou ausente vale a regra sem escolha.
 - **DMN4 — Contadores.** Com o grupo fechado, o título mostra as mesmas marcas dos itens dele (Esperando a equipe, Cadastros, "Novo n" das Atualizações), com
   `data-contador-grupo`; o nome acessível do botão leva o texto das marcas ("Atendimento e IA, Esperando a equipe: 3"). Aberto, a marca fica só no item.
@@ -56,7 +56,7 @@ Menu do painel do cliente; textos da Ajuda; rotas, permissões, guards; agrupar 
 - **CAMN.5** Clicar no título alterna o grupo; `aria-expanded` e `aria-controls` coerentes; Enter e Espaço no botão alternam.
 - **CAMN.6** A escolha aberto/fechado é gravada no `localStorage` e valida ao recarregar; valor corrompido não quebra o menu; entrar na rota de um grupo
   fechado o reabre.
-- **CAMN.7** Usuário comum no ATENDIMENTO e PESSOAL: menu idêntico ao de antes (mesmos itens, sem grupo recolhível novo; Sistema do comum inalterado).
+- **CAMN.7** O Sistema não é gravado no `localStorage` e volta à regra a cada navegação. Usuário comum no ATENDIMENTO e PESSOAL: menu idêntico ao de antes (mesmos itens, sem grupo recolhível novo; Sistema do comum inalterado).
 - **CAMN.8** Nenhuma rota, permissão, chave (`recurso`) ou rótulo de item muda; nenhum arquivo do cliente é alterado.
 - **CAMN.9** (e2e) Em 1920x889, com tudo fechado menos o grupo ativo, o menu lateral não rola (`scrollHeight <= clientHeight`), nos temas claro e escuro.
 - **CAMN.10** (e2e) Em 390 px o mesmo agrupamento: grupos recolhíveis presentes, grupo ativo aberto, contador visível com o grupo fechado, sem rolagem horizontal.

@@ -10,6 +10,8 @@ import { NAVEGAR_PARA_FORA } from '../core/auth.service';
 import { Eu, Status } from '../core/api';
 import { EuService } from '../core/eu.service';
 import { StatusService } from '../core/status.service';
+import { CadastrosAguardandoService } from '../equipe/cadastros-aguardando.service';
+import { AtualizacoesService } from '../equipe/atualizacoes.service';
 import { master, sessaoGravada, usuario } from '../test/spec40';
 import { Shell } from './shell';
 
@@ -183,6 +185,24 @@ describe('CAMN.4 contador no título do grupo fechado', () => {
   });
 });
 
+describe('CAMN.4 Cadastros e Novo n no título do grupo fechado', () => {
+  it('Cadastros aparece no título de Clientes e cobrança e Novo n no de Equipe, com o nome acessível', async () => {
+    const f = await abrir(status('ATENDIMENTO'), master());
+    http.match('/api/equipe/cadastros').forEach((r) => r.flush({ aprovados_na_semana: 0, cadastros: [{ id: 1, formulario: { estado: 'enviado' } }, { id: 2, formulario: { estado: 'enviado' } }] }));
+    TestBed.inject(AtualizacoesService).lista.set([{ data: '2026-12-01', titulo: 'A', para: ['equipe'], linhas: ['x'], o_que_fazer: null, pr: null }] as never);
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    const cad = botao(f, 'clientes-cobranca');
+    expect(cad.querySelector('[data-contador-grupo="cadastros"] .shell__rotulo--longo')!.textContent!.trim()).toBe('2');
+    expect(cad.getAttribute('aria-label')).toContain('Cadastros: 2');
+    const eq = botao(f, 'equipe-painel');
+    expect(eq.querySelector('[data-contador-grupo="atualizacoes"] .shell__rotulo--longo')!.textContent!.trim()).toMatch(/^Novo \d+$/);
+    expect(eq.getAttribute('aria-label')).toContain('nova(s)');
+    f.destroy();
+  });
+});
+
 describe('CAMN.5 teclado e aria', () => {
   it('o título é um button com aria-expanded e aria-controls (só aberto) apontando para o miolo', async () => {
     const f = await abrir(status('ATENDIMENTO'), master());
@@ -246,6 +266,55 @@ describe('CAMN.6 memória no navegador', () => {
     const f = await abrir(status('ATENDIMENTO'), master(), '/equipe/cores');
     await clicar(f, botao(f, 'equipe-painel'));
     expect(botao(f, 'equipe-painel').getAttribute('aria-expanded')).toBe('false');
+    f.destroy();
+  });
+});
+
+describe('CAMN.6 reabrir a cada navegação', () => {
+  const ir = async (f: ComponentFixture<unknown>, url: string) => {
+    await TestBed.inject(Router).navigateByUrl(url);
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+  };
+
+  it('fechado o grupo da rota ativa, navegar para outra rota do mesmo grupo o reabre', async () => {
+    const f = await abrir(status('ATENDIMENTO'), master(), '/equipe/planos');
+    await clicar(f, botao(f, 'clientes-cobranca'));
+    expect(botao(f, 'clientes-cobranca').getAttribute('aria-expanded')).toBe('false');
+    await ir(f, '/equipe/cadastros');
+    expect(botao(f, 'clientes-cobranca').getAttribute('aria-expanded')).toBe('true');
+    f.destroy();
+  });
+
+  it('em rota filha (/equipe/clientes/1 para /equipe/clientes/2) o grupo fechado reabre', async () => {
+    const f = await abrir(status('ATENDIMENTO'), master(), '/equipe/clientes/1');
+    await clicar(f, botao(f, 'clientes-cobranca'));
+    expect(botao(f, 'clientes-cobranca').getAttribute('aria-expanded')).toBe('false');
+    await ir(f, '/equipe/clientes/2');
+    expect(botao(f, 'clientes-cobranca').getAttribute('aria-expanded')).toBe('true');
+    f.destroy();
+  });
+});
+
+describe('CAMN.7 o Sistema não tem memória', () => {
+  it('abrir o Sistema não grava nada e navegar volta à regra da rota ativa (fechado fora dele)', async () => {
+    const f = await abrir(status('ATENDIMENTO'), usuario({ numeros: 'ver', conversas: 'ver' }));
+    await clicar(f, botao(f, 'sistema'));
+    expect(botao(f, 'sistema').getAttribute('aria-expanded')).toBe('true');
+    expect(localStorage.getItem(CHAVE)).toBeNull();
+    await TestBed.inject(Router).navigateByUrl('/numeros');
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    expect(botao(f, 'sistema').getAttribute('aria-expanded')).toBe('false');
+    f.destroy();
+  });
+
+  it('um "sistema" gravado no localStorage é ignorado', async () => {
+    localStorage.setItem(CHAVE, JSON.stringify({ sistema: true }));
+    const f = await abrir(status('ATENDIMENTO'), master());
+    expect(botao(f, 'sistema').getAttribute('aria-expanded')).toBe('false');
     f.destroy();
   });
 });

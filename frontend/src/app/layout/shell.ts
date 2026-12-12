@@ -110,7 +110,7 @@ function lerEscolhaDosGrupos(): Record<string, boolean> {
   try {
     const bruto = JSON.parse(localStorage.getItem(CHAVE_GRUPOS) ?? 'null') as unknown;
     if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto)) return {};
-    return Object.fromEntries(Object.entries(bruto).filter(([, v]) => typeof v === 'boolean')) as Record<string, boolean>;
+    return Object.fromEntries(Object.entries(bruto).filter(([k, v]) => k !== ID_SISTEMA && typeof v === 'boolean')) as Record<string, boolean>;
   } catch {
     return {};
   }
@@ -732,7 +732,9 @@ export class Shell {
     const grupos = [...this.gruposDeuRetorno(), ...(this.grupoSistema() ? [this.grupoSistema()!] : [])];
     return grupos.find((g) => g.itens.some((item) => item.rota === this.ativo()))?.id ?? null;
   });
+  // Só os grupos da equipe têm memória no navegador; o Sistema (de todos, inclusive o usuário comum) fica de fora e volta à regra a cada navegação
   private readonly escolhaDosGrupos = signal<Record<string, boolean>>(lerEscolhaDosGrupos());
+  private readonly escolhaDoSistema = signal<boolean | null>(null);
   protected readonly telaNoDesignSystem = computed(() => itemAtivo(TELAS_NO_DESIGN_SYSTEM, this.caminho()) !== null);
 
   // --- Topo em tela estreita (spec 33) ---
@@ -764,18 +766,15 @@ export class Shell {
       )
       .subscribe(() => {
         this.contaAberta.set(false);
+        // O Sistema não tem memória: volta à regra da rota ativa a cada navegação (como antes)
+        this.escolhaDoSistema.set(null);
+        this.reabrirGrupoDaRota();
       });
-    // DMN3: entrar na rota de um grupo que a pessoa havia fechado o reabre (a escolha de fechado é descartada)
+    // DMN3: entrar na rota de um grupo que a pessoa havia fechado o reabre (a escolha de fechado é descartada), a cada navegação (inclusive dentro do mesmo
+    // grupo e em rota filha) e quando o menu fica pronto (o grupo da rota só se conhece depois do papel)
     effect(() => {
-      const id = this.grupoDaRota();
-      untracked(() => {
-        const escolha = this.escolhaDosGrupos();
-        if (id && escolha[id] === false) {
-          const { [id]: _, ...resto } = escolha;
-          this.escolhaDosGrupos.set(resto);
-          gravarEscolhaDosGrupos(resto);
-        }
-      });
+      this.grupoDaRota();
+      untracked(() => this.reabrirGrupoDaRota());
     });
     // O contador da fila só existe no ATENDIMENTO com sessão; ao sair, para de consultar.
     effect(() => {
@@ -823,11 +822,26 @@ export class Shell {
     });
   }
 
+  private reabrirGrupoDaRota(): void {
+    const id = this.grupoDaRota();
+    const escolha = this.escolhaDosGrupos();
+    if (id && escolha[id] === false) {
+      const { [id]: _, ...resto } = escolha;
+      this.escolhaDosGrupos.set(resto);
+      gravarEscolhaDosGrupos(resto);
+    }
+  }
+
   protected grupoAberto(id: string): boolean {
-    return this.escolhaDosGrupos()[id] ?? this.grupoDaRota() === id;
+    const escolha = id === ID_SISTEMA ? this.escolhaDoSistema() : this.escolhaDosGrupos()[id];
+    return escolha ?? this.grupoDaRota() === id;
   }
 
   protected alternarGrupo(id: string): void {
+    if (id === ID_SISTEMA) {
+      this.escolhaDoSistema.set(!this.grupoAberto(id));
+      return;
+    }
     const escolha = { ...this.escolhaDosGrupos(), [id]: !this.grupoAberto(id) };
     this.escolhaDosGrupos.set(escolha);
     gravarEscolhaDosGrupos(escolha);
