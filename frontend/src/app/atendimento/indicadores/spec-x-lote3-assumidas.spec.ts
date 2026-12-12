@@ -22,7 +22,7 @@ const BASE = '/api/atendimento/indicadores';
 function corpo(assumidas: { total: number; conversas: number } | undefined): Record<string, unknown> {
   const t = { mediana: null, p90: null, amostras: 0 };
   const z = {
-    volume: { conversas_atendidas: 0, contatos_novos: 0, mensagens_recebidas: 0 },
+    volume: { conversas_atendidas: 0, contatos_novos: 0, mensagens_recebidas: 5 },
     ia: { ligada: false, conversas: 0, resolvidas: 0, taxa: null },
     tempos: {
       rodadas: 0,

@@ -383,6 +383,6 @@ describe('CAU5.4.6: Meu WhatsApp mostra a frase da IA uma vez por número', () =
     await estabilizar(fixture, 2);
     const el = fixture.nativeElement as HTMLElement;
     const frases = Array.from(el.querySelectorAll('[data-ia-frase]')).map((f) => texto(f));
-    expect(frases).toEqual(['A IA responde neste número? Sim: IA primeiro', 'A IA responde neste número? Não: modo Desligado']);
+    expect(frases).toEqual(['A IA responde neste número? Sim: IA primeiro', 'A IA responde neste número? Não: a IA está pausada']);
   });
 });
