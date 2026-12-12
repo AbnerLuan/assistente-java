@@ -68,6 +68,21 @@
   border-top: none;
 }
 
+/* Spec menu-compacto: os grupos recolhíveis da equipe, dentro do bloco "Deu Retorno" (o miolo do grupo não repete divisória) */
+.shell__subgrupo,
+.shell__grupo-itens {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+}
+
+/* A marca do título do grupo fechado: no trilho estreito sobe ao canto oposto ao da seta */
+.shell__grupo-botao .shell__contador-grupo {
+  right: auto;
+  left: var(--otz-space-2xs);
+  transform: translate(0, -25%);
+}
+
 /* Spec K3: o grupo da equipe abre a barra; a divisória fica embaixo, separando-o do menu comum. */
 .shell__equipe {
   margin-top: var(--otz-space-none);
@@ -116,7 +131,8 @@
     margin-left: auto;
   }
 
-  .shell__item .shell__contador {
+  .shell__item .shell__contador,
+  .shell__grupo-botao .shell__contador-grupo {
     position: static;
     margin-left: auto;
     transform: none;
