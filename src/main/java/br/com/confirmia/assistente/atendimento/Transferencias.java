@@ -82,7 +82,7 @@ public class Transferencias {
 		// Spec 12, só no provedor nuvem: o gasto do dia da conversa chegou no limite diário
 		m.put("limite_custo", "limite de custo do dia");
 		// Spec 28, só no gateway da empresa: o recibo diz que não há associação ou cadastro, sem mensagem ao cliente
-		m.put("nao_associado", "colaborador ou cliente não associado no sistema da empresa");
+		m.put("nao_associado", "contato não associado no sistema da empresa");
 		m.put("falha_cadastro", "problema de cadastro no sistema da empresa");
 		// Spec "Atendimento que vende", VE (D12): a IA do nicho de estética não responde sobre saúde, passa à equipe com este motivo
 		m.put(MOTIVO_PERGUNTA_DE_SAUDE, "pergunta de saúde (a equipe responde)");

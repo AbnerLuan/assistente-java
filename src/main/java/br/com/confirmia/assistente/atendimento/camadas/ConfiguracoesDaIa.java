@@ -71,7 +71,7 @@ public class ConfiguracoesDaIa {
 			new Ajuste("ia_modelo", "Modelo de IA", "O modelo que responde aos clientes de quem não escolheu outro.", "modelo", null, null,
 					IaNaNuvem.MODELO_PADRAO),
 			new Ajuste("limite_diario_usd", "Limite diário de custo (US$)",
-					"Quanto a IA pode gastar por dia em cada número; passou, ela para até o dia seguinte.", "decimal", 0, null,
+					"Quanto a IA pode gastar por dia em cada número; passou, ela para até o dia seguinte.", "decimal", 0, 10000,
 					1.0),
 			new Ajuste("agrupamento_s", "Tempo para juntar mensagens (segundos)",
 					"Quanto a IA espera o cliente terminar de escrever antes de responder tudo de uma vez.",
@@ -482,7 +482,8 @@ public class ConfiguracoesDaIa {
 					saida.put(chave, valor.asString());
 				}
 				case "decimal" -> {
-					if (!valor.isNumber() || valor.doubleValue() < java.util.Objects.requireNonNull(ajuste.minimo()).doubleValue()) {
+					if (!valor.isNumber() || valor.doubleValue() < java.util.Objects.requireNonNull(ajuste.minimo()).doubleValue()
+							|| valor.doubleValue() > java.util.Objects.requireNonNull(ajuste.maximo()).doubleValue()) {
 						throw new ErroHttp(422, "ajuste_invalido");
 					}
 					saida.put(chave, valor.doubleValue());

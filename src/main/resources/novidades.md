@@ -37,7 +37,7 @@
 ## 2026-12-01 — Um nome para cada coisa
 - Para: clientes e equipe
 - O painel passa a falar a mesma língua em todas as telas: "IA pausada" no lugar de "Desligado (só registra)", "equipe" no lugar de colaborador, atendente e pessoa (o modo "Colaborador primeiro" virou "Equipe primeiro"), e "a IA" no lugar de "a empresa" ou "IA na nuvem". O modelo da IA padrão aparece como "Modelo padrão" e "Ouvido: Ativo" como "Recebendo mensagens: Sim".
-- O gasto da IA e o limite diário aparecem em reais, pela mesma cotação em todas as telas. Sumiram da tela o nome técnico da conexão (atend-…) e as notas "(substitui …)" do quadro "Como ler esta tela". A explicação do fuso horário ficou só com o que importa.
+- O gasto da IA e o limite diário aparecem em reais, pela mesma cotação em todas as telas. Sumiram da tela o nome técnico da conexão e as notas "(substitui …)" do quadro "Como ler esta tela". A explicação do fuso horário ficou só com o que importa.
 - O que fazer: nada.
 
 ## 2026-11-30 — Instruções e base da IA num lugar só

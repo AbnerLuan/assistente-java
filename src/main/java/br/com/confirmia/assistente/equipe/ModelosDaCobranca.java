@@ -29,6 +29,9 @@ final class ModelosDaCobranca {
 	private ModelosDaCobranca() {
 	}
 
+	/** O teto da parcela do anual no cartão (R$ 100.000,00): com 24 parcelas o total cabe folgado num long e ninguém digita um valor desses de propósito. */
+	static final long PARCELA_MAXIMA_CENTAVOS = 10_000_000L;
+
 	record Plano(String codigo, String nome, long mensal, long anual, String motivo) {
 	}
 
@@ -169,7 +172,8 @@ final class ModelosDaCobranca {
 					Pydantic.faltando(erros, Pydantic.loc(baseAnual, "parcelas"));
 				}
 				if (anual.has("parcela_centavos")) {
-					parcelaCentavos = Pydantic.inteiro(erros, Pydantic.loc(baseAnual, "parcela_centavos"), anual.get("parcela_centavos"), 1, Long.MAX_VALUE);
+					parcelaCentavos = Pydantic.inteiro(erros, Pydantic.loc(baseAnual, "parcela_centavos"), anual.get("parcela_centavos"), 1,
+							PARCELA_MAXIMA_CENTAVOS);
 				}
 				else {
 					Pydantic.faltando(erros, Pydantic.loc(baseAnual, "parcela_centavos"));

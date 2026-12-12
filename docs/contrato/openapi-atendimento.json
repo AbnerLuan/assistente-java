@@ -14712,6 +14712,7 @@
            {
             "properties": {
              "parcela_centavos": {
+              "maximum": 10000000,
               "minimum": 1,
               "type": "integer"
              },
