@@ -7,6 +7,11 @@
 - Em Planos e preços dá para cadastrar o anual parcelado no cartão ao lado do preço à vista (só cadastro: a cobrança parcelada ainda não existe). A conta de demonstração abre direto e não aparece como "Sem assinatura". Em Logs, a linha inteira abre o registro.
 - O que fazer: conferir os números e os planos com anual no cartão em Planos e preços.
 
+## 2026-12-12 — Medição do cadastro pronta, desligada
+- Para: equipe
+- O cadastro e a confirmação do e-mail já sabem medir "criou a conta" e "confirmou o e-mail" (Umami, sem cookies) e "cadastro concluído" (pixel da Meta, só depois do "Aceitar" num aviso de cookies), com a origem do anúncio ou do link. As duas ferramentas estão desligadas: nada é carregado enquanto não forem ligadas na VPS. A Política de privacidade passou a descrever a medição e o aviso de cookies.
+- O que fazer: ligar só no dia de anunciar (variáveis em deploy/vps/README.md) e conferir os eventos no Umami e no gerenciador de eventos da Meta.
+
 ## 2026-12-08 — O estado da IA diz a mesma coisa em todas as telas
 - Para: clientes e equipe
 - Início, Meu WhatsApp e Configurar a IA passam a dizer a mesma frase para o mesmo estado: "Não: a IA está pausada" e "Não: a IA sugere, a equipe acompanha". Na lista de conversas, o número acompanhado mostra "A IA sugere, a equipe acompanha" em vez de "IA pausada". Em Configurar a IA, a escolha se chama "IA pausada" e a frase do estado aparece no topo de "Como a IA responde".
