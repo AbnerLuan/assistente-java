@@ -95,7 +95,8 @@ class MigracaoDaV34Test {
 						+ "VALUES (11, 2, 'desligado', 'America/Sao_Paulo', 'instrucoes-c', 'base-c', now())");
 		String antes = um(s, "SELECT string_agg((to_jsonb(c) - 'acompanhado_ate')::text, '|' ORDER BY numero_id) FROM public.atendimento_config c");
 		SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP);
-		assertThat(um(s, "SELECT string_agg((to_jsonb(c) - 'acompanhado_ate')::text, '|' ORDER BY numero_id) FROM public.atendimento_config c")).as("nenhuma linha de número mudou")
+		assertThat(um(s, "SELECT string_agg((to_jsonb(c) - 'acompanhado_ate')::text, '|' ORDER BY numero_id) FROM public.atendimento_config c"))
+				.as("nenhuma linha de número mudou")
 				.isEqualTo(antes);
 		// o que tinha nicho continua apontando para um modelo publicado (a versão 1)
 		assertThat(um(banco.comoAppDoCliente(2), "SELECT r_versao FROM equipe.ia_segmento_publicado('estetica')")).isEqualTo("1");

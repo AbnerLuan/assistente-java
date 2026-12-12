@@ -126,7 +126,8 @@ public class ConfigDoAtendimento {
 			return ate;
 		}
 		try {
-			return Tempo.formatar(java.time.LocalDateTime.parse(ate).atZone(relogio.getZone()).withZoneSameInstant(java.time.ZoneId.of(fuso)).toLocalDateTime());
+			return Tempo
+					.formatar(java.time.LocalDateTime.parse(ate).atZone(relogio.getZone()).withZoneSameInstant(java.time.ZoneId.of(fuso)).toLocalDateTime());
 		}
 		catch (java.time.DateTimeException invalido) {
 			return ate;

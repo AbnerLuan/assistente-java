@@ -45,7 +45,8 @@ class EstadoDaIaDoClienteTest extends BaseDoPainelDoCliente {
 				+ "', 'individual', '2026-10-14T20:00:00')",
 				"INSERT INTO atendimento_conversa (conversa_id, estado, atualizado_em) VALUES (" + id + ", 'humano', now())",
 				"INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em) VALUES (" + id + ", '" + jid + "', 'user', 'oi', '2026-10-14T20:00:00')",
-				"INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em) VALUES (" + id + ", '" + jid + "', 'assistant', 'ola', '2026-10-14T20:01:00')");
+				"INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em) VALUES (" + id + ", '" + jid
+						+ "', 'assistant', 'ola', '2026-10-14T20:01:00')");
 	}
 
 	private static void passagem(long conversa, String origem, String dados) {
@@ -188,7 +189,8 @@ class EstadoDaIaDoClienteTest extends BaseDoPainelDoCliente {
 			sql("INSERT INTO retomada_envio (conversa_id, inicio_da_sequencia, tentativa, estado, reservada_em, enviada_em) VALUES (" + (700 + i)
 					+ ", '2026-10-05T10:00:00', 1, 'enviada', '2026-10-10T10:00:00', '2026-10-10T10:00:05')");
 			if (i < 2) {
-				sql("INSERT INTO atendimento_evento (conversa_id, tipo, origem, criado_em) VALUES (" + (700 + i) + ", 'retomada_respondida', 'sistema', '2026-10-10T12:00:00')");
+				sql("INSERT INTO atendimento_evento (conversa_id, tipo, origem, criado_em) VALUES (" + (700 + i)
+						+ ", 'retomada_respondida', 'sistema', '2026-10-10T12:00:00')");
 			}
 		}
 	}
