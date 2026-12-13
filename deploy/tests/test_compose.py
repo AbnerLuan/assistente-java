@@ -157,7 +157,8 @@ class CA18_22_Compose(Base):
         t = self.s["transcritor"]
         self.assertEqual(int(t["mem_limit"]), 1536 * MB)
         self.assertFalse(t.get("ports"))
-        self.assertEqual(list((t.get("networks") or {"default": {}})), ["default"])
+        self.assertEqual(sorted(t.get("networks") or {"default": {}}), ["default", "transcricao"])
+        self.assertIn("transcritor", t["networks"]["transcricao"]["aliases"])
         env = t.get("environment") or {}
         self.assertEqual(env["WHISPER_MODELO"], "large-v3-turbo")
         self.assertEqual(env["WHISPER_OCIOSO_S"], "600")
@@ -166,6 +167,14 @@ class CA18_22_Compose(Base):
         self.assertNotIn("nao-vaza", json.dumps(t))
         self.assertNotIn("env_file", t)
         self.assertNotIn("proxy", t.get("networks") or {})
+
+    def test_rede_transcricao_so_tem_o_transcritor(self):
+        # Rede dedicada para outros projetos da VPS chamarem o Whisper sem enxergar postgres, redis e evolution
+        r = self.cfg["networks"]["transcricao"]
+        self.assertEqual(r.get("name"), "transcricao")
+        self.assertFalse(r.get("external"))
+        dentro = sorted(n for n, svc in self.s.items() if "transcricao" in (svc.get("networks") or {}))
+        self.assertEqual(dentro, ["transcritor"])
 
     def test_CA18_22_13_transcritor_le_as_variaveis_whisper_do_ambiente_por_interpolacao(self):
         extra = {"WHISPER_MODELO": "small", "WHISPER_OCIOSO_S": "90", "WHISPER_DEVICE": "cpu", "WHISPER_COMPUTE": "int8"}
