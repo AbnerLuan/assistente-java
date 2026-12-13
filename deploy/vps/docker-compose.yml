@@ -238,7 +238,8 @@ services:
     image: assistente-transcritor:atual
     pull_policy: never
     restart: unless-stopped
-    # Só a rede default, sem porta, sem env_file e fora do Caddy: nenhum segredo entra (por interpolação, só o Whisper)
+    # Sem porta, sem env_file e fora do Caddy: nenhum segredo entra (por interpolação, só o Whisper). Além da default, a rede
+    # `transcricao`, só dele: outros projetos da VPS (pedidos-wpp) entram nela e chamam http://transcritor:9000 sem ver o resto
     environment:
       - WHISPER_MODELO=${WHISPER_MODELO:-large-v3-turbo}
       - WHISPER_DEVICE=${WHISPER_DEVICE:-cpu}
@@ -246,6 +247,11 @@ services:
       - WHISPER_OCIOSO_S=${WHISPER_OCIOSO_S:-600}
     volumes:
       - modelos:/modelos
+    networks:
+      default: {}
+      transcricao:
+        aliases:
+          - transcritor
     mem_limit: 1536m
     cpus: 1.0
 
@@ -283,6 +289,9 @@ services:
 networks:
   proxy:
     external: true
+  # Criada por este compose com o nome fixo; os outros projetos a declaram external. Só o transcritor entra nela
+  transcricao:
+    name: transcricao
 
 # Os volumes de hoje, criados pelo projeto `assistente` do Python: external, com o nome real
 volumes:
