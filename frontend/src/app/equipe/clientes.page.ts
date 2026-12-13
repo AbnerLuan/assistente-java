@@ -172,20 +172,36 @@ function simples(t: string): string {
       background-color: var(--otz-color-bg-tint);
       color: var(--otz-color-text-default);
     }
+    /* Fix 390 px: a trilha do grid é 1fr com mínimo 0 (a automática crescia até o conteúdo mais largo, com os selos em linha única, e o cartão passava da tela) */
     .clientes__cartoes {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: var(--otz-space-md);
     }
     .clientes__cartao {
       display: flex;
       flex-direction: column;
       gap: var(--otz-space-sm);
+      min-width: 0;
+    }
+    .clientes__cartao .otz-secao__titulo,
+    .clientes__cartao dd {
+      overflow-wrap: break-word;
+    }
+    /* No cartão os selos e as ações quebram de linha em vez de alargar o cartão (na tabela seguem em linha única) */
+    .clientes__cartao .clientes__selos,
+    .clientes__cartao .clientes__acoes {
+      flex-wrap: wrap;
     }
     .clientes__cartao dl {
       display: grid;
-      grid-template-columns: auto 1fr;
+      /* Duas trilhas de mínimo 0: no celular o menu lateral deixa o cartão estreito e o rótulo mais longo ("Esperando a equipe") não pode tomar o valor */
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
       gap: var(--otz-space-xs) var(--otz-space-md);
       margin: 0;
+    }
+    .clientes__cartao .clientes__assinatura--alerta {
+      white-space: normal;
     }
     .clientes__cartao dt {
       color: var(--otz-color-text-secondary);
