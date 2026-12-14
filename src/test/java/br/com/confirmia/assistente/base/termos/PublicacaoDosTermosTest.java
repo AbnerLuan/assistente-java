@@ -61,7 +61,7 @@ class PublicacaoDosTermosTest {
 	void cau1_1_documento_vigente_sem_nota_interna_sem_link_do_cofre_e_sem_cabecalho_do_cofre() {
 		assertThat(real().vigentes()).hasSize(6);
 		for (var d : real().vigentes()) {
-			assertThat(d.versao()).as(d.codigo()).isEqualTo("privacidade".equals(d.codigo()) ? "3" : "2");
+			assertThat(d.versao()).as(d.codigo()).isEqualTo("privacidade".equals(d.codigo()) ? "4" : "3");
 			assertThat(problemas(real().texto(d.codigo(), d.versao()).orElseThrow(), false)).as(d.codigo()).isEmpty();
 		}
 	}
@@ -76,6 +76,33 @@ class PublicacaoDosTermosTest {
 			}
 		}
 		assertThat(reprovados).as("pendências do dono antes de publicar").isEmpty();
+	}
+
+	/** Spec CN, CN1: com o CNPJ emitido, nenhum vigente fica com dado da empresa pendente nem com a sede antiga de Ponta Grossa. */
+	@Test
+	void cn1_vigentes_com_cnpj_e_sede_de_curitiba_sem_pendente_nem_endereco_antigo() {
+		var reprovados = new ArrayList<String>();
+		for (var d : real().vigentes()) {
+			var texto = real().texto(d.codigo(), d.versao()).orElseThrow();
+			for (String proibido : List.of("(a informar)", "a informar", "Travessa Debret", "Ponta Grossa/PR, sede", "RASCUNHO")) {
+				if (texto.contains(proibido)) {
+					reprovados.add(d.codigo() + " " + proibido);
+				}
+			}
+			if (!texto.contains("CNPJ 70.626.908/0001-90") || !texto.contains("Av. Sete de Setembro, 5388, conj. 903")) {
+				reprovados.add(d.codigo() + " sem CNPJ ou sede");
+			}
+		}
+		assertThat(reprovados).isEmpty();
+	}
+
+	@Test
+	void cn1_versoes_antigas_continuam_no_disco_com_o_texto_de_antes() {
+		var termos = real();
+		for (String[] cv : new String[][]{{"termos-de-uso", "2"}, {"contrato-de-servico", "2"}, {"tratamento-de-dados", "2"}, {"termo-do-teste", "2"},
+				{"termo-de-risco-da-conexao", "2"}, {"privacidade", "3"}}) {
+			assertThat(termos.texto(cv[0], cv[1])).as(cv[0] + " " + cv[1]).hasValueSatisfying(t -> assertThat(t).contains("CNPJ (a informar)"));
+		}
 	}
 
 	@Test

@@ -46,7 +46,7 @@ class EnsaioDaPrimeiraClinicaTest extends BaseDoEnsaio {
 		for (var a : aceites) {
 			assertThat(a).containsEntry("versao", "privacidade".equals(a.get("documento")) ? "3" : "2").containsEntry("origem", "manual")
 					.containsEntry("registrado_por", 1L);
-			assertThat(a.get("sha256")).isEqualTo(sha256Do(a.get("documento") + "/2.md"));
+			assertThat(a.get("sha256")).isEqualTo(sha256Do(a.get("documento") + "/3.md"));
 			assertThat((String) a.get("evidencia")).isNotBlank();
 		}
 		// a clinica nao mexeu no cliente 1
@@ -67,7 +67,7 @@ class EnsaioDaPrimeiraClinicaTest extends BaseDoEnsaio {
 		assertThat(aceites).extracting(l -> l.get("documento")).containsExactly("termos-de-uso", "privacidade", "termo-de-risco-da-conexao");
 		for (var a : aceites) {
 			assertThat(a).containsEntry("versao", "privacidade".equals(a.get("documento")) ? "3" : "2").containsEntry("usuario_id", c.usuarioId);
-			assertThat(a.get("sha256")).isEqualTo(sha256Do(a.get("documento") + ("privacidade".equals(a.get("documento")) ? "/3.md" : "/2.md")));
+			assertThat(a.get("sha256")).isEqualTo(sha256Do(a.get("documento") + ("privacidade".equals(a.get("documento")) ? "/4.md" : "/3.md")));
 			assertThat((String) a.get("ip")).isNotBlank();
 		}
 		assertThat(json(httpGet("/api/conta/aceites", c.token))).hasSize(6);
@@ -83,7 +83,7 @@ class EnsaioDaPrimeiraClinicaTest extends BaseDoEnsaio {
 		assertThat(detalhe(recusada)).isEqualTo("aceite_pendente");
 		assertThat(evo.pedidos()).as("nada chegou a Evolution").isEmpty();
 
-		var r = http("POST", "/api/conta/aceites", c.token, mapa("documentos", List.of(mapa("documento", "termo-de-risco-da-conexao", "versao", "2"))));
+		var r = http("POST", "/api/conta/aceites", c.token, mapa("documentos", List.of(mapa("documento", "termo-de-risco-da-conexao", "versao", "3"))));
 		assertThat(status(r)).isEqualTo(201);
 		// instancia de outro cliente ou sem o prefixo: 422 sem tocar a Evolution
 		var errada = http("POST", "/api/numeros/conectar-novo", c.token, mapa("instancia", "atend-c1-1", "apelido", "Roubada"));
