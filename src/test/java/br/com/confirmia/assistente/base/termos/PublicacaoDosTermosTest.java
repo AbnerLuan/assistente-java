@@ -27,6 +27,15 @@ class PublicacaoDosTermosTest {
 			"termo-do-teste", "b2cdd1bccf5598bb3144e8842beecf6019dbc6dcdb87a5b700940747e4dc776e",
 			"termo-de-risco-da-conexao", "9e402b9db706cae266549fa0f9b486fcad321f3dc8f8eea827e214165ede9a1e");
 
+	/** Spec CN, CN1: as versões que vigoravam antes da v3 (aceitas em produção) seguem servidas com o mesmo sha256 do manifesto anterior. */
+	private static final Map<String, String[]> SHA_DA_VERSAO_ANTERIOR = Map.of(
+			"termos-de-uso", new String[]{"2", "a3554440a67290875592fd3d8cb7a08595e8e75d85eacd358d65e02b24584b1e"},
+			"privacidade", new String[]{"3", "de6906a7845186c24da3a0097fb51f8f65f519b75b00c5192e8c0b66e459392b"},
+			"contrato-de-servico", new String[]{"2", "0c7597dbe8b9626b0d81e20ba5a38c32784e016af88b414665cf3dcfb6a78843"},
+			"tratamento-de-dados", new String[]{"2", "2041118c40b3ea978aa0de1487b08bcab4e71b3e3571cffd77f03124006433c5"},
+			"termo-do-teste", new String[]{"2", "a8d03c1cc4718f15cc6bd38401c1dcca111635ba90400231a3591b0bbdd821d7"},
+			"termo-de-risco-da-conexao", new String[]{"2", "ed73a35f5344749a8b5a0b59755490c8d11a9bf89e7baf5c809e7b26689cbcca"});
+
 	private static DocumentosVigentes real() {
 		return new DocumentosVigentes(new ClassPathResource("termos/manifesto.json"));
 	}
@@ -97,12 +106,12 @@ class PublicacaoDosTermosTest {
 	}
 
 	@Test
-	void cn1_versoes_antigas_continuam_no_disco_com_o_texto_de_antes() {
+	void cn1_versoes_anteriores_continuam_servidas_com_o_mesmo_sha256() {
 		var termos = real();
-		for (String[] cv : new String[][]{{"termos-de-uso", "2"}, {"contrato-de-servico", "2"}, {"tratamento-de-dados", "2"}, {"termo-do-teste", "2"},
-				{"termo-de-risco-da-conexao", "2"}, {"privacidade", "3"}}) {
-			assertThat(termos.texto(cv[0], cv[1])).as(cv[0] + " " + cv[1]).hasValueSatisfying(t -> assertThat(t).contains("CNPJ (a informar)"));
-		}
+		SHA_DA_VERSAO_ANTERIOR.forEach((codigo, versaoESha) -> {
+			assertThat(termos.vigente(codigo).orElseThrow().versao()).as(codigo).isNotEqualTo(versaoESha[0]);
+			assertThat(termos.sha256(codigo, versaoESha[0])).as(codigo + " " + versaoESha[0]).contains(versaoESha[1]);
+		});
 	}
 
 	@Test
