@@ -12,6 +12,6 @@ class MedicaoDoCadastroDesligadaTest extends BaseDaConta {
 	void cam7_a_config_publica_nao_ganha_a_chave_medicao() {
 		var r = obter("/api/conta/config", null);
 		assertThat(status(r)).isEqualTo(200);
-		assertThat(corpo(r).propertyNames()).containsExactly("cadastro_aberto", "google", "email");
+		assertThat(corpo(r).propertyNames()).containsExactly("cadastro_aberto", "google", "email", "empresa");
 	}
 }

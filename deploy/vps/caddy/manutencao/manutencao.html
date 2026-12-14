@@ -68,6 +68,8 @@
   .suporte:hover, .suporte:focus-visible { background: var(--petroleo); color: #fff; }
   .suporte:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; }
   .nota { margin-top: 24px; font-size: 0.875rem; }
+  /* Spec CN, CN2: a identificação da empresa, texto fixo (a página não chama a API); igual a DadosDaEmpresa.PADRAO (teste confere) */
+  .empresa { margin: 28px 0 0; padding-top: 16px; border-top: 1px solid var(--linha); font-size: 0.75rem; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -80,6 +82,7 @@
   <a class="suporte" href="https://wa.me/{{env "SUPORTE_WHATSAPP"}}">Falar com o suporte no WhatsApp</a>
   <p class="nota">Se precisar de ajuda agora, é só chamar a gente.</p>
 {{- end}}
+  <p class="empresa">Deu Retorno Ltda · CNPJ 70.626.908/0001-90 · Av. Sete de Setembro, 5388, cj. 903, Batel, Curitiba/PR</p>
 </main>
 </body>
 </html>

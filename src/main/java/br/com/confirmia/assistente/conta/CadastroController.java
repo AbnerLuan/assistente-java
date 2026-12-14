@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.email.EnvioDeEmail;
+import br.com.confirmia.assistente.base.empresa.DadosDaEmpresa;
 import br.com.confirmia.assistente.base.equipe.provisionamento.PreCadastro;
 import br.com.confirmia.assistente.base.equipe.provisionamento.RedefinicaoDeSenha;
 import br.com.confirmia.assistente.base.equipe.provisionamento.Verificacao;
@@ -50,9 +51,12 @@ class CadastroController {
 	private final boolean cadastroAberto;
 	private final ConfigDoGoogle google;
 	private final ConfigDaMedicao medicao;
+	private final DadosDaEmpresa empresa;
 
 	CadastroController(PreCadastro preCadastro, Verificacao verificacao, RedefinicaoDeSenha redefinicao, ServicoDeToken token, EnvioDeEmail envio,
-			ConfigDoGoogle google, ConfigDaMedicao medicao, @Value("${assistente.conta.cadastro-aberto:false}") boolean cadastroAberto) {
+			ConfigDoGoogle google, ConfigDaMedicao medicao, DadosDaEmpresa empresa,
+			@Value("${assistente.conta.cadastro-aberto:false}") boolean cadastroAberto) {
+		this.empresa = empresa;
 		this.preCadastro = preCadastro;
 		this.verificacao = verificacao;
 		this.redefinicao = redefinicao;
@@ -63,7 +67,7 @@ class CadastroController {
 		this.medicao = medicao;
 	}
 
-	/** O que a tela precisa saber antes de mostrar "Criar conta": nunca {@code 404}. */
+	/** O que a tela precisa saber antes de mostrar "Criar conta", mais a identificação da empresa (spec CN, CN2): nunca {@code 404}. */
 	@GetMapping("/api/conta/config")
 	@SoNoAtendimento
 	@SemSessao
@@ -76,6 +80,8 @@ class CadastroController {
 		if (aMedir != null) {
 			saida.put("medicao", aMedir);
 		}
+		// Spec CN, CN2: a identificação da empresa para o rodapé das telas públicas e do painel (dados públicos do CNPJ)
+		saida.put("empresa", empresa.paraATela());
 		return saida;
 	}
 

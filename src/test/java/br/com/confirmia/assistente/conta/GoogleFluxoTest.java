@@ -29,7 +29,7 @@ class GoogleFluxoTest extends BaseDoGoogle {
 	void cac24_ligada_com_credenciais_a_config_diz_google_verdadeiro() {
 		var config = corpo(obter("/api/conta/config", null));
 		assertThat(config.get("google").asBoolean()).isTrue();
-		assertThat(config.propertyNames()).containsExactly("cadastro_aberto", "google", "email");
+		assertThat(config.propertyNames()).containsExactly("cadastro_aberto", "google", "email", "empresa");
 	}
 
 	@Test

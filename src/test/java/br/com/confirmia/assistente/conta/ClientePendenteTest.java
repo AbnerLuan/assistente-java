@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import br.com.confirmia.assistente.base.cliente.PercursoDosClientes;
 import br.com.confirmia.assistente.base.cliente.PercursoDosClientes.Alcance;
+import br.com.confirmia.assistente.base.empresa.DadosDaEmpresa;
 import br.com.confirmia.assistente.base.seguranca.TokensDoWebhook;
 import br.com.confirmia.assistente.base.teste.BaseDoCadastro;
 import br.com.confirmia.assistente.base.teste.ForaDoContexto;
@@ -50,7 +51,7 @@ class ClientePendenteTest extends BaseDoCadastro {
 		assertThat(status(situacao)).isEqualTo(200);
 		assertThat(corpo(situacao).propertyNames()).containsExactly("situacao", "formulario", "aceites_pendentes", "suporte");
 		// CAU4.2: o e-mail do suporte vem sempre; sem SUPORTE_WHATSAPP configurado o WhatsApp é nulo
-		assertThat(corpo(situacao).get("suporte").get("email").asString()).isEqualTo("contato@deuretorno.com.br");
+		assertThat(corpo(situacao).get("suporte").get("email").asString()).isEqualTo(DadosDaEmpresa.PADRAO.email());
 		assertThat(corpo(situacao).get("suporte").get("whatsapp").isNull()).isTrue();
 		assertThat(corpo(situacao).get("situacao").asString()).isEqualTo("pendente");
 		assertThat(corpo(situacao).get("formulario").asString()).isEqualTo("nenhum");

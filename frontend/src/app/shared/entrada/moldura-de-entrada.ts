@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ConversaDeExemplo } from './conversa-de-exemplo';
+import { RodapeDaEmpresa } from './rodape-da-empresa';
 
 // Moldura das telas de entrada com a marca Deu Retorno (cadastro, login e as telas de conta): no computador, a coluna petróleo com a
 // promessa e a conversa de exemplo à esquerda e o conteúdo em areia à direita; até 820 px, uma faixa petróleo no
 // topo e o conteúdo embaixo. O conteúdo projetado traz o h1 da tela (a moldura não tem nenhum).
 @Component({
   selector: 'app-moldura-de-entrada',
-  imports: [RouterLink, ConversaDeExemplo],
+  imports: [RouterLink, ConversaDeExemplo, RodapeDaEmpresa],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './moldura-de-entrada.css',
   template: `
@@ -43,6 +44,8 @@ import { ConversaDeExemplo } from './conversa-de-exemplo';
         <div class="moldura__bloco">
           <ng-content />
         </div>
+        <!-- Spec CN, CN2: a identificação da empresa no fim do conteúdo, nas telas públicas -->
+        <app-rodape-da-empresa class="moldura__rodape" />
       </main>
     </div>
   `,

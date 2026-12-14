@@ -17,7 +17,7 @@ class MedicaoDoCadastroLigadaTest extends BaseDaConta {
 		var r = obter("/api/conta/config", null);
 		assertThat(status(r)).isEqualTo(200);
 		var corpo = corpo(r);
-		assertThat(corpo.propertyNames()).containsExactly("cadastro_aberto", "google", "email", "medicao");
+		assertThat(corpo.propertyNames()).containsExactly("cadastro_aberto", "google", "email", "medicao", "empresa");
 		var medicao = corpo.get("medicao");
 		assertThat(medicao.propertyNames()).containsExactly("umami", "meta_pixel");
 		assertThat(medicao.get("umami").get("script_url").asString()).isEqualTo("https://metricas.exemplo.com/script.js");

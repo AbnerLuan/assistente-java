@@ -95,7 +95,8 @@ class EmailsComAMarcaTest {
 		var e = todos().get("cadastroRecusado");
 		for (String corpo : new String[]{e.texto(), e.html()}) {
 			assertThat(corpo)
-					.contains("Não conseguimos ativar a sua conta agora. Se quiser conversar sobre isso, fale com a gente: " + ModelosDeEmail.EMAIL_DE_CONTATO);
+					.contains(
+							"Não conseguimos ativar a sua conta agora. Se quiser conversar sobre isso, fale com a gente: " + ModelosDeEmail.empresa().email());
 		}
 	}
 
@@ -105,10 +106,21 @@ class EmailsComAMarcaTest {
 		for (String corpo : new String[]{e.texto(), e.html()}) {
 			assertThat(corpo).contains("Sua conta está ativa, Ana!").contains("Entre no painel e conecte o seu WhatsApp. Leva 2 minutos, com o celular na mão.")
 					.contains("Seu teste grátis de 30 dias começa hoje.").contains("Entrar no painel").contains("https://wa.me/5511900000000")
-					.contains(ModelosDeEmail.EMAIL_DE_CONTATO);
+					.contains(ModelosDeEmail.empresa().email());
 		}
 		var sem = todos().get("contaAtivadaSemTeste");
 		assertThat(sem.texto()).doesNotContain("teste grátis").doesNotContain("wa.me");
 		assertThat(sem.html()).doesNotContain("teste grátis");
+	}
+
+	/** Spec CN, CN2: todo e-mail leva, abaixo do rodapé da marca, a linha pequena com a razão social, o CNPJ e a cidade, da fonte única. */
+	@Test
+	void cn2_todo_email_leva_a_identificacao_da_empresa_no_rodape() {
+		todos().forEach((nome, e) -> {
+			assertThat(e.html()).as(nome).contains("data-empresa>Deu Retorno Ltda · CNPJ 70.626.908/0001-90 · Curitiba/PR</td>");
+			// abaixo do rodapé atual (marca e e-mail de contato), em fonte menor
+			assertThat(e.html().indexOf("data-empresa")).as(nome).isGreaterThan(e.html().indexOf("Atendimento que dá retorno."));
+			assertThat(e.html()).as(nome).contains("font-size:11px");
+		});
 	}
 }

@@ -193,6 +193,8 @@ class CAX4_1_PaginaDeManutencao(unittest.TestCase):
         self.assertNotRegex(h, r"(?i)url\(\s*['\"]?https?:")
         self.assertNotRegex(h, r"(?i)<img[^>]+src=['\"]https?:")
         self.assertIn("<style>", h)
+        # Spec CN, CN2: a identificacao da empresa, texto fixo (a pagina nao chama a API)
+        self.assertIn("Deu Retorno Ltda · CNPJ 70.626.908/0001-90 · Av. Sete de Setembro, 5388, cj. 903, Batel, Curitiba/PR", h)
         externos = set(re.findall(r"https?://[^\s\"'<>)]+", h))
         self.assertLessEqual({u.split("/")[2] for u in externos}, {"wa.me"})
 

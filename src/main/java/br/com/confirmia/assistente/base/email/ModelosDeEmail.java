@@ -2,6 +2,8 @@ package br.com.confirmia.assistente.base.email;
 
 import org.jspecify.annotations.Nullable;
 
+import br.com.confirmia.assistente.base.empresa.DadosDaEmpresa;
+
 /**
  * Os e-mails do sistema (spec C, C2, D17; spec L): HTML e texto puro, num molde só com as cores e o logo da marca. Sora e Inter caem para Arial (e-mail não carrega fonte). Nenhum
  * leva o token fora do link; o nome da pessoa entra escapado no HTML.
@@ -21,7 +23,19 @@ public final class ModelosDeEmail {
 	/** O PNG do logo em 2x (spec L, D3, D9), servido pela rota estática do painel. */
 	private static final String LOGO = "https://app.deuretorno.com.br/admin/marca/email/deu-retorno-logo-horizontal-cor.png";
 
+	/** Os dados da empresa (spec CN, CN2): a fonte única é {@code assistente.empresa.*}, entregue na subida por {@link IdentificacaoNosEmails}. */
+	private static volatile DadosDaEmpresa empresa = DadosDaEmpresa.PADRAO;
+
 	private ModelosDeEmail() {
+	}
+
+	static void usar(DadosDaEmpresa dados) {
+		empresa = dados;
+	}
+
+	/** Os dados da empresa em uso, para quem monta texto com o e-mail de contato. */
+	public static DadosDaEmpresa empresa() {
+		return empresa;
 	}
 
 	/** O link do e-mail de confirmação: o token vai no fragmento ({@code #t=}), que não chega ao servidor, ao log nem ao Referer (D5). */
@@ -89,9 +103,6 @@ public final class ModelosDeEmail {
 				"Aviso automático, um por dia.");
 	}
 
-	/** O e-mail de contato da Deu Retorno (spec U4, D15): o mesmo que o painel mostra na espera; público. */
-	public static final String EMAIL_DE_CONTATO = "contato@deuretorno.com.br";
-
 	/**
 	 * O e-mail ao cliente quando a equipe aprova o cadastro (D11): o link do painel. O remetente é {@code nao-responda@}, então o rodapé não pede resposta: manda "falar com a gente" pelo
 	 * e-mail de contato e, se configurado, pelo WhatsApp (spec Q1, A4). Com {@code emTeste} (a aprovação criou a assinatura em teste), diz que o teste de 30 dias começa hoje.
@@ -100,14 +111,14 @@ public final class ModelosDeEmail {
 		String texto = "Entre no painel e conecte o seu WhatsApp. Leva 2 minutos, com o celular na mão."
 				+ (emTeste ? " Seu teste grátis de 30 dias começa hoje." : "");
 		String rodape = "Em caso de dúvida, fale com a gente: " + (whatsapp == null ? "" : "WhatsApp https://wa.me/" + whatsapp + " ou ") + "e-mail "
-				+ EMAIL_DE_CONTATO + ".";
+				+ empresa.email() + ".";
 		return montar(para, "Sua conta no Deu Retorno foi ativada", chave, "Sua conta está ativa, " + nome + "!", texto, "Entrar no painel", link, rodape);
 	}
 
 	/** O e-mail neutro quando a equipe recusa o cadastro (D10): nunca leva o motivo interno. */
 	public static Email cadastroRecusado(String para, String nome, String chave) {
 		return montar(para, "Sobre o seu cadastro no Deu Retorno", chave, "Olá, " + nome + "!",
-				"Não conseguimos ativar a sua conta agora. Se quiser conversar sobre isso, fale com a gente: " + EMAIL_DE_CONTATO + ".", null, null,
+				"Não conseguimos ativar a sua conta agora. Se quiser conversar sobre isso, fale com a gente: " + empresa.email() + ".", null, null,
 				"Aviso automático.");
 	}
 
@@ -166,7 +177,11 @@ public final class ModelosDeEmail {
 				.append("</p></td></tr>")
 				.append("<tr><td style=\"padding:20px 4px 0;").append(TEXTO).append("font-size:12px;line-height:1.5;color:").append(APOIO)
 				.append("\">Deu Retorno · Atendimento que dá retorno.<br>")
-				.append(EMAIL_DE_CONTATO).append("</td></tr></table></td></tr></table></body></html>");
+				.append(escapar(empresa.email())).append("</td></tr>")
+				// Spec CN, CN2: a identificação da empresa, uma linha menor abaixo do rodapé
+				.append("<tr><td style=\"padding:8px 4px 0;").append(TEXTO).append("font-size:11px;line-height:1.5;color:").append(APOIO)
+				.append("\" data-empresa>")
+				.append(escapar(empresa.linhaDoEmail())).append("</td></tr></table></td></tr></table></body></html>");
 		return h.toString();
 	}
 
