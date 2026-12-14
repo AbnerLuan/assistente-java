@@ -73,7 +73,7 @@ class ConfirmacaoDoAceiteTest extends BaseDosAvisos {
 		esperarConfirmacoes(1);
 		var email = confirmacoes().getFirst();
 		assertThat(email.para()).isEqualTo("resp@clinica.exemplo.test");
-		assertThat(email.texto()).contains("Termo do teste, versão 2").contains("Contrato de serviço, versão 2").contains("/api/conta/termos/termo-do-teste/2");
+		assertThat(email.texto()).contains("Termo do teste, versão 3").contains("Contrato de serviço, versão 3").contains("/api/conta/termos/termo-do-teste/3");
 		assertThat(email.chaveDeIdempotencia()).isEqualTo("aceite:" + escalarNoCliente(a.clienteId(), Long.class, "SELECT min(id) FROM aceite"));
 	}
 
@@ -87,7 +87,7 @@ class ConfirmacaoDoAceiteTest extends BaseDosAvisos {
 		esperarConfirmacoes(1);
 		var email = confirmacoes().getFirst();
 		assertThat(email.para()).isEqualTo("resp@clinica.exemplo.test");
-		assertThat(email.texto()).contains("Termo de conexão do WhatsApp, versão 2");
+		assertThat(email.texto()).contains("Termo de conexão do WhatsApp, versão 3");
 		assertThat(carteiro.enviados()).extracting(Email::para).doesNotContain("equipe@exemplo.test");
 	}
 

@@ -22,7 +22,7 @@ class TermoAnteriorNoVerComoTest extends BaseDoSuporte {
 		for (String modo : new String[]{"ver", "editar"}) {
 			String acesso = tokenDaResposta(abrirAcesso(tokenDoDonoDaEquipe(), A, modo, "editar".equals(modo) ? "suporte da clinica" : null));
 			assertThat(status(obterFora(V1, acesso))).as("ver como (" + modo + ")").isEqualTo(404);
-			assertThat(status(obterFora("/api/conta/termos/termos-de-uso/2", acesso))).as("a vigente").isEqualTo(200);
+			assertThat(status(obterFora("/api/conta/termos/termos-de-uso/3", acesso))).as("a vigente").isEqualTo(200);
 		}
 	}
 }

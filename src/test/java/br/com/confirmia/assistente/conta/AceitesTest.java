@@ -39,7 +39,7 @@ class AceitesTest extends BaseDaConta {
 				"termo-de-risco-da-conexao");
 		for (var d : lista) {
 			assertThat(d.propertyNames()).containsExactly("documento", "titulo", "versao", "sha256", "exige_novo_aceite");
-			assertThat(d.get("versao").asString()).isEqualTo("privacidade".equals(d.get("documento").asString()) ? "3" : "2");
+			assertThat(d.get("versao").asString()).isEqualTo("privacidade".equals(d.get("documento").asString()) ? "4" : "3");
 			assertThat(d.get("sha256").asString())
 					.isEqualTo(sha256Do(d.get("documento").asString() + ("privacidade".equals(d.get("documento").asString()) ? "/4.md" : "/3.md")));
 			assertThat(d.get("exige_novo_aceite").asBoolean()).isFalse();
@@ -48,13 +48,15 @@ class AceitesTest extends BaseDaConta {
 
 	@Test
 	void o_texto_de_uma_versao_e_markdown_e_o_que_nao_existe_da_404() {
-		var r = obter("/api/conta/termos/termos-de-uso/2", null);
+		var r = obter("/api/conta/termos/termos-de-uso/3", null);
 		assertThat(status(r)).isEqualTo(200);
 		assertThat(r.getResponse().getContentType()).startsWith("text/markdown");
 		assertThat(texto(r)).startsWith("# Termos de uso");
 		// Spec Z, N1: a versão 1 deixou de ser pública (só o cliente que a aceitou a lê; ver n1_...)
 		assertThat(status(obter("/api/conta/termos/termos-de-uso/1", null))).isEqualTo(404);
-		for (String caminho : List.of("/api/conta/termos/termos-de-uso/3", "/api/conta/termos/nao-existe/2", "/api/conta/termos/termos-de-uso/..%2F1",
+		// Spec CN, CN1: com a v3 vigente, a v2 também deixou de ser pública
+		assertThat(status(obter("/api/conta/termos/termos-de-uso/2", null))).isEqualTo(404);
+		for (String caminho : List.of("/api/conta/termos/termos-de-uso/4", "/api/conta/termos/nao-existe/2", "/api/conta/termos/termos-de-uso/..%2F1",
 				"/api/conta/termos/..%2Ftermos/1", "/api/conta/termos/termos-de-uso/%00")) {
 			// o firewall do Spring recusa a barra codificada (400) antes de chegar à rota; o resto é 404
 			assertThat(status(obter(caminho, null))).as(caminho).isIn(400, 404);
@@ -73,7 +75,7 @@ class AceitesTest extends BaseDaConta {
 		String doA = tokenDoUsuarioNoCliente(a.usuarioId());
 		String doB = tokenDoUsuarioNoCliente(b.usuarioId());
 		// anônimo: a vigente lê; a v1 e a que não existe dão o mesmo 404, com o mesmo corpo
-		assertThat(status(obter("/api/conta/termos/termos-de-uso/2", null))).isEqualTo(200);
+		assertThat(status(obter("/api/conta/termos/termos-de-uso/3", null))).isEqualTo(200);
 		var anonimoV1 = obter("/api/conta/termos/termos-de-uso/1", null);
 		var inexistente = obter("/api/conta/termos/termos-de-uso/9", null);
 		assertThat(status(anonimoV1)).isEqualTo(404);
@@ -82,7 +84,7 @@ class AceitesTest extends BaseDaConta {
 		var lida = obter("/api/conta/termos/termos-de-uso/1", doA);
 		assertThat(status(lida)).isEqualTo(200);
 		assertThat(lida.getResponse().getContentType()).startsWith("text/markdown");
-		assertThat(status(obter("/api/conta/termos/termos-de-uso/2", doA))).isEqualTo(200);
+		assertThat(status(obter("/api/conta/termos/termos-de-uso/3", doA))).isEqualTo(200);
 		// ele só lê o que aceitou: outro documento na v1 segue 404
 		assertThat(status(obter("/api/conta/termos/privacidade/1", doA))).isEqualTo(404);
 		// outro cliente, a equipe e um token inválido: 404
@@ -94,7 +96,7 @@ class AceitesTest extends BaseDaConta {
 		String vencido = assinar(CABECALHO, "{\"sub\":\"u:" + a.usuarioId() + "\",\"v\":1,\"iat\":" + (agora - 7200) + ",\"exp\":" + (agora - 3600) + "}",
 				SEGREDO);
 		assertThat(status(obter("/api/conta/termos/termos-de-uso/1", vencido))).isEqualTo(404);
-		assertThat(status(obter("/api/conta/termos/termos-de-uso/2", vencido))).isEqualTo(200);
+		assertThat(status(obter("/api/conta/termos/termos-de-uso/3", vencido))).isEqualTo(200);
 		// o 404 é idêntico (status, corpo e tipo) para anônimo e para usuário autenticado, exista ou não a versão
 		String corpoEsperado = texto(inexistente);
 		for (String token : new String[]{null, doB}) {
@@ -105,7 +107,7 @@ class AceitesTest extends BaseDaConta {
 				assertThat(r.getResponse().getContentType()).as(caminho).isEqualTo(inexistente.getResponse().getContentType());
 			}
 		}
-		assertThat(status(obter("/api/conta/termos/termos-de-uso/2", "token-que-nao-vale"))).isEqualTo(200);
+		assertThat(status(obter("/api/conta/termos/termos-de-uso/3", "token-que-nao-vale"))).isEqualTo(200);
 	}
 
 	@Test
