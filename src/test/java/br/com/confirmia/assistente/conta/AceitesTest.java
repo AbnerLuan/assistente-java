@@ -39,22 +39,24 @@ class AceitesTest extends BaseDaConta {
 				"termo-de-risco-da-conexao");
 		for (var d : lista) {
 			assertThat(d.propertyNames()).containsExactly("documento", "titulo", "versao", "sha256", "exige_novo_aceite");
-			assertThat(d.get("versao").asString()).isEqualTo("privacidade".equals(d.get("documento").asString()) ? "3" : "2");
+			assertThat(d.get("versao").asString()).isEqualTo("privacidade".equals(d.get("documento").asString()) ? "4" : "3");
 			assertThat(d.get("sha256").asString())
-					.isEqualTo(sha256Do(d.get("documento").asString() + ("privacidade".equals(d.get("documento").asString()) ? "/3.md" : "/2.md")));
+					.isEqualTo(sha256Do(d.get("documento").asString() + ("privacidade".equals(d.get("documento").asString()) ? "/4.md" : "/3.md")));
 			assertThat(d.get("exige_novo_aceite").asBoolean()).isFalse();
 		}
 	}
 
 	@Test
 	void o_texto_de_uma_versao_e_markdown_e_o_que_nao_existe_da_404() {
-		var r = obter("/api/conta/termos/termos-de-uso/2", null);
+		var r = obter("/api/conta/termos/termos-de-uso/3", null);
 		assertThat(status(r)).isEqualTo(200);
 		assertThat(r.getResponse().getContentType()).startsWith("text/markdown");
 		assertThat(texto(r)).startsWith("# Termos de uso");
 		// Spec Z, N1: a versão 1 deixou de ser pública (só o cliente que a aceitou a lê; ver n1_...)
 		assertThat(status(obter("/api/conta/termos/termos-de-uso/1", null))).isEqualTo(404);
-		for (String caminho : List.of("/api/conta/termos/termos-de-uso/3", "/api/conta/termos/nao-existe/2", "/api/conta/termos/termos-de-uso/..%2F1",
+		// Spec CN, CN1: com a v3 vigente, a v2 também deixou de ser pública
+		assertThat(status(obter("/api/conta/termos/termos-de-uso/2", null))).isEqualTo(404);
+		for (String caminho : List.of("/api/conta/termos/termos-de-uso/4", "/api/conta/termos/nao-existe/2", "/api/conta/termos/termos-de-uso/..%2F1",
 				"/api/conta/termos/..%2Ftermos/1", "/api/conta/termos/termos-de-uso/%00")) {
 			// o firewall do Spring recusa a barra codificada (400) antes de chegar à rota; o resto é 404
 			assertThat(status(obter(caminho, null))).as(caminho).isIn(400, 404);
@@ -73,7 +75,7 @@ class AceitesTest extends BaseDaConta {
 		String doA = tokenDoUsuarioNoCliente(a.usuarioId());
 		String doB = tokenDoUsuarioNoCliente(b.usuarioId());
 		// anônimo: a vigente lê; a v1 e a que não existe dão o mesmo 404, com o mesmo corpo
-		assertThat(status(obter("/api/conta/termos/termos-de-uso/2", null))).isEqualTo(200);
+		assertThat(status(obter("/api/conta/termos/termos-de-uso/3", null))).isEqualTo(200);
 		var anonimoV1 = obter("/api/conta/termos/termos-de-uso/1", null);
 		var inexistente = obter("/api/conta/termos/termos-de-uso/9", null);
 		assertThat(status(anonimoV1)).isEqualTo(404);
@@ -82,7 +84,7 @@ class AceitesTest extends BaseDaConta {
 		var lida = obter("/api/conta/termos/termos-de-uso/1", doA);
 		assertThat(status(lida)).isEqualTo(200);
 		assertThat(lida.getResponse().getContentType()).startsWith("text/markdown");
-		assertThat(status(obter("/api/conta/termos/termos-de-uso/2", doA))).isEqualTo(200);
+		assertThat(status(obter("/api/conta/termos/termos-de-uso/3", doA))).isEqualTo(200);
 		// ele só lê o que aceitou: outro documento na v1 segue 404
 		assertThat(status(obter("/api/conta/termos/privacidade/1", doA))).isEqualTo(404);
 		// outro cliente, a equipe e um token inválido: 404
@@ -94,7 +96,7 @@ class AceitesTest extends BaseDaConta {
 		String vencido = assinar(CABECALHO, "{\"sub\":\"u:" + a.usuarioId() + "\",\"v\":1,\"iat\":" + (agora - 7200) + ",\"exp\":" + (agora - 3600) + "}",
 				SEGREDO);
 		assertThat(status(obter("/api/conta/termos/termos-de-uso/1", vencido))).isEqualTo(404);
-		assertThat(status(obter("/api/conta/termos/termos-de-uso/2", vencido))).isEqualTo(200);
+		assertThat(status(obter("/api/conta/termos/termos-de-uso/3", vencido))).isEqualTo(200);
 		// o 404 é idêntico (status, corpo e tipo) para anônimo e para usuário autenticado, exista ou não a versão
 		String corpoEsperado = texto(inexistente);
 		for (String token : new String[]{null, doB}) {
@@ -105,7 +107,7 @@ class AceitesTest extends BaseDaConta {
 				assertThat(r.getResponse().getContentType()).as(caminho).isEqualTo(inexistente.getResponse().getContentType());
 			}
 		}
-		assertThat(status(obter("/api/conta/termos/termos-de-uso/2", "token-que-nao-vale"))).isEqualTo(200);
+		assertThat(status(obter("/api/conta/termos/termos-de-uso/3", "token-que-nao-vale"))).isEqualTo(200);
 	}
 
 	@Test
@@ -114,15 +116,15 @@ class AceitesTest extends BaseDaConta {
 		liberarDaTrocaDeSenha(a);
 		String token = tokenDoUsuarioNoCliente(a.usuarioId());
 		assertThat(corpo(obter("/api/conta/aceites", token))).isEmpty();
-		var r = enviar("POST", "/api/conta/aceites", token, json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "2"),
-				Map.of("documento", "privacidade", "versao", "3"))), Map.of("User-Agent", AGENTE));
+		var r = enviar("POST", "/api/conta/aceites", token, json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "3"),
+				Map.of("documento", "privacidade", "versao", "4"))), Map.of("User-Agent", AGENTE));
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
 		var linhas = linhasNoCliente(a.clienteId(),
 				"SELECT usuario_id, documento, versao, sha256, aceito_em IS NOT NULL AS tem_data, ip, agente, origem, evidencia, "
 						+ "registrado_por FROM aceite ORDER BY id");
 		assertThat(linhas).hasSize(2);
-		assertThat(linhas.get(0)).containsEntry("usuario_id", a.usuarioId()).containsEntry("documento", "termos-de-uso").containsEntry("versao", "2")
-				.containsEntry("sha256", sha256Do("termos-de-uso/2.md")).containsEntry("tem_data", true).containsEntry("agente", AGENTE)
+		assertThat(linhas.get(0)).containsEntry("usuario_id", a.usuarioId()).containsEntry("documento", "termos-de-uso").containsEntry("versao", "3")
+				.containsEntry("sha256", sha256Do("termos-de-uso/3.md")).containsEntry("tem_data", true).containsEntry("agente", AGENTE)
 				.containsEntry("origem", "painel").containsEntry("evidencia", null).containsEntry("registrado_por", null);
 		assertThat((String) linhas.get(0).get("ip")).isNotBlank();
 		var lista = corpo(obter("/api/conta/aceites", token));
@@ -139,7 +141,7 @@ class AceitesTest extends BaseDaConta {
 		liberarDaTrocaDeSenha(a);
 		liberarDaTrocaDeSenha(b);
 		assertThat(status(enviar("POST", "/api/conta/aceites", tokenDoUsuarioNoCliente(a.usuarioId()),
-				json("documentos", List.of(Map.of("documento", "termo-de-risco-da-conexao", "versao", "2")))))).isEqualTo(201);
+				json("documentos", List.of(Map.of("documento", "termo-de-risco-da-conexao", "versao", "3")))))).isEqualTo(201);
 		assertThat(corpo(obter("/api/conta/aceites", tokenDoUsuarioNoCliente(a.usuarioId())))).hasSize(1);
 		assertThat(corpo(obter("/api/conta/aceites", tokenDoUsuarioNoCliente(b.usuarioId())))).isEmpty();
 		assertThat(escalarNoCliente(b.clienteId(), Long.class, "SELECT count(*) FROM aceite")).isZero();
@@ -154,14 +156,14 @@ class AceitesTest extends BaseDaConta {
 				json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "0"))),
 				json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "1"))),
 				json("documentos", List.of(Map.of("documento", "nao-existe", "versao", "2"))),
-				json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "2"), Map.of("documento", "termos-de-uso", "versao", "2"))),
+				json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "3"), Map.of("documento", "termos-de-uso", "versao", "3"))),
 				// um bom e um ruim: todos ou nenhum
-				json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "2"), Map.of("documento", "privacidade", "versao", "9"))),
+				json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "3"), Map.of("documento", "privacidade", "versao", "9"))),
 				json("documentos", List.of()),
 				json("documentos", "termos-de-uso"),
 				json("documentos", List.of(Map.of("documento", "termos-de-uso"))),
-				json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "2", "extra", 1))),
-				json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "2")), "extra", 1),
+				json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "3", "extra", 1))),
+				json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "3")), "extra", 1),
 				"{}", "[]", "{nao é json");
 		for (String corpo : casos) {
 			assertThat(status(enviar("POST", "/api/conta/aceites", token, corpo))).as(corpo).isEqualTo(422);
@@ -177,7 +179,7 @@ class AceitesTest extends BaseDaConta {
 				"INSERT INTO painel_usuario (login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) "
 						+ "VALUES ('segundo@exemplo.com.br', 'Segundo', 'x', false, now(), now())");
 		long segundo = escalarNoCliente(a.clienteId(), Long.class, "SELECT id FROM painel_usuario WHERE login = 'segundo@exemplo.com.br'");
-		String corpo = json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "2")));
+		String corpo = json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "3")));
 		var r = enviar("POST", "/api/conta/aceites", tokenDoUsuarioNoCliente(segundo), corpo);
 		assertThat(status(r)).isEqualTo(403);
 		assertThat(detalhe(r)).isEqualTo("responsavel");
@@ -193,11 +195,11 @@ class AceitesTest extends BaseDaConta {
 	void cac5_a_equipe_registra_o_aceite_manual_com_a_evidencia_e_o_membro() {
 		var a = criarCliente("Clínica A", "a@exemplo.com.br");
 		var r = enviar("POST", "/api/equipe/clientes/" + a.clienteId() + "/aceites", tokenDaEquipe(),
-				json("documento", "contrato-de-servico", "versao", "2", "evidencia", "WhatsApp da Ju, 25/11 14:02"), Map.of("User-Agent", "x".repeat(400)));
+				json("documento", "contrato-de-servico", "versao", "3", "evidencia", "WhatsApp da Ju, 25/11 14:02"), Map.of("User-Agent", "x".repeat(400)));
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
 		var linha = linhasNoCliente(a.clienteId(),
 				"SELECT usuario_id, documento, versao, origem, evidencia, registrado_por, length(agente) AS tamanho FROM aceite").getFirst();
-		assertThat(linha).containsEntry("usuario_id", null).containsEntry("documento", "contrato-de-servico").containsEntry("versao", "2")
+		assertThat(linha).containsEntry("usuario_id", null).containsEntry("documento", "contrato-de-servico").containsEntry("versao", "3")
 				.containsEntry("origem", "manual").containsEntry("evidencia", "WhatsApp da Ju, 25/11 14:02").containsEntry("registrado_por", 1L)
 				.containsEntry("tamanho", null);
 		// o cliente vê o aceite dele, com a origem
@@ -211,7 +213,7 @@ class AceitesTest extends BaseDaConta {
 	void aceite_manual_nao_grava_ip_nem_agente_da_equipe() {
 		var a = criarCliente("Clínica A", "a@exemplo.com.br");
 		var r = enviar("POST", "/api/equipe/clientes/" + a.clienteId() + "/aceites", tokenDaEquipe(),
-				json("documento", "contrato-de-servico", "versao", "2", "evidencia", "WhatsApp da Ju, 25/11 14:02"), Map.of("User-Agent", "agente-da-equipe"));
+				json("documento", "contrato-de-servico", "versao", "3", "evidencia", "WhatsApp da Ju, 25/11 14:02"), Map.of("User-Agent", "agente-da-equipe"));
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
 		var linha = linhasNoCliente(a.clienteId(), "SELECT ip, agente FROM aceite").getFirst();
 		assertThat(linha).containsEntry("ip", null).containsEntry("agente", null);
@@ -220,16 +222,16 @@ class AceitesTest extends BaseDaConta {
 	@Test
 	void aceite_manual_de_cliente_inexistente_versao_inexistente_ou_corpo_invalido() {
 		var a = criarCliente("Clínica A", "a@exemplo.com.br");
-		String corpo = json("documento", "contrato-de-servico", "versao", "2", "evidencia", "ok");
+		String corpo = json("documento", "contrato-de-servico", "versao", "3", "evidencia", "ok");
 		assertThat(status(enviar("POST", "/api/equipe/clientes/99999/aceites", tokenDaEquipe(), corpo))).isEqualTo(404);
 		assertThat(status(enviar("POST", "/api/equipe/clientes/abc/aceites", tokenDaEquipe(), corpo))).isEqualTo(422);
 		assertThat(status(enviar("POST", "/api/equipe/clientes/" + a.clienteId() + "/aceites", tokenDaEquipe(),
 				json("documento", "contrato-de-servico", "versao", "7", "evidencia", "ok")))).isEqualTo(422);
 		assertThat(status(enviar("POST", "/api/equipe/clientes/" + a.clienteId() + "/aceites", tokenDaEquipe(),
 				json("documento", "nao-existe", "versao", "2", "evidencia", "ok")))).isEqualTo(422);
-		for (String ruim : List.of("{}", json("documento", "contrato-de-servico", "versao", "2"),
-				json("documento", "contrato-de-servico", "versao", "2", "evidencia", ""),
-				json("documento", "contrato-de-servico", "versao", "2", "evidencia", "x".repeat(501)),
+		for (String ruim : List.of("{}", json("documento", "contrato-de-servico", "versao", "3"),
+				json("documento", "contrato-de-servico", "versao", "3", "evidencia", ""),
+				json("documento", "contrato-de-servico", "versao", "3", "evidencia", "x".repeat(501)),
 				json("documento", "../x", "versao", "2", "evidencia", "ok"))) {
 			assertThat(status(enviar("POST", "/api/equipe/clientes/" + a.clienteId() + "/aceites", tokenDaEquipe(), ruim))).as(ruim).isEqualTo(422);
 		}

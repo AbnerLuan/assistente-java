@@ -13,7 +13,7 @@ import br.com.confirmia.assistente.base.teste.BaseDaConta;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
- * Spec medicao-do-cadastro, CAM.8: com a versão 3 da privacidade vigente, a versão 2 (que 1 cliente aceitou em produção) segue servida, intacta, com o mesmo hash de antes
+ * Spec medicao-do-cadastro, CAM.8: com a versão 4 da privacidade vigente (spec CN), a versão 2 (que 1 cliente aceitou em produção) segue servida, intacta, com o mesmo hash de antes
  * ({@code 5ac5c40a...}), a quem a aceitou; a vigente é pública e traz o hash da 3.
  */
 class PoliticaV2ContinuaServidaTest extends BaseDaConta {
@@ -33,11 +33,11 @@ class PoliticaV2ContinuaServidaTest extends BaseDaConta {
 		assertThat(status(lida)).isEqualTo(200);
 		assertThat(texto(lida)).isEqualTo(new String(bytes, StandardCharsets.UTF_8));
 		// a vigente é pública
-		assertThat(status(obter("/api/conta/termos/privacidade/3", null))).isEqualTo(200);
+		assertThat(status(obter("/api/conta/termos/privacidade/4", null))).isEqualTo(200);
 		var lista = corpo(obter("/api/conta/termos", null));
 		for (var d : lista) {
 			if ("privacidade".equals(d.get("documento").asString())) {
-				assertThat(d.get("versao").asString()).isEqualTo("3");
+				assertThat(d.get("versao").asString()).isEqualTo("4");
 				assertThat(d.get("sha256").asString()).isNotEqualTo(SHA_DA_V2);
 				assertThat(d.get("exige_novo_aceite").asBoolean()).isFalse();
 			}

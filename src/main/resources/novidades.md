@@ -5,6 +5,11 @@
 - As telas de entrada, cadastro, senha e termos mostram no rodapé a razão social, o CNPJ e o endereço da Deu Retorno, com os links dos Termos de uso e da Privacidade. O rodapé do painel mostra o CNPJ, e os e-mails do sistema trazem uma linha com a razão social, o CNPJ e a cidade. Nada muda no seu plano.
 - O que fazer: nada.
 
+## 2026-12-14 — Termos com os dados da empresa
+- Para: clientes
+- Atualizamos os Termos e a Política de privacidade com os dados da empresa (CNPJ e endereço). Nada muda no seu plano.
+- O que fazer: nada.
+
 ## 2026-12-12 — Números e telas da equipe mais claros
 - Para: equipe
 - Na Visão geral, o gráfico diz que conta as conversas de cada dia (por isso a soma passa do total), o tempo de primeira resposta mostra de quantas respostas vem, e "Sem resposta no período" é outra conta que "Sem resposta agora". A cor mostra o que é bom e o que é ruim, e o tempo acima de 48 horas aparece em dias.
