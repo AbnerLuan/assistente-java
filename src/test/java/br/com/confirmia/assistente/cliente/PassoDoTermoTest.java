@@ -11,7 +11,7 @@ import org.springframework.test.context.TestPropertySource;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
- * CAW4.2 a CAW4.4 (spec W, W4), o passo "termo" do Início com o manifesto de verdade (versão 2, {@code exige_novo_aceite: false}): quem aceitou a versão 1 está em dia; quem nunca aceitou não.
+ * CAW4.2 a CAW4.4 (spec W, W4), o passo "termo" do Início com o manifesto de verdade (versão 3, {@code exige_novo_aceite: false}): quem aceitou a versão 1 está em dia; quem nunca aceitou não.
  * Sem rede, dados sintéticos.
  */
 @TestPropertySource(properties = "assistente.painel-cliente.ativo=true")
@@ -47,7 +47,7 @@ class PassoDoTermoTest extends BaseDoPainelDoCliente {
 
 	@Test
 	void aceitou_a_vigente_o_passo_esta_feito() {
-		aceitar("2");
+		aceitar("3");
 		assertThat(passos()).contains("{\"passo\":\"termo\",\"feito\":true}");
 	}
 }

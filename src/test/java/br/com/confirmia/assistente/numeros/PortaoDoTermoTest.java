@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 
 /**
- * CAW4.2 e CAW4.4 (spec W, W4), o portão do número com o manifesto de verdade (versão 2 sem novo aceite exigido): quem nunca aceitou recebe 409 aceite_pendente sem tocar a
+ * CAW4.2 e CAW4.4 (spec W, W4), o portão do número com o manifesto de verdade (versão 3 sem novo aceite exigido): quem nunca aceitou recebe 409 aceite_pendente sem tocar a
  * Evolution (o caso de quebra: um portão que libera quem nunca aceitou); quem aceitou a versão 1 conecta.
  */
 @TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste"})

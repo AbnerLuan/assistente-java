@@ -27,6 +27,15 @@ class PublicacaoDosTermosTest {
 			"termo-do-teste", "b2cdd1bccf5598bb3144e8842beecf6019dbc6dcdb87a5b700940747e4dc776e",
 			"termo-de-risco-da-conexao", "9e402b9db706cae266549fa0f9b486fcad321f3dc8f8eea827e214165ede9a1e");
 
+	/** Spec CN, CN1: as versões que vigoravam antes da v3 (aceitas em produção) seguem servidas com o mesmo sha256 do manifesto anterior. */
+	private static final Map<String, String[]> SHA_DA_VERSAO_ANTERIOR = Map.of(
+			"termos-de-uso", new String[]{"2", "a3554440a67290875592fd3d8cb7a08595e8e75d85eacd358d65e02b24584b1e"},
+			"privacidade", new String[]{"3", "de6906a7845186c24da3a0097fb51f8f65f519b75b00c5192e8c0b66e459392b"},
+			"contrato-de-servico", new String[]{"2", "0c7597dbe8b9626b0d81e20ba5a38c32784e016af88b414665cf3dcfb6a78843"},
+			"tratamento-de-dados", new String[]{"2", "2041118c40b3ea978aa0de1487b08bcab4e71b3e3571cffd77f03124006433c5"},
+			"termo-do-teste", new String[]{"2", "a8d03c1cc4718f15cc6bd38401c1dcca111635ba90400231a3591b0bbdd821d7"},
+			"termo-de-risco-da-conexao", new String[]{"2", "ed73a35f5344749a8b5a0b59755490c8d11a9bf89e7baf5c809e7b26689cbcca"});
+
 	private static DocumentosVigentes real() {
 		return new DocumentosVigentes(new ClassPathResource("termos/manifesto.json"));
 	}
@@ -61,7 +70,7 @@ class PublicacaoDosTermosTest {
 	void cau1_1_documento_vigente_sem_nota_interna_sem_link_do_cofre_e_sem_cabecalho_do_cofre() {
 		assertThat(real().vigentes()).hasSize(6);
 		for (var d : real().vigentes()) {
-			assertThat(d.versao()).as(d.codigo()).isEqualTo("privacidade".equals(d.codigo()) ? "3" : "2");
+			assertThat(d.versao()).as(d.codigo()).isEqualTo("privacidade".equals(d.codigo()) ? "4" : "3");
 			assertThat(problemas(real().texto(d.codigo(), d.versao()).orElseThrow(), false)).as(d.codigo()).isEmpty();
 		}
 	}
@@ -76,6 +85,33 @@ class PublicacaoDosTermosTest {
 			}
 		}
 		assertThat(reprovados).as("pendências do dono antes de publicar").isEmpty();
+	}
+
+	/** Spec CN, CN1: com o CNPJ emitido, nenhum vigente fica com dado da empresa pendente nem com a sede antiga de Ponta Grossa. */
+	@Test
+	void cn1_vigentes_com_cnpj_e_sede_de_curitiba_sem_pendente_nem_endereco_antigo() {
+		var reprovados = new ArrayList<String>();
+		for (var d : real().vigentes()) {
+			var texto = real().texto(d.codigo(), d.versao()).orElseThrow();
+			for (String proibido : List.of("(a informar)", "a informar", "Travessa Debret", "Ponta Grossa/PR, sede", "RASCUNHO")) {
+				if (texto.contains(proibido)) {
+					reprovados.add(d.codigo() + " " + proibido);
+				}
+			}
+			if (!texto.contains("CNPJ 70.626.908/0001-90") || !texto.contains("Av. Sete de Setembro, 5388, conj. 903")) {
+				reprovados.add(d.codigo() + " sem CNPJ ou sede");
+			}
+		}
+		assertThat(reprovados).isEmpty();
+	}
+
+	@Test
+	void cn1_versoes_anteriores_continuam_servidas_com_o_mesmo_sha256() {
+		var termos = real();
+		SHA_DA_VERSAO_ANTERIOR.forEach((codigo, versaoESha) -> {
+			assertThat(termos.vigente(codigo).orElseThrow().versao()).as(codigo).isNotEqualTo(versaoESha[0]);
+			assertThat(termos.sha256(codigo, versaoESha[0])).as(codigo + " " + versaoESha[0]).contains(versaoESha[1]);
+		});
 	}
 
 	@Test
