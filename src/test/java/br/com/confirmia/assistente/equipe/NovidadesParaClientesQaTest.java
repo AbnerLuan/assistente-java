@@ -47,9 +47,10 @@ class NovidadesParaClientesQaTest {
 	}
 
 	@Test
-	void cax16_8_qa_a_entrada_do_lote_existe_e_e_a_primeira() throws Exception {
-		var primeira = ler().entradas().get(0);
-		assertThat(primeira.titulo()).contains("Números e telas da equipe");
-		assertThat(primeira.linhas()).isNotEmpty();
+	void cax16_8_qa_a_entrada_do_lote_existe() throws Exception {
+		// Não fixa a posição: cada PR seguinte põe a sua entrada em cima desta.
+		var entrada = ler().entradas().stream().filter(e -> e.titulo().contains("Números e telas da equipe")).findFirst();
+		assertThat(entrada).isPresent();
+		assertThat(entrada.get().linhas()).isNotEmpty();
 	}
 }
