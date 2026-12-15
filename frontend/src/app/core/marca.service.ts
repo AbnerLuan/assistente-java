@@ -2,6 +2,7 @@ import { DOCUMENT, Injectable, InjectionToken, computed, inject, signal } from '
 import { PerfilInstalacao } from './api';
 import { ContaService } from '../conta/conta.service';
 import { MedicaoService } from './medicao.service';
+import { EmpresaService } from './empresa.service';
 
 export const NOME_DO_ATENDIMENTO = 'Deu Retorno';
 export const NOME_DO_PESSOAL = 'Assistente';
@@ -41,6 +42,7 @@ export class MarcaService {
   private readonly documento = inject(DOCUMENT);
   private readonly existe = inject(ARQUIVO_EXISTE);
   private readonly medicao = inject(MedicaoService);
+  private readonly empresa = inject(EmpresaService);
 
   // Spec U5, U22: o servidor escreve data-perfil no <html> do ATENDIMENTO; o perfil já vale no primeiro desenho, antes do /api/status e do /api/conta/config. O PESSOAL não tem o atributo.
   readonly perfil = signal<PerfilInstalacao | null>(
@@ -56,12 +58,15 @@ export class MarcaService {
         this.definir(c && typeof c === 'object' ? 'ATENDIMENTO' : 'PESSOAL');
         // A mesma resposta diz se a medição do cadastro está ligada (spec medicao-do-cadastro): sem pedido a mais
         this.medicao.configurar(c?.medicao);
+        // Spec CN, CN2: e a identificação da empresa, para os rodapés
+        this.empresa.definir(c?.empresa);
       },
       // Com o atributo do servidor o perfil já é conhecido: uma falha desta consulta não o desfaz
       // (e os ícones da marca trocam do mesmo jeito)
       error: () => {
         this.definir(this.perfil() === 'ATENDIMENTO' ? 'ATENDIMENTO' : 'PESSOAL');
         this.medicao.configurar(null);
+        this.empresa.definir(null);
       },
     });
   }

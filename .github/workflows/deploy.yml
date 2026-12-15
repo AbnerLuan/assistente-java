@@ -74,7 +74,7 @@ jobs:
       # explícita do que sai (spec 18f, D2): deploy/** (menos deploy/vps/voltar-f2a.sql, que o VoltaDaF2aTest lê), transcritor/**, os scripts com testes próprios em Python
       # (scripts/tests/**, ci_conferir.py, ci_shards.py, suite.py), Dockerfile, .dockerignore e docker-compose*.yml.
       # Ficam disparando o Maven, porque testes Java leem: docs/contrato/**, pom.xml, .mvn/**, mvnw*, src/** e este
-      # workflow.
+      # workflow. Do Caddy (deploy/vps/caddy) sai tudo menos manutencao/manutencao.html, que o DadosDaEmpresaTest lê (spec CN).
       - uses: dorny/paths-filter@v3
         id: filtro_backend
         if: github.event_name == 'pull_request'
@@ -100,7 +100,9 @@ jobs:
               - '!deploy/vps/*.sh'
               - '!deploy/vps/*.md'
               - '!deploy/vps/*.yml'
-              - '!deploy/vps/caddy/**'
+              - '!deploy/vps/caddy/*'
+              - '!deploy/vps/caddy/site/**'
+              - '!deploy/vps/caddy/estado/**'
               - '!transcritor/**'
               - '!scripts/tests/**'
               - '!scripts/ci_conferir.py'

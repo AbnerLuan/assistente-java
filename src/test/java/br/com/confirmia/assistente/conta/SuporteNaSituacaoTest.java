@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 
+import br.com.confirmia.assistente.base.empresa.DadosDaEmpresa;
 import br.com.confirmia.assistente.base.teste.BaseDoCadastro;
 
 /** Spec U4, CAU4.3: com o WhatsApp de suporte configurado, {@code GET /api/conta/situacao} traz o número (só dígitos); o e-mail vem sempre. */
@@ -17,6 +18,6 @@ class SuporteNaSituacaoTest extends BaseDoCadastro {
 		String sessao = corpo(verificar(carteiro.tokenDoUltimo())).get("token").asString();
 		var situacao = corpo(obter("/api/conta/situacao", sessao));
 		assertThat(situacao.get("suporte").get("whatsapp").asString()).isEqualTo("5511999990000");
-		assertThat(situacao.get("suporte").get("email").asString()).isEqualTo("contato@deuretorno.com.br");
+		assertThat(situacao.get("suporte").get("email").asString()).isEqualTo(DadosDaEmpresa.PADRAO.email());
 	}
 }

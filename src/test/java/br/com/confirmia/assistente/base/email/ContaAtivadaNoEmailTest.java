@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
+import br.com.confirmia.assistente.base.empresa.DadosDaEmpresa;
+
 /**
  * Spec Q1, A4 (CAQ1.3): o e-mail "conta ativada" sai de um remetente que não recebe resposta, então não pede "responda esta mensagem": manda falar com a gente pelo e-mail de contato e
  * pelo WhatsApp (se configurado) e, com assinatura em teste, diz que o teste grátis de 30 dias começa hoje (spec L: texto novo).
@@ -18,7 +20,7 @@ class ContaAtivadaNoEmailTest {
 	void caq1_3_nao_pede_resposta_e_traz_os_contatos_e_a_linha_do_teste() {
 		var e = email(true, "5511900000000");
 		for (String corpo : new String[]{e.texto(), e.html()}) {
-			assertThat(corpo).doesNotContain("responda esta mensagem").contains("Em caso de dúvida, fale com a gente:").contains("contato@deuretorno.com.br")
+			assertThat(corpo).doesNotContain("responda esta mensagem").contains("Em caso de dúvida, fale com a gente:").contains(DadosDaEmpresa.PADRAO.email())
 					.contains("https://wa.me/5511900000000").contains("Seu teste grátis de 30 dias começa hoje.");
 		}
 	}
@@ -33,6 +35,6 @@ class ContaAtivadaNoEmailTest {
 	@Test
 	void sem_whatsapp_configurado_traz_so_o_e_mail_de_contato() {
 		var e = email(true, null);
-		assertThat(e.texto()).contains("Em caso de dúvida, fale com a gente: e-mail contato@deuretorno.com.br.").doesNotContain("wa.me");
+		assertThat(e.texto()).contains("Em caso de dúvida, fale com a gente: e-mail " + DadosDaEmpresa.PADRAO.email() + ".").doesNotContain("wa.me");
 	}
 }

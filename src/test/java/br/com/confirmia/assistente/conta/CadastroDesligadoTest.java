@@ -30,7 +30,7 @@ class CadastroDesligadoTest extends BaseDaConta {
 	void cac7_a_config_diz_cadastro_fechado_e_o_login_segue_igual() {
 		var r = obter("/api/conta/config", null);
 		assertThat(status(r)).isEqualTo(200);
-		assertThat(corpo(r).propertyNames()).containsExactly("cadastro_aberto", "google", "email");
+		assertThat(corpo(r).propertyNames()).containsExactly("cadastro_aberto", "google", "email", "empresa");
 		assertThat(corpo(r).get("cadastro_aberto").asBoolean()).isFalse();
 		assertThat(corpo(r).get("google").asBoolean()).isFalse();
 		assertThat(corpo(r).get("email").asBoolean()).isFalse();

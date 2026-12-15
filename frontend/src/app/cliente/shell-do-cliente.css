@@ -392,6 +392,11 @@
     height: auto;
     overflow: visible;
   }
+
+  /* Spec CN, CN2: o rodapé do painel (marca e CNPJ) não sai no relatório impresso, que tem o dele */
+  .cliente-rodape {
+    display: none;
+  }
 }
 
 /* Spec U5 lote 3, U6: a tela de "Acesso encerrado" do "ver como" (no tema do cliente, com o botão de voltar à ficha) */

@@ -32,7 +32,7 @@ public final class RegrasDaMarcaNoEmail {
 		assertThat(achadas).as(nome + " usa as cores").isPositive();
 		// CAL.2
 		assertThat(html).as(nome).contains("<img src=\"" + LOGO + "\"").contains("alt=\"Deu Retorno\"").contains("Deu Retorno · Atendimento que dá retorno.")
-				.contains(ModelosDeEmail.EMAIL_DE_CONTATO);
+				.contains(ModelosDeEmail.empresa().email());
 		// CAL.3
 		int botoes = contar(html, "bgcolor=\"#FF5A36\"");
 		assertThat(botoes).as(nome + " botões").isLessThanOrEqualTo(1);

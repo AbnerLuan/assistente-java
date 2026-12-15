@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.empresa.DadosDaEmpresa;
 import br.com.confirmia.assistente.base.limites.PortaoDoNumeroNovo;
 import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes;
 import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
@@ -18,16 +19,17 @@ import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
 @NoPerfilAtendimento
 class ContaController {
 
-	/** O e-mail do suporte da Deu Retorno (spec U4, D15): público nos termos, sempre mostrado; só o WhatsApp vem da configuração. */
-	static final String EMAIL_DO_SUPORTE = br.com.confirmia.assistente.base.email.ModelosDeEmail.EMAIL_DE_CONTATO;
-
 	private final PortaoDoNumeroNovo portao;
 	private final ContaDoCliente conta;
 	private final String suporteWhatsapp;
+	/** O e-mail do suporte (spec U4, D15; spec CN, CN2): o de contato da empresa, público nos termos, sempre mostrado; o WhatsApp vem da configuração. */
+	private final String emailDoSuporte;
 
-	ContaController(PortaoDoNumeroNovo portao, ContaDoCliente conta, @Value("${assistente.painel-cliente.suporte-whatsapp:}") String suporteWhatsapp) {
+	ContaController(PortaoDoNumeroNovo portao, ContaDoCliente conta, DadosDaEmpresa empresa,
+			@Value("${assistente.painel-cliente.suporte-whatsapp:}") String suporteWhatsapp) {
 		this.portao = portao;
 		this.conta = conta;
+		this.emailDoSuporte = empresa.email();
 		// Mesma regra de PainelDoClienteProperties (só dígitos, 10 a 15): inválido vira "sem WhatsApp", nunca um link quebrado
 		String numero = suporteWhatsapp.strip();
 		this.suporteWhatsapp = numero.matches("[0-9]{10,15}") ? numero : "";
@@ -53,7 +55,7 @@ class ContaController {
 			return item;
 		}).toList());
 		var suporte = new LinkedHashMap<String, Object>();
-		suporte.put("email", EMAIL_DO_SUPORTE);
+		suporte.put("email", emailDoSuporte);
 		suporte.put("whatsapp", suporteWhatsapp.isEmpty() ? null : suporteWhatsapp);
 		saida.put("suporte", suporte);
 		return saida;

@@ -7,6 +7,7 @@ import { AuthService } from '../core/auth.service';
 import { MolduraDeEntrada } from '../shared/entrada/moldura-de-entrada';
 import { PassosDoCadastro } from '../shared/entrada/passos-do-cadastro';
 import { ContaService } from './conta.service';
+import { EmpresaService } from '../core/empresa.service';
 
 const INTERVALO_DA_CONSULTA_MS = 30_000;
 
@@ -99,7 +100,7 @@ const INTERVALO_DA_CONSULTA_MS = 30_000;
             }
             <a
               data-suporte-email
-              [href]="'mailto:' + (s.suporte?.email ?? emailDoSuporte)"
+              [href]="'mailto:' + (s.suporte?.email ?? empresa.dados()?.email ?? '')"
               >e-mail</a
             >.
           </p>
@@ -124,7 +125,8 @@ const INTERVALO_DA_CONSULTA_MS = 30_000;
   `,
 })
 export class AguardandoPage {
-  protected readonly emailDoSuporte = 'contato@deuretorno.com.br';
+  // Spec CN, CN2: o e-mail vem do servidor (situacao.suporte; na falta, o da identificação da empresa): nenhum endereço fixo aqui
+  protected readonly empresa = inject(EmpresaService);
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
   protected readonly situacao = signal<SituacaoDaConta | null>(null);

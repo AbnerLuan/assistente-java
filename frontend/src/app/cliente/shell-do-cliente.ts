@@ -23,6 +23,7 @@ import { FaixaVerComo } from './faixa-ver-como/faixa-ver-como';
 import { IdentidadeService } from './identidade.service';
 import { ItemDoMenuDoCliente, PainelDoClienteService } from './painel-do-cliente.service';
 import { DadosCadastraisService } from './dados-cadastrais.service';
+import { EmpresaService } from '../core/empresa.service';
 import { TEMA_PADRAO, TemaService, temaValido } from './tema.service';
 import { UsoService } from './uso.service';
 
@@ -375,7 +376,8 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
         } @else {
           <router-outlet />
         }
-        <p class="cliente-rodape" data-rodape>Deu Retorno</p>
+        <!-- Spec CN, CN2: o CNPJ ao lado da marca, no mesmo estilo discreto (fora da impressão) -->
+        <p class="cliente-rodape" data-rodape>Deu Retorno@if (empresa.dados(); as e) {<span data-rodape-cnpj> · CNPJ {{ e.cnpj }}</span>}</p>
       </main>
     </div>
 
@@ -489,6 +491,7 @@ export class ShellDoCliente {
   // W3, item 1: o menu da pessoa no topo (Minha conta e Sair)
   protected readonly pessoaAberta = signal(false);
   private readonly dadosCadastrais = inject(DadosCadastraisService);
+  protected readonly empresa = inject(EmpresaService);
   private readonly local = inject(Location);
   private readonly navegarParaFora = inject(NAVEGAR_PARA_FORA);
   // U8: no "ver como" quem aparece no topo é o responsável da conta (o que o cliente vê), não o membro da equipe (/api/eu devolveria "Administrador")

@@ -1308,6 +1308,15 @@ export interface ConfigDaConta {
   email: boolean;
   // Spec medicao-do-cadastro: só vem com o Umami e/ou o pixel da Meta ligados no servidor
   medicao?: ConfigDaMedicao;
+  // Spec CN, CN2: a identificação da empresa (dados públicos do CNPJ) para o rodapé das telas públicas e do painel
+  empresa?: EmpresaPublica;
+}
+
+export interface EmpresaPublica {
+  razao_social: string;
+  cnpj: string;
+  endereco: string;
+  email: string;
 }
 
 export interface ConfigDaMedicao {

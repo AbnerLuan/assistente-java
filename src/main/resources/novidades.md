@@ -1,5 +1,10 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-12-14 — Dados da empresa nas telas e nos e-mails
+- Para: clientes
+- As telas de entrada, cadastro, senha e termos mostram no rodapé a razão social, o CNPJ e o endereço da Deu Retorno, com os links dos Termos de uso e da Privacidade. O rodapé do painel mostra o CNPJ, e os e-mails do sistema trazem uma linha com a razão social, o CNPJ e a cidade. Nada muda no seu plano.
+- O que fazer: nada.
+
 ## 2026-12-14 — Termos com os dados da empresa
 - Para: clientes
 - Atualizamos os Termos e a Política de privacidade com os dados da empresa (CNPJ e endereço). Nada muda no seu plano.
