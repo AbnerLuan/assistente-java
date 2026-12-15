@@ -55,6 +55,10 @@ class DesligarAAgendaTest extends BaseDaAgendaNoPainel {
 		// terça 15/12 10:00 e 14:00: duas confirmações a enviar (a da véspera, às 17:00)
 		compromisso(310, "painel", conversa, "marcado", "2026-12-15T10:00", "2026-12-15T11:00");
 		compromisso(311, "painel", outra, "marcado", "2026-12-15T14:00", "2026-12-15T15:00");
+		// criado_em pelo relógio do teste (cinco dias antes), não pelo now() do banco: a confirmação exige 24 h entre a marcação e o
+		// horário, e com o now() real o teste reprovava a partir de 14/12/2026
+		PostgresDeTeste.compartilhado().semearComoDono(CLIENTE,
+				"UPDATE agenda_compromisso SET criado_em = " + l("2026-12-09T17:00") + " WHERE id IN (310, 311)");
 		// um pendente da IA que vence às 17:30 e uma entrada na lista de espera
 		PostgresDeTeste.compartilhado().semearComoDono(CLIENTE,
 				"INSERT INTO agenda_compromisso (id, agenda_id, servico_id, conversa_id, contato_nome, inicio, fim, situacao, origem, pendente_ate, criado_em, atualizado_em) VALUES (312, "
