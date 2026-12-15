@@ -103,13 +103,16 @@ class CA18_70_FiltroDoBackend(unittest.TestCase):
         for c in ("deploy/vps/docker-compose.yml", "deploy/tests/test_x.py", "transcritor/app.py", "transcritor/Dockerfile",
                   "scripts/tests/test_ci_conferir.py", "scripts/ci_conferir.py", "scripts/ci_shards.py", "scripts/ci_afeta_producao.py", "scripts/suite.py",
                   "Dockerfile", ".dockerignore", "docker-compose.yml", "docs/specs/18f-esteira-rapida.md",
+                  "deploy/vps/caddy/Caddyfile", "deploy/vps/caddy/atendimento-aberto.caddy", "deploy/vps/caddy/site/index.html",
+                  "deploy/vps/caddy/estado/atendimento.caddy",
                   "docs/pendencias.md", ".claude/guarda.json", "README.md", "CLAUDE.md"):
             self.assertFalse(dispara("backend", c), c)
 
     def test_CA18_70_2_o_que_os_testes_java_leem_e_o_codigo_continuam_disparando(self):
         for c in ("src/main/java/X.java", "src/test/java/XTest.java", "src/test/resources/banco/schema.sql", "pom.xml",
                   "mvnw", ".mvn/wrapper/maven-wrapper.properties", "scripts/outro/x.py", "docs/contrato/openapi-pessoal.json",
-                  ".github/workflows/deploy.yml", "docs/outro-doc.md", "scripts/novo_script.py"):
+                  ".github/workflows/deploy.yml", "docs/outro-doc.md", "scripts/novo_script.py",
+                  "deploy/vps/caddy/manutencao/manutencao.html"):
             self.assertTrue(dispara("backend", c), c)
 
     def test_CA18_70_3_todo_arquivo_fora_de_src_que_um_teste_java_cita_dispara_o_maven(self):
