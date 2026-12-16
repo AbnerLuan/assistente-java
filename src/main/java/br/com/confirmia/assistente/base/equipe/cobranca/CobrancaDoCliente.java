@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
@@ -22,8 +23,10 @@ public class CobrancaDoCliente {
 	private final RepositorioDaCobranca repositorio;
 	private final ConfigDaCobranca config;
 	private final Clock relogio;
+	private final ObjectProvider<DoAsaas> doAsaas;
 
-	CobrancaDoCliente(RepositorioDaCobranca repositorio, ConfigDaCobranca config, Clock relogio) {
+	CobrancaDoCliente(RepositorioDaCobranca repositorio, ConfigDaCobranca config, Clock relogio, ObjectProvider<DoAsaas> doAsaas) {
+		this.doAsaas = doAsaas;
 		this.repositorio = repositorio;
 		this.config = config;
 		this.relogio = relogio;
@@ -56,8 +59,15 @@ public class CobrancaDoCliente {
 			return saida;
 		}
 		// Spec X, lote 2 (DXL2.6): a cobrança está ligada no Asaas? Sem isso a data do primeiro vencimento é só um cálculo, não uma cobrança marcada (o id nunca sai)
-		saida.put("cobranca_ativa", a.asaasAssinaturaId() != null);
+		saida.put("cobranca_ativa", a.asaasAssinaturaId() != null || a.parcelamentoId() != null);
 		saida.put("plano", a.planoNome());
+		// Spec AS: a periodicidade, o anual em parcelas no cartão (12x de R$ 237,00) e o botão "Cadastrar cartão" (só o mensal ainda não ligado, com o Asaas ligado)
+		saida.put("periodicidade", a.periodicidade());
+		saida.put("parcelas", f.parcelado() ? a.anualParcelas() : null);
+		saida.put("parcela_centavos", f.parcelado() ? a.anualParcelaCentavos() : null);
+		saida.put("cartao_confirmado", a.cartaoConfirmadoEm() != null);
+		saida.put("pode_cadastrar_cartao", doAsaas.getIfAvailable() != null && "mensal".equals(a.periodicidade()) && a.asaasAssinaturaId() == null
+				&& !"cancelada".equals(a.estado()));
 		LocalDate proximo = f.proximoVencimento(hoje);
 		saida.put("valor_centavos", f.valorDoVencimento(proximo));
 		saida.put("proximo_vencimento", proximo.toString());

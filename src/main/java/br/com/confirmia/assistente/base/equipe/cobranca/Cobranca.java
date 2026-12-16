@@ -129,7 +129,12 @@ public class Cobranca {
 			assinatura.put("preco_id", a.precoId());
 			assinatura.put("reajuste_preco_id", a.reajustePrecoId());
 			assinatura.put("reajuste_em", a.reajusteEm() == null ? null : a.reajusteEm().toString());
-			assinatura.put("ligada_no_asaas", a.asaasAssinaturaId() != null);
+			assinatura.put("ligada_no_asaas", a.asaasAssinaturaId() != null || a.parcelamentoId() != null);
+			assinatura.put("anual_parcelas", a.anualParcelas());
+			assinatura.put("anual_parcela_centavos", a.anualParcelaCentavos());
+			LocalDate fimDoPeriodo = f.fimDoPeriodoParcelado();
+			assinatura.put("fim_do_periodo", fimDoPeriodo == null ? null : fimDoPeriodo.toString());
+			assinatura.put("renovacao_em", fimDoPeriodo == null ? null : fimDoPeriodo.minusDays(DIAS_DO_AVISO_DE_RENOVACAO).toString());
 			assinatura.put("forma", a.forma());
 			assinatura.put("cartao_confirmado", a.cartaoConfirmadoEm() != null);
 			assinatura.put("valor_hoje_centavos", f.valorDoVencimento(hoje));
@@ -199,6 +204,9 @@ public class Cobranca {
 		return resposta.getValue();
 	}
 
+	/** Quantos dias antes do fim do período do anual parcelado a equipe recebe o aviso de renovação (spec AS, DAS.5). */
+	public static final int DIAS_DO_AVISO_DE_RENOVACAO = 35;
+
 	/** Os dias do teste que a aprovação do cadastro dá (spec B, D3): o teste vai até o 30º dia contando o de hoje (a W3 mostra "dia X de 30"). */
 	public static final int DIAS_DO_TESTE_NA_APROVACAO = 30;
 
@@ -266,7 +274,7 @@ public class Cobranca {
 				throw new ErroHttp(409, "assinatura_existente");
 			}
 		}
-		var versao = repositorio.precoVigente(plano.id(), periodicidade, OffsetDateTime.now(relogio)).orElseThrow(() -> new ErroHttp(422, "plano_sem_preco"));
+		var versao = versaoDoPreco(plano.id(), periodicidade);
 		long id;
 		try {
 			id = repositorio.inserirAssinatura(clienteId, plano.id(), periodicidade, testeAte.atStartOfDay(relogio.getZone()).toOffsetDateTime(), versao.id());
@@ -284,6 +292,57 @@ public class Cobranca {
 		saida.put("estado", m.para());
 		saida.put("preco_id", versao.id());
 		return Map.entry(m, (Map<String, Object>) saida);
+	}
+
+	/**
+	 * A versão de preço que a assinatura guarda: a da periodicidade, e a anual para o anual parcelado (spec AS, DAS.4: o preço do plano é mensal ou anual, o parcelamento vem do plano).
+	 * Plano sem parcelamento não aceita o anual parcelado ({@code 422 plano_sem_parcelado}).
+	 */
+	private RepositorioDaCobranca.Versao versaoDoPreco(long planoId, String periodicidade) {
+		String doPreco = periodicidade;
+		if (FatosDaCobranca.ANUAL_PARCELADO.equals(periodicidade)) {
+			if (repositorio.parcelamentoDoPlano(planoId).isEmpty()) {
+				throw new ErroHttp(422, "plano_sem_parcelado");
+			}
+			doPreco = "anual";
+		}
+		return repositorio.precoVigente(planoId, doPreco, OffsetDateTime.now(relogio)).orElseThrow(() -> new ErroHttp(422, "plano_sem_preco"));
+	}
+
+	/**
+	 * Troca a periodicidade de uma assinatura em teste que ainda não foi ligada no Asaas (spec AS, DAS.6): {@code 409 ja_ligada} (assinatura, parcelamento ou checkout vigente no Asaas),
+	 * {@code 409 fora_do_teste}, {@code 422 plano_sem_parcelado} / {@code plano_sem_preco}. A versão de preço passa à da nova periodicidade e um reajuste pendente (da antiga) sai.
+	 */
+	public Map<String, Object> trocarPeriodicidade(long clienteId, String periodicidade, Quem quem) {
+		var resposta = naTransacao(() -> {
+			long id = repositorio.travarDoCliente(clienteId).orElseThrow(() -> new ErroHttp(404, "O cliente não tem assinatura"));
+			FatosDaCobranca f = Objects.requireNonNull(repositorio.fatos(clienteId));
+			var a = f.assinatura();
+			if ("cancelada".equals(a.estado())) {
+				throw new ErroHttp(409, "assinatura_cancelada");
+			}
+			if (a.asaasAssinaturaId() != null || a.parcelamentoId() != null || repositorio.checkoutVigente(id, OffsetDateTime.now(relogio))) {
+				throw new ErroHttp(409, "ja_ligada");
+			}
+			if (!"teste".equals(a.estado())) {
+				throw new ErroHttp(409, "fora_do_teste");
+			}
+			var plano = repositorio.planoDaAssinatura(id).orElseThrow(() -> new ErroHttp(422, "plano_inexistente"));
+			var versao = versaoDoPreco(plano.id(), periodicidade);
+			if (!periodicidade.equals(a.periodicidade())) {
+				repositorio.trocarPeriodicidade(id, periodicidade, versao.id());
+			}
+			Mudanca m = recalcular(id, "equipe", quem, "periodicidade " + periodicidade);
+			repositorio.registrarEvento(id, clienteId, "periodicidade", m.para(), m.para(), "equipe",
+					"periodicidade de " + a.periodicidade() + " para " + periodicidade, quem.membroId());
+			var saida = new LinkedHashMap<String, Object>();
+			saida.put("periodicidade", periodicidade);
+			saida.put("preco_id", versao.id());
+			saida.put("estado", m.para());
+			return Map.entry(m, (Map<String, Object>) saida);
+		});
+		depois(resposta.getKey(), quem, "PATCH", ROTA_DA_ASSINATURA);
+		return resposta.getValue();
 	}
 
 	/** Cria uma condição comercial ou a cortesia (CAA.7, CAA.33). */
@@ -450,6 +509,13 @@ public class Cobranca {
 		});
 		var comData = new LinkedHashMap<>(resultado);
 		FatosDaCobranca f = ContextoDoCliente.naCamadaDaEquipe(() -> repositorio.fatos(clienteId));
+		if (!agora && f != null) {
+			// DAS.8: o cancelamento no fim do período cancela no Asaas na hora, para ele não gerar a cobrança do dia do vencimento; a assinatura daqui segue viva até a data
+			DoAsaas asaas = doAsaas.getIfAvailable();
+			if (asaas != null) {
+				asaas.cancelarPendente(f.assinatura().id());
+			}
+		}
 		comData.put("cancelar_em", f == null || f.assinatura().cancelarEm() == null ? null : f.assinatura().cancelarEm().toString());
 		return comData;
 	}

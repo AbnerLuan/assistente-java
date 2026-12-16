@@ -93,6 +93,7 @@ public class ReguaDaCobranca implements SmartLifecycle {
 				LOG.error("Tarefa {}: falha na assinatura {}", TAREFA, id, PercursoDosClientes.semMensagem(erro));
 			}
 		}
+		falhas += avisarRenovacoes();
 		falhas += repetirPendenciasDoAsaas();
 		LOG.info("Tarefa {}: {} assinatura(s) vistas, {} mudança(s), {} falha(s)", TAREFA, ids.size(), mudancas, falhas);
 		return new Volta(ids.size(), mudancas, falhas);
@@ -136,6 +137,42 @@ public class ReguaDaCobranca implements SmartLifecycle {
 		cobranca.naTransacao(() -> repositorio.registrarEvento(assinaturaId, clienteId, AVISO_FIM_DO_TESTE, "teste", "teste", "regua",
 				"aviso à equipe: o teste termina em " + fim,
 				null));
+	}
+
+	/**
+	 * O aviso à equipe 35 dias antes do fim do período do anual parcelado (spec AS, DAS.5): a renovação não é automática. Uma vez por período (o evento leva a data do fim). Devolve quantas
+	 * assinaturas deram erro.
+	 */
+	private int avisarRenovacoes() {
+		int falhas = 0;
+		for (long id : ContextoDoCliente.naCamadaDaEquipe(repositorio::parceladasLigadas)) {
+			try {
+				long clienteId = ContextoDoCliente.naCamadaDaEquipe(() -> repositorio.clienteDaAssinatura(id).orElse(0L));
+				var f = ContextoDoCliente.naCamadaDaEquipe(() -> repositorio.fatos(clienteId));
+				if (f == null || f.assinatura().id() != id) {
+					continue;
+				}
+				LocalDate fim = f.fimDoPeriodoParcelado();
+				LocalDate hoje = cobranca.hoje();
+				if (fim == null || hoje.isBefore(fim.minusDays(Cobranca.DIAS_DO_AVISO_DE_RENOVACAO)) || hoje.isAfter(fim)) {
+					continue;
+				}
+				String acao = "aviso_renovacao_" + fim;
+				if (ContextoDoCliente.naCamadaDaEquipe(() -> repositorio.temEvento(id, acao)) || !avisos.renovacao(id, clienteId, fim)) {
+					continue;
+				}
+				cobranca.naTransacao(() -> repositorio.registrarEvento(id, clienteId, acao, f.assinatura().estado(), f.assinatura().estado(), "regua",
+						"aviso à equipe: o período do anual termina em " + fim, null));
+			}
+			catch (CancellationException desligando) {
+				throw desligando;
+			}
+			catch (RuntimeException erro) {
+				falhas++;
+				LOG.error("Tarefa {}: o aviso de renovação da assinatura {} falhou", TAREFA, id, PercursoDosClientes.semMensagem(erro));
+			}
+		}
+		return falhas;
 	}
 
 	/** Repete o cancelamento no Asaas que falhou e a correção de valor (D6, D15b). Devolve quantas deram erro. */

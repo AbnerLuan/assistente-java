@@ -269,6 +269,23 @@ final class ModelosDaCobranca {
 		return lerCondicao(corpo, erros, Pydantic.loc("body"));
 	}
 
+	/** As periodicidades de uma assinatura: as do preço e o anual em parcelas no cartão (spec AS, DAS.4). */
+	static final List<String> PERIODICIDADES_DA_ASSINATURA = List.of("mensal", "anual", "anual_parcelado");
+
+	/** O corpo de {@code PATCH .../assinatura}: só {@code periodicidade} (spec AS, DAS.6). */
+	static @Nullable String lerPeriodicidade(JsonNode corpo, Erros erros) {
+		JsonNode obj = raiz(corpo, erros, Set.of("periodicidade"));
+		if (obj == null) {
+			return null;
+		}
+		var base = Pydantic.loc("body");
+		if (!obj.has("periodicidade")) {
+			Pydantic.faltando(erros, Pydantic.loc(base, "periodicidade"));
+			return null;
+		}
+		return Pydantic.literal(erros, Pydantic.loc(base, "periodicidade"), obj.get("periodicidade"), PERIODICIDADES_DA_ASSINATURA);
+	}
+
 	static @Nullable NovaAssinatura lerAssinatura(JsonNode corpo, Erros erros) {
 		JsonNode obj = raiz(corpo, erros, Set.of("plano", "periodicidade", "teste_ate", "condicoes"));
 		if (obj == null) {
@@ -280,7 +297,7 @@ final class ModelosDaCobranca {
 			Pydantic.faltando(erros, Pydantic.loc(base, "plano"));
 		}
 		String periodicidade = !obj.has("periodicidade") ? null
-				: Pydantic.literal(erros, Pydantic.loc(base, "periodicidade"), obj.get("periodicidade"), List.of("mensal", "anual"));
+				: Pydantic.literal(erros, Pydantic.loc(base, "periodicidade"), obj.get("periodicidade"), PERIODICIDADES_DA_ASSINATURA);
 		if (!obj.has("periodicidade")) {
 			Pydantic.faltando(erros, Pydantic.loc(base, "periodicidade"));
 		}

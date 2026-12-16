@@ -26,7 +26,8 @@ public record FatosDaCobranca(Assinatura assinatura, List<Pagamento> pagamentos,
 			@Nullable String suspensaPor, @Nullable LocalDate cancelarEm, @Nullable OffsetDateTime canceladaEm, @Nullable Long precoId,
 			@Nullable Long reajustePrecoId,
 			@Nullable LocalDate reajusteEm, @Nullable String asaasAssinaturaId, @Nullable String forma, @Nullable Long valorNoAsaasCentavos,
-			@Nullable OffsetDateTime cartaoConfirmadoEm, @Nullable Long precoValor, @Nullable Long reajusteValor, boolean contaDeTeste) {
+			@Nullable OffsetDateTime cartaoConfirmadoEm, @Nullable Long precoValor, @Nullable Long reajusteValor, boolean contaDeTeste,
+			@Nullable String parcelamentoId, @Nullable Integer anualParcelas, @Nullable Long anualParcelaCentavos) {
 	}
 
 	/** Uma cobrança. */
@@ -47,7 +48,8 @@ public record FatosDaCobranca(Assinatura assinatura, List<Pagamento> pagamentos,
 				longo(a, "preco_id"),
 				longo(a, "reajuste_preco_id"), data(a, "reajuste_em"), texto(a, "asaas_assinatura_id"), texto(a, "forma"), longo(a, "valor_no_asaas_centavos"),
 				instante(a, "cartao_confirmado_em"), longo(a, "preco_valor_centavos"), longo(a, "reajuste_valor_centavos"),
-				a.has("conta_de_teste") && a.get("conta_de_teste").asBoolean(false));
+				a.has("conta_de_teste") && a.get("conta_de_teste").asBoolean(false), texto(a, "asaas_parcelamento_id"),
+				longo(a, "anual_parcelas") == null ? null : Math.toIntExact(longo(a, "anual_parcelas")), longo(a, "anual_parcela_centavos"));
 		var pagamentos = new ArrayList<Pagamento>();
 		for (JsonNode g : json.get("pagamentos")) {
 			pagamentos.add(new Pagamento(g.get("id").asLong(), dataObrigatoria(g, "vencimento"), g.get("valor_centavos").asLong(), exigir(g, "forma"),
@@ -133,9 +135,59 @@ public record FatosDaCobranca(Assinatura assinatura, List<Pagamento> pagamentos,
 		return ultimo;
 	}
 
+	/** A periodicidade do anual em parcelas no cartão (spec AS, DAS.4). */
+	public static final String ANUAL_PARCELADO = "anual_parcelado";
+
+	/** Os meses de um período do anual parcelado (spec AS, DAS.5). */
+	public static final int MESES_DO_ANUAL = 12;
+
+	public boolean parcelado() {
+		return ANUAL_PARCELADO.equals(assinatura.periodicidade());
+	}
+
+	/**
+	 * Os pagamentos que abrem um período do anual parcelado (DAS.5): o primeiro e, depois dele, o primeiro que cai a 12 meses ou mais do início do período anterior. As parcelas 2 a 12
+	 * (e só elas) ficam de fora: entram no histórico, mas não são vencimentos. Cobrança cancelada não conta. Vazio fora do anual parcelado.
+	 */
+	public List<Pagamento> iniciosDeCiclo() {
+		var inicios = new ArrayList<Pagamento>();
+		if (!parcelado()) {
+			return inicios;
+		}
+		var ordenados = pagamentos.stream().filter(p -> !"cancelado".equals(p.estado())).sorted(java.util.Comparator.comparing(Pagamento::vencimento)
+				.thenComparing(Pagamento::id)).toList();
+		LocalDate inicio = null;
+		for (var p : ordenados) {
+			if (inicio == null || !p.vencimento().isBefore(inicio.plusMonths(MESES_DO_ANUAL))) {
+				inicios.add(p);
+				inicio = p.vencimento();
+			}
+		}
+		return inicios;
+	}
+
+	/** O fim do período vigente do anual parcelado (o início do último período mais 12 meses); nulo sem cobrança ou fora dele. */
+	public @Nullable LocalDate fimDoPeriodoParcelado() {
+		var inicios = iniciosDeCiclo();
+		return inicios.isEmpty() ? null : inicios.get(inicios.size() - 1).vencimento().plusMonths(MESES_DO_ANUAL);
+	}
+
 	/** A entrada do cálculo do estado (D2). */
 	public EstadoDaAssinatura.Entrada entrada(LocalDate hoje) {
-		var parcelas = pagamentos.stream().map(p -> new EstadoDaAssinatura.Parcela(p.estado(), p.vencimento())).toList();
+		var parcelas = new ArrayList<EstadoDaAssinatura.Parcela>();
+		if (parcelado()) {
+			// DAS.5: só o início de cada período é vencimento; o fim do período sem renovação conta como vencimento em aberto
+			var inicios = iniciosDeCiclo();
+			var cancelados = pagamentos.stream().filter(p -> "cancelado".equals(p.estado())).toList();
+			cancelados.forEach(p -> parcelas.add(new EstadoDaAssinatura.Parcela(p.estado(), p.vencimento())));
+			inicios.forEach(p -> parcelas.add(new EstadoDaAssinatura.Parcela(p.estado(), p.vencimento())));
+			if (!inicios.isEmpty()) {
+				parcelas.add(new EstadoDaAssinatura.Parcela("pendente", fimDoPeriodoParcelado()));
+			}
+		}
+		else {
+			pagamentos.forEach(p -> parcelas.add(new EstadoDaAssinatura.Parcela(p.estado(), p.vencimento())));
+		}
 		return new EstadoDaAssinatura.Entrada("cancelada".equals(assinatura.estado()), assinatura.cancelarEm(), "equipe".equals(assinatura.suspensaPor()),
 				fimDoTeste(hoje),
 				cortesiaVigente(hoje), ultimoDiaGratis(hoje), parcelas, assinatura.contaDeTeste());
@@ -152,8 +204,17 @@ public record FatosDaCobranca(Assinatura assinatura, List<Pagamento> pagamentos,
 
 	/** O valor de um vencimento pela D15b; vazio se a assinatura não tem versão de preço. */
 	public @Nullable Long valorDoVencimento(LocalDate vencimento) {
+		if (parcelado()) {
+			return totalDoParcelado();
+		}
 		Long preco = precoDoVencimento(vencimento);
 		return preco == null ? null : ValorDaAssinatura.calcular(preco, condicoes, vencimento);
+	}
+
+	/** O total do anual parcelado: parcelas x parcela do plano (spec AS, DAS.4); nulo se o plano não tem o parcelamento. */
+	public @Nullable Long totalDoParcelado() {
+		var a = assinatura;
+		return a.anualParcelas() == null || a.anualParcelaCentavos() == null ? null : a.anualParcelas() * a.anualParcelaCentavos();
 	}
 
 	/** O próximo vencimento: a cobrança pendente mais próxima; sem cobrança, o fim do período grátis (D14); senão o último vencimento mais um ciclo. */
@@ -161,7 +222,9 @@ public record FatosDaCobranca(Assinatura assinatura, List<Pagamento> pagamentos,
 		FatosDaCobranca f = this;
 		LocalDate pendente = null;
 		LocalDate ultimo = null;
-		for (var p : f.pagamentos()) {
+		// DAS.5: no anual parcelado só o início de cada período é vencimento; o próximo, sem cobrança em aberto, é o início do último período mais 12 meses
+		var vencimentos = parcelado() ? iniciosDeCiclo() : f.pagamentos();
+		for (var p : vencimentos) {
 			if ("cancelado".equals(p.estado())) {
 				continue;
 			}
@@ -182,13 +245,16 @@ public record FatosDaCobranca(Assinatura assinatura, List<Pagamento> pagamentos,
 			candidato = gratis == null ? hoje : gratis;
 		}
 		else {
-			candidato = "anual".equals(f.assinatura().periodicidade()) ? ultimo.plusYears(1) : ultimo.plusMonths(1);
+			candidato = f.parcelado() ? ultimo.plusMonths(MESES_DO_ANUAL) : "anual".equals(f.assinatura().periodicidade()) ? ultimo.plusYears(1) : ultimo.plusMonths(1);
 		}
 		return candidato.isBefore(hoje) ? hoje : candidato;
 	}
 
 	/** O valor do vencimento sem contar a cortesia (a primeira cobrança de quem tem cortesia por prazo é a do dia em que ela acaba). */
 	public @Nullable Long valorDoVencimentoSemCortesia(LocalDate vencimento) {
+		if (parcelado()) {
+			return totalDoParcelado();
+		}
 		Long preco = precoDoVencimento(vencimento);
 		var sem = condicoes.stream().filter(c -> !ValorDaAssinatura.CORTESIA.equals(c.tipo())).toList();
 		return preco == null ? null : ValorDaAssinatura.calcular(preco, sem, vencimento);

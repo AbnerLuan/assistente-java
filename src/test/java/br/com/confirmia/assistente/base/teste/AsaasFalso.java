@@ -43,6 +43,7 @@ public final class AsaasFalso implements AutoCloseable {
 	private final Map<String, Map<String, Object>> clientes = new ConcurrentHashMap<>();
 	private final Map<String, Map<String, Object>> assinaturas = new ConcurrentHashMap<>();
 	private final Map<String, Map<String, Object>> cobrancas = new ConcurrentHashMap<>();
+	private final Map<String, Map<String, Object>> checkouts = new ConcurrentHashMap<>();
 	private final List<Pedido> pedidos = new CopyOnWriteArrayList<>();
 	private final AtomicInteger sequencia = new AtomicInteger();
 	private volatile int statusFixo;
@@ -83,6 +84,7 @@ public final class AsaasFalso implements AutoCloseable {
 		clientes.clear();
 		assinaturas.clear();
 		cobrancas.clear();
+		checkouts.clear();
 		pedidos.clear();
 		statusFixo = 0;
 		corpoFixo = "";
@@ -162,6 +164,72 @@ public final class AsaasFalso implements AutoCloseable {
 
 	public void trocarValorDaCobranca(String idDaCobranca, String valor) {
 		cobrancas.get(idDaCobranca).put("value", new java.math.BigDecimal(valor));
+	}
+
+	/**
+	 * "Pagar o checkout" (spec AS, DAS.2): como no sandbox, o cartão fica guardado e <b>nada é cobrado no ato</b>; nasce a assinatura com {@code checkoutSession} (o id do checkout) no
+	 * vencimento pedido e a 1ª cobrança {@code PENDING}, também com {@code checkoutSession}. O {@code externalReference} do checkout não passa para a assinatura. Devolve o id da assinatura.
+	 */
+	@SuppressWarnings("unchecked")
+	public String pagarCheckout(String checkoutId) {
+		var checkout = checkouts.get(checkoutId);
+		var item = ((List<Map<String, Object>>) checkout.get("items")).getFirst();
+		var plano = (Map<String, Object>) checkout.get("subscription");
+		String id = "sub_teste_" + sequencia.incrementAndGet();
+		var nova = new LinkedHashMap<String, Object>();
+		nova.put("object", "subscription");
+		nova.put("id", id);
+		nova.put("customer", checkout.get("customer"));
+		nova.put("billingType", "CREDIT_CARD");
+		nova.put("value", item.get("value"));
+		nova.put("nextDueDate", plano.get("nextDueDate"));
+		nova.put("cycle", plano.get("cycle"));
+		nova.put("status", "ACTIVE");
+		nova.put("deleted", false);
+		nova.put("checkoutSession", checkoutId);
+		assinaturas.put(id, nova);
+		String cobranca = cobranca((String) nova.get("customer"), id, "PENDING", (String) nova.get("nextDueDate"), String.valueOf(nova.get("value")), "CREDIT_CARD");
+		cobrancas.get(cobranca).put("checkoutSession", checkoutId);
+		return id;
+	}
+
+	/** Uma assinatura que veio de um checkout que não é nosso (o {@code SUBSCRIPTION_CREATED} dela é ignorado). Devolve o id. */
+	public String assinaturaDeCheckoutAlheio(String cliente) {
+		String id = "sub_teste_" + sequencia.incrementAndGet();
+		var nova = new LinkedHashMap<String, Object>();
+		nova.put("object", "subscription");
+		nova.put("id", id);
+		nova.put("customer", cliente);
+		nova.put("billingType", "CREDIT_CARD");
+		nova.put("value", new java.math.BigDecimal("10.00"));
+		nova.put("nextDueDate", "2026-12-05");
+		nova.put("cycle", "MONTHLY");
+		nova.put("status", "ACTIVE");
+		nova.put("deleted", false);
+		nova.put("checkoutSession", "chk_de_outro");
+		assinaturas.put(id, nova);
+		return id;
+	}
+
+	/** Pagar a 1ª parcela no cartão confirma as 12 na hora (sandbox, spec A "Conferido no sandbox", item 6). */
+	public void pagarParcelamento(String installment, String data) {
+		cobrancas.values().stream().filter(c -> installment.equals(c.get("installment"))).forEach(c -> {
+			c.put("status", "CONFIRMED");
+			c.put("confirmedDate", data);
+			c.put("paymentDate", data);
+		});
+	}
+
+	public Map<String, Object> checkout(String id) {
+		return checkouts.get(id);
+	}
+
+	public List<String> idsDeCheckouts() {
+		return new ArrayList<>(checkouts.keySet());
+	}
+
+	public List<Map<String, Object>> cobrancasDoParcelamento(String installment) {
+		return cobrancas.values().stream().filter(c -> installment.equals(c.get("installment"))).sorted(java.util.Comparator.comparing(c -> (String) c.get("dueDate"))).toList();
 	}
 
 	// --- o que o teste lê ---
@@ -327,6 +395,21 @@ public final class AsaasFalso implements AutoCloseable {
 			case "payments" -> {
 				return cobrancas(metodo, partes, p, corpo);
 			}
+			case "checkouts" -> {
+				if (!metodo.equals("POST") || partes.length != 1) {
+					return 404;
+				}
+				var novo = new LinkedHashMap<String, Object>(JSON.readValue(corpo, Map.class));
+				if (novo.get("customer") != null && !clientes.containsKey(novo.get("customer"))) {
+					throw new IllegalArgumentException("cliente");
+				}
+				String id = "chk_teste_" + sequencia.incrementAndGet();
+				novo.put("id", id);
+				novo.put("object", "checkout");
+				novo.put("link", "https://sandbox.asaas.test/checkoutSession/show?id=" + id);
+				checkouts.put(id, novo);
+				return novo;
+			}
 			default -> {
 				return 404;
 			}
@@ -337,7 +420,8 @@ public final class AsaasFalso implements AutoCloseable {
 		if (partes.length == 1) {
 			if (metodo.equals("GET")) {
 				return lista(assinaturas.values().stream()
-						.filter(a -> p.get("externalReference") == null || p.get("externalReference").equals(a.get("externalReference"))).toList());
+						.filter(a -> p.get("externalReference") == null || p.get("externalReference").equals(a.get("externalReference")))
+						.filter(a -> p.get("customer") == null || p.get("customer").equals(a.get("customer"))).toList());
 			}
 			var nova = new LinkedHashMap<String, Object>(JSON.readValue(corpo, Map.class));
 			if (!clientes.containsKey(nova.get("customer"))) {
@@ -358,6 +442,9 @@ public final class AsaasFalso implements AutoCloseable {
 		if (partes.length == 3 && partes[2].equals("payments")) {
 			return lista(cobrancas.values().stream().filter(c -> partes[1].equals(c.get("subscription"))).toList());
 		}
+		if (metodo.equals("GET")) {
+			return existente;
+		}
 		if (metodo.equals("DELETE")) {
 			assinaturas.remove(partes[1]);
 			return Map.of("deleted", true, "id", partes[1]);
@@ -367,8 +454,13 @@ public final class AsaasFalso implements AutoCloseable {
 	}
 
 	private Object cobrancas(String metodo, String[] partes, Map<String, String> p, String corpo) {
+		if (partes.length == 1 && metodo.equals("POST")) {
+			return criarCobranca(JSON.readValue(corpo, Map.class));
+		}
 		if (partes.length == 1) {
 			return lista(cobrancas.values().stream().filter(c -> (p.get("subscription") == null || p.get("subscription").equals(c.get("subscription")))
+					&& (p.get("installment") == null || p.get("installment").equals(c.get("installment")))
+					&& (p.get("externalReference") == null || p.get("externalReference").equals(c.get("externalReference")))
 					&& (p.get("customer") == null || p.get("customer").equals(c.get("customer")))).toList());
 		}
 		var c = cobrancas.get(partes[1]);
@@ -380,5 +472,30 @@ public final class AsaasFalso implements AutoCloseable {
 			c.put("value", corpoJson.get("value").decimalValue());
 		}
 		return c;
+	}
+
+	/** {@code POST /payments}: avulsa, ou parcelada quando traz {@code installmentCount} (N cobranças do mesmo {@code installment}, vencimentos mensais, valor = total / N). Devolve a 1ª. */
+	@SuppressWarnings("unchecked")
+	private Object criarCobranca(Map<String, Object> pedido) {
+		if (!clientes.containsKey(pedido.get("customer"))) {
+			throw new IllegalArgumentException("cliente");
+		}
+		int parcelas = pedido.get("installmentCount") == null ? 1 : ((Number) pedido.get("installmentCount")).intValue();
+		var total = new java.math.BigDecimal(String.valueOf(pedido.getOrDefault("totalValue", pedido.get("value"))));
+		var vencimento = java.time.LocalDate.parse((String) pedido.get("dueDate"));
+		String parcelamento = parcelas > 1 ? "ins_teste_" + sequencia.incrementAndGet() : null;
+		Map<String, Object> primeira = null;
+		for (int i = 0; i < parcelas; i++) {
+			String id = cobranca((String) pedido.get("customer"), null, "PENDING", vencimento.plusMonths(i).toString(),
+					total.divide(java.math.BigDecimal.valueOf(parcelas), 2, java.math.RoundingMode.HALF_UP).toPlainString(), (String) pedido.get("billingType"));
+			var c = cobrancas.get(id);
+			c.put("installment", parcelamento);
+			c.put("externalReference", pedido.get("externalReference"));
+			c.put("installmentNumber", i + 1);
+			if (primeira == null) {
+				primeira = c;
+			}
+		}
+		return primeira;
 	}
 }
