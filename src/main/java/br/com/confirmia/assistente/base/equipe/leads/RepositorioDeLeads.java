@@ -25,7 +25,7 @@ class RepositorioDeLeads {
 
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 	private static final String COLUNAS = "id, nome, whatsapp, nicho, volume, pagina, campanha::text AS campanha, status, motivo_perda, nota, envios, politica_versao, criado_em, "
-			+ "atualizado_em, primeiro_contato_em, atualizado_por";
+			+ "atualizado_em, ultimo_envio_em, primeiro_contato_em, atualizado_por";
 
 	/** O que a lista filtra: todos opcionais; {@code desde} é o corte do período (por {@code atualizado_em}). */
 	record Filtro(List<String> status, @Nullable String nicho, @Nullable OffsetDateTime desde, @Nullable String busca) {
@@ -41,6 +41,7 @@ class RepositorioDeLeads {
 		return new Lead(rs.getLong("id"), rs.getString("nome"), rs.getString("whatsapp"), rs.getString("nicho"), rs.getString("volume"), rs.getString("pagina"),
 				campanha(rs.getString("campanha")), rs.getString("status"), rs.getString("motivo_perda"), rs.getString("nota"), rs.getInt("envios"),
 				rs.getString("politica_versao"), rs.getObject("criado_em", OffsetDateTime.class), rs.getObject("atualizado_em", OffsetDateTime.class),
+				rs.getObject("ultimo_envio_em", OffsetDateTime.class),
 				rs.getObject("primeiro_contato_em", OffsetDateTime.class), atualizadoPor(rs));
 	}
 
@@ -70,9 +71,10 @@ class RepositorioDeLeads {
 	}
 
 	long inserir(PedidoDeLead p, @Nullable Long membro, OffsetDateTime agora) {
-		return jdbc.sql("INSERT INTO equipe.lead (nome, whatsapp, nicho, volume, pagina, campanha, politica_versao, criado_em, atualizado_em, atualizado_por) "
-				+ "VALUES (?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?) RETURNING id")
-				.params(p.nome(), p.whatsapp(), p.nicho(), p.volume(), p.pagina(), json(p.campanha()), p.politicaVersao(), agora, agora, membro)
+		return jdbc.sql(
+				"INSERT INTO equipe.lead (nome, whatsapp, nicho, volume, pagina, campanha, politica_versao, criado_em, atualizado_em, ultimo_envio_em, atualizado_por) "
+						+ "VALUES (?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?, ?) RETURNING id")
+				.params(p.nome(), p.whatsapp(), p.nicho(), p.volume(), p.pagina(), json(p.campanha()), p.politicaVersao(), agora, agora, agora, membro)
 				.query(Long.class).single();
 	}
 
@@ -80,8 +82,8 @@ class RepositorioDeLeads {
 	void reenviar(long id, PedidoDeLead p, OffsetDateTime agora) {
 		jdbc.sql(
 				"UPDATE equipe.lead SET nome = ?, nicho = ?, volume = coalesce(?, volume), pagina = ?, campanha = CASE WHEN ?::jsonb = '{}'::jsonb THEN campanha ELSE ?::jsonb END, "
-						+ "politica_versao = ?, envios = envios + 1, atualizado_em = ? WHERE id = ?")
-				.params(p.nome(), p.nicho(), p.volume(), p.pagina(), json(p.campanha()), json(p.campanha()), p.politicaVersao(), agora, id).update();
+						+ "politica_versao = ?, envios = envios + 1, atualizado_em = ?, ultimo_envio_em = ? WHERE id = ?")
+				.params(p.nome(), p.nicho(), p.volume(), p.pagina(), json(p.campanha()), json(p.campanha()), p.politicaVersao(), agora, agora, id).update();
 	}
 
 	Optional<Lead> travar(long id) {

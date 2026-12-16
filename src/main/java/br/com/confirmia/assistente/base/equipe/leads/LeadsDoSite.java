@@ -109,9 +109,9 @@ public class LeadsDoSite {
 		return new Resultado(repositorio.inserir(pedido, null, agora), true);
 	}
 
-	/** D9: dentro de 24 h da última atualização é o mesmo lead; depois, só se ainda está em andamento ({@code novo} ou {@code em_contato}). */
+	/** D9: dentro de 24 h do último envio pelo site (não da atualização da equipe) é o mesmo lead; depois, só se ainda está em andamento ({@code novo} ou {@code em_contato}). */
 	private static boolean mesmoLead(Lead anterior, OffsetDateTime agora) {
-		if (anterior.atualizadoEm().isAfter(agora.minus(JANELA_DO_MESMO_LEAD))) {
+		if (anterior.ultimoEnvioEm().isAfter(agora.minus(JANELA_DO_MESMO_LEAD))) {
 			return true;
 		}
 		return Lead.NOVO.equals(anterior.status()) || Lead.EM_CONTATO.equals(anterior.status());

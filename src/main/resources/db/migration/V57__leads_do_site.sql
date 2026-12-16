@@ -19,6 +19,8 @@ CREATE TABLE equipe.lead (
   politica_versao       text        NOT NULL,
   criado_em             timestamptz NOT NULL,
   atualizado_em         timestamptz NOT NULL,
+  -- O último envio pelo site: criado_em na criação, renovado só no reenvio do formulário. A janela de 24 h do mesmo lead (D9) mede por ele; atualizado_em é da equipe (retenção e ordem).
+  ultimo_envio_em       timestamptz NOT NULL,
   primeiro_contato_em   timestamptz,
   atualizado_por        bigint      REFERENCES equipe.membro (id) ON DELETE SET NULL,
   CONSTRAINT lead_perdido_tem_motivo CHECK (status <> 'perdido' OR motivo_perda IS NOT NULL)
@@ -33,3 +35,11 @@ CREATE POLICY camada_da_equipe ON equipe.lead
 REVOKE ALL ON TABLE equipe.lead FROM PUBLIC;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE equipe.lead TO ${usuario_app};
 GRANT USAGE, SELECT ON SEQUENCE equipe.lead_id_seq TO ${usuario_app};
+
+-- Quem insere sem informar o último envio (a criação) ganha o criado_em
+CREATE FUNCTION equipe.lead_ultimo_envio() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.ultimo_envio_em := COALESCE(NEW.ultimo_envio_em, NEW.criado_em);
+  RETURN NEW;
+END $$;
+CREATE TRIGGER lead_ultimo_envio BEFORE INSERT ON equipe.lead FOR EACH ROW EXECUTE FUNCTION equipe.lead_ultimo_envio();

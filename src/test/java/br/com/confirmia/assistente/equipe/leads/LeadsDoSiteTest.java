@@ -166,6 +166,35 @@ class LeadsDoSiteTest extends BaseDosLeads {
 	}
 
 	@Test
+	void cald5_a_janela_de_24h_conta_do_ultimo_envio_e_nao_da_atualizacao_da_equipe() {
+		enviarLead(lead());
+		relogio.avancar(Duration.ofHours(47));
+		long id = leads().getFirst().get("id") instanceof Number num ? num.longValue() : 0;
+		// a equipe perde o lead pela rota (dia 3, 9h): isso renova atualizado_em, não o último envio
+		assertThat(status(enviar("PATCH", "/api/equipe/leads/" + id, tokenDaEquipe(), "{\"status\":\"perdido\",\"motivo_perda\":\"sem_resposta\"}")))
+				.isEqualTo(200);
+		relogio.avancar(Duration.ofHours(6));
+		carteiro.zerar();
+		postDeIp(ROTA, lead(), "203.0.113.8");
+		assertThat(totalDeLeads()).as("mais de 24 h do último envio, perdido: lead novo").isEqualTo(2);
+		assertThat(leads().get(1)).containsEntry("status", "novo").containsEntry("envios", 1);
+		assertThat(carteiro.enviados()).as("e-mail do lead novo").hasSize(1);
+	}
+
+	@Test
+	void cald5_reenvio_dentro_de_24h_do_ultimo_envio_atualiza_mesmo_se_a_equipe_ja_perdeu_o_lead() {
+		enviarLead(lead());
+		long id = leads().getFirst().get("id") instanceof Number num ? num.longValue() : 0;
+		relogio.avancar(Duration.ofHours(1));
+		assertThat(status(enviar("PATCH", "/api/equipe/leads/" + id, tokenDaEquipe(), "{\"status\":\"perdido\",\"motivo_perda\":\"sem_resposta\"}")))
+				.isEqualTo(200);
+		relogio.avancar(Duration.ofHours(20));
+		postDeIp(ROTA, lead(), "203.0.113.8");
+		assertThat(totalDeLeads()).isEqualTo(1);
+		assertThat(leads().getFirst()).containsEntry("envios", 2).containsEntry("status", "perdido");
+	}
+
+	@Test
 	void cald7_corpo_acima_de_4_kb_e_recusado_com_413_sem_gravar() {
 		var grande = lead("campanha", Map.of("utm_content", "y".repeat(5000)));
 		assertThat(grande.getBytes(java.nio.charset.StandardCharsets.UTF_8).length).isGreaterThan(4096);

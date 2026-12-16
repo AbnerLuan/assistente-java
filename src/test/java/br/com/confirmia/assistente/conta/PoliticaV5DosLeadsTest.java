@@ -33,13 +33,14 @@ class PoliticaV5DosLeadsTest extends BaseDaConta {
 				.doesNotContain("nome, e-mail, telefone e nome da empresa");
 		// a linha da retenção fica dentro da tabela do §6
 		String tabela = v5.substring(v5.indexOf("## 6."), v5.indexOf("## 7."));
-		assertThat(tabela).contains("Contato deixado no formulário ou no botão do site");
-		// o resto da v4 não mudou: só a versão, o §2.1 e a linha nova
+		assertThat(tabela).contains("Contato deixado no formulário ou no botão do site").doesNotContain("Contatos de visitantes que não viraram clientes");
+		// o resto da v4 não mudou: só a versão, o §2.1 e a linha nova (que troca a antiga dos visitantes)
 		var v4 = texto("termos/privacidade/4.md").lines().toList();
 		var linhasDaV5 = new java.util.ArrayList<>(v5.lines().toList());
 		linhasDaV5.removeIf(l -> l.startsWith("Versão 5") || l.startsWith("- **Dados:** endereço IP") || l.startsWith("| Contato deixado no formulário"));
 		var linhasDaV4 = new java.util.ArrayList<>(v4);
-		linhasDaV4.removeIf(l -> l.startsWith("Versão 4") || l.startsWith("- **Dados:** endereço IP"));
+		linhasDaV4.removeIf(
+				l -> l.startsWith("Versão 4") || l.startsWith("- **Dados:** endereço IP") || l.startsWith("| Contatos de visitantes que não viraram clientes"));
 		assertThat(linhasDaV5).isEqualTo(linhasDaV4);
 	}
 
