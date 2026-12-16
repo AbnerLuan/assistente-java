@@ -32,7 +32,8 @@ código; o log diz o que o Asaas recusou; um estorno parcelado gera um aviso só
   `docs/contrato/openapi-atendimento.json` ganha `telefone_obrigatorio` na descrição do 422 da rota do checkout (equipe
   e cliente), sem mudar formato.
 - **DAS3.5 — Log do 400 com a descrição mascarada.** `ClienteDoAsaas` passa a logar, junto dos códigos, a
-  `errors[].description` com: sequências de 3 ou mais dígitos trocadas por `***`, endereços de e-mail trocados por
+  `errors[].description` com: antes de tudo, cada valor de texto do corpo enviado nessa chamada (3 ou mais caracteres, sem
+  diferenciar maiúsculas; nome, documento, e-mail, telefone, endereço, referências, itens) trocado por `***`; depois, sequências de 3 ou mais dígitos trocadas por `***`, endereços de e-mail trocados por
   `***@***`, cortada em 200 caracteres por erro. A mensagem da `FalhaNoAsaas` continua sem descrição (só o log).
 - **DAS3.6 — Um aviso por parcelamento.** Quando a cobrança estornada/contestada pertence a um parcelamento
   (`installment` no pagamento do Asaas), a chave do aviso passa a ser `<estado>:parcelamento:<installment>` e o texto

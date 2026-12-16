@@ -10,7 +10,7 @@ class DescricaoDoErroDoAsaasTest {
 	@Test
 	void caas3_6_email_e_numeros_saem_mascarados() {
 		var d = ClienteDoAsaas.descricoes(
-				"{\"errors\":[{\"code\":\"invalid_object\",\"description\":\"O e-mail pessoa.teste@exemplo.com.br e o CPF 123.456.789-09 e o telefone 11987654321 são inválidos (12)\"}]}");
+				"{\"errors\":[{\"code\":\"invalid_object\",\"description\":\"O e-mail pessoa.teste@exemplo.com.br e o CPF 123.456.789-09 e o telefone 11987654321 são inválidos (12)\"}]}", null);
 		assertThat(d).hasSize(1);
 		assertThat(d.getFirst()).doesNotContain("pessoa.teste", "exemplo.com", "123", "456", "789", "987654321").contains("***@***").contains("(12)");
 	}
@@ -18,7 +18,7 @@ class DescricaoDoErroDoAsaasTest {
 	@Test
 	void caas3_6_corta_em_200_caracteres_por_erro_e_mantem_todos_os_erros() {
 		String longa = "x".repeat(500);
-		var d = ClienteDoAsaas.descricoes("{\"errors\":[{\"code\":\"a\",\"description\":\"" + longa + "\"},{\"code\":\"b\",\"description\":\"O campo phone deve existir\"}]}");
+		var d = ClienteDoAsaas.descricoes("{\"errors\":[{\"code\":\"a\",\"description\":\"" + longa + "\"},{\"code\":\"b\",\"description\":\"O campo phone deve existir\"}]}", null);
 		assertThat(d).hasSize(2);
 		assertThat(d.getFirst()).hasSize(200);
 		assertThat(d.get(1)).isEqualTo("O campo phone deve existir");
@@ -26,8 +26,21 @@ class DescricaoDoErroDoAsaasTest {
 
 	@Test
 	void caas3_6_corpo_que_nao_e_json_ou_sem_descricao_nao_quebra() {
-		assertThat(ClienteDoAsaas.descricoes("<html>")).isEmpty();
-		assertThat(ClienteDoAsaas.descricoes("{\"errors\":[{\"code\":\"a\"}]}")).isEmpty();
+		assertThat(ClienteDoAsaas.descricoes("<html>", null)).isEmpty();
+		assertThat(ClienteDoAsaas.descricoes("{\"errors\":[{\"code\":\"a\"}]}", null)).isEmpty();
+	}
+
+	@Test
+	void caas3_6_valores_do_corpo_enviado_ecoados_na_descricao_somem_sem_diferenciar_maiusculas() {
+		var corpo = new java.util.LinkedHashMap<String, Object>();
+		corpo.put("name", "Clínica Exemplo Ltda");
+		corpo.put("addressComplement", "Sala Azul");
+		corpo.put("items", java.util.List.of(java.util.Map.of("name", "Plano Essencial")));
+		var d = ClienteDoAsaas.descricoes(
+				"{\"errors\":[{\"code\":\"invalid_object\",\"description\":\"O nome Clínica Exemplo Ltda é inválido; CLÍNICA EXEMPLO LTDA, sala azul e plano essencial\"}]}", corpo);
+		assertThat(d).hasSize(1);
+		assertThat(d.getFirst()).doesNotContainIgnoringCase("Clínica Exemplo").doesNotContainIgnoringCase("sala azul").doesNotContainIgnoringCase("essencial")
+				.contains("é inválido");
 	}
 
 	@Test

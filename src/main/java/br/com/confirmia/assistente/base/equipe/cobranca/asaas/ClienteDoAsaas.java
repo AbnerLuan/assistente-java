@@ -95,7 +95,7 @@ public class ClienteDoAsaas {
 		if (status == 429 || status >= 500) {
 			throw new FalhaNoAsaas("O Asaas respondeu " + status, status, true);
 		}
-		LOG.error("Asaas recusou o pedido {} {} ({}): códigos {}; descrições {}", metodo, rotulo(caminho), status, codigos(texto), descricoes(texto));
+		LOG.error("Asaas recusou o pedido {} {} ({}): códigos {}; descrições {}", metodo, rotulo(caminho), status, codigos(texto), descricoes(texto, corpo));
 		throw new FalhaNoAsaas("O Asaas recusou o pedido (" + status + ")", status, false);
 	}
 
@@ -106,10 +106,15 @@ public class ClienteDoAsaas {
 	}
 
 	/**
-	 * As descrições de erro do Asaas ({@code errors[].description}) para o log (DAS3.5), mascaradas porque podem ecoar dado do cliente: e-mail vira {@code ***@***}, sequência de 3 ou mais
-	 * dígitos vira {@code ***}, e cada uma é cortada em 200 caracteres. Nunca vão para a {@link FalhaNoAsaas}.
+	 * As descrições de erro do Asaas ({@code errors[].description}) para o log (DAS3.5), mascaradas porque podem ecoar dado do cliente: primeiro cada valor de texto do corpo enviado
+	 * (3 ou mais caracteres, sem diferenciar maiúsculas: nome, documento, e-mail, telefone, endereço...) vira {@code ***}; depois e-mail vira {@code ***@***} e sequência de 3 ou mais dígitos
+	 * vira {@code ***}; cada uma é cortada em 200 caracteres. Nunca vão para a {@link FalhaNoAsaas}.
 	 */
-	static List<String> descricoes(String texto) {
+	static List<String> descricoes(String texto, @Nullable Map<String, Object> corpo) {
+		var valores = new ArrayList<String>();
+		coletarTextos(corpo, valores);
+		// os mais longos primeiro: o nome inteiro some antes de um pedaço dele
+		valores.sort((a, b) -> Integer.compare(b.length(), a.length()));
 		var lista = new ArrayList<String>();
 		try {
 			JsonNode erros = JSON.readTree(texto).get("errors");
@@ -117,7 +122,11 @@ public class ClienteDoAsaas {
 				for (JsonNode e : erros) {
 					JsonNode descricao = e.get("description");
 					if (descricao != null && descricao.isString()) {
-						String mascarada = descricao.asString().replaceAll("[^\\s@]+@[^\\s@]+", "***@***").replaceAll("\\d{3,}", "***");
+						String mascarada = descricao.asString();
+						for (String valor : valores) {
+							mascarada = mascarada.replaceAll("(?iu)" + java.util.regex.Pattern.quote(valor), "***");
+						}
+						mascarada = mascarada.replaceAll("[^\\s@]+@[^\\s@]+", "***@***").replaceAll("\\d{3,}", "***");
 						lista.add(mascarada.length() > LIMITE_DA_DESCRICAO ? mascarada.substring(0, LIMITE_DA_DESCRICAO) : mascarada);
 					}
 				}
@@ -127,6 +136,20 @@ public class ClienteDoAsaas {
 			// sem descrições
 		}
 		return lista;
+	}
+
+	private static void coletarTextos(@Nullable Object no, List<String> saida) {
+		if (no instanceof String s) {
+			if (s.strip().length() >= 3) {
+				saida.add(s.strip());
+			}
+		}
+		else if (no instanceof Map<?, ?> m) {
+			m.values().forEach(v -> coletarTextos(v, saida));
+		}
+		else if (no instanceof Iterable<?> i) {
+			i.forEach(v -> coletarTextos(v, saida));
+		}
 	}
 
 	/** Os códigos de erro do Asaas ({@code errors[].code}). */
