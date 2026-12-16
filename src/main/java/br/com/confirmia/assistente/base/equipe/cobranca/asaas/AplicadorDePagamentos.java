@@ -123,9 +123,18 @@ public class AplicadorDePagamentos {
 		String aviso = null;
 		String chave = null;
 		if (!estadoDepois.equals(estadoAntes) && ("estornado".equals(estadoDepois) || "contestado".equals(estadoDepois))) {
-			aviso = "A cobrança " + asaasId + " da assinatura " + assinaturaId + " (cliente " + clienteId + ") ficou " + estadoDepois
-					+ ". Nada foi suspenso: decida o que fazer.";
-			chave = estadoDepois + ":" + asaasId;
+			String parcelamento = texto(pagamento, "installment");
+			if (parcelamento == null) {
+				aviso = "A cobrança " + asaasId + " da assinatura " + assinaturaId + " (cliente " + clienteId + ") ficou " + estadoDepois
+						+ ". Nada foi suspenso: decida o que fazer.";
+				chave = estadoDepois + ":" + asaasId;
+			}
+			else {
+				// DAS3.6: o parcelamento inteiro é estornado de uma vez (uma cobrança por parcela): um aviso só. A chave e o texto são os mesmos em todas as parcelas, então o provedor de e-mail (Idempotency-Key) descarta as repetições
+				aviso = "O parcelamento " + parcelamento + " da assinatura " + assinaturaId + " (cliente " + clienteId + ") ficou " + estadoDepois
+						+ " (as parcelas dele chegam uma a uma; este é o único aviso). Nada foi suspenso: decida o que fazer.";
+				chave = estadoDepois + ":parcelamento:" + parcelamento;
+			}
 		}
 		if (aviso == null && "pago".equals(estadoDepois) && !"pago".equals(estadoAntes)) {
 			var fatos = cobrancas.fatos(clienteId);

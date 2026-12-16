@@ -25,6 +25,7 @@ import br.com.confirmia.assistente.base.erro.ErroHttp;
 public class DadosNoAsaas {
 
 	private static final Logger LOG = LoggerFactory.getLogger("assistente");
+	private static final int TELEFONE_MINIMO = 10;
 
 	/** Um envio por vez por cliente: a leitura da versão vigente e o POST acontecem sob o mesmo lock, então um envio atrasado nunca leva dado mais velho que o de outro. */
 	private final java.util.concurrent.ConcurrentHashMap<Long, java.util.concurrent.locks.ReentrantLock> travas = new java.util.concurrent.ConcurrentHashMap<>();
@@ -47,12 +48,28 @@ public class DadosNoAsaas {
 		corpo.put("cpfCnpj", primeiro(versao == null ? null : versao.get("documento"), conta.documento()).replaceAll("[^0-9A-Za-z]", ""));
 		corpo.put("email", primeiro(versao == null ? null : versao.get("email_fiscal"), conta.emailCobranca()));
 		if (versao != null) {
-			colocar(corpo, "mobilePhone", versao.get("responsavel_telefone"));
+			colocar(corpo, "mobilePhone", soDigitos(versao.get("responsavel_telefone")));
 			colocar(corpo, "postalCode", versao.get("cep"));
 			colocar(corpo, "addressNumber", versao.get("numero"));
 			colocar(corpo, "addressComplement", versao.get("complemento"));
 		}
 		return corpo;
+	}
+
+	/** O celular como o Asaas aceita (DAS3.3): só dígitos, sem máscara e sem +55; {@code null} se não sobrar nenhum. */
+	static @Nullable String soDigitos(@Nullable String telefone) {
+		return telefone == null ? null : telefone.replaceAll("\\D", "");
+	}
+
+	/** O telefone do responsável na versão vigente, só com dígitos, quando tem pelo menos 10 (DDD + número); senão {@code null}. */
+	static @Nullable String telefoneValido(@Nullable Map<String, @Nullable String> versao) {
+		String digitos = versao == null ? null : soDigitos(versao.get("responsavel_telefone"));
+		return digitos != null && digitos.length() >= TELEFONE_MINIMO ? digitos : null;
+	}
+
+	/** Só o celular no cliente do Asaas que já existe (DAS3.2): o que o checkout do cartão exige. Lança {@link FalhaNoAsaas} se o Asaas falhar. */
+	void enviarTelefone(String asaasClienteId, String telefone) {
+		asaas.atualizarCliente(asaasClienteId, Map.of("mobilePhone", telefone));
 	}
 
 	private static void colocar(Map<String, Object> corpo, String chave, @Nullable String valor) {

@@ -41,6 +41,7 @@ public class ClienteDoAsaas {
 	private static final Logger LOG = LoggerFactory.getLogger("assistente");
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 	private static final int PAGINA = 100;
+	private static final int LIMITE_DA_DESCRICAO = 200;
 	private static final int PAGINAS_NO_MAXIMO = 50;
 
 	private final ConfigDoAsaas config;
@@ -94,7 +95,7 @@ public class ClienteDoAsaas {
 		if (status == 429 || status >= 500) {
 			throw new FalhaNoAsaas("O Asaas respondeu " + status, status, true);
 		}
-		LOG.error("Asaas recusou o pedido {} {} ({}): códigos {}", metodo, rotulo(caminho), status, codigos(texto));
+		LOG.error("Asaas recusou o pedido {} {} ({}): códigos {}; descrições {}", metodo, rotulo(caminho), status, codigos(texto), descricoes(texto));
 		throw new FalhaNoAsaas("O Asaas recusou o pedido (" + status + ")", status, false);
 	}
 
@@ -104,7 +105,31 @@ public class ClienteDoAsaas {
 		return (q < 0 ? caminho : caminho.substring(0, q)).replaceAll("/[A-Za-z]{2,5}_[A-Za-z0-9]+", "/{id}");
 	}
 
-	/** Os códigos de erro do Asaas ({@code errors[].code}); nunca a descrição, que pode ecoar dado do cliente. */
+	/**
+	 * As descrições de erro do Asaas ({@code errors[].description}) para o log (DAS3.5), mascaradas porque podem ecoar dado do cliente: e-mail vira {@code ***@***}, sequência de 3 ou mais
+	 * dígitos vira {@code ***}, e cada uma é cortada em 200 caracteres. Nunca vão para a {@link FalhaNoAsaas}.
+	 */
+	static List<String> descricoes(String texto) {
+		var lista = new ArrayList<String>();
+		try {
+			JsonNode erros = JSON.readTree(texto).get("errors");
+			if (erros != null && erros.isArray()) {
+				for (JsonNode e : erros) {
+					JsonNode descricao = e.get("description");
+					if (descricao != null && descricao.isString()) {
+						String mascarada = descricao.asString().replaceAll("[^\\s@]+@[^\\s@]+", "***@***").replaceAll("\\d{3,}", "***");
+						lista.add(mascarada.length() > LIMITE_DA_DESCRICAO ? mascarada.substring(0, LIMITE_DA_DESCRICAO) : mascarada);
+					}
+				}
+			}
+		}
+		catch (RuntimeException naoEJson) {
+			// sem descrições
+		}
+		return lista;
+	}
+
+	/** Os códigos de erro do Asaas ({@code errors[].code}). */
 	private static List<String> codigos(String texto) {
 		var lista = new ArrayList<String>();
 		try {

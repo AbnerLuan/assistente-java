@@ -106,14 +106,24 @@ class BaseDaLigacao {
 		}
 	}
 
+	/** O cliente do Asaas e se foi criado agora (com a versão vigente) ou já existia. */
+	record Garantido(String id, boolean criadoAgora) {
+	}
+
 	/** O cliente da conta no Asaas: o que já está ligado, o que já existe lá pelo {@code dr-cliente-<id>} ou um novo (gravado assim que volta). */
 	String garantirCliente(long clienteId, Leitura lida) {
+		return garantir(clienteId, lida).id();
+	}
+
+	Garantido garantir(long clienteId, Leitura lida) {
 		String asaasCliente = lida.conta().asaasClienteId();
 		if (asaasCliente != null) {
-			return asaasCliente;
+			return new Garantido(asaasCliente, false);
 		}
 		String referencia = "dr-cliente-" + clienteId;
+		boolean[] criado = {false};
 		JsonNode achado = asaas.buscarCliente(referencia).orElseGet(() -> {
+			criado[0] = true;
 			// O cliente nasce com o que a versão vigente dos dados cadastrais traz (telefone, CEP, número, complemento); sem versão, só o da conta
 			var corpo = DadosNoAsaas.corpoDoCliente(lida.conta(), lida.versao());
 			corpo.put("externalReference", referencia);
@@ -126,7 +136,7 @@ class BaseDaLigacao {
 			repositorioDoAsaas.ligarConta(clienteId, id);
 			return null;
 		});
-		return id;
+		return new Garantido(id, criado[0]);
 	}
 
 	/** O primeiro vencimento: o último dia grátis, ou amanhã se o período grátis já acabou. */
