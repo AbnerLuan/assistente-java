@@ -24,25 +24,26 @@ código; o log diz o que o Asaas recusou; um estorno parcelado gera um aviso só
   criados antes da AS3 (como o 6) passam a gerar o link depois de preencher o telefone.
 - **DAS3.3 — O telefone vai só com dígitos** (`mobilePhone` sem máscara, sem `+55`): o que o Asaas aceita para celular
   brasileiro. Uma normalização só (`DadosNoAsaas.normalizarTelefone`), usada pelo corpo do cliente e pelo update: só
-  dígitos; com 12 ou 13 dígitos começando em 55, tira o 55; vale com 10 ou 11 dígitos.
+  dígitos; com 12 ou 13 dígitos começando em 55, tira o 55; vale com 10 ou 11 dígitos. Com 11 dígitos (9 depois do DDD) o número vai em `mobilePhone`; com 10 (fixo), em `phone`, no corpo do cliente e no update antes do checkout.
 - **DAS3.4 — Contrato estável: a API continua devolvendo o código em `detail`.** As frases moram no painel: um mapa
   único `mensagens-da-cobranca.ts` (código → frase) usado só nas ações do Asaas: "Ligar no Asaas" e "Gerar link do cartão"
   da equipe e "Cadastrar cartão" do cliente (as demais ações da equipe seguem mostrando o `detail` como antes). Qualquer
-  outro `detail` em texto (maiúsculas, hífen, ponto, `__proto__`, frase) mostra "Não foi possível concluir. Tente de novo em instantes." (nunca o código). Códigos mapeados:
+  outro `detail` em texto (maiúsculas, hífen, ponto, `__proto__`, frase) mostra "Não foi possível concluir. Tente de novo em instantes." (nunca o código); só a equipe vê texto livre (com espaços, como "O cliente não tem assinatura") como veio. Códigos mapeados:
   `dados_de_cobranca`, `telefone_obrigatorio`, `asaas_indisponivel`, `ligacao_em_curso`, `assinatura_cancelada`,
-  `nao_e_mensal`, `ja_ligada`, `assinatura_sem_preco`, `nao_ligado`. Para a equipe, `dados_de_cobranca` e
+  `nao_e_mensal`, `ja_ligada`, `assinatura_sem_preco`, `nao_ligado` e, só para a equipe, `checkout_em_aberto`, `plano_sem_parcelado`, `parcelado_so_no_cartao` (os outros códigos que "Ligar no Asaas" e "Gerar link do cartão" devolvem). Para a equipe, `dados_de_cobranca` e
   `telefone_obrigatorio` dizem qual campo preencher na ficha; para o cliente, dizem para falar com o suporte.
   `docs/contrato/openapi-atendimento.json` ganha `telefone_obrigatorio` na descrição do 422 da rota do checkout (equipe
   e cliente), sem mudar formato.
 - **DAS3.5 — Log do 400 com a descrição mascarada.** `ClienteDoAsaas` passa a logar, junto dos códigos, a
   `errors[].description` com: antes de tudo, cada valor de texto do corpo enviado nessa chamada (3 ou mais caracteres, sem
   diferenciar maiúsculas; nome, documento, e-mail, telefone, endereço, referências, itens) trocado por `***`; sem diferenciar acentos nos dois lados (`Clinica` casa com `Clínica`); depois, endereços de e-mail trocados por `***@***`,
-  sequências de 3 ou mais dígitos por `***` e toda palavra que começa com maiúscula e não abre a frase (início ou depois
-  de `. ! ?`) por `***` (cobre nome e endereço guardados no Asaas que o 400 cita só pelo id); cortada em 200
+  sequências de 3 ou mais dígitos por `***` e toda palavra que começa com maiúscula por `***`, inclusive a que abre a frase (início ou depois de `. ! ?`), exceto uma lista
+  fixa de palavras comuns das mensagens do Asaas (O, A, Os, As, Não, Já, É, Este, Esta, Campo, Cliente, Cobrança, Valor, Informe,
+  Para, Data, Ocorreu, Erro, Assinatura, Checkout, Telefone) quando abrem a frase (cobre nome e endereço guardados no Asaas que o 400 cita só pelo id); cortada em 200
   caracteres por erro, sem partir um par substituto. A mensagem da `FalhaNoAsaas` continua sem descrição (só o log).
 - **DAS3.6 — Um aviso por parcelamento.** Quando a cobrança estornada/contestada pertence a um parcelamento
-  (`installment` no pagamento do Asaas), a chave do aviso passa a ser `<estado>:parcelamento:<installment>` e o texto
-  fala do parcelamento; as outras parcelas do mesmo parcelamento caem na mesma chave e não geram outro e-mail. Sem
+  (`installment` no pagamento do Asaas), a chave do aviso passa a ser `<estado>:parcelamento:<installment>` e o texto, fixo e idêntico entre as parcelas (a
+  `Idempotency-Key` do provedor exige o mesmo corpo) e neutro ("Uma ou mais parcelas do parcelamento ... ficaram <estado>. Confira no Asaas quais parcelas..."), não afirma que o parcelamento inteiro foi atingido; as outras parcelas do mesmo parcelamento caem na mesma chave e não geram outro e-mail. Sem
   `installment`, segue `<estado>:<asaasId>`. O estado de cada cobrança continua gravado como hoje.
 
 ## Escopo
