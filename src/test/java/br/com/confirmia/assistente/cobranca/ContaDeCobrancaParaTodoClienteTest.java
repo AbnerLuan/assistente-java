@@ -28,7 +28,8 @@ class ContaDeCobrancaParaTodoClienteTest extends BaseDaCobranca {
 
 	private void gravarDados(long cliente, String nomeLegal) {
 		var r = enviar("PUT", dados(cliente), tokenDaEquipe(),
-				json("nome_legal", nomeLegal, "documento", "11222333000181", "email_fiscal", "fin@exemplo.com.br"));
+				json("nome_legal", nomeLegal, "documento", "11222333000181", "email_fiscal", "fin@exemplo.com.br",
+						"responsavel_telefone", "11987654321"));
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 	}
 
@@ -76,7 +77,7 @@ class ContaDeCobrancaParaTodoClienteTest extends BaseDaCobranca {
 
 	@Test
 	void caas2_6_o_checkout_manda_o_nome_do_item_com_no_maximo_30_caracteres_para_qualquer_nome_de_plano() {
-		var c = clienteComConta("Clínica E", "e@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica E", "e@exemplo.com.br");
 		assinar(c.clienteId(), "2026-12-05");
 		var comprido = "Essencial (estética) com nome bem comprido 日本";
 		naCamada(j -> j.sql("UPDATE equipe.plano SET nome = ? WHERE codigo = 'estetica-essencial'").param(comprido).update());

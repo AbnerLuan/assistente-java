@@ -221,6 +221,20 @@ public final class AsaasFalso implements AutoCloseable {
 		});
 	}
 
+	/** Um customer que já existe no Asaas (sem {@code mobilePhone}), sem contar como pedido. Devolve o id. */
+	public String semearCliente(String nome, String cpfCnpj, String email, String externalReference) {
+		String id = "cus_teste_" + sequencia.incrementAndGet();
+		var novo = new LinkedHashMap<String, Object>();
+		novo.put("id", id);
+		novo.put("object", "customer");
+		novo.put("name", nome);
+		novo.put("cpfCnpj", cpfCnpj);
+		novo.put("email", email);
+		novo.put("externalReference", externalReference);
+		clientes.put(id, novo);
+		return id;
+	}
+
 	public Map<String, Object> checkout(String id) {
 		return checkouts.get(id);
 	}
@@ -415,6 +429,13 @@ public final class AsaasFalso implements AutoCloseable {
 				var novo = new LinkedHashMap<String, Object>(JSON.readValue(corpo, Map.class));
 				if (novo.get("customer") != null && !clientes.containsKey(novo.get("customer"))) {
 					throw new IllegalArgumentException("cliente");
+				}
+				// Como o sandbox: o checkout recusa o customer sem celular (400 invalid_object)
+				if (novo.get("customer") != null) {
+					Object celular = clientes.get(novo.get("customer")).get("mobilePhone");
+					if (celular == null || celular.toString().isBlank()) {
+						throw new RecusaDoObjeto("O campo phone deve existir");
+					}
 				}
 				if (novo.get("items") instanceof List<?> itens) {
 					for (Object item : itens) {

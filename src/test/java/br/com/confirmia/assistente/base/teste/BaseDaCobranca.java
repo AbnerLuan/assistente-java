@@ -54,6 +54,19 @@ public abstract class BaseDaCobranca extends BaseDoCadastro {
 		return c;
 	}
 
+	/** Grava uma versão dos dados cadastrais com o telefone do responsável (a AS3 o exige para gerar o link do cartão). */
+	protected void comTelefone(long cliente, String telefone) {
+		var r = naEquipe("PUT", "/api/equipe/clientes/" + cliente + "/dados-cadastrais", json("responsavel_telefone", telefone));
+		assertThat(status(r)).as(texto(r)).isEqualTo(200);
+	}
+
+	/** Como {@link #clienteComConta}, com o telefone do responsável gravado (o checkout do cartão o exige, spec AS3). */
+	protected ClienteCriado clienteComContaETelefone(String nome, String email) {
+		var c = clienteComConta(nome, email);
+		comTelefone(c.clienteId(), "11987654321");
+		return c;
+	}
+
 	protected MvcResult naEquipe(String metodo, String url, String corpo) {
 		return enviar(metodo, url, tokenDaEquipe(), corpo);
 	}
