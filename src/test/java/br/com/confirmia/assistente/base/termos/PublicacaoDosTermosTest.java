@@ -127,9 +127,15 @@ class PublicacaoDosTermosTest {
 			assertThat(vigente.exigeNovoAceite()).as(codigo).isFalse();
 			assertThat(termos.sha256(codigo, "3")).as(codigo + " v3").contains(sha);
 			var texto = termos.texto(codigo, "4").orElseThrow();
-			assertThat(texto).as(codigo).contains("vigente desde 15/12/2026").contains("R$ 237,00").contains("R$ 2.844,00").contains("R$ 2.673,00");
+			assertThat(texto).as(codigo).contains("vigente desde 16/12/2026").contains("R$ 237,00").contains("R$ 2.844,00").contains("R$ 2.673,00");
 		});
-		assertThat(termos.texto("termo-do-teste", "4").orElseThrow()).contains("Nada é cobrado até o 31º dia");
+		// o mensal não cobra no cadastro do cartão; o anual em 12x cobra no dia em que a fatura é paga, mesmo antes do 31º dia
+		assertThat(termos.texto("termo-do-teste", "4").orElseThrow()).doesNotContain("Nada é cobrado até o 31º dia").contains("sem cobrança")
+				.contains("a compra no cartão é feita no dia do pagamento").contains("os 7 dias para desistir contam desse dia");
+		assertThat(termos.texto("termos-de-uso", "4").orElseThrow()).doesNotContain("sem cobrança até o 31º dia;\n").contains("a compra no cartão é feita no dia do pagamento");
+		// a renovação do anual em 12x é um novo parcelamento; sem pagar valem o atraso, a suspensão e o cancelamento (4.3 e 4.4), nunca "o contrato termina"
+		assertThat(termos.texto("contrato-de-servico", "4").orElseThrow()).contains("a renovação é um novo parcelamento de 12 parcelas").contains("valem as cláusulas 4.3 e 4.4")
+				.doesNotContain("o contrato termina no fim do período pago").contains("a compra no cartão é feita no dia do pagamento");
 		assertThat(termos.vigente("privacidade").orElseThrow().versao()).isEqualTo("4");
 		assertThat(termos.vigente("tratamento-de-dados").orElseThrow().versao()).isEqualTo("3");
 		assertThat(termos.vigente("termo-de-risco-da-conexao").orElseThrow().versao()).isEqualTo("3");

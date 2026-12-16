@@ -5,7 +5,7 @@
    "titulo": "Termos de uso",
    "versao": "4",
    "exige_novo_aceite": false,
-   "sha256": "c4b0718ea516031ed11c9b48e0a87f5e0d35a6945d17a70aaaa379f8c33abe5c"
+   "sha256": "976d80e84baf46211df7faf5fa17cc8a93aaa059eb5b8e1c74694cffbe27f536"
   },
   {
    "codigo": "privacidade",
@@ -19,7 +19,7 @@
    "titulo": "Contrato de serviço",
    "versao": "4",
    "exige_novo_aceite": false,
-   "sha256": "6112a6f0818a06a24197a2af2819336bb60acd09d835a01a0f6e573304cdc0be"
+   "sha256": "967d5bf0729bf45411ff491d0bc29bd0a5d38a5a0fa5accd051f422833ba9bd8"
   },
   {
    "codigo": "tratamento-de-dados",
@@ -33,7 +33,7 @@
    "titulo": "Termo do teste",
    "versao": "4",
    "exige_novo_aceite": false,
-   "sha256": "22a2e17295659478ac06c328e0de023ba62adc3405e2ecc14c58da9e103aab6c"
+   "sha256": "d7c17c7bcb96e547619dc302cfe901bfa0ccecd5c2e4fb5aaa0d29b17909125d"
   },
   {
    "codigo": "termo-de-risco-da-conexao",
