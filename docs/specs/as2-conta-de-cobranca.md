@@ -14,10 +14,13 @@ para que a ligação no Asaas funcione igual nos dois caminhos.
 - **DAS2.1 — A correção mora no banco, na gravação dos dados** (a D8 da spec D já diz que a gravação copia razão social,
   documento e e-mail de cobrança para `equipe.conta`; a função só esqueceu o caso da linha ausente). Migração **V56**
   recria `equipe.gravar_dados_cadastrais` igual à da V33, trocando o `UPDATE` da cópia por: atualiza se existe; se não
-  existe, **insere** com `nome_legal`, `documento` e `email_fiscal` da versão gravada (vazios viram `''`, como a coluna
-  aceita hoje), `criado_em`/`atualizado_em` = `p_momento`. Mesma assinatura, mesmo dono, mesmas concessões.
-- **DAS2.2 — Backfill na V56**: para cada cliente com versão vigente em `equipe.dados_cadastrais` e sem linha em
-  `equipe.conta`, insere a linha a partir da versão vigente (mesma regra da DAS2.1). Idempotente (`WHERE NOT EXISTS`).
+  existe, **insere só quando `nome_legal`, `documento` e `email_fiscal` da versão gravada estão TODOS preenchidos**, com
+  `criado_em`/`atualizado_em` = `p_momento`. Ficha incompleta não cria conta (conta com `''` seria lida como dado real:
+  a aprovação só faz UPDATE de conta existente e manteria o e-mail vazio; a trava D6 compararia o documento vazio; o aviso
+  ao responsável iria para `''`); a aprovação continua criando a conta como hoje. Mesma assinatura, mesmo dono, mesmas concessões.
+- **DAS2.2 — Backfill na V56**: para cada cliente com versão vigente em `equipe.dados_cadastrais` **com os três campos
+  preenchidos** e sem linha em `equipe.conta`, insere a linha a partir da versão vigente. Versão incompleta não cria.
+  Idempotente (`WHERE NOT EXISTS`).
 - **DAS2.3 — Sem mudança em Java nem no contrato da API.** `BaseDaLigacao` continua exigindo razão social, documento e
   e-mail preenchidos.
 - **DAS2.5 — Nome do item do checkout** (achado no sandbox: 400 `invalid_object`, "o campo name só pode conter no máximo 30 caracteres"): `CheckoutDoAsaas` manda só o nome do plano cortado em 30 pontos de código em `items[].name`; "Deu Retorno" vai no `description`. O `AsaasFalso` passa a recusar `items[].name` acima de 30.
@@ -41,8 +44,10 @@ para que a ligação no Asaas funcione igual nos dois caminhos.
   não apaga o que a conta tem), sem linha duplicada.
 - **CAAS2.3** Depois de CAAS2.1, gerar o link do cartão (checkout) e ligar no Asaas não recusam mais com
   `dados_de_cobranca` (com o `AsaasFalso`).
-- **CAAS2.4** O backfill da V56 cria a linha para o cliente com dados vigentes e sem conta, e não toca quem já tem.
+- **CAAS2.4** O backfill da V56 cria a linha para o cliente com dados vigentes completos e sem conta, e não toca quem já tem nem cria para versão incompleta.
 - **CAAS2.5** `atualizar-java.sh` e o teste de "sem volta" aceitam a V56.
+- **CAAS2.7** Pendente que grava ficha parcial (sem e-mail fiscal): nenhuma conta é criada; a aprovação, com o e-mail do formulário, deixa a conta com esse e-mail.
+- **CAAS2.8** Cliente sem conta, com baixa manual `pago`, grava ficha sem documento (nenhuma conta) e depois informa o documento pela 1ª vez: não é `bloqueada`.
 - **CAAS2.6** O checkout manda `items[].name` com no máximo 30 caracteres para qualquer nome de plano (o `AsaasFalso` recusa acima de 30, como o sandbox).
 
 ## Testes exigidos

@@ -45,20 +45,23 @@ BEGIN
   UPDATE equipe.conta SET razao_social = coalesce(nullif(v_novo.nome_legal, ''), razao_social), documento = coalesce(nullif(v_novo.documento, ''), documento),
       email_cobranca = coalesce(nullif(v_novo.email_fiscal, ''), email_cobranca), atualizado_em = p_momento
     WHERE cliente_id = p_cliente;
-  -- AS2 (DAS2.1): o cliente criado pela equipe não tem linha em equipe.conta (só a aprovação a criava); sem ela a ligação no Asaas recusava para sempre. Vazio vira '' (a coluna é NOT NULL)
-  IF NOT FOUND THEN
+  -- AS2 (DAS2.1): o cliente criado pela equipe não tem linha em equipe.conta (só a aprovação a criava); sem ela a ligação no Asaas recusava para sempre.
+  -- Só nasce com razão social, documento e e-mail TODOS preenchidos: conta com '' seria lida como dado real (a aprovação só atualiza a conta que existe, a trava D6 compara o documento
+  -- vazio, o aviso mandaria para ''). Ficha incompleta não cria; a aprovação continua criando como antes
+  IF NOT FOUND AND coalesce(v_novo.nome_legal, '') <> '' AND coalesce(v_novo.documento, '') <> '' AND coalesce(v_novo.email_fiscal, '') <> '' THEN
     INSERT INTO equipe.conta (cliente_id, razao_social, documento, email_cobranca, criado_em, atualizado_em)
-      VALUES (p_cliente, coalesce(v_novo.nome_legal, ''), coalesce(v_novo.documento, ''), coalesce(v_novo.email_fiscal, ''), p_momento, p_momento);
+      VALUES (p_cliente, v_novo.nome_legal, v_novo.documento, v_novo.email_fiscal, p_momento, p_momento);
   END IF;
   RETURN jsonb_build_object('resultado', 'gravada', 'versao', v_versao);
 END
 $$;
 
--- DAS2.2: o backfill, idempotente. A camada da equipe abre só nesta transação (o RLS forçado vale para o dono), como na carga inicial da V33
+-- DAS2.2: o backfill, idempotente e só da versão vigente completa (os três preenchidos). A camada da equipe abre só nesta transação (o RLS forçado vale para o dono), como na carga inicial da V33
 SELECT set_config('app.camada', 'equipe', true);
 INSERT INTO equipe.conta (cliente_id, razao_social, documento, email_cobranca, criado_em, atualizado_em)
-  SELECT d.cliente_id, coalesce(d.nome_legal, ''), coalesce(d.documento, ''), coalesce(d.email_fiscal, ''), now(), now()
+  SELECT d.cliente_id, d.nome_legal, d.documento, d.email_fiscal, now(), now()
     FROM equipe.dados_cadastrais d
     WHERE d.versao = (SELECT max(v.versao) FROM equipe.dados_cadastrais v WHERE v.cliente_id = d.cliente_id)
+      AND coalesce(d.nome_legal, '') <> '' AND coalesce(d.documento, '') <> '' AND coalesce(d.email_fiscal, '') <> ''
       AND NOT EXISTS (SELECT 1 FROM equipe.conta c WHERE c.cliente_id = d.cliente_id);
 SELECT set_config('app.camada', '', true);

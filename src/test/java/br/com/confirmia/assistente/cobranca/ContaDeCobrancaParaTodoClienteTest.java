@@ -86,4 +86,29 @@ class ContaDeCobrancaParaTodoClienteTest extends BaseDaCobranca {
 		assertThat(nome.codePointCount(0, nome.length())).isLessThanOrEqualTo(30);
 		assertThat(comprido).startsWith(nome);
 	}
+
+	@Test
+	void caas2_1_ficha_incompleta_nao_cria_conta_e_a_completa_depois_cria() {
+		var c = criarCliente("Clínica F", "f@exemplo.com.br");
+		var r = enviar("PUT", dados(c.clienteId()), tokenDaEquipe(), json("nome_legal", "Clínica F Ltda", "documento", "11222333000181"));
+		assertThat(status(r)).as(texto(r)).isEqualTo(200);
+		assertThat(contas(c.clienteId())).as("sem e-mail fiscal, sem conta").isZero();
+		gravarDados(c.clienteId(), "Clínica F Ltda");
+		assertThat(contas(c.clienteId())).isEqualTo(1);
+	}
+
+	@Test
+	void caas2_8_sem_conta_e_com_baixa_manual_paga_informar_o_documento_pela_primeira_vez_nao_bloqueia() {
+		var c = criarCliente("Clínica G", "g@exemplo.com.br");
+		liberarDaTrocaDeSenha(c);
+		String t = tokenDoUsuarioNoCliente(c.usuarioId());
+		long assinatura = assinar(c.clienteId(), "2026-12-05");
+		naCamada(j -> j.sql("INSERT INTO equipe.pagamento (assinatura_id, cliente_id, valor_centavos, forma, estado, vencimento, pago_em, criado_em) "
+				+ "VALUES (?, ?, 100, 'pix', 'pago', date '2026-11-20', now(), now())").params(assinatura, c.clienteId()).update());
+		var sem = enviar("PUT", "/api/conta/dados-cadastrais", t, json("nome_legal", "Clínica G Ltda"));
+		assertThat(status(sem)).as(texto(sem)).isEqualTo(200);
+		assertThat(contas(c.clienteId())).as("ficha sem documento não cria conta").isZero();
+		var com = enviar("PUT", "/api/conta/dados-cadastrais", t, json("tipo_pessoa", "juridica", "documento", "11222333000181"));
+		assertThat(status(com)).as("1ª vez do documento não é troca: " + texto(com)).isEqualTo(200);
+	}
 }
