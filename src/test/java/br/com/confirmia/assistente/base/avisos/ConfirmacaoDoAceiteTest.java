@@ -57,8 +57,8 @@ class ConfirmacaoDoAceiteTest extends BaseDosAvisos {
 		assertThat(email.para()).isEqualTo("ana@clinica.exemplo.test");
 		long primeiro = contar("SELECT min(id) FROM aceite");
 		assertThat(email.chaveDeIdempotencia()).isEqualTo("aceite:" + primeiro);
-		assertThat(email.texto()).contains("Termos de uso, versão 3").contains("Política de privacidade, versão 4")
-				.contains("https://app.deuretorno.com.br/api/conta/termos/termos-de-uso/3")
+		assertThat(email.texto()).contains("Termos de uso, versão 4").contains("Política de privacidade, versão 4")
+				.contains("https://app.deuretorno.com.br/api/conta/termos/termos-de-uso/4")
 				.contains("https://app.deuretorno.com.br/api/conta/termos/privacidade/4");
 		assertThat(email.html()).contains("/api/conta/termos/privacidade/4");
 	}
@@ -67,13 +67,13 @@ class ConfirmacaoDoAceiteTest extends BaseDosAvisos {
 	void caj11_o_aceite_pelo_painel_confirma_ao_responsavel_que_aceitou() {
 		var a = clienteComResponsavel("resp@clinica.exemplo.test");
 		var r = enviar("POST", "/api/conta/aceites", tokenDoUsuarioNoCliente(a.usuarioId()),
-				json("documentos", List.of(Map.of("documento", "termo-do-teste", "versao", "3"), Map.of("documento", "contrato-de-servico", "versao", "3"))));
+				json("documentos", List.of(Map.of("documento", "termo-do-teste", "versao", "4"), Map.of("documento", "contrato-de-servico", "versao", "4"))));
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
 
 		esperarConfirmacoes(1);
 		var email = confirmacoes().getFirst();
 		assertThat(email.para()).isEqualTo("resp@clinica.exemplo.test");
-		assertThat(email.texto()).contains("Termo do teste, versão 3").contains("Contrato de serviço, versão 3").contains("/api/conta/termos/termo-do-teste/3");
+		assertThat(email.texto()).contains("Termo do teste, versão 4").contains("Contrato de serviço, versão 4").contains("/api/conta/termos/termo-do-teste/4");
 		assertThat(email.chaveDeIdempotencia()).isEqualTo("aceite:" + escalarNoCliente(a.clienteId(), Long.class, "SELECT min(id) FROM aceite"));
 	}
 
@@ -95,7 +95,7 @@ class ConfirmacaoDoAceiteTest extends BaseDosAvisos {
 	void caj13_aceitar_de_novo_o_que_ja_foi_aceito_nao_envia_nada() throws Exception {
 		var a = clienteComResponsavel("resp@clinica.exemplo.test");
 		String token = tokenDoUsuarioNoCliente(a.usuarioId());
-		String corpo = json("documentos", List.of(Map.of("documento", "termo-do-teste", "versao", "3")));
+		String corpo = json("documentos", List.of(Map.of("documento", "termo-do-teste", "versao", "4")));
 		assertThat(status(enviar("POST", "/api/conta/aceites", token, corpo))).isEqualTo(201);
 		esperarConfirmacoes(1);
 
@@ -110,7 +110,7 @@ class ConfirmacaoDoAceiteTest extends BaseDosAvisos {
 		var a = clienteComResponsavel("resp@clinica.exemplo.test");
 		carteiro.falhar();
 		var r = enviar("POST", "/api/conta/aceites", tokenDoUsuarioNoCliente(a.usuarioId()),
-				json("documentos", List.of(Map.of("documento", "termo-do-teste", "versao", "3"))));
+				json("documentos", List.of(Map.of("documento", "termo-do-teste", "versao", "4"))));
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
 		assertThat(corpo(r).get("ok").asBoolean()).isTrue();
 		assertThat(escalarNoCliente(a.clienteId(), Long.class, "SELECT count(*) FROM aceite")).isEqualTo(1);
@@ -120,7 +120,7 @@ class ConfirmacaoDoAceiteTest extends BaseDosAvisos {
 		carteiro.zerar();
 		carteiro.desligar();
 		r = enviar("POST", "/api/conta/aceites", tokenDoUsuarioNoCliente(a.usuarioId()),
-				json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "3"))));
+				json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "4"))));
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
 		assertThat(escalarNoCliente(a.clienteId(), Long.class, "SELECT count(*) FROM aceite")).isEqualTo(2);
 		garantirQueNaoSai();
@@ -130,7 +130,7 @@ class ConfirmacaoDoAceiteTest extends BaseDosAvisos {
 	void caj16_o_link_do_email_abre_sem_sessao_e_o_texto_tem_o_sha256_do_manifesto() throws Exception {
 		var a = clienteComResponsavel("resp@clinica.exemplo.test");
 		enviar("POST", "/api/conta/aceites", tokenDoUsuarioNoCliente(a.usuarioId()),
-				json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "3"))));
+				json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "4"))));
 		esperarConfirmacoes(1);
 		String link = confirmacoes().getFirst().texto().lines().filter(l -> l.contains("http")).findFirst().orElseThrow();
 		String caminho = link.substring(link.indexOf("/api/"));
