@@ -328,8 +328,19 @@ public final class AsaasFalso implements AutoCloseable {
 		catch (IOException ioDaResposta) {
 			// o cliente já foi embora (prazo estourado): nada a fazer
 		}
+		catch (RecusaDoObjeto recusa) {
+			responder(troca, 400, "{\"errors\":[{\"code\":\"invalid_object\",\"description\":\"" + recusa.getMessage() + "\"}]}");
+		}
 		catch (RuntimeException erro) {
 			responder(troca, 400, "{\"errors\":[{\"code\":\"invalid_action\",\"description\":\"" + erro.getClass().getSimpleName() + "\"}]}");
+		}
+	}
+
+	/** O 400 {@code invalid_object} do Asaas real (campo inválido no corpo). */
+	private static final class RecusaDoObjeto extends RuntimeException {
+
+		RecusaDoObjeto(String descricao) {
+			super(descricao);
 		}
 	}
 
@@ -404,6 +415,13 @@ public final class AsaasFalso implements AutoCloseable {
 				var novo = new LinkedHashMap<String, Object>(JSON.readValue(corpo, Map.class));
 				if (novo.get("customer") != null && !clientes.containsKey(novo.get("customer"))) {
 					throw new IllegalArgumentException("cliente");
+				}
+				if (novo.get("items") instanceof List<?> itens) {
+					for (Object item : itens) {
+						if (item instanceof Map<?, ?> m && m.get("name") instanceof String nome && nome.codePointCount(0, nome.length()) > 30) {
+							throw new RecusaDoObjeto("O campo name só pode conter no máximo 30 caracteres.");
+						}
+					}
 				}
 				String id = "chk_teste_" + sequencia.incrementAndGet();
 				novo.put("id", id);

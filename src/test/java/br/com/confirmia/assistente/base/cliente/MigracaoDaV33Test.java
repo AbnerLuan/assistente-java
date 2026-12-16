@@ -141,7 +141,7 @@ class MigracaoDaV33Test {
 				.contains("\"gravada\"");
 		assertThat(um(s, "SELECT razao_social || '|' || documento || '|' || email_cobranca FROM equipe.conta WHERE cliente_id = 2"))
 				.isEqualTo("B Serviços S.A.|99887766000155|nota@b.example");
-		// cliente sem conta: grava a versão e não cria conta
+		// cliente sem conta: grava a versão e não cria conta (ficha incompleta; a V56/AS2 só cria com razão social, documento e e-mail)
 		assertThat(um(banco.comoAppDoCliente(3), "SELECT equipe.gravar_dados_cadastrais(3, '{\"cidade\":\"C\"}'::jsonb, 1, 'cliente', 30, now())::text"))
 				.contains("\"gravada\"");
 		assertThat(um(s, "SELECT count(*) FROM equipe.conta WHERE cliente_id = 3")).isEqualTo("0");
