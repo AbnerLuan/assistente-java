@@ -591,6 +591,13 @@ export const routes: Routes = [
         loadComponent: () => import('./equipe/fila-de-cadastros.page').then((m) => m.FilaDeCadastrosPage),
       },
       {
+        // Spec LD, LD4: os leads do site (só a equipe; o servidor responde 403 "master" aos demais)
+        path: 'equipe/leads',
+        title: 'Leads do site',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/leads/leads.page').then((m) => m.LeadsPage),
+      },
+      {
         path: 'equipe/cadastros/:id',
         title: 'Ficha do cadastro',
         data: exige({ master: true }),
