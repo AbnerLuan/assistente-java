@@ -15,17 +15,20 @@ código; o log diz o que o Asaas recusou; um estorno parcelado gera um aviso só
 ## Decisões
 - **DAS3.1 — Telefone obrigatório antes de chamar o Asaas, só no checkout do cartão.** `CheckoutDoAsaas` confere, depois
   de `BaseDaLigacao.ler` e antes de qualquer POST, que a versão vigente dos dados cadastrais tem `responsavel_telefone`
-  com pelo menos 10 dígitos; senão `422 telefone_obrigatorio`. Nada é criado no Asaas (nem o customer). A ligação do
+  com 10 ou 11 dígitos depois da normalização da DAS3.3; senão `422 telefone_obrigatorio`. Nada é criado no Asaas (nem o customer). A ligação do
   anual e a de boleto/PIX não mudam (o Asaas não pediu telefone nelas).
 - **DAS3.2 — Customer que já existe sem telefone.** Se o customer do Asaas já existe (ligado ou achado por
   `dr-cliente-<id>`), antes do checkout o sistema manda o `mobilePhone` da versão vigente pelo mesmo caminho de
-  `DadosNoAsaas` (update do customer). Falha nesse update = `502 asaas_indisponivel` e nenhum checkout. Assim os clientes
+  `DadosNoAsaas` (update do customer), sob a mesma trava por cliente dos envios da versão e relendo o telefone da versão
+  vigente sob a trava (uma versão salva entre a leitura e o envio nunca é sobrescrita pelo telefone velho). Falha nesse update = `502 asaas_indisponivel` e nenhum checkout. Assim os clientes
   criados antes da AS3 (como o 6) passam a gerar o link depois de preencher o telefone.
 - **DAS3.3 — O telefone vai só com dígitos** (`mobilePhone` sem máscara, sem `+55`): o que o Asaas aceita para celular
-  brasileiro.
+  brasileiro. Uma normalização só (`DadosNoAsaas.normalizarTelefone`), usada pelo corpo do cliente e pelo update: só
+  dígitos; com 12 ou 13 dígitos começando em 55, tira o 55; vale com 10 ou 11 dígitos.
 - **DAS3.4 — Contrato estável: a API continua devolvendo o código em `detail`.** As frases moram no painel: um mapa
-  único `mensagens-da-cobranca.ts` (código → frase) usado pela tela da equipe e pela do cliente. Código desconhecido
-  mostra "Não foi possível concluir. Tente de novo em instantes." (nunca o código). Códigos mapeados:
+  único `mensagens-da-cobranca.ts` (código → frase) usado só nas ações do Asaas: "Ligar no Asaas" e "Gerar link do cartão"
+  da equipe e "Cadastrar cartão" do cliente (as demais ações da equipe seguem mostrando o `detail` como antes). Qualquer
+  outro `detail` em texto (maiúsculas, hífen, ponto, `__proto__`, frase) mostra "Não foi possível concluir. Tente de novo em instantes." (nunca o código). Códigos mapeados:
   `dados_de_cobranca`, `telefone_obrigatorio`, `asaas_indisponivel`, `ligacao_em_curso`, `assinatura_cancelada`,
   `nao_e_mensal`, `ja_ligada`, `assinatura_sem_preco`, `nao_ligado`. Para a equipe, `dados_de_cobranca` e
   `telefone_obrigatorio` dizem qual campo preencher na ficha; para o cliente, dizem para falar com o suporte.
@@ -33,8 +36,10 @@ código; o log diz o que o Asaas recusou; um estorno parcelado gera um aviso só
   e cliente), sem mudar formato.
 - **DAS3.5 — Log do 400 com a descrição mascarada.** `ClienteDoAsaas` passa a logar, junto dos códigos, a
   `errors[].description` com: antes de tudo, cada valor de texto do corpo enviado nessa chamada (3 ou mais caracteres, sem
-  diferenciar maiúsculas; nome, documento, e-mail, telefone, endereço, referências, itens) trocado por `***`; depois, sequências de 3 ou mais dígitos trocadas por `***`, endereços de e-mail trocados por
-  `***@***`, cortada em 200 caracteres por erro. A mensagem da `FalhaNoAsaas` continua sem descrição (só o log).
+  diferenciar maiúsculas; nome, documento, e-mail, telefone, endereço, referências, itens) trocado por `***`; sem diferenciar acentos nos dois lados (`Clinica` casa com `Clínica`); depois, endereços de e-mail trocados por `***@***`,
+  sequências de 3 ou mais dígitos por `***` e toda palavra que começa com maiúscula e não abre a frase (início ou depois
+  de `. ! ?`) por `***` (cobre nome e endereço guardados no Asaas que o 400 cita só pelo id); cortada em 200
+  caracteres por erro, sem partir um par substituto. A mensagem da `FalhaNoAsaas` continua sem descrição (só o log).
 - **DAS3.6 — Um aviso por parcelamento.** Quando a cobrança estornada/contestada pertence a um parcelamento
   (`installment` no pagamento do Asaas), a chave do aviso passa a ser `<estado>:parcelamento:<installment>` e o texto
   fala do parcelamento; as outras parcelas do mesmo parcelamento caem na mesma chave e não geram outro e-mail. Sem
