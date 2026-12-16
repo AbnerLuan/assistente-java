@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DadosCadastraisDaEquipe } from '../core/api';
 import { mensagemErro } from '../shared/erro';
+import { mensagemDaCobranca } from '../shared/mensagens-da-cobranca';
 import { CobrancaDaEquipeService, FichaDaCobranca, PlanoDaEquipe, dia, nomeDaPeriodicidade, reais } from './cobranca.service';
 import { ConfirmacaoComMotivo } from './confirmacao-com-motivo';
 import { centavosDeReais, reaisDeCentavos } from './dinheiro';
@@ -414,7 +415,7 @@ export class CobrancaDoClientePage {
       },
       error: (e: unknown) => {
         this.ok.set('');
-        this.erro.set(mensagemErro(e, 'A ação não foi feita.'));
+        this.erro.set(mensagemDaCobranca(e, 'equipe', 'A ação não foi feita.'));
       },
     });
   }
@@ -430,7 +431,7 @@ export class CobrancaDoClientePage {
       },
       error: (e: unknown) => {
         this.ok.set('');
-        this.erro.set(mensagemErro(e, 'Não foi possível gerar o link do cartão.'));
+        this.erro.set(mensagemDaCobranca(e, 'equipe', 'Não foi possível gerar o link do cartão.'));
       },
     });
   }

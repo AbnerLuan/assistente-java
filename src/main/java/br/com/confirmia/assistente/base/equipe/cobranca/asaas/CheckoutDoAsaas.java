@@ -51,12 +51,13 @@ public class CheckoutDoAsaas {
 	private final BaseDaLigacao base;
 	private final AvisosDaCobranca avisos;
 	private final DoAsaas doAsaas;
+	private final DadosNoAsaas dadosNoAsaas;
 	private final Clock relogio;
 	private final String retorno;
 
 	CheckoutDoAsaas(ClienteDoAsaas asaas, RepositorioDaCobranca repositorio, RepositorioDoAsaas repositorioDoAsaas, Cobranca cobranca,
 			AplicadorDePagamentos aplicador,
-			BaseDaLigacao base, AvisosDaCobranca avisos, DoAsaas doAsaas, Clock relogio,
+			BaseDaLigacao base, AvisosDaCobranca avisos, DoAsaas doAsaas, DadosNoAsaas dadosNoAsaas, Clock relogio,
 			@Value("${assistente.conta.endereco-publico:https://app.deuretorno.com.br}") String endereco) {
 		this.asaas = asaas;
 		this.repositorio = repositorio;
@@ -66,13 +67,15 @@ public class CheckoutDoAsaas {
 		this.base = base;
 		this.avisos = avisos;
 		this.doAsaas = doAsaas;
+		this.dadosNoAsaas = dadosNoAsaas;
 		this.relogio = relogio;
 		this.retorno = endereco.strip().replaceAll("/+$", "") + "/plano";
 	}
 
-	/** O link para cadastrar o cartão: o mesmo enquanto vale, outro depois que vence (DAS.3). Erros: 404 sem assinatura, 409 {@code assinatura_cancelada}/{@code nao_e_mensal}/{@code ja_ligada}, 422 {@code dados_de_cobranca}. */
+	/** O link para cadastrar o cartão: o mesmo enquanto vale, outro depois que vence (DAS.3). Erros: 404 sem assinatura, 409 {@code assinatura_cancelada}/{@code nao_e_mensal}/{@code ja_ligada}, 422 {@code dados_de_cobranca}/{@code telefone_obrigatorio}. */
 	public Link gerar(long clienteId) {
 		var inicial = base.ler(clienteId, CheckoutDoAsaas::conferir);
+		telefoneDoResponsavel(inicial);
 		long assinaturaId = inicial.assinaturaId();
 		var vigente = vigente(assinaturaId);
 		if (vigente.isPresent()) {
@@ -84,6 +87,15 @@ public class CheckoutDoAsaas {
 			var jaGerado = vigente(assinaturaId);
 			return jaGerado.isPresent() ? jaGerado.get() : criar(clienteId, lida, assinaturaId);
 		});
+	}
+
+	/** DAS3.1: o Asaas recusa o checkout do cartão sem o celular do cliente; sem ele (ou com menos de 10 dígitos) nada vai ao Asaas. */
+	private static String telefoneDoResponsavel(BaseDaLigacao.Leitura lida) {
+		String telefone = DadosNoAsaas.telefoneValido(lida.versao());
+		if (telefone == null) {
+			throw new ErroHttp(422, "telefone_obrigatorio");
+		}
+		return telefone;
 	}
 
 	private java.util.Optional<Link> vigente(long assinaturaId) {
@@ -157,7 +169,13 @@ public class CheckoutDoAsaas {
 
 	private Link criar(long clienteId, BaseDaLigacao.Leitura lida, long assinaturaId) {
 		try {
-			String asaasCliente = base.garantirCliente(clienteId, lida);
+			telefoneDoResponsavel(lida);
+			var garantido = base.garantir(clienteId, lida);
+			String asaasCliente = garantido.id();
+			if (!garantido.criadoAgora()) {
+				// DAS3.2: o cliente que já existia pode ter nascido sem celular; falha aqui = 502 e nenhum checkout
+				dadosNoAsaas.enviarTelefone(clienteId, asaasCliente);
+			}
 			var primeiro = base.primeiroVencimento(lida.fatos());
 			Long valor = lida.fatos().valorDoVencimentoSemCortesia(primeiro);
 			if (valor == null) {

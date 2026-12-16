@@ -47,12 +47,73 @@ public class DadosNoAsaas {
 		corpo.put("cpfCnpj", primeiro(versao == null ? null : versao.get("documento"), conta.documento()).replaceAll("[^0-9A-Za-z]", ""));
 		corpo.put("email", primeiro(versao == null ? null : versao.get("email_fiscal"), conta.emailCobranca()));
 		if (versao != null) {
-			colocar(corpo, "mobilePhone", versao.get("responsavel_telefone"));
+			colocarTelefone(corpo, normalizarTelefone(versao.get("responsavel_telefone")));
 			colocar(corpo, "postalCode", versao.get("cep"));
 			colocar(corpo, "addressNumber", versao.get("numero"));
 			colocar(corpo, "addressComplement", versao.get("complemento"));
 		}
 		return corpo;
+	}
+
+	/**
+	 * O celular como o Asaas aceita (DAS3.3), normalizado num lugar só: só dígitos ASCII, sem máscara; com 12 ou 13 dígitos começando em 55, sem o código do país. {@code null} se não sobrar
+	 * nenhum dígito. Não diz se vale: veja {@link #telefoneValido}.
+	 */
+	static @Nullable String normalizarTelefone(@Nullable String telefone) {
+		if (telefone == null) {
+			return null;
+		}
+		String digitos = telefone.replaceAll("[^0-9]", "");
+		if ((digitos.length() == 12 || digitos.length() == 13) && digitos.startsWith("55")) {
+			digitos = digitos.substring(2);
+		}
+		return digitos.isEmpty() ? null : digitos;
+	}
+
+	/** O telefone do responsável na versão, normalizado, quando tem 10 ou 11 dígitos (DDD + número); senão {@code null}. */
+	static @Nullable String telefoneValido(@Nullable Map<String, @Nullable String> versao) {
+		String digitos = versao == null ? null : normalizarTelefone(versao.get("responsavel_telefone"));
+		return digitos != null && (digitos.length() == 10 || digitos.length() == 11) ? digitos : null;
+	}
+
+	/**
+	 * Só o celular no cliente do Asaas que já existe (DAS3.2), o que o checkout do cartão exige. Roda sob a mesma trava por cliente dos envios da versão e relê o telefone da versão vigente
+	 * sob a trava (uma versão salva entre a leitura do checkout e este envio nunca é sobrescrita pelo telefone velho). {@code 422 telefone_obrigatorio} se a vigente não tem telefone válido;
+	 * {@code 502 asaas_indisponivel} se o Asaas falhar.
+	 */
+	void enviarTelefone(long clienteId, String asaasClienteId) {
+		var trava = travas.computeIfAbsent(clienteId, id -> new java.util.concurrent.locks.ReentrantLock());
+		trava.lock();
+		try {
+			String telefone = ContextoDoCliente.naCamadaDaEquipe(() -> {
+				var vigente = dados.vigente(clienteId);
+				return telefoneValido(vigente == null ? null : vigente.dados());
+			});
+			if (telefone == null) {
+				throw new ErroHttp(422, "telefone_obrigatorio");
+			}
+			try {
+				asaas.atualizarCliente(asaasClienteId, Map.of(chaveDoTelefone(telefone), telefone));
+			}
+			catch (FalhaNoAsaas falha) {
+				LOG.warn("O telefone do cliente {} não foi ao Asaas antes do checkout (status {})", clienteId, falha.status());
+				throw new ErroHttp(502, "asaas_indisponivel");
+			}
+		}
+		finally {
+			trava.unlock();
+		}
+	}
+
+	/** DAS3.3: 11 dígitos (9 depois do DDD) são celular ({@code mobilePhone}); 10 dígitos são fixo ({@code phone}). */
+	static String chaveDoTelefone(String digitos) {
+		return digitos.length() == 11 ? "mobilePhone" : "phone";
+	}
+
+	private static void colocarTelefone(Map<String, Object> corpo, @Nullable String digitos) {
+		if (digitos != null) {
+			corpo.put(chaveDoTelefone(digitos), digitos);
+		}
 	}
 
 	private static void colocar(Map<String, Object> corpo, String chave, @Nullable String valor) {

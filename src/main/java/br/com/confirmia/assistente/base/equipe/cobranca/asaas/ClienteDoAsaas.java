@@ -41,6 +41,7 @@ public class ClienteDoAsaas {
 	private static final Logger LOG = LoggerFactory.getLogger("assistente");
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 	private static final int PAGINA = 100;
+	private static final int LIMITE_DA_DESCRICAO = 200;
 	private static final int PAGINAS_NO_MAXIMO = 50;
 
 	private final ConfigDoAsaas config;
@@ -94,7 +95,7 @@ public class ClienteDoAsaas {
 		if (status == 429 || status >= 500) {
 			throw new FalhaNoAsaas("O Asaas respondeu " + status, status, true);
 		}
-		LOG.error("Asaas recusou o pedido {} {} ({}): códigos {}", metodo, rotulo(caminho), status, codigos(texto));
+		LOG.error("Asaas recusou o pedido {} {} ({}): códigos {}; descrições {}", metodo, rotulo(caminho), status, codigos(texto), descricoes(texto, corpo));
 		throw new FalhaNoAsaas("O Asaas recusou o pedido (" + status + ")", status, false);
 	}
 
@@ -104,7 +105,139 @@ public class ClienteDoAsaas {
 		return (q < 0 ? caminho : caminho.substring(0, q)).replaceAll("/[A-Za-z]{2,5}_[A-Za-z0-9]+", "/{id}");
 	}
 
-	/** Os códigos de erro do Asaas ({@code errors[].code}); nunca a descrição, que pode ecoar dado do cliente. */
+	/**
+	 * As descrições de erro do Asaas ({@code errors[].description}) para o log (DAS3.5), mascaradas porque podem ecoar dado do cliente, até de um cliente citado só pelo id (nome e endereço
+	 * guardados no Asaas). Em ordem: (1) cada valor de texto do corpo enviado (3 ou mais caracteres) vira {@code ***}, sem diferenciar maiúsculas nem acentos; (2) e-mail vira
+	 * {@code ***@***}; (3) sequência de 3 ou mais dígitos vira {@code ***}; (4) toda palavra que começa com letra maiúscula, inclusive a primeira da frase, exceto as palavras comuns das mensagens do Asaas ({@link #PALAVRAS_COMUNS}); frase = início da descrição ou depois de
+	 * {@code . ! ?}) vira {@code ***}; (5) corte em no máximo 200 caracteres por erro, sem partir um par substituto. Nunca vão para a {@link FalhaNoAsaas}.
+	 */
+	static List<String> descricoes(String texto, @Nullable Map<String, Object> corpo) {
+		var valores = new ArrayList<String>();
+		coletarTextos(corpo, valores);
+		// os mais longos primeiro: o nome inteiro some antes de um pedaço dele
+		valores.sort((a, b) -> Integer.compare(b.length(), a.length()));
+		var lista = new ArrayList<String>();
+		try {
+			JsonNode erros = JSON.readTree(texto).get("errors");
+			if (erros != null && erros.isArray()) {
+				for (JsonNode e : erros) {
+					JsonNode descricao = e.get("description");
+					if (descricao != null && descricao.isString()) {
+						String mascarada = descricao.asString();
+						for (String valor : valores) {
+							mascarada = trocarSemAcento(mascarada, valor);
+						}
+						mascarada = mascarada.replaceAll("[^\\s@]+@[^\\s@]+", "***@***").replaceAll("\\d{3,}", "***");
+						mascarada = trocarMaiusculas(mascarada);
+						lista.add(cortar(mascarada, LIMITE_DA_DESCRICAO));
+					}
+				}
+			}
+		}
+		catch (RuntimeException naoEJson) {
+			// sem descrições
+		}
+		return lista;
+	}
+
+	/** Corta em no máximo {@code limite} caracteres, nunca no meio de um par substituto (o ponto de código que cruzaria o limite sai inteiro). */
+	private static String cortar(String texto, int limite) {
+		if (texto.length() <= limite) {
+			return texto;
+		}
+		int fim = limite;
+		if (Character.isHighSurrogate(texto.charAt(fim - 1)) && Character.isLowSurrogate(texto.charAt(fim))) {
+			fim--;
+		}
+		return texto.substring(0, fim);
+	}
+
+	/** As palavras que abrem as mensagens do Asaas e não são dado do cliente; só valem no início de uma frase. "Rua", "Avenida" e nomes ficam de fora de propósito. */
+	private static final java.util.Set<String> PALAVRAS_COMUNS = java.util.Set.of("o", "a", "os", "as", "não", "já", "é", "este", "esta", "campo", "cliente",
+			"cobrança", "valor",
+			"informe", "para", "data", "ocorreu", "erro", "assinatura", "checkout", "telefone");
+
+	private static final java.util.regex.Pattern MARCAS = java.util.regex.Pattern.compile("\\p{M}+");
+	private static final java.util.regex.Pattern PALAVRA_MAIUSCULA = java.util.regex.Pattern
+			.compile("(?<![\\p{L}\\p{M}\\p{N}-])\\p{Lu}[\\p{L}\\p{M}\\p{N}]*(?:-[\\p{L}\\p{M}\\p{N}]+)*");
+
+	/** Troca por {@code ***} cada ocorrência de {@code valor} em {@code texto}, sem diferenciar maiúsculas nem acentos; o resto do texto fica como está (acentos inclusive). */
+	static String trocarSemAcento(String texto, String valor) {
+		String alvo = MARCAS.matcher(java.text.Normalizer.normalize(valor, java.text.Normalizer.Form.NFD)).replaceAll("");
+		if (alvo.isBlank()) {
+			return texto;
+		}
+		// o texto sem marcas, com o início e o fim de cada caractere dele no texto original
+		var plano = new StringBuilder();
+		var inicios = new ArrayList<Integer>();
+		var fins = new ArrayList<Integer>();
+		for (int i = 0; i < texto.length();) {
+			int cp = texto.codePointAt(i);
+			int proximo = i + Character.charCount(cp);
+			String semMarcas = MARCAS.matcher(java.text.Normalizer.normalize(texto.substring(i, proximo), java.text.Normalizer.Form.NFD)).replaceAll("");
+			for (int k = 0; k < semMarcas.length(); k++) {
+				plano.append(semMarcas.charAt(k));
+				inicios.add(i);
+				fins.add(proximo);
+			}
+			i = proximo;
+		}
+		// marcas combinantes soltas depois de uma letra (já decomposta no texto) ficam de fora do plano: estendem o fim do caractere anterior
+		var achados = java.util.regex.Pattern
+				.compile(java.util.regex.Pattern.quote(alvo), java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.UNICODE_CASE)
+				.matcher(plano);
+		var resultado = new StringBuilder();
+		int copiado = 0;
+		while (achados.find()) {
+			int de = inicios.get(achados.start());
+			int ate = fins.get(achados.end() - 1);
+			if (de < copiado) {
+				continue;
+			}
+			// marcas combinantes que seguem o último caractere pertencem a ele
+			while (ate < texto.length() && Character.getType(texto.codePointAt(ate)) == Character.NON_SPACING_MARK) {
+				ate += Character.charCount(texto.codePointAt(ate));
+			}
+			resultado.append(texto, copiado, de).append("***");
+			copiado = ate;
+		}
+		return resultado.append(texto, copiado, texto.length()).toString();
+	}
+
+	/** Troca por {@code ***} a palavra que começa com maiúscula, salvo as palavras comuns que abrem uma frase (início do texto ou depois de {@code . ! ?}). */
+	static String trocarMaiusculas(String texto) {
+		var achados = PALAVRA_MAIUSCULA.matcher(texto);
+		var resultado = new StringBuilder();
+		int copiado = 0;
+		while (achados.find()) {
+			int p = achados.start() - 1;
+			while (p >= 0 && (Character.isWhitespace(texto.charAt(p)) || "\"'([".indexOf(texto.charAt(p)) >= 0)) {
+				p--;
+			}
+			boolean abreFrase = p < 0 || ".!?".indexOf(texto.charAt(p)) >= 0;
+			if (!abreFrase || !PALAVRAS_COMUNS.contains(achados.group().toLowerCase(java.util.Locale.ROOT))) {
+				resultado.append(texto, copiado, achados.start()).append("***");
+				copiado = achados.end();
+			}
+		}
+		return resultado.append(texto, copiado, texto.length()).toString();
+	}
+
+	private static void coletarTextos(@Nullable Object no, List<String> saida) {
+		if (no instanceof String s) {
+			if (s.strip().length() >= 3) {
+				saida.add(s.strip());
+			}
+		}
+		else if (no instanceof Map<?, ?> m) {
+			m.values().forEach(v -> coletarTextos(v, saida));
+		}
+		else if (no instanceof Iterable<?> i) {
+			i.forEach(v -> coletarTextos(v, saida));
+		}
+	}
+
+	/** Os códigos de erro do Asaas ({@code errors[].code}). */
 	private static List<String> codigos(String texto) {
 		var lista = new ArrayList<String>();
 		try {

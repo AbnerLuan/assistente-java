@@ -117,7 +117,7 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 
 	@Test
 	void caas2_qa_pedidos_em_paralelo_do_checkout_criam_um_so_e_o_resto_recebe_o_mesmo_link_ou_409() throws Exception {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
 		String daEquipe = tokenDaEquipe();
 		String doCliente = tokenDoResponsavel(c);
@@ -143,7 +143,7 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 
 	@Test
 	void caas1_qa_asaas_fora_na_criacao_do_checkout_da_502_nao_grava_link_solta_a_marca_e_a_repeticao_funciona() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
 		String doCliente = tokenDoResponsavel(c);
 		ASAAS.falharAsProximas("POST /checkouts", 10);
@@ -163,7 +163,7 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 
 	@Test
 	void caas1_qa_resposta_invalida_do_checkout_sem_id_ou_com_link_nao_https_da_502_e_nao_grava() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
 		naCamada(j -> j.sql("UPDATE equipe.conta SET asaas_cliente_id = 'cus_teste_fixo' WHERE cliente_id = ?").params(c.clienteId()).update());
 		for (String resposta : List.of("{}", "[]", "{\"id\":\"chk_x\"}", "{\"id\":\"chk_x\",\"link\":\"http://inseguro.example.com/x\"}",
@@ -182,7 +182,7 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 
 	@Test
 	void caas1_qa_marca_de_ligacao_viva_da_409_e_a_vencida_de_processo_que_caiu_nao_trava_para_sempre() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
 		naCamada(j -> j.sql("UPDATE equipe.assinatura SET ligando_desde = ? WHERE id = ?").params(java.time.OffsetDateTime.now(relogio), id).update());
 		var viva = naEquipe("POST", urlDaEquipe(c.clienteId()), null);
@@ -195,7 +195,7 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 
 	@Test
 	void caas1_qa_nome_do_plano_com_unicode_e_valor_com_centavos_vao_certos_ao_asaas() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		assinar(c.clienteId(), "2026-12-05");
 		naCamada(j -> j.sql("UPDATE equipe.plano SET nome = 'Estética ✓ Açaí 日本' WHERE codigo = 'estetica-essencial'").update());
 		naCamada(j -> j.sql("UPDATE equipe.preco_do_plano SET valor_centavos = 29790 WHERE plano_id = 1 AND periodicidade = 'mensal'").update());
@@ -210,7 +210,7 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 
 	@Test
 	void caas3_qa_token_errado_ausente_ou_com_espaco_da_401_e_nada_e_gravado() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
 		assertThat(status(naEquipe("POST", urlDaEquipe(c.clienteId()), null))).isEqualTo(200);
 		String checkout = ASAAS.idsDeCheckouts().getFirst();
@@ -226,7 +226,7 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 
 	@Test
 	void caas3_qa_evento_malformado_ou_sem_subscription_id_sempre_200_nao_liga_nada_e_nao_fica_preso() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
 		assertThat(status(naEquipe("POST", urlDaEquipe(c.clienteId()), null))).isEqualTo(200);
 		String checkout = ASAAS.idsDeCheckouts().getFirst();
@@ -252,7 +252,7 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 
 	@Test
 	void caas3_qa_asaas_fora_no_evento_deixa_recebido_sem_ligar_e_a_conciliacao_liga_depois() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
 		assertThat(status(naEquipe("POST", urlDaEquipe(c.clienteId()), null))).isEqualTo(200);
 		String checkout = ASAAS.idsDeCheckouts().getFirst();
@@ -271,7 +271,7 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 	@Test
 	void caas4_qa_eventos_repetidos_e_a_conciliacao_ao_mesmo_tempo_ligam_uma_vez_so_sem_duplicidade() throws Exception {
 		for (int volta = 0; volta < 3; volta++) {
-			var c = clienteComConta("Clínica " + volta, "q" + volta + "@exemplo.com.br");
+			var c = clienteComContaETelefone("Clínica " + volta, "q" + volta + "@exemplo.com.br");
 			long id = assinar(c.clienteId(), "2026-12-05");
 			assertThat(status(naEquipe("POST", urlDaEquipe(c.clienteId()), null))).isEqualTo(200);
 			String checkout = escalarNaCamada(String.class, "SELECT asaas_checkout_id FROM equipe.assinatura WHERE id = ?", id);
@@ -298,9 +298,9 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 
 	@Test
 	void caas6_qa_usuario_de_outro_cliente_gera_so_o_checkout_do_proprio_cliente_e_token_expirado_ou_invalido_da_401() {
-		var a = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var a = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long idA = assinar(a.clienteId(), "2026-12-05");
-		var b = clienteComConta("Clínica B", "b@exemplo.com.br");
+		var b = clienteComContaETelefone("Clínica B", "b@exemplo.com.br");
 		long idB = assinar(b.clienteId(), "2026-12-05");
 		String tokenB = tokenDoResponsavel(b);
 		var r = enviar("POST", "/api/conta/cobranca/cartao", tokenB, (String) null);
@@ -334,7 +334,7 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 
 	@Test
 	void caas7_qa_asaas_fora_no_parcelamento_da_502_nao_grava_nada_solta_a_marca_e_a_repeticao_cria_um_so() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinarParcelado(c.clienteId(), "2026-12-05");
 		ASAAS.falharAsProximas("POST /payments", 10);
 		var r = naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao"));
@@ -351,7 +351,7 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 
 	@Test
 	void caas7_qa_resposta_invalida_do_parcelamento_nao_liga_nem_grava() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinarParcelado(c.clienteId(), "2026-12-05");
 		naCamada(j -> j.sql("UPDATE equipe.conta SET asaas_cliente_id = 'cus_teste_fixo' WHERE cliente_id = ?").params(c.clienteId()).update());
 		for (String resposta : List.of("{}", "[]", "{\"id\":\"pay_x\"}", "{\"id\":\"\",\"installment\":\"ins_x\"}", "{\"id\":\"pay_x\",\"installment\":\"\"}",
@@ -367,14 +367,14 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 	@Test
 	void caas7_qa_parcela_com_centavos_manda_o_total_exato_e_parcelas_diferentes_de_12_sao_respeitadas() {
 		naCamada(j -> j.sql("UPDATE equipe.plano SET anual_parcelas = 12, anual_parcela_centavos = 23733 WHERE codigo = 'estetica-essencial'").update());
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		assinarParcelado(c.clienteId(), "2026-12-05");
 		assertThat(status(naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao")))).isEqualTo(200);
 		var corpo = ASAAS.pedidos("POST", "/payments").getFirst().json();
 		assertThat(corpo.get("totalValue").decimalValue()).isEqualByComparingTo("2847.96");
 		assertThat(corpo.get("installmentCount").asInt()).isEqualTo(12);
 		naCamada(j -> j.sql("UPDATE equipe.plano SET anual_parcelas = 6, anual_parcela_centavos = 49950 WHERE codigo = 'estetica-essencial'").update());
-		var d = clienteComConta("Clínica B", "b@exemplo.com.br");
+		var d = clienteComContaETelefone("Clínica B", "b@exemplo.com.br");
 		assinarParcelado(d.clienteId(), "2026-12-05");
 		assertThat(status(naEquipe("POST", ligar(d.clienteId()), json("forma", "cartao")))).isEqualTo(200);
 		var seis = ASAAS.pedidos("POST", "/payments").getLast().json();
@@ -384,7 +384,7 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 
 	@Test
 	void caas8_qa_plano_perde_o_parcelamento_depois_de_assinado_o_ligar_recusa_e_a_ficha_nao_estoura() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		assinarParcelado(c.clienteId(), "2026-12-05");
 		naCamada(j -> j.sql("UPDATE equipe.plano SET anual_parcelas = NULL, anual_parcela_centavos = NULL WHERE codigo = 'estetica-essencial'").update());
 		var r = naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao"));
@@ -399,7 +399,7 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 
 	@Test
 	void caas9_qa_so_a_parcela_um_paga_as_demais_pendentes_e_vencidas_no_asaas_nao_atrasam_antes_do_fim_do_periodo() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinarParcelado(c.clienteId(), "2026-12-05");
 		assertThat(status(naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao")))).isEqualTo(200);
 		String primeira = (String) ASAAS.cobrancasDoParcelamento(parcelamentoDe(id)).getFirst().get("id");
@@ -418,7 +418,7 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 
 	@Test
 	void caas9_qa_renovado_o_periodo_seguinte_nao_atrasa_na_virada() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinarParcelado(c.clienteId(), "2026-12-05");
 		assertThat(status(naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao")))).isEqualTo(200);
 		ASAAS.pagarParcelamento(parcelamentoDe(id), "2026-12-05");
@@ -438,11 +438,11 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 
 	@Test
 	void caas10_qa_o_aviso_de_renovacao_sai_uma_vez_mesmo_com_a_regua_varias_vezes_e_so_no_anual_parcelado() {
-		var parcelado = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var parcelado = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long idParcelado = assinarParcelado(parcelado.clienteId(), "2026-12-05");
-		var mensal = clienteComConta("Clínica B", "b@exemplo.com.br");
+		var mensal = clienteComContaETelefone("Clínica B", "b@exemplo.com.br");
 		assinar(mensal.clienteId(), "2026-12-05");
-		var anual = clienteComConta("Clínica C", "c@exemplo.com.br");
+		var anual = clienteComContaETelefone("Clínica C", "c@exemplo.com.br");
 		assertThat(status(naEquipe("POST", "/api/equipe/clientes/" + anual.clienteId() + "/assinatura",
 				json("plano", "estetica-essencial", "periodicidade", "anual", "teste_ate", "2026-12-05")))).isEqualTo(201);
 		for (var c : List.of(parcelado, mensal, anual)) {
@@ -467,7 +467,7 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 
 	@Test
 	void caas11_qa_trocar_a_periodicidade_durante_a_ligacao_em_curso_nao_deixa_o_asaas_divergente() throws Exception {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
 		String token = tokenDaEquipe();
 		ASAAS.demorarDepoisDeProcessar("POST /subscriptions", 1500);
@@ -491,7 +491,7 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 
 	@Test
 	void caas11_qa_trocar_a_periodicidade_durante_a_criacao_do_checkout_nao_deixa_link_mensal_em_assinatura_anual() throws Exception {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
 		String token = tokenDaEquipe();
 		ASAAS.demorarDepoisDeProcessar("POST /checkouts", 1500);
@@ -512,7 +512,7 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 
 	@Test
 	void caas11_qa_troca_com_checkout_vigente_gravado_da_409_ja_ligada_e_corpos_invalidos_dao_422() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		assinar(c.clienteId(), "2026-12-05");
 		assertThat(status(naEquipe("POST", urlDaEquipe(c.clienteId()), null))).isEqualTo(200);
 		var r = naEquipe("PATCH", "/api/equipe/clientes/" + c.clienteId() + "/assinatura", json("periodicidade", "anual"));
@@ -532,7 +532,7 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 
 	@Test
 	void caas12_qa_cancelar_duas_vezes_no_fim_do_periodo_nao_deixa_assinatura_no_asaas() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		assinar(c.clienteId(), "2026-12-05");
 		assertThat(status(naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao")))).isEqualTo(200);
 		var primeira = naEquipe("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/cancelar",
@@ -547,7 +547,7 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 
 	@Test
 	void caas12_qa_asaas_fora_por_varias_voltas_da_regua_continua_pendente_e_a_assinatura_local_segue_viva() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
 		assertThat(status(naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao")))).isEqualTo(200);
 		ASAAS.falharAsProximas("DELETE /subscriptions", 100);

@@ -55,7 +55,7 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 
 	@Test
 	void caas1_o_responsavel_gera_o_checkout_recorrente_com_o_cliente_do_asaas_o_vencimento_e_o_valor_da_ligacao() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
 		var r = pedirPeloCliente(c);
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
@@ -84,7 +84,7 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 
 	@Test
 	void caas2_o_link_valido_e_o_mesmo_e_o_vencido_gera_outro() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		assinar(c.clienteId(), "2026-12-05");
 		var primeira = corpo(pedirPeloCliente(c));
 		var segunda = corpo(pedirPeloCliente(c));
@@ -100,7 +100,7 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 
 	@Test
 	void caas3_e_caas4_o_evento_do_checkout_guardado_liga_a_assinatura_e_repetir_ou_conciliar_nao_muda_nada() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
 		assertThat(status(pedirPeloCliente(c))).isEqualTo(200);
 		String checkout = ASAAS.idsDeCheckouts().getFirst();
@@ -133,7 +133,7 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 
 	@Test
 	void caas4_checkout_desconhecido_e_checkout_pago_sao_gravados_como_ignorados() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
 		assertThat(status(pedirPeloCliente(c))).isEqualTo(200);
 		String checkout = ASAAS.idsDeCheckouts().getFirst();
@@ -152,7 +152,7 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 
 	@Test
 	void caas5_o_evento_perdido_a_conciliacao_liga_pelo_checkout_session() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
 		assertThat(status(pedirPeloCliente(c))).isEqualTo(200);
 		String sub = ASAAS.pagarCheckout(ASAAS.idsDeCheckouts().getFirst());
@@ -167,9 +167,9 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 
 	@Test
 	void caas6_as_recusas_do_cartao_na_equipe_e_no_cliente() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
-		var semDocumento = clienteComConta("Clínica B", "b@exemplo.com.br");
+		var semDocumento = clienteComContaETelefone("Clínica B", "b@exemplo.com.br");
 		assinar(semDocumento.clienteId(), "2026-12-05");
 		naCamada(j -> j.sql("UPDATE equipe.conta SET documento = ' ' WHERE cliente_id = ?").params(semDocumento.clienteId()).update());
 		var r422 = naEquipe("POST", urlDaEquipe(semDocumento.clienteId()), null);
@@ -177,7 +177,7 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 		assertThat(detalhe(r422)).isEqualTo("dados_de_cobranca");
 		assertThat(ASAAS.pedidos("POST", "/checkouts")).isEmpty();
 
-		var anual = clienteComConta("Clínica C", "c@exemplo.com.br");
+		var anual = clienteComContaETelefone("Clínica C", "c@exemplo.com.br");
 		assertThat(status(naEquipe("POST", "/api/equipe/clientes/" + anual.clienteId() + "/assinatura",
 				json("plano", "estetica-essencial", "periodicidade", "anual", "teste_ate", "2026-12-05")))).isEqualTo(201);
 		var rAnual = naEquipe("POST", urlDaEquipe(anual.clienteId()), null);
@@ -190,7 +190,7 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 		assertThat(detalhe(rLigada)).isEqualTo("ja_ligada");
 		assertThat(status(pedirPeloCliente(c))).isEqualTo(409);
 
-		var cancelada = clienteComConta("Clínica D", "d@exemplo.com.br");
+		var cancelada = clienteComContaETelefone("Clínica D", "d@exemplo.com.br");
 		assinar(cancelada.clienteId(), "2026-12-05");
 		assertThat(status(naEquipe("POST", "/api/equipe/clientes/" + cancelada.clienteId() + "/assinatura/cancelar",
 				json("motivo", "pediu para sair", "quando", "agora"))))
@@ -204,7 +204,7 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 
 	@Test
 	void caas6_quem_nao_e_o_responsavel_recebe_403_e_o_ver_como_tambem() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		assinar(c.clienteId(), "2026-12-05");
 		liberarDaTrocaDeSenha(c);
 		br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado().semearComoDono(c.clienteId(),
@@ -223,7 +223,7 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 
 	@Test
 	void caas6_o_cliente_ve_o_botao_do_cartao_so_na_mensal_nao_ligada() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		assinar(c.clienteId(), "2026-12-05");
 		var antes = corpo(obter("/api/conta/cobranca", tokenDoResponsavel(c)));
 		assertThat(antes.get("pode_cadastrar_cartao").asBoolean()).isTrue();
@@ -244,7 +244,7 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 
 	@Test
 	void ligar_pela_rota_comum_com_o_checkout_vigente_da_409_checkout_em_aberto_e_depois_que_vence_liga() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
 		assertThat(status(pedirPeloCliente(c))).isEqualTo(200);
 		var recusa = naEquipe("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/asaas", json("forma", "cartao"));
@@ -259,7 +259,7 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 
 	@Test
 	void checkout_pago_depois_da_ligacao_comum_cancela_a_do_checkout_no_asaas_sem_aplicar_as_cobrancas_e_avisa_a_equipe() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
 		assertThat(status(pedirPeloCliente(c))).isEqualTo(200);
 		String checkout = ASAAS.idsDeCheckouts().getFirst();
@@ -283,7 +283,7 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 
 	@Test
 	void se_o_cancelamento_da_duplicada_falha_a_marca_fica_e_a_regua_repete() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
 		assertThat(status(pedirPeloCliente(c))).isEqualTo(200);
 		String checkout = ASAAS.idsDeCheckouts().getFirst();
@@ -305,7 +305,7 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 
 	@Test
 	void link_novo_com_o_antigo_pago_e_o_webhook_perdido_liga_a_do_antigo_e_nao_cria_outro_checkout() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
 		assertThat(status(pedirPeloCliente(c))).isEqualTo(200);
 		String antigo = ASAAS.idsDeCheckouts().getFirst();
@@ -323,7 +323,7 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 
 	@Test
 	void o_checkout_anterior_continua_reconhecido_pelo_evento_e_pela_conciliacao() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
 		assertThat(status(pedirPeloCliente(c))).isEqualTo(200);
 		String antigo = ASAAS.idsDeCheckouts().getFirst();
@@ -344,7 +344,7 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 
 	@Test
 	void a_conciliacao_liga_pelo_checkout_anterior() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
 		assertThat(status(pedirPeloCliente(c))).isEqualTo(200);
 		String antigo = ASAAS.idsDeCheckouts().getFirst();
@@ -357,7 +357,7 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 
 	@Test
 	void caas4_evento_fora_de_ordem_antes_do_checkout_gravado_e_ignorado_e_a_conciliacao_liga_depois() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
 		assertThat(status(pedirPeloCliente(c))).isEqualTo(200);
 		String checkout = ASAAS.idsDeCheckouts().getFirst();
@@ -379,7 +379,7 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 
 	@Test
 	void caas6_a_rota_da_equipe_recusa_quem_nao_tem_a_funcao_da_equipe() {
-		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var c = clienteComContaETelefone("Clínica A", "a@exemplo.com.br");
 		assinar(c.clienteId(), "2026-12-05");
 		String doCliente = tokenDoResponsavel(c);
 		var recusa = enviar("POST", urlDaEquipe(c.clienteId()), doCliente, (String) null);

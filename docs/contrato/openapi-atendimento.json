@@ -19533,7 +19533,7 @@
   },
   "/api/equipe/clientes/{id}/assinatura/asaas/cartao": {
    "post": {
-    "description": "Gera o link do cartão (checkout recorrente do Asaas) para a equipe mandar ao cliente (spec AS, DAS.3): sem cobrança no ato, o Asaas liga a assinatura quando o cartão é cadastrado. O mesmo link enquanto vale; vencido, gera outro. 404 sem o Asaas ou sem assinatura, 409 ja_ligada / nao_e_mensal / assinatura_cancelada, 422 dados_de_cobranca, 502 asaas_indisponivel.",
+    "description": "Gera o link do cartão (checkout recorrente do Asaas) para a equipe mandar ao cliente (spec AS, DAS.3): sem cobrança no ato, o Asaas liga a assinatura quando o cartão é cadastrado. O mesmo link enquanto vale; vencido, gera outro. 404 sem o Asaas ou sem assinatura, 409 ja_ligada / nao_e_mensal / assinatura_cancelada, 422 dados_de_cobranca / telefone_obrigatorio (falta o telefone do responsável nos dados cadastrais, 10 dígitos ou mais), 502 asaas_indisponivel.",
     "operationId": "link_do_cartao_api_equipe_clientes__id__assinatura_asaas_cartao_post",
     "parameters": [
      {
@@ -19598,7 +19598,7 @@
         }
        }
       },
-      "description": "dados_de_cobranca"
+      "description": "dados_de_cobranca ou telefone_obrigatorio"
      },
      "502": {
       "description": "asaas_indisponivel"
@@ -19609,7 +19609,7 @@
   },
   "/api/conta/cobranca/cartao": {
    "post": {
-    "description": "O responsável gera o link para cadastrar o cartão na página do Asaas durante o teste, sem cobrança no ato (spec AS, DAS.3). O mesmo link enquanto vale. 404 sem o Asaas, 403 responsavel/somente_leitura, 409 ja_ligada / nao_e_mensal / assinatura_cancelada, 422 dados_de_cobranca, 502 asaas_indisponivel.",
+    "description": "O responsável gera o link para cadastrar o cartão na página do Asaas durante o teste, sem cobrança no ato (spec AS, DAS.3). O mesmo link enquanto vale. 404 sem o Asaas, 403 responsavel/somente_leitura, 409 ja_ligada / nao_e_mensal / assinatura_cancelada, 422 dados_de_cobranca / telefone_obrigatorio (falta o telefone do responsável nos dados cadastrais, 10 dígitos ou mais), 502 asaas_indisponivel.",
     "operationId": "cartao_do_cliente_api_conta_cobranca_cartao_post",
     "parameters": [
      {
@@ -19656,7 +19656,7 @@
       "description": "ja_ligada, nao_e_mensal ou assinatura_cancelada"
      },
      "422": {
-      "description": "dados_de_cobranca"
+      "description": "dados_de_cobranca ou telefone_obrigatorio"
      },
      "502": {
       "description": "asaas_indisponivel"
