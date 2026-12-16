@@ -44,6 +44,28 @@ class DescricaoDoErroDoAsaasTest {
 	}
 
 	@Test
+	void caas3_6_palavra_maiuscula_fora_do_inicio_da_frase_some_mesmo_sem_estar_no_corpo() {
+		var d = ClienteDoAsaas.descricoes(
+				"{\"errors\":[{\"code\":\"a\",\"description\":\"O cliente Clínica Fulana não possui telefone\"},{\"code\":\"b\",\"description\":\"Rua Augusta não encontrada. Avenida Ação inválida\"}]}",
+				null);
+		assertThat(d).containsExactly("O cliente *** *** não possui telefone", "Rua *** não encontrada. Avenida *** inválida");
+	}
+
+	@Test
+	void caas3_6_o_valor_enviado_some_sem_diferenciar_acento() {
+		var corpo = new java.util.LinkedHashMap<String, Object>();
+		corpo.put("name", "Clínica");
+		var d = ClienteDoAsaas.descricoes("{\"errors\":[{\"code\":\"a\",\"description\":\"nome clinica e CLINICA e clínica inválidos\"}]}", corpo);
+		assertThat(d.getFirst()).isEqualTo("nome *** e *** e *** inválidos");
+	}
+
+	@Test
+	void caas3_6_o_corte_nunca_parte_um_par_substituto() {
+		var d = ClienteDoAsaas.descricoes("{\"errors\":[{\"code\":\"a\",\"description\":\"" + "x".repeat(199) + "😀yyy\"}]}", null);
+		assertThat(d.getFirst()).hasSize(199);
+	}
+
+	@Test
 	void caas3_6_a_falha_nao_leva_a_descricao_na_mensagem() {
 		// a mensagem é montada só com o status (ver ClienteDoAsaas.chamar); a descrição só existe no log
 		assertThat(new FalhaNoAsaas("O Asaas recusou o pedido (400)", 400, false).getMessage()).doesNotContain("description");

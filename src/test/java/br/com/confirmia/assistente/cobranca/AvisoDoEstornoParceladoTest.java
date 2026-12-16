@@ -55,7 +55,7 @@ class AvisoDoEstornoParceladoTest extends BaseDaCobranca {
 			ASAAS.status(pagamento, "REFUNDED");
 			estornou("evt_teste_e" + n++, pagamento, cliente);
 		}
-		esperar("os 12 eventos tratados", () -> escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.evento_asaas WHERE estado = 'recebido'") == 0L);
+		esperar("os 12 eventos tratados", () -> escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.evento_asaas WHERE estado <> 'recebido'") == 12L);
 		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.pagamento WHERE assinatura_id = ? AND estado = 'estornado'", id)).isEqualTo(12L);
 		// o carteiro falso não deduplica: quem descarta a repetição é o provedor, pela Idempotency-Key; então vale a chave e o texto serem os mesmos nas 12
 		var avisos = avisosDeEstorno();
@@ -75,7 +75,7 @@ class AvisoDoEstornoParceladoTest extends BaseDaCobranca {
 		String b = ASAAS.cobranca(cliente, null, "REFUNDED", "2026-11-21", "10.00", "CREDIT_CARD");
 		estornou("evt_teste_v1", a, cliente);
 		estornou("evt_teste_v2", b, cliente);
-		esperar("os eventos tratados", () -> escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.evento_asaas WHERE estado = 'recebido'") == 0L);
+		esperar("os eventos tratados", () -> escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.evento_asaas WHERE estado <> 'recebido'") == 2L);
 		assertThat(avisosDeEstorno()).extracting(Email::chaveDeIdempotencia).containsExactlyInAnyOrder("cobranca:estornado:" + a, "cobranca:estornado:" + b);
 	}
 }
