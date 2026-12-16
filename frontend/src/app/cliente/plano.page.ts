@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { DadosCadastraisService } from './dados-cadastrais.service';
 import { documentoEscondido } from './dados-cadastrais';
-import { FaixaDaCobrancaService } from './faixa-de-cobranca.service';
+import { Cobranca, FaixaDaCobrancaService } from './faixa-de-cobranca.service';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from './uso.service';
 
@@ -28,10 +28,37 @@ import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from '.
         </p>
         @if (t.plano) {
           <p data-teste-plano>
-            Plano {{ t.plano }}@if (t.valor) {
+            Plano {{ t.plano }}@if (t.parcelado) {
+              · {{ t.parcelado }}
+            } @else if (t.valor) {
               · {{ t.valor }} por mês
             }
           </p>
+        }
+        @if (t.podeCadastrarCartao) {
+          <p data-cartao-no-teste>
+            Cadastre o cartão agora: a cobrança só começa depois do teste, e nada é cobrado antes do 31º dia.
+          </p>
+          <button
+            type="button"
+            class="otz-botao cliente-alvo"
+            [disabled]="cobranca.gerandoCartao()"
+            (click)="cobranca.cadastrarCartao()"
+            data-cadastrar-cartao
+          >
+            Cadastrar cartão
+          </button>
+          @if (cobranca.linkDoCartao(); as l) {
+            <p data-link-do-cartao>
+              A página do cartão abriu em outra aba.
+              <a class="cliente-link" [href]="l" target="_blank" rel="noopener noreferrer">Abrir de novo</a>
+            </p>
+          }
+          @if (cobranca.erroDoCartao(); as e) {
+            <p class="otz-mensagem otz-mensagem--erro" role="alert" data-erro-do-cartao>{{ e }}</p>
+          }
+        } @else if (t.cartaoConfirmado) {
+          <p data-cartao-confirmado>Cartão cadastrado.</p>
         }
         @if (t.cobrancaAtiva === false) {
           <p data-cobranca-nao-ativada>
@@ -106,7 +133,10 @@ import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from '.
               <dt>Plano</dt>
               <dd data-plano>{{ c.plano }}</dd>
             }
-            @if (c.valor_centavos) {
+            @if (parcelado(c); as p) {
+              <dt>Valor</dt>
+              <dd data-valor data-parcelado>{{ p }}</dd>
+            } @else if (c.valor_centavos) {
               <dt>Valor</dt>
               <dd data-valor>{{ reais(c.valor_centavos) }}</dd>
             }
@@ -217,6 +247,13 @@ export class PlanoPage {
     return (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   }
 
+  // Spec AS (DAS.4): o anual em parcelas no cartão ("12x de R$ 237,00 no cartão"); nulo nas outras periodicidades
+  protected parcelado(c: Cobranca): string | null {
+    return c.periodicidade === 'anual_parcelado' && c.parcelas && c.parcela_centavos
+      ? `${c.parcelas}x de ${this.reais(c.parcela_centavos)} no cartão`
+      : null;
+  }
+
   protected dia(iso: string): string {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
     return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
@@ -247,6 +284,10 @@ export class PlanoPage {
       valor: c.valor_centavos ? this.reais(c.valor_centavos) : null,
       cobrancaAtiva: c.cobranca_ativa,
       primeiraCobranca,
+      parcelado: this.parcelado(c),
+      // O botão é do responsável (no "Ver como" a equipe só lê) e só na mensal ainda não ligada
+      podeCadastrarCartao: c.pode_cadastrar_cartao === true && !this.painel.painel()?.ver_como,
+      cartaoConfirmado: c.cartao_confirmado === true,
     };
   });
   protected readonly mes = computed(() => mesPorExtenso(this.usoService.uso()?.mes ?? ''));
