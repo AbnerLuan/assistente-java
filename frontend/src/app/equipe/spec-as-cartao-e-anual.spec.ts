@@ -86,7 +86,7 @@ async function abrirPlano(cobranca: object, painel: PainelDoCliente = PAINEL): P
 
 describe('CAAS.14: Plano e pagamento', () => {
   it('o responsável vê "Cadastrar cartão" na mensal não ligada e o botão abre o link do Asaas em outra aba', async () => {
-    const aberta = vi.spyOn(window, 'open').mockReturnValue(null);
+    const aberta = vi.spyOn(window, 'open').mockReturnValue({} as Window);
     const { el, fixture } = await abrirPlano(COBRANCA);
     const botao = el.querySelector('[data-cadastrar-cartao]') as HTMLButtonElement;
     expect(botao).not.toBeNull();
@@ -94,8 +94,23 @@ describe('CAAS.14: Plano e pagamento', () => {
     botao.click();
     http.expectOne({ method: 'POST', url: '/api/conta/cobranca/cartao' }).flush({ link: 'https://sandbox.asaas.test/checkoutSession/show?id=chk_1', expira_em: '2099-01-01T00:00:00Z' });
     await estabilizar(fixture);
-    expect(aberta).toHaveBeenCalledWith('https://sandbox.asaas.test/checkoutSession/show?id=chk_1', '_blank', 'noopener,noreferrer');
+    expect(aberta).toHaveBeenCalledWith('https://sandbox.asaas.test/checkoutSession/show?id=chk_1', '_blank');
+    expect(texto(el.querySelector('[data-link-do-cartao]'))).toContain('abriu em outra aba');
     expect(el.querySelector('[data-link-do-cartao] a')?.getAttribute('href')).toBe('https://sandbox.asaas.test/checkoutSession/show?id=chk_1');
+    aberta.mockRestore();
+    fixture.destroy();
+  });
+
+  it('se o navegador bloqueia a nova aba (window.open devolve null) não diz que abriu: mostra o link para clicar', async () => {
+    const aberta = vi.spyOn(window, 'open').mockReturnValue(null);
+    const { el, fixture } = await abrirPlano(COBRANCA);
+    (el.querySelector('[data-cadastrar-cartao]') as HTMLButtonElement).click();
+    http.expectOne({ method: 'POST', url: '/api/conta/cobranca/cartao' }).flush({ link: 'https://sandbox.asaas.test/checkoutSession/show?id=chk_1', expira_em: '2099-01-01T00:00:00Z' });
+    await estabilizar(fixture);
+    const aviso = texto(el.querySelector('[data-link-do-cartao]'));
+    expect(aviso).not.toContain('abriu em outra aba');
+    expect(aviso).toContain('Não foi possível abrir');
+    expect(el.querySelector('[data-abrir-o-cartao]')?.getAttribute('href')).toBe('https://sandbox.asaas.test/checkoutSession/show?id=chk_1');
     aberta.mockRestore();
     fixture.destroy();
   });
@@ -104,6 +119,7 @@ describe('CAAS.14: Plano e pagamento', () => {
     const { el, fixture } = await abrirPlano({ ...COBRANCA, pode_cadastrar_cartao: false, cartao_confirmado: true, cobranca_ativa: true });
     expect(el.querySelector('[data-cadastrar-cartao]')).toBeNull();
     expect(texto(el.querySelector('[data-cartao-confirmado]'))).toBe('Cartão cadastrado.');
+    expect(el.querySelector('[data-parcelado-no-teste]')).toBeNull();
     fixture.destroy();
   });
 
@@ -126,6 +142,9 @@ describe('CAAS.14: Plano e pagamento', () => {
     expect(texto(el.querySelector('[data-teste-plano]'))).toContain('12x de R$ 237,00 no cartão');
     expect(texto(el.querySelector('[data-valor][data-parcelado]')).replace(/\s/g, ' ')).toContain('12x de R$ 237,00 no cartão');
     expect(texto(el)).not.toContain('2.844,00 por mês');
+    // o anual em 12x pago antes do vencimento cobra no dia do pagamento (conferido no sandbox): a frase aparece perto da primeira cobrança
+    expect(texto(el.querySelector('[data-parcelado-no-teste]'))).toContain('a compra no cartão é feita no dia do pagamento');
+    expect(texto(el.querySelector('[data-parcelado-no-teste]'))).toContain('7 dias para desistir contam desse dia');
     fixture.destroy();
   });
 });

@@ -120,6 +120,8 @@ export class FaixaDaCobrancaService {
   // Spec AS (DAS.3): o responsável pede o link do cartão (checkout recorrente do Asaas: o cartão fica guardado e nada é cobrado no ato)
   readonly linkDoCartao = signal<string | null>(null);
   readonly gerandoCartao = signal(false);
+  // Falso quando o navegador bloqueou a nova aba: a tela mostra o link para a pessoa clicar, em vez de dizer que abriu
+  readonly cartaoAbriu = signal(false);
   readonly erroDoCartao = signal<string | null>(null);
 
   cadastrarCartao(): void {
@@ -131,7 +133,10 @@ export class FaixaDaCobrancaService {
         this.gerandoCartao.set(false);
         if (typeof r?.link === 'string' && r.link.startsWith('https://')) {
           this.linkDoCartao.set(r.link);
-          window.open(r.link, '_blank', 'noopener,noreferrer');
+          // Sem "noopener" no 3º argumento o navegador devolve a janela (com ele devolve sempre null): null aqui é bloqueio. O opener sai logo em seguida.
+          const aba = window.open(r.link, '_blank');
+          if (aba) aba.opener = null;
+          this.cartaoAbriu.set(aba !== null);
         } else {
           this.erroDoCartao.set('Não foi possível abrir a página do cartão agora. Tente de novo em instantes.');
         }

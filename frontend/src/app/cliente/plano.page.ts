@@ -50,8 +50,13 @@ import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from '.
           </button>
           @if (cobranca.linkDoCartao(); as l) {
             <p data-link-do-cartao>
-              A página do cartão abriu em outra aba.
-              <a class="cliente-link" [href]="l" target="_blank" rel="noopener noreferrer">Abrir de novo</a>
+              @if (cobranca.cartaoAbriu()) {
+                A página do cartão abriu em outra aba.
+                <a class="cliente-link" [href]="l" target="_blank" rel="noopener noreferrer">Abrir de novo</a>
+              } @else {
+                Não foi possível abrir a página do cartão em outra aba (o navegador pode ter bloqueado).
+                <a class="cliente-link" [href]="l" target="_blank" rel="noopener noreferrer" data-abrir-o-cartao>Abrir a página do cartão</a>
+              }
             </p>
           }
           @if (cobranca.erroDoCartao(); as e) {
@@ -68,6 +73,11 @@ import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from '.
           <p data-primeira-cobranca>
             A primeira cobrança é em {{ c.dia }}, de {{ c.valor }}.
           </p>
+          @if (t.parcelado) {
+            <p data-parcelado-no-teste>
+              Se você pagar a fatura da 1ª parcela antes do vencimento, a compra no cartão é feita no dia do pagamento, e os 7 dias para desistir contam desse dia.
+            </p>
+          }
         }
       </section>
     }
