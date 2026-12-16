@@ -37,6 +37,7 @@ public class CheckoutDoAsaas {
 
 	private static final Logger LOG = LoggerFactory.getLogger("assistente");
 	private static final int MINUTOS_DE_VALIDADE = 1440;
+	private static final int LIMITE_DO_NOME_DO_ITEM = 30;
 
 	/** O link do checkout e até quando vale. */
 	public record Link(String link, OffsetDateTime expiraEm) {
@@ -146,6 +147,14 @@ public class CheckoutDoAsaas {
 		}
 	}
 
+	/** O Asaas recusa {@code items[].name} com mais de 30 caracteres (400 invalid_object): só o nome do plano, cortado em 30 pontos de código (nunca no meio de um caractere). */
+	static String nomeDoItem(String planoNome) {
+		if (planoNome.codePointCount(0, planoNome.length()) <= LIMITE_DO_NOME_DO_ITEM) {
+			return planoNome;
+		}
+		return planoNome.substring(0, planoNome.offsetByCodePoints(0, LIMITE_DO_NOME_DO_ITEM));
+	}
+
 	private Link criar(long clienteId, BaseDaLigacao.Leitura lida, long assinaturaId) {
 		try {
 			String asaasCliente = base.garantirCliente(clienteId, lida);
@@ -162,7 +171,8 @@ public class CheckoutDoAsaas {
 			corpo.put("callback", Map.of("successUrl", retorno, "cancelUrl", retorno, "expiredUrl", retorno));
 			corpo.put("customer", asaasCliente);
 			corpo.put("items",
-					List.of(Map.of("name", "Deu Retorno - " + lida.fatos().assinatura().planoNome(), "description", "Assinatura mensal", "quantity", 1, "value",
+					List.of(Map.of("name", nomeDoItem(lida.fatos().assinatura().planoNome()), "description", "Deu Retorno - assinatura mensal", "quantity", 1,
+							"value",
 							MapaDoAsaas.decimal(valor))));
 			corpo.put("subscription", Map.of("cycle", "MONTHLY", "nextDueDate", primeiro.toString()));
 			OffsetDateTime expira = OffsetDateTime.now(relogio).plusMinutes(MINUTOS_DE_VALIDADE);

@@ -20,6 +20,7 @@ para que a ligação no Asaas funcione igual nos dois caminhos.
   `equipe.conta`, insere a linha a partir da versão vigente (mesma regra da DAS2.1). Idempotente (`WHERE NOT EXISTS`).
 - **DAS2.3 — Sem mudança em Java nem no contrato da API.** `BaseDaLigacao` continua exigindo razão social, documento e
   e-mail preenchidos.
+- **DAS2.5 — Nome do item do checkout** (achado no sandbox: 400 `invalid_object`, "o campo name só pode conter no máximo 30 caracteres"): `CheckoutDoAsaas` manda só o nome do plano cortado em 30 pontos de código em `items[].name`; "Deu Retorno" vai no `description`. O `AsaasFalso` passa a recusar `items[].name` acima de 30.
 - **DAS2.4 — Voltar**: a imagem anterior roda sobre a V56 (`atualizar-java.sh`: `56) echo 55`), porque só a função muda
   e as linhas novas são do mesmo formato.
 
@@ -42,6 +43,7 @@ para que a ligação no Asaas funcione igual nos dois caminhos.
   `dados_de_cobranca` (com o `AsaasFalso`).
 - **CAAS2.4** O backfill da V56 cria a linha para o cliente com dados vigentes e sem conta, e não toca quem já tem.
 - **CAAS2.5** `atualizar-java.sh` e o teste de "sem volta" aceitam a V56.
+- **CAAS2.6** O checkout manda `items[].name` com no máximo 30 caracteres para qualquer nome de plano (o `AsaasFalso` recusa acima de 30, como o sandbox).
 
 ## Testes exigidos
 Integração (Testcontainers, como os testes da V33/V55) para CAAS2.1, 2.2, 2.4; teste do fluxo da ligação com o

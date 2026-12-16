@@ -203,7 +203,7 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 		var corpo = ASAAS.pedidos("POST", "/checkouts").getFirst().json();
 		assertThat(corpo.get("items").get(0).get("value").decimalValue()).isEqualByComparingTo("297.90");
-		assertThat(corpo.get("items").get(0).get("name").asString()).isEqualTo("Deu Retorno - Estética ✓ Açaí 日本");
+		assertThat(corpo.get("items").get(0).get("name").asString()).isEqualTo("Estética ✓ Açaí 日本");
 	}
 
 	// --- CAAS.3 a CAAS.5: evento malformado, token, repetido x conciliação ---
