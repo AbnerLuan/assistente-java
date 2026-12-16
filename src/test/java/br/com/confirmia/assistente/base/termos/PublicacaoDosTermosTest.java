@@ -71,7 +71,8 @@ class PublicacaoDosTermosTest {
 		assertThat(real().vigentes()).hasSize(6);
 		for (var d : real().vigentes()) {
 			assertThat(d.versao()).as(d.codigo())
-					.isEqualTo(java.util.Set.of("privacidade", "termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(d.codigo()) ? "4" : "3");
+					.isEqualTo("privacidade".equals(d.codigo()) ? "5"
+							: java.util.Set.of("termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(d.codigo()) ? "4" : "3");
 			assertThat(problemas(real().texto(d.codigo(), d.versao()).orElseThrow(), false)).as(d.codigo()).isEmpty();
 		}
 	}
@@ -139,7 +140,7 @@ class PublicacaoDosTermosTest {
 		assertThat(termos.texto("contrato-de-servico", "4").orElseThrow()).contains("a renovação é um novo parcelamento de 12 parcelas")
 				.contains("valem as cláusulas 4.3 e 4.4")
 				.doesNotContain("o contrato termina no fim do período pago").contains("a compra no cartão é feita no dia do pagamento");
-		assertThat(termos.vigente("privacidade").orElseThrow().versao()).isEqualTo("4");
+		assertThat(termos.vigente("privacidade").orElseThrow().versao()).isEqualTo("5");
 		assertThat(termos.vigente("tratamento-de-dados").orElseThrow().versao()).isEqualTo("3");
 		assertThat(termos.vigente("termo-de-risco-da-conexao").orElseThrow().versao()).isEqualTo("3");
 	}

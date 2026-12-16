@@ -19,6 +19,12 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
  */
 class AceitesTest extends BaseDaConta {
 
+	/** A versão vigente de cada documento: a política de privacidade na 5 (spec LD), contrato, termos de uso e termo do teste na 4, o resto na 3. */
+	private static String versaoVigente(String documento) {
+		return "privacidade".equals(documento) ? "5" : java.util.Set.of("termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(documento) ? "4"
+				: "3";
+	}
+
 	private static final String AGENTE = "Mozilla/5.0 (teste)";
 
 	private String sha256Do(String arquivo) throws Exception {
@@ -40,12 +46,10 @@ class AceitesTest extends BaseDaConta {
 		for (var d : lista) {
 			assertThat(d.propertyNames()).containsExactly("documento", "titulo", "versao", "sha256", "exige_novo_aceite");
 			assertThat(d.get("versao").asString())
-					.isEqualTo(java.util.Set.of("privacidade", "termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(d.get("documento").asString())
-							? "4" : "3");
+					.isEqualTo(versaoVigente(d.get("documento").asString()));
 			assertThat(d.get("sha256").asString())
 					.isEqualTo(sha256Do(d.get("documento").asString()
-							+ (java.util.Set.of("privacidade", "termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(d.get("documento").asString())
-									? "/4.md" : "/3.md")));
+							+ "/" + versaoVigente(d.get("documento").asString()) + ".md"));
 			assertThat(d.get("exige_novo_aceite").asBoolean()).isFalse();
 		}
 	}
@@ -123,7 +127,7 @@ class AceitesTest extends BaseDaConta {
 		String token = tokenDoUsuarioNoCliente(a.usuarioId());
 		assertThat(corpo(obter("/api/conta/aceites", token))).isEmpty();
 		var r = enviar("POST", "/api/conta/aceites", token, json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "4"),
-				Map.of("documento", "privacidade", "versao", "4"))), Map.of("User-Agent", AGENTE));
+				Map.of("documento", "privacidade", "versao", "5"))), Map.of("User-Agent", AGENTE));
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
 		var linhas = linhasNoCliente(a.clienteId(),
 				"SELECT usuario_id, documento, versao, sha256, aceito_em IS NOT NULL AS tem_data, ip, agente, origem, evidencia, "

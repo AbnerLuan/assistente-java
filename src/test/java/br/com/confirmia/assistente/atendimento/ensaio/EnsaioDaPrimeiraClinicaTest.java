@@ -22,6 +22,12 @@ import br.com.confirmia.assistente.agentes.PonteDasFalsas.Nuvem;
 @Timeout(300)
 class EnsaioDaPrimeiraClinicaTest extends BaseDoEnsaio {
 
+	/** A versão vigente de cada documento: a política de privacidade na 5 (spec LD), contrato, termos de uso e termo do teste na 4, o resto na 3. */
+	private static String versaoVigente(Object documento) {
+		return "privacidade".equals(documento) ? "5"
+				: java.util.Set.of("termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(documento) ? "4" : "3";
+	}
+
 	private static String sha256Do(String arquivo) throws Exception {
 		try (var entrada = EnsaioDaPrimeiraClinicaTest.class.getResourceAsStream("/termos/" + arquivo)) {
 			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(entrada.readAllBytes()));
@@ -46,7 +52,7 @@ class EnsaioDaPrimeiraClinicaTest extends BaseDoEnsaio {
 		for (var a : aceites) {
 			assertThat(a)
 					.containsEntry("versao",
-							java.util.Set.of("privacidade", "termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(a.get("documento")) ? "4" : "3")
+							versaoVigente(a.get("documento")))
 					.containsEntry("origem", "manual")
 					.containsEntry("registrado_por", 1L);
 			assertThat(a.get("sha256")).isEqualTo(sha256Do(a.get("documento")
@@ -72,11 +78,10 @@ class EnsaioDaPrimeiraClinicaTest extends BaseDoEnsaio {
 		for (var a : aceites) {
 			assertThat(a)
 					.containsEntry("versao",
-							java.util.Set.of("privacidade", "termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(a.get("documento")) ? "4" : "3")
+							versaoVigente(a.get("documento")))
 					.containsEntry("usuario_id", c.usuarioId);
 			assertThat(a.get("sha256")).isEqualTo(sha256Do(
-					a.get("documento") + (java.util.Set.of("privacidade", "termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(a.get("documento"))
-							? "/4.md" : "/3.md")));
+					a.get("documento") + "/" + versaoVigente(a.get("documento")) + ".md"));
 			assertThat((String) a.get("ip")).isNotBlank();
 		}
 		assertThat(json(httpGet("/api/conta/aceites", c.token))).hasSize(6);
