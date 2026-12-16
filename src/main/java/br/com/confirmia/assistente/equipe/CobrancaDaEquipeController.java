@@ -24,6 +24,7 @@ import br.com.confirmia.assistente.base.cliente.SessaoDaEquipe;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.equipe.cobranca.Cobranca;
 import br.com.confirmia.assistente.base.equipe.cobranca.PrecosDosPlanos;
+import br.com.confirmia.assistente.base.equipe.cobranca.asaas.CheckoutDoAsaas;
 import br.com.confirmia.assistente.base.equipe.cobranca.asaas.LigacaoNoAsaas;
 import br.com.confirmia.assistente.base.equipe.cobranca.asaas.SincronizacaoDoAsaas;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
@@ -52,13 +53,15 @@ class CobrancaDaEquipeController {
 	private final Cobranca cobranca;
 	private final PrecosDosPlanos planos;
 	private final ObjectProvider<LigacaoNoAsaas> ligacao;
+	private final ObjectProvider<CheckoutDoAsaas> checkout;
 	private final ObjectProvider<SincronizacaoDoAsaas> sincronizacao;
 	private final Clock relogio;
 	private final Auditoria auditoria;
 
 	CobrancaDaEquipeController(Cobranca cobranca, PrecosDosPlanos planos, ObjectProvider<LigacaoNoAsaas> ligacao,
-			ObjectProvider<SincronizacaoDoAsaas> sincronizacao,
+			ObjectProvider<CheckoutDoAsaas> checkout, ObjectProvider<SincronizacaoDoAsaas> sincronizacao,
 			Clock relogio, Auditoria auditoria) {
+		this.checkout = checkout;
 		this.auditoria = auditoria;
 		this.cobranca = cobranca;
 		this.planos = planos;
@@ -182,6 +185,21 @@ class CobrancaDaEquipeController {
 				cobranca.criarAssinatura(Objects.requireNonNull(id), n.plano(), n.periodicidade(), n.testeAte(), n.condicoes(), quem(sessao)));
 	}
 
+	/** Spec AS (DAS.6): troca a periodicidade de uma assinatura em teste que ainda não foi ligada no Asaas. */
+	@PatchMapping(CLIENTE + "/assinatura")
+	@SoNoAtendimento
+	@ExigePermissao(funcao = CatalogoDePermissoes.EQUIPE)
+	@ComCorpoJson
+	Map<String, Object> trocarPeriodicidade(@PathVariable("id") String idBruto, HttpServletRequest requisicao,
+			@RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
+		var erros = new Erros();
+		Long id = Pydantic.inteiroDoCaminho(erros, "id", idBruto, 1, Long.MAX_VALUE);
+		var corpo = Pydantic.corpoJson(requisicao, erros);
+		String periodicidade = corpo == null ? null : ModelosDaCobranca.lerPeriodicidade(corpo, erros);
+		erros.lancarSeHouver();
+		return cobranca.trocarPeriodicidade(Objects.requireNonNull(id), Objects.requireNonNull(periodicidade), quem(sessao));
+	}
+
 	@PostMapping(CLIENTE + "/assinatura/condicoes")
 	@SoNoAtendimento
 	@ExigePermissao(funcao = CatalogoDePermissoes.EQUIPE)
@@ -292,6 +310,23 @@ class CobrancaDaEquipeController {
 			throw new ErroHttp(404, "Not Found");
 		}
 		return servico.ligar(Objects.requireNonNull(id), Objects.requireNonNull(forma), quem(sessao));
+	}
+
+	/** Spec AS (DAS.3): a equipe gera o link do cartão (checkout recorrente do Asaas) para mandar ao cliente; sem corpo. */
+	@PostMapping(CLIENTE + "/assinatura/asaas/cartao")
+	@SoNoAtendimento
+	@ExigePermissao(funcao = CatalogoDePermissoes.EQUIPE)
+	Map<String, Object> linkDoCartao(@PathVariable("id") String idBruto, @RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
+		var erros = new Erros();
+		Long id = Pydantic.inteiroDoCaminho(erros, "id", idBruto, 1, Long.MAX_VALUE);
+		erros.lancarSeHouver();
+		var servico = checkout.getIfAvailable();
+		if (servico == null) {
+			throw new ErroHttp(404, "Not Found");
+		}
+		quem(sessao);
+		var link = servico.gerar(Objects.requireNonNull(id));
+		return Map.of("link", link.link(), "expira_em", link.expiraEm().toString());
 	}
 
 	@PostMapping(CLIENTE + "/assinatura/asaas/sincronizar")

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DadosCadastraisDaEquipe } from '../core/api';
 import { mensagemErro } from '../shared/erro';
-import { CobrancaDaEquipeService, FichaDaCobranca, PlanoDaEquipe, dia, reais } from './cobranca.service';
+import { CobrancaDaEquipeService, FichaDaCobranca, PlanoDaEquipe, dia, nomeDaPeriodicidade, reais } from './cobranca.service';
 import { ConfirmacaoComMotivo } from './confirmacao-com-motivo';
 import { centavosDeReais, reaisDeCentavos } from './dinheiro';
 import { EquipeService } from './equipe.service';
@@ -71,7 +71,7 @@ import { ID_DA_INSTALACAO, nomeDoCliente } from '../core/nome-do-cliente';
           <h2 class="otz-secao__titulo" id="cob-assinatura">Assinatura</h2>
           <dl class="ficha__dl">
             <div><dt>Estado</dt><dd data-estado>{{ a.estado }}@if (a.cortesia) { (cortesia) }</dd></div>
-            <div><dt>Plano</dt><dd>{{ a.plano_nome }} · {{ a.periodicidade }}</dd></div>
+            <div><dt>Plano</dt><dd data-periodicidade>{{ a.plano_nome }} · {{ nomePeriodicidade(a.periodicidade) }}</dd></div>
             @if (a.conta_de_teste) {
               <div><dt>Teste até</dt><dd data-conta-de-teste>Não vence: conta de teste</dd></div>
             } @else {
@@ -86,7 +86,27 @@ import { ID_DA_INSTALACAO, nomeDoCliente } from '../core/nome-do-cliente';
               <div><dt>Cancela em</dt><dd>{{ dia(a.cancelar_em) }}</dd></div>
             }
             <div><dt>Asaas</dt><dd data-asaas>{{ a.ligada_no_asaas ? 'ligada (' + a.forma + ')' : 'não ligada' }}</dd></div>
+            @if (a.cartao_confirmado) {
+              <div><dt>Cartão</dt><dd data-cartao-confirmado>cartão confirmado</dd></div>
+            }
+            @if (a.fim_do_periodo) {
+              <div><dt>Fim do período</dt><dd data-fim-do-periodo>{{ dia(a.fim_do_periodo) }}</dd></div>
+            }
           </dl>
+          @if (linkDaFatura(); as l) {
+            <p data-link-da-fatura>
+              Link da fatura (para mandar ao cliente):
+              <a [href]="l" target="_blank" rel="noopener noreferrer">{{ l }}</a>
+              <button class="otz-botao otz-botao--secundario" type="button" data-copiar-fatura (click)="copiar(l)">Copiar</button>
+            </p>
+          }
+          @if (linkDoCartao(); as l) {
+            <p data-link-do-cartao>
+              Link do cartão (vale até {{ validadeDoLink() }}; nada é cobrado no ato):
+              <a [href]="l" target="_blank" rel="noopener noreferrer">{{ l }}</a>
+              <button class="otz-botao otz-botao--secundario" type="button" data-copiar-cartao (click)="copiar(l)">Copiar</button>
+            </p>
+          }
           <div class="cobranca__acoes">
             @if (a.estado !== 'suspensa' && a.estado !== 'cancelada') {
               <button class="otz-botao otz-botao--secundario" type="button" data-suspender (click)="pedirAgir('suspender')">Suspender</button>
@@ -100,13 +120,34 @@ import { ID_DA_INSTALACAO, nomeDoCliente } from '../core/nome-do-cliente';
               <button class="otz-botao otz-botao--secundario" type="button" data-cortesia (click)="pedirCortesia()">Dar cortesia (até o fim do teste)</button>
             }
             @if (!a.ligada_no_asaas && a.estado !== 'cancelada') {
-              <button class="otz-botao" type="button" data-ligar-cartao (click)="ligar('cartao')">Ligar no Asaas (cartão)</button>
-              <button class="otz-botao otz-botao--secundario" type="button" data-ligar-boleto (click)="ligar('boleto')">Ligar no Asaas (boleto)</button>
+              <button class="otz-botao" type="button" data-ligar-cartao (click)="ligar('cartao')">
+                {{ a.periodicidade === 'anual_parcelado' ? 'Ligar o anual 12x no cartão' : 'Ligar no Asaas (cartão)' }}
+              </button>
+              @if (a.periodicidade !== 'anual_parcelado') {
+                <button class="otz-botao otz-botao--secundario" type="button" data-ligar-boleto (click)="ligar('boleto')">Ligar no Asaas (boleto)</button>
+              }
+              @if (a.periodicidade === 'mensal') {
+                <button class="otz-botao otz-botao--secundario" type="button" data-gerar-link-do-cartao (click)="gerarLinkDoCartao()">Gerar link do cartão</button>
+              }
+            }
+            @if (a.periodicidade === 'anual_parcelado' && a.ligada_no_asaas && a.estado !== 'cancelada' && renovacaoAberta(a.renovacao_em)) {
+              <button class="otz-botao" type="button" data-renovar-anual (click)="ligar('cartao')">Renovar o anual 12x (novo parcelamento)</button>
             }
             @if (a.ligada_no_asaas) {
               <button class="otz-botao otz-botao--secundario" type="button" data-sincronizar (click)="sincronizar()">Sincronizar</button>
             }
           </div>
+          @if (a.estado === 'teste' && !a.ligada_no_asaas) {
+            <div class="cobranca__acoes" data-trocar-periodicidade>
+              <label class="otz-campo__rotulo" for="troca-periodicidade">Periodicidade</label>
+              <select class="otz-campo__controle" id="troca-periodicidade" (change)="periodicidadeNova.set(valorDe($event))">
+                <option value="mensal" [selected]="a.periodicidade === 'mensal'">Mensal</option>
+                <option value="anual" [selected]="a.periodicidade === 'anual'">Anual</option>
+                <option value="anual_parcelado" [selected]="a.periodicidade === 'anual_parcelado'">Anual 12x no cartão</option>
+              </select>
+              <button class="otz-botao otz-botao--secundario" type="button" data-trocar (click)="trocar(a.periodicidade)">Trocar</button>
+            </div>
+          }
           @if (pendente(); as c) {
             @if (c.onde === 'assinatura') {
             @for (x of [c]; track x.id) {
@@ -209,6 +250,7 @@ import { ID_DA_INSTALACAO, nomeDoCliente } from '../core/nome-do-cliente';
               <select class="otz-campo__controle" id="nova-periodicidade" (change)="periodicidade.set(valorDe($event))">
                 <option value="mensal" selected>Mensal</option>
                 <option value="anual">Anual</option>
+                <option value="anual_parcelado">Anual 12x no cartão</option>
               </select>
             </div>
             <div class="otz-campo">
@@ -244,8 +286,13 @@ export class CobrancaDoClientePage {
   protected readonly valorBaixa = signal('');
   protected readonly vencimentoBaixa = signal('');
   protected readonly pagoEmBaixa = signal('');
+  protected readonly periodicidadeNova = signal('');
+  protected readonly linkDoCartao = signal('');
+  protected readonly validadeDoLink = signal('');
+  protected readonly linkDaFatura = signal('');
   protected readonly dia = dia;
   protected readonly reais = reais;
+  protected readonly nomePeriodicidade = nomeDaPeriodicidade;
 
   constructor() {
     this.carregar();
@@ -356,7 +403,54 @@ export class CobrancaDoClientePage {
   }
 
   protected ligar(forma: 'cartao' | 'boleto'): void {
-    this.servico.ligarNoAsaas(this.clienteId, forma).subscribe(this.feito('Cobrança ligada no Asaas.'));
+    this.linkDaFatura.set('');
+    this.servico.ligarNoAsaas(this.clienteId, forma).subscribe({
+      next: (r) => {
+        // Spec AS: o link da fatura da 1ª cobrança (ou da 1ª parcela do anual em 12x) fica na tela para a equipe mandar ao cliente
+        if (typeof r?.link_fatura === 'string' && r.link_fatura.startsWith('https://')) this.linkDaFatura.set(r.link_fatura);
+        this.erro.set('');
+        this.ok.set('Cobrança ligada no Asaas.');
+        this.carregar();
+      },
+      error: (e: unknown) => {
+        this.ok.set('');
+        this.erro.set(mensagemErro(e, 'A ação não foi feita.'));
+      },
+    });
+  }
+
+  protected gerarLinkDoCartao(): void {
+    this.servico.linkDoCartao(this.clienteId).subscribe({
+      next: (r) => {
+        this.erro.set('');
+        this.ok.set('Link do cartão gerado.');
+        this.linkDoCartao.set(r.link);
+        this.validadeDoLink.set(new Date(r.expira_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }));
+        this.copiar(r.link);
+      },
+      error: (e: unknown) => {
+        this.ok.set('');
+        this.erro.set(mensagemErro(e, 'Não foi possível gerar o link do cartão.'));
+      },
+    });
+  }
+
+  protected copiar(texto: string): void {
+    void navigator.clipboard?.writeText(texto).catch(() => undefined);
+  }
+
+  protected trocar(atual: string): void {
+    const nova = this.periodicidadeNova() || atual;
+    if (nova === atual) return;
+    this.servico.trocarPeriodicidade(this.clienteId, nova).subscribe(this.feito('Periodicidade trocada.'));
+  }
+
+  // A renovação do anual em 12x abre 35 dias antes do fim do período (a equipe é avisada por e-mail)
+  protected renovacaoAberta(renovacaoEm: string | null | undefined): boolean {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(renovacaoEm ?? '');
+    if (!m) return false;
+    const hoje = new Date();
+    return Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()) >= Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
   }
 
   protected sincronizar(): void {

@@ -14,6 +14,12 @@ export interface Cobranca {
   // Spec X, lote 2 (DXL2.6): a assinatura está ligada no Asaas (sem isso o vencimento é só um cálculo); ausente em servidor anterior
   cobranca_ativa?: boolean;
   plano?: string | null;
+  // Spec AS: a periodicidade ('mensal', 'anual' ou 'anual_parcelado'), o parcelamento do anual no cartão (12x de R$ 237,00), o cartão já cadastrado e o botão "Cadastrar cartão"
+  periodicidade?: string;
+  parcelas?: number | null;
+  parcela_centavos?: number | null;
+  cartao_confirmado?: boolean;
+  pode_cadastrar_cartao?: boolean;
   valor_centavos?: number | null;
   proximo_vencimento?: string | null;
   reajuste_em?: string | null;
@@ -109,6 +115,41 @@ export class FaixaDaCobrancaService {
       .get<Cobranca>('/api/conta/cobranca')
       .pipe(catchError(() => of(null)))
       .subscribe((c) => this.cobranca.set(c && typeof c === 'object' ? c : null));
+  }
+
+  // Spec AS (DAS.3): o responsável pede o link do cartão (checkout recorrente do Asaas: o cartão fica guardado e nada é cobrado no ato)
+  readonly linkDoCartao = signal<string | null>(null);
+  readonly gerandoCartao = signal(false);
+  // Falso quando o navegador bloqueou a nova aba: a tela mostra o link para a pessoa clicar, em vez de dizer que abriu
+  readonly cartaoAbriu = signal(false);
+  readonly erroDoCartao = signal<string | null>(null);
+
+  cadastrarCartao(): void {
+    if (this.gerandoCartao()) return;
+    this.gerandoCartao.set(true);
+    this.erroDoCartao.set(null);
+    this.http.post<{ link: string; expira_em: string }>('/api/conta/cobranca/cartao', null).subscribe({
+      next: (r) => {
+        this.gerandoCartao.set(false);
+        if (typeof r?.link === 'string' && r.link.startsWith('https://')) {
+          this.linkDoCartao.set(r.link);
+          // Sem "noopener" no 3º argumento o navegador devolve a janela (com ele devolve sempre null): null aqui é bloqueio. O opener sai logo em seguida.
+          const aba = window.open(r.link, '_blank');
+          if (aba) aba.opener = null;
+          this.cartaoAbriu.set(aba !== null);
+        } else {
+          this.erroDoCartao.set('Não foi possível abrir a página do cartão agora. Tente de novo em instantes.');
+        }
+      },
+      error: (e) => {
+        this.gerandoCartao.set(false);
+        this.erroDoCartao.set(
+          e?.error?.detail === 'ja_ligada'
+            ? 'O cartão já está cadastrado.'
+            : 'Não foi possível abrir a página do cartão agora. Tente de novo em instantes.',
+        );
+      },
+    });
   }
 
   limpar(): void {

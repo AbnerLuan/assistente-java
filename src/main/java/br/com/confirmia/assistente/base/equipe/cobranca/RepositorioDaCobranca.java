@@ -85,6 +85,41 @@ public class RepositorioDaCobranca {
 				.query((rs, i) -> new Versao(rs.getLong("id"), rs.getLong("valor_centavos"))).optional();
 	}
 
+	/** O parcelamento do anual no cartão do plano (V53): as parcelas e o valor de cada uma; vazio se o plano não definiu. */
+	public record Parcelamento(int parcelas, long parcelaCentavos) {
+	}
+
+	public Optional<Parcelamento> parcelamentoDoPlano(long planoId) {
+		return jdbc.sql("SELECT anual_parcelas, anual_parcela_centavos FROM equipe.plano WHERE id = ? AND anual_parcelas IS NOT NULL").param(planoId)
+				.query((rs, i) -> new Parcelamento(rs.getInt(1), rs.getLong(2))).optional();
+	}
+
+	/** O plano da assinatura. */
+	public Optional<Plano> planoDaAssinatura(long assinaturaId) {
+		return jdbc.sql("SELECT p.id, p.codigo, p.nome, p.ativo FROM equipe.assinatura a JOIN equipe.plano p ON p.id = a.plano_id WHERE a.id = ?")
+				.param(assinaturaId)
+				.query((rs, i) -> new Plano(rs.getLong("id"), rs.getString("codigo"), rs.getString("nome"), rs.getBoolean("ativo"))).optional();
+	}
+
+	/** Há um checkout do Asaas ainda válido para a assinatura (a pessoa pode estar pagando nele agora). */
+	public boolean checkoutVigente(long assinaturaId, OffsetDateTime agora) {
+		return jdbc.sql("SELECT 1 FROM equipe.assinatura WHERE id = ? AND asaas_checkout_id IS NOT NULL AND checkout_expira_em > ?").params(assinaturaId, agora)
+				.query(Integer.class).optional().isPresent();
+	}
+
+	/** Há uma ligação ou criação de checkout no Asaas em curso (a marca {@code ligando_desde} ainda vale {@code janela}). */
+	public boolean ligacaoEmCurso(long assinaturaId, OffsetDateTime agora, java.time.Duration janela) {
+		return jdbc.sql("SELECT 1 FROM equipe.assinatura WHERE id = ? AND ligando_desde IS NOT NULL AND ligando_desde > ?")
+				.params(assinaturaId, agora.minus(janela))
+				.query(Integer.class).optional().isPresent();
+	}
+
+	/** Troca a periodicidade e a versão de preço; o reajuste pendente era da periodicidade antiga e sai. */
+	public void trocarPeriodicidade(long assinaturaId, String periodicidade, long precoId) {
+		jdbc.sql("UPDATE equipe.assinatura SET periodicidade = ?, preco_id = ?, reajuste_preco_id = NULL, reajuste_em = NULL, atualizado_em = ? WHERE id = ?")
+				.params(periodicidade, precoId, agora(), assinaturaId).update();
+	}
+
 	/** Cria a assinatura em {@code teste}; o índice único parcial recusa a segunda viva ({@code DuplicateKeyException}). */
 	public long inserirAssinatura(long clienteId, long planoId, String periodicidade, OffsetDateTime testeAte, long precoId) {
 		OffsetDateTime agora = agora();
@@ -123,8 +158,10 @@ public class RepositorioDaCobranca {
 		jdbc.sql("UPDATE equipe.assinatura SET suspensa_por = ?, atualizado_em = ? WHERE id = ?").params(p(suspensaPor, agora(), assinaturaId)).update();
 	}
 
+	/** Agenda o cancelamento; na assinatura ligada no Asaas marca o cancelamento lá como pendente (DAS.8): quem agenda tenta na hora e a régua repete se falhar. */
 	public void agendarCancelamento(long assinaturaId, LocalDate cancelarEm, String motivo) {
-		jdbc.sql("UPDATE equipe.assinatura SET cancelar_em = ?, cancelamento_motivo = ?, atualizado_em = ? WHERE id = ?")
+		jdbc.sql("UPDATE equipe.assinatura SET cancelar_em = ?, cancelamento_motivo = ?, atualizado_em = ?, "
+				+ "cancelamento_no_asaas_pendente = cancelamento_no_asaas_pendente OR asaas_assinatura_id IS NOT NULL WHERE id = ?")
 				.params(cancelarEm, motivo, agora(), assinaturaId)
 				.update();
 	}
@@ -239,15 +276,27 @@ public class RepositorioDaCobranca {
 				+ "AND c.situacao IN ('ativo', 'suspenso') ORDER BY a.id").query(Long.class).list();
 	}
 
-	/** Assinaturas já canceladas cujo cancelamento no Asaas ainda não foi feito (A2). */
-	public List<Long> cancelamentosNoAsaasPendentes() {
-		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE cancelamento_no_asaas_pendente AND asaas_assinatura_id IS NOT NULL ORDER BY id")
+	/** As assinaturas do anual parcelado já ligadas e não canceladas (a régua avisa a renovação). */
+	public List<Long> parceladasLigadas() {
+		return jdbc.sql(
+				"SELECT id FROM equipe.assinatura WHERE periodicidade = 'anual_parcelado' AND asaas_parcelamento_id IS NOT NULL AND estado <> 'cancelada' ORDER BY id")
 				.query(Long.class).list();
 	}
 
-	/** Assinaturas ligadas no Asaas, não canceladas (para conferir o valor e a conciliação). */
+	/** Assinaturas já canceladas cujo cancelamento no Asaas ainda não foi feito (A2). */
+	public List<Long> cancelamentosNoAsaasPendentes() {
+		return jdbc.sql(
+				"SELECT id FROM equipe.assinatura WHERE (cancelamento_no_asaas_pendente AND asaas_assinatura_id IS NOT NULL) OR asaas_duplicada_id IS NOT NULL ORDER BY id")
+				.query(Long.class).list();
+	}
+
+	/**
+	 * Assinaturas ligadas no Asaas, não canceladas (para conferir o valor e a conciliação). Fica de fora a que já foi cancelada no Asaas para valer no fim do período (DAS.8: com
+	 * {@code cancelar_em} e sem cancelamento pendente): a assinatura lá não existe mais.
+	 */
 	public List<Long> ligadasNoAsaas() {
-		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE asaas_assinatura_id IS NOT NULL AND estado <> 'cancelada' ORDER BY id").query(Long.class)
+		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE asaas_assinatura_id IS NOT NULL AND estado <> 'cancelada' "
+				+ "AND NOT (cancelar_em IS NOT NULL AND NOT cancelamento_no_asaas_pendente) ORDER BY id").query(Long.class)
 				.list();
 	}
 

@@ -163,6 +163,36 @@ public class ClienteDoAsaas {
 		return chamar("POST", "/subscriptions", corpo);
 	}
 
+	/** A assinatura agora (a fonte da verdade da ligação pelo checkout, spec AS DAS.2). */
+	public JsonNode assinatura(String asaasAssinaturaId) {
+		return chamar("GET", "/subscriptions/" + q(asaasAssinaturaId), null);
+	}
+
+	/** As assinaturas de um cliente do Asaas (a conciliação acha a do checkout pelo {@code checkoutSession}). */
+	public List<JsonNode> assinaturasDoCliente(String asaasClienteId) {
+		return paginado("/subscriptions", "customer=" + q(asaasClienteId));
+	}
+
+	/** O checkout recorrente (spec AS DAS.2): a resposta traz {@code id} e {@code link}. */
+	public JsonNode criarCheckout(Map<String, Object> corpo) {
+		return chamar("POST", "/checkouts", corpo);
+	}
+
+	/** O parcelamento no cartão (spec AS DAS.4): {@code POST /payments} com {@code installmentCount}; a resposta é a 1ª parcela, com {@code installment} e {@code invoiceUrl}. */
+	public JsonNode criarParcelamento(Map<String, Object> corpo) {
+		return chamar("POST", "/payments", corpo);
+	}
+
+	/** Uma cobrança pelo {@code externalReference} (a criação do parcelamento é idempotente por ele). */
+	public Optional<JsonNode> cobrancaPorReferencia(String externalReference) {
+		return paginado("/payments", "externalReference=" + q(externalReference)).stream().findFirst();
+	}
+
+	/** As cobranças (parcelas) de um parcelamento. */
+	public List<JsonNode> cobrancasDoParcelamento(String asaasParcelamentoId) {
+		return paginado("/payments", "installment=" + q(asaasParcelamentoId));
+	}
+
 	/** As cobranças geradas por uma assinatura. */
 	public List<JsonNode> cobrancasDaAssinatura(String asaasAssinaturaId) {
 		return paginado("/payments", "subscription=" + q(asaasAssinaturaId));

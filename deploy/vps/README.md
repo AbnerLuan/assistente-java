@@ -538,4 +538,22 @@ Tudo atrás de chaves desligadas (padrão): com elas a produção segue idêntic
 
 **Homologação (spec A, D20):** (1) suíte com o Asaas falso; (2) produção com a chave e a URL **do sandbox**, as chaves ligadas, o webhook do sandbox apontando para a URL acima, um cliente de teste interno e os cartões de teste do sandbox; (3) uma semana estável, trocar para a chave e a URL de produção, refazer o webhook no Asaas de produção, uma assinatura real pequena do dono e o estorno.
 
+**Webhook, o que o sandbox confirmou (spec AS, Lote 1):**
+- Fila **não sequencial** (`NON_SEQUENTIALLY`): a ordem dos eventos não importa, o código lê a cobrança no Asaas.
+- Eventos: `PAYMENT_*` e `SUBSCRIPTION_CREATED` (liga a assinatura que nasce do checkout do cartão; o id da assinatura fica na coluna `asaas_cobranca_id` da caixa). Os demais `SUBSCRIPTION_*` não são necessários.
+- O Asaas **interrompe a fila depois de 15 falhas seguidas** e avisa por e-mail; até reativar no painel nada chega. A conciliação diária (06:00) cobre as cobranças e os checkouts pendentes com até 24 h de atraso. Depois de qualquer queda, confira a fila e reative.
+- O cartão no teste usa `POST /v3/checkouts` (`RECURRENT`); o link vale 24 h (`minutesToExpire` 1440) e a página volta para `/plano` do app (`assistente.conta.endereco-publico`).
+
+**Checklist da virada para produção (o dia do CNPJ).** Pré-requisitos: CNPJ ativo; conta PJ do Asaas aberta no CNPJ e aprovada para cartão recorrente; taxas conferidas; notificações só por e-mail.
+1. Gerar a chave de produção (`$aact_prod_...`) e um token de webhook **novo** (não reaproveitar o do sandbox).
+2. No `.env` do ATENDIMENTO na VPS: `ASAAS_URL=https://api.asaas.com/v3`, `ASAAS_API_KEY='$aact_prod_...'` (aspas simples), `ASAAS_WEBHOOK_TOKEN=...`, `ASAAS_ATIVO=true`, `ASAAS_WEBHOOK_ATIVO=true`, `COBRANCA_REGUA_MODO=simulacao`.
+3. Reiniciar. A subida tem de passar (ela recusa chave e URL de ambientes trocados).
+4. No painel de **produção** do Asaas: webhook `https://app.deuretorno.com.br/api/asaas/webhook`, token novo, eventos `PAYMENT_*` e `SUBSCRIPTION_CREATED`, fila não sequencial. Desativar o webhook do sandbox que apontava para a produção, se existir.
+5. Os ids do sandbox gravados no banco (`asaas_cliente_id`, `asaas_assinatura_id`, `asaas_checkout_id`, `asaas_parcelamento_id`) **não valem** em produção: limpar os clientes de teste internos antes; nenhum cliente real pode ter id do sandbox.
+6. Assinatura real do dono no plano mensal, pagar com cartão próprio, ver o evento tratado, **estornar** no painel e ver o estorno avisar a equipe sem suspender.
+7. `COBRANCA_REGUA_MODO=simulacao` por 2 a 3 dias, ler a prévia (`previa`) e o log; então `ativa`.
+8. Pilotos: encerrar a cortesia com data e ligar a cobrança de cada um (1º vencimento = data combinada).
+9. Termos v4 (CNPJ, cartão no teste e anual 12x) publicados antes do primeiro cliente pagante.
+10. Conferir a V55 aplicada (deploy automático) e, no painel da equipe, que "Gerar link do cartão" devolve um link da produção (`https://www.asaas.com/...`).
+
 **Voltar:** `COBRANCA_REGUA_MODO=desligada` (reinício, sem deploy) para a régua; `ASAAS_ATIVO=false` para o Asaas (as rotas somem; os ids gravados ficam); a imagem anterior roda sobre a V29 (`versao_compativel_com`: 29 como 28; as situações já gravadas ficam e a equipe reativa por SQL do dono do schema).

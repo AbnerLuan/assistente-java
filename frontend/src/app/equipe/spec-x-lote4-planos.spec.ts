@@ -107,7 +107,7 @@ describe('Spec X lote 4: CAX16.7 anual no cartão', () => {
     digitar('[data-plano="pro"] [data-anual-parcelas]', '10');
     digitar('[data-plano="pro"] [data-anual-parcela]', '470,50');
     clicar('[data-plano="pro"] [data-salvar-anual]');
-    expect(texto(q('[data-confirmacao]'))).toContain('10x de R$ 470,50 (R$ 4.705,00). Só cadastro, sem cobrança parcelada.');
+    expect(texto(q('[data-confirmacao]'))).toContain('10x de R$ 470,50 (R$ 4.705,00). O cliente paga pela fatura da 1ª parcela, no cartão.');
     http.expectNone('/api/equipe/planos/pro');
     digitar('[data-motivo]', 'combinado com a clínica');
     clicar('[data-confirmar]');

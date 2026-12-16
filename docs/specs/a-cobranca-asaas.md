@@ -832,3 +832,45 @@ Cada uma com as opções; a recomendada vem primeiro e marcada.
 - **Nota fiscal (D18):** resposta do contador à pergunta 10 da base contábil e, se o Asaas emitir, a configuração da NFS-e
   no painel dele (dados da prefeitura de Ponta Grossa e, se ele pedir, o certificado e-CNPJ A1).
 - **A1 não precisa de nenhuma credencial nova.**
+
+## Conferido no sandbox em 15/12/2026 (spec AS, Lote 1)
+Roteiro e respostas brutas: `scripts/asaas-sandbox/conferir.py` e `receptor.py` (saída local, fora do git). Cada
+"confirmar na documentação oficial" acima fica respondido por esta lista.
+
+1. **Chave e cabeçalhos.** A chave de sandbox começa com `$aact_hmlg_` (a de produção, `$aact_prod_`, só se vê no dia
+   da virada). `User-Agent` é **obrigatório**: sem ele a API responde `400 user_agent_not_informed`. URL
+   `https://api-sandbox.asaas.com/v3` confirmada.
+2. **Cliente.** `POST /customers` com CNPJ e `externalReference` funciona; a busca `GET /customers?externalReference=`
+   acha. Trocar `cpfCnpj` e `name` (`POST /customers/{id}`) de um cliente que já tem cobrança paga funciona (pendência da
+   spec D fechada). Cada cliente nasce com 8 notificações ligadas por e-mail e SMS: `notificationDisabled: true` no
+   cliente desliga tudo; para "só e-mail" (D16) é preciso desligar o SMS em cada notificação.
+3. **Assinatura mensal no cartão.** Criada com `nextDueDate` = hoje + 30, o Asaas gera **na hora** a 1ª cobrança
+   (`PENDING`, vencimento no dia dado, com `invoiceUrl`) e a assinatura passa a mostrar o vencimento seguinte (+60). O
+   status inicial é `PENDING`, já mapeado no `MapaDoAsaas`.
+4. **Pagamento no cartão.** Cartão que aprova: `CONFIRMED` na hora, com `creditCard.creditCardToken` guardado na
+   assinatura, e crédito em ~32 dias (`RECEIVED` só depois). Cartão que recusa: `payWithCreditCard` responde `400` e a
+   cobrança **continua `PENDING`**; não há status "recusado" nem evento `PAYMENT_CREDIT_CARD_CAPTURE_REFUSED` nesse
+   caminho síncrono. Pagar a 1ª fatura antes do vencimento cobra **no ato**.
+5. **Checkout recorrente (A4).** `POST /checkouts` com `chargeTypes: ["RECURRENT"]` exige `address` e `province` em
+   `customerData`. Pago com o cartão de teste: (a) **não há cobrança no ato**: a 1ª cobrança nasce `PENDING` na data do
+   `nextDueDate`, sem `confirmedDate`, com o cartão já guardado; a página diz "Pagamento confirmado" mesmo assim;
+   (b) a assinatura nasce com a 1ª cobrança no dia 30 (`nextDueDate` da assinatura vai para o mês seguinte); (c) o
+   `externalReference` do checkout **não passa** para a assinatura, a cobrança nem o cliente; o vínculo é o campo
+   `checkoutSession` (= id do checkout) na assinatura e na cobrança, e o `CHECKOUT_PAID` traz o checkout inteiro com o
+   nosso `externalReference`; (d) chegam `CHECKOUT_PAID`, `SUBSCRIPTION_CREATED` (com `checkoutSession`) e
+   `PAYMENT_CREATED`, nessa ordem, no mesmo segundo. O checkout cria **um cliente novo** no Asaas (não reaproveita pelo
+   documento); para reaproveitar o nosso, mandar `customer` em vez de `customerData` (a conferir no Lote 3). `GET
+   /checkouts/{id}` responde 404 depois de pago.
+6. **Parcelado 12x no cartão.** `POST /payments` com `installmentCount: 12` e `totalValue: 2844` cria 12 cobranças de
+   R$ 237 com o mesmo `installment`, vencimentos mensais a partir do `dueDate`. Pagar a 1ª no cartão **confirma as 12 na
+   hora** (uma transação parcelada no cartão; o crédito ao vendedor é mensal). Não chegam eventos depois, por parcela.
+7. **Valor e cancelamento.** `POST /subscriptions/{id}` com `value` e `updatePendingPayments: true` muda a cobrança
+   pendente e não toca a paga. `DELETE /subscriptions/{id}` deixa a assinatura `INACTIVE` com `deleted: true`; a
+   cobrança **pendente** é removida (`deleted: true`, ainda `PENDING`, e some da listagem) e a **paga** fica. O
+   aplicador já trata `deleted: true` como cancelada.
+8. **Webhook.** Cabeçalho `asaas-access-token` confirmado; `User-Agent` do Asaas `Asaas_Hmlg/3.0`. Todo evento traz
+   `id` no formato `evt_<hash>&<número>`: o **hash se repete** entre eventos do mesmo tipo (três `PAYMENT_CREATED` de
+   cobranças diferentes com o mesmo hash), só o sufixo distingue. O código guarda o `id` inteiro (até `ID_MAXIMO`), então
+   a idempotência vale; nunca cortar no `&`. O corpo traz `dateCreated` e `account.id`. Forma de envio na API:
+   `sendType: "NON_SEQUENTIALLY"` (não `NON_SEQUENTIAL`). O cadastro do webhook recusa URL que não resolve no DNS ("A
+   url informada é inválida").

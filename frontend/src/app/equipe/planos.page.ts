@@ -115,7 +115,7 @@ const PARCELA_MAXIMA_CENTAVOS = 10_000_000;
           </div>
         </div>
         <h3 class="otz-secao__titulo planos__subtitulo">Anual no cartão</h3>
-        <p class="otz-campo__ajuda" data-anual-ajuda>O mesmo plano anual, parcelado no cartão. Só fica cadastrado ao lado do preço à vista: a cobrança parcelada ainda não existe.</p>
+        <p class="otz-campo__ajuda" data-anual-ajuda>O mesmo plano anual, parcelado no cartão, ao lado do preço à vista. A equipe escolhe "Anual 12x no cartão" ao criar a assinatura do cliente.</p>
         @if (resumoDoAnual(p); as resumo) {
           <p data-anual-resumo>{{ resumo }}</p>
         }
@@ -313,7 +313,7 @@ export class PlanosPage {
       valor = { parcelas, parcela_centavos: centavos };
     }
     const mensagem = valor
-      ? `Anual no cartão do plano ${p.nome}: ${valor.parcelas}x de ${reaisDeCentavos(valor.parcela_centavos)} (${reaisDeCentavos(valor.parcelas * valor.parcela_centavos)}). Só cadastro, sem cobrança parcelada.`
+      ? `Anual no cartão do plano ${p.nome}: ${valor.parcelas}x de ${reaisDeCentavos(valor.parcela_centavos)} (${reaisDeCentavos(valor.parcelas * valor.parcela_centavos)}). O cliente paga pela fatura da 1ª parcela, no cartão.`
       : `O plano ${p.nome} fica sem anual no cartão.`;
     this.pendente.set({ id: ++proximaPendencia, plano: p.codigo, titulo: `Anual no cartão de ${p.nome}`, mensagem, rotulo: 'Salvar o anual no cartão', perigo: false, agir: (m) => this.servico.anualNoCartao(p.codigo, valor, m).subscribe(this.feito('Anual no cartão salvo.')) });
   }

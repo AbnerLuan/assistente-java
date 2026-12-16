@@ -42,6 +42,7 @@ public class AtualizacaoDoValorNoAsaas implements DoAsaas {
 
 	@Override
 	public void cancelarPendente(long assinaturaId) {
+		cancelarDuplicada(assinaturaId);
 		var asaasId = ContextoDoCliente.naCamadaDaEquipe(() -> repositorioDoAsaas.cancelamentoPendente(assinaturaId));
 		if (asaasId.isEmpty()) {
 			return;
@@ -56,6 +57,26 @@ public class AtualizacaoDoValorNoAsaas implements DoAsaas {
 		}
 		catch (FalhaNoAsaas falha) {
 			LOG.warn("O cancelamento no Asaas da assinatura {} falhou ({}); a régua repete", assinaturaId, falha.getMessage());
+		}
+	}
+
+	/** A assinatura que um checkout nosso criou no Asaas em duplicidade (a cobrança já estava ligada a outra): cancelada lá, repetida pela régua até dar certo. */
+	private void cancelarDuplicada(long assinaturaId) {
+		var duplicada = ContextoDoCliente.naCamadaDaEquipe(() -> repositorioDoAsaas.duplicadaACancelar(assinaturaId));
+		if (duplicada.isEmpty()) {
+			return;
+		}
+		try {
+			asaas.cancelarAssinatura(duplicada.get());
+			cobranca.naTransacao(() -> {
+				repositorioDoAsaas.duplicadaCancelada(assinaturaId);
+				return null;
+			});
+			LOG.info("Assinatura {}: a assinatura em duplicidade do checkout foi cancelada no Asaas", assinaturaId);
+		}
+		catch (FalhaNoAsaas falha) {
+			LOG.warn("O cancelamento no Asaas da assinatura em duplicidade do checkout (assinatura {}) falhou ({}); a régua repete", assinaturaId,
+					falha.getMessage());
 		}
 	}
 

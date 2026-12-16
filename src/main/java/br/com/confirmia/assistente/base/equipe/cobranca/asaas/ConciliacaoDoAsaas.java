@@ -37,6 +37,8 @@ public class ConciliacaoDoAsaas implements SmartLifecycle {
 	private final RepositorioDaCobranca repositorio;
 	private final Cobranca cobranca;
 	private final AplicadorDePagamentos aplicador;
+	private final CheckoutDoAsaas checkout;
+	private final RepositorioDoAsaas repositorioDoAsaas;
 	private final Clock relogio;
 	private final Monotonico monotonico;
 	private final LocalTime horario;
@@ -44,14 +46,16 @@ public class ConciliacaoDoAsaas implements SmartLifecycle {
 	private volatile @Nullable LocalDate ultimoDia;
 	private volatile @Nullable Thread thread;
 
-	ConciliacaoDoAsaas(ClienteDoAsaas asaas, RepositorioDaCobranca repositorio, Cobranca cobranca, AplicadorDePagamentos aplicador, Clock relogio,
-			Monotonico monotonico,
+	ConciliacaoDoAsaas(ClienteDoAsaas asaas, RepositorioDaCobranca repositorio, Cobranca cobranca, AplicadorDePagamentos aplicador, CheckoutDoAsaas checkout,
+			RepositorioDoAsaas repositorioDoAsaas, Clock relogio, Monotonico monotonico,
 			@Value("${assistente.cobranca.conciliacao.horario:06:00}") String horario,
 			@Value("${assistente.cobranca.conciliacao.tarefas-de-fundo:true}") boolean laco) {
 		this.asaas = asaas;
 		this.repositorio = repositorio;
 		this.cobranca = cobranca;
 		this.aplicador = aplicador;
+		this.checkout = checkout;
+		this.repositorioDoAsaas = repositorioDoAsaas;
 		this.relogio = relogio;
 		this.monotonico = monotonico;
 		this.horario = LocalTime.parse(horario);
@@ -94,7 +98,41 @@ public class ConciliacaoDoAsaas implements SmartLifecycle {
 				LOG.error("Conciliação do Asaas: falha na assinatura {}", id, PercursoDosClientes.semMensagem(erro));
 			}
 		}
-		LOG.info("Conciliação do Asaas: {} assinatura(s), {} falha(s)", ids.size(), falhas);
+		// Spec AS: o evento perdido do checkout (liga a assinatura pelo checkoutSession) e as parcelas do anual parcelado
+		var comCheckout = ContextoDoCliente.naCamadaDaEquipe(repositorioDoAsaas::comCheckoutPendente);
+		for (long id : comCheckout) {
+			try {
+				checkout.conciliar(id);
+			}
+			catch (CancellationException desligando) {
+				throw desligando;
+			}
+			catch (RuntimeException erro) {
+				falhas++;
+				LOG.error("Conciliação do Asaas: falha no checkout da assinatura {}", id, PercursoDosClientes.semMensagem(erro));
+			}
+		}
+		var parceladas = ContextoDoCliente.naCamadaDaEquipe(repositorioDoAsaas::comParcelamento);
+		for (long id : parceladas) {
+			try {
+				var parcelamento = ContextoDoCliente.naCamadaDaEquipe(() -> repositorioDoAsaas.parcelamentoDaAssinatura(id).orElse(null));
+				if (parcelamento == null) {
+					continue;
+				}
+				for (JsonNode c : asaas.cobrancasDoParcelamento(parcelamento)) {
+					var aplicado = cobranca.naTransacao(() -> aplicador.aplicar(c));
+					aplicador.depois(aplicado);
+				}
+			}
+			catch (CancellationException desligando) {
+				throw desligando;
+			}
+			catch (RuntimeException erro) {
+				falhas++;
+				LOG.error("Conciliação do Asaas: falha no parcelamento da assinatura {}", id, PercursoDosClientes.semMensagem(erro));
+			}
+		}
+		LOG.info("Conciliação do Asaas: {} assinatura(s), {} falha(s)", ids.size() + comCheckout.size() + parceladas.size(), falhas);
 		return falhas;
 	}
 

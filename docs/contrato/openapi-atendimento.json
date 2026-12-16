@@ -15094,7 +15094,7 @@
         }
        }
       },
-      "description": "Validation Error"
+      "description": "Validation Error (plano_sem_parcelado: o plano não tem o anual em parcelas)"
      }
     },
     "summary": "Criar Assinatura",
@@ -15112,7 +15112,8 @@
          "periodicidade": {
           "enum": [
            "mensal",
-           "anual"
+           "anual",
+           "anual_parcelado"
           ],
           "type": "string"
          },
@@ -15129,6 +15130,87 @@
          "teste_ate"
         ],
         "title": "AssinaturaIn",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    }
+   },
+   "patch": {
+    "description": "Troca a periodicidade de uma assinatura em teste que ainda não foi ligada no Asaas (spec AS, DAS.6). 409 ja_ligada (assinatura, parcelamento ou checkout vigente no Asaas), 409 fora_do_teste, 409 ligacao_em_curso (ligação ou criação do link do cartão em andamento), 409 assinatura_cancelada; 422 plano_sem_parcelado.",
+    "operationId": "trocar_periodicidade_api_equipe_clientes__id__assinatura_patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "O cliente não tem assinatura"
+     },
+     "409": {
+      "description": "ja_ligada, fora_do_teste, ligacao_em_curso ou assinatura_cancelada"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error (plano_sem_parcelado, plano_sem_preco)"
+     }
+    },
+    "summary": "Trocar Periodicidade",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "periodicidade": {
+          "enum": [
+           "mensal",
+           "anual",
+           "anual_parcelado"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [
+         "periodicidade"
+        ],
+        "title": "PeriodicidadeIn",
         "type": "object"
        }
       }
@@ -15699,7 +15781,7 @@
   },
   "/api/equipe/clientes/{id}/assinatura/asaas": {
    "post": {
-    "description": "Liga a cobrança do cliente no Asaas: cliente, assinatura e a primeira fatura (spec A, A2, D14).",
+    "description": "Liga a cobrança do cliente no Asaas: cliente, assinatura e a primeira fatura (spec A, A2, D14). Spec AS (DAS.4): no anual_parcelado cria o parcelamento no cartão (installmentCount) em vez da assinatura do Asaas e devolve asaas_parcelamento_id e o link_fatura da 1ª parcela; só forma cartao (422 parcelado_so_no_cartao) e plano com parcelamento (422 plano_sem_parcelado); a renovação só abre 35 dias antes do fim do período (antes, 409 ja_ligada). Com o link do cartão (checkout) ainda vigente, 409 checkout_em_aberto: a pessoa pode estar pagando nele e ligar por aqui cobraria em dobro.",
     "operationId": "ligar_no_asaas_api_equipe_clientes__id__assinatura_asaas_post",
     "parameters": [
      {
@@ -15846,7 +15928,7 @@
   },
   "/api/conta/cobranca": {
    "get": {
-    "description": "O que o cliente vê da própria cobrança: a faixa para todos, o resto só para o responsável (spec A, D19). Spec X, lote 2 (DXL2.6): para o responsável (e para a equipe no Ver como, só leitura) vem também cobranca_ativa (booleano: a assinatura está ligada no Asaas; o id nunca sai). Com false, proximo_vencimento é só um cálculo e a tela não o mostra como cobrança marcada. Spec X, lote 6 (X20): a conta que a equipe marcou como teste recebe teste_ate nulo, dias_de_atraso 0 e suspensao_em nulo; a marca em si nunca é devolvida ao cliente.",
+    "description": "O que o cliente vê da própria cobrança: a faixa para todos, o resto só para o responsável (spec A, D19). Spec X, lote 2 (DXL2.6): para o responsável (e para a equipe no Ver como, só leitura) vem também cobranca_ativa (booleano: a assinatura está ligada no Asaas; o id nunca sai). Com false, proximo_vencimento é só um cálculo e a tela não o mostra como cobrança marcada. Spec X, lote 6 (X20): a conta que a equipe marcou como teste recebe teste_ate nulo, dias_de_atraso 0 e suspensao_em nulo; a marca em si nunca é devolvida ao cliente. Spec AS: o responsável recebe também periodicidade, parcelas e parcela_centavos (anual_parcelado: 12x de R$ 237,00), cartao_confirmado e pode_cadastrar_cartao (mensal ainda não ligada, com o Asaas ligado); cobranca_ativa vale também para o anual parcelado ligado.",
     "operationId": "cobranca_do_cliente_api_conta_cobranca_get",
     "parameters": [
      {
@@ -19447,6 +19529,140 @@
      }
     },
     "summary": "Listar Grupos Da Agenda"
+   }
+  },
+  "/api/equipe/clientes/{id}/assinatura/asaas/cartao": {
+   "post": {
+    "description": "Gera o link do cartão (checkout recorrente do Asaas) para a equipe mandar ao cliente (spec AS, DAS.3): sem cobrança no ato, o Asaas liga a assinatura quando o cartão é cadastrado. O mesmo link enquanto vale; vencido, gera outro. 404 sem o Asaas ou sem assinatura, 409 ja_ligada / nao_e_mensal / assinatura_cancelada, 422 dados_de_cobranca, 502 asaas_indisponivel.",
+    "operationId": "link_do_cartao_api_equipe_clientes__id__assinatura_asaas_cartao_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "link": {
+           "type": "string"
+          },
+          "expira_em": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "link",
+          "expira_em"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "Sem o Asaas ou sem assinatura"
+     },
+     "409": {
+      "description": "ja_ligada, nao_e_mensal ou assinatura_cancelada"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "dados_de_cobranca"
+     },
+     "502": {
+      "description": "asaas_indisponivel"
+     }
+    },
+    "summary": "Link Do Cartao"
+   }
+  },
+  "/api/conta/cobranca/cartao": {
+   "post": {
+    "description": "O responsável gera o link para cadastrar o cartão na página do Asaas durante o teste, sem cobrança no ato (spec AS, DAS.3). O mesmo link enquanto vale. 404 sem o Asaas, 403 responsavel/somente_leitura, 409 ja_ligada / nao_e_mensal / assinatura_cancelada, 422 dados_de_cobranca, 502 asaas_indisponivel.",
+    "operationId": "cartao_do_cliente_api_conta_cobranca_cartao_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "link": {
+           "type": "string"
+          },
+          "expira_em": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "link",
+          "expira_em"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só o responsável"
+     },
+     "404": {
+      "description": "Sem o Asaas ou sem assinatura"
+     },
+     "409": {
+      "description": "ja_ligada, nao_e_mensal ou assinatura_cancelada"
+     },
+     "422": {
+      "description": "dados_de_cobranca"
+     },
+     "502": {
+      "description": "asaas_indisponivel"
+     }
+    },
+    "summary": "Cartao Do Cliente"
    }
   }
  }

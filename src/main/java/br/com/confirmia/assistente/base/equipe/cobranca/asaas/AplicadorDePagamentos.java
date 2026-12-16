@@ -73,12 +73,20 @@ public class AplicadorDePagamentos {
 		long clienteId = conhecido.get();
 		String doAsaas = texto(pagamento, "subscription");
 		Long assinaturaId = doAsaas == null ? null : asaas.assinaturaDoAsaas(clienteId, doAsaas).orElse(null);
+		if (assinaturaId == null && doAsaas == null) {
+			// O anual parcelado (spec AS, DAS.4): as parcelas se ligam pelo parcelamento, não pela assinatura do Asaas
+			String parcelamento = texto(pagamento, "installment");
+			assinaturaId = parcelamento == null ? null : asaas.assinaturaDoParcelamento(clienteId, parcelamento).orElse(null);
+			if (assinaturaId != null) {
+				cobrancas.travar(assinaturaId);
+			}
+		}
 		if (assinaturaId == null) {
 			// A cobrança avulsa (o Pix de ativação, por exemplo) entra na assinatura vigente do cliente, sem a assinatura do Asaas
 			assinaturaId = cobrancas.travarDoCliente(clienteId).orElse(null);
 			doAsaas = null;
 		}
-		else {
+		else if (doAsaas != null) {
 			cobrancas.travar(assinaturaId);
 		}
 		if (assinaturaId == null) {

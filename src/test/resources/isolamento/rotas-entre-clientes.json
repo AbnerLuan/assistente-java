@@ -1161,7 +1161,16 @@
   "POST /api/equipe/clientes/{id}/assinatura/asaas/sincronizar": {
    "classe": "equipe"
   },
+  "POST /api/equipe/clientes/{id}/assinatura/asaas/cartao": {
+   "classe": "equipe"
+  },
+  "PATCH /api/equipe/clientes/{id}/assinatura": {
+   "classe": "equipe"
+  },
   "GET /api/conta/cobranca": {
+   "classe": "global"
+  },
+  "POST /api/conta/cobranca/cartao": {
    "classe": "global"
   },
   "GET /api/conta/dados-cadastrais": {

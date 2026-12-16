@@ -54,6 +54,11 @@ export interface AssinaturaDaCobranca {
   ligada_no_asaas: boolean;
   forma: string | null;
   cartao_confirmado: boolean;
+  // Spec AS: o anual em parcelas no cartão (12x) e o fim do período, quando a equipe renova (35 dias antes); ausentes em backend anterior
+  anual_parcelas?: number | null;
+  anual_parcela_centavos?: number | null;
+  fim_do_periodo?: string | null;
+  renovacao_em?: string | null;
   valor_hoje_centavos: number | null;
   proximo_vencimento: string;
   valor_proximo_vencimento_centavos: number | null;
@@ -136,8 +141,19 @@ export class CobrancaDaEquipeService {
     return this.http.post(`/api/equipe/clientes/${clienteId}/assinatura/cancelar`, { motivo, quando });
   }
 
-  ligarNoAsaas(clienteId: number, forma: 'cartao' | 'boleto'): Observable<unknown> {
-    return this.http.post(`/api/equipe/clientes/${clienteId}/assinatura/asaas`, { forma });
+  // Spec AS: a resposta traz o link da fatura da 1ª cobrança (ou da 1ª parcela do anual em 12x) para a equipe mandar ao cliente
+  ligarNoAsaas(clienteId: number, forma: 'cartao' | 'boleto'): Observable<{ link_fatura?: string | null }> {
+    return this.http.post<{ link_fatura?: string | null }>(`/api/equipe/clientes/${clienteId}/assinatura/asaas`, { forma });
+  }
+
+  // Spec AS (DAS.3): o link do cartão (checkout recorrente do Asaas) para mandar ao cliente; o mesmo enquanto vale
+  linkDoCartao(clienteId: number): Observable<{ link: string; expira_em: string }> {
+    return this.http.post<{ link: string; expira_em: string }>(`/api/equipe/clientes/${clienteId}/assinatura/asaas/cartao`, {});
+  }
+
+  // Spec AS (DAS.6): troca a periodicidade de uma assinatura em teste que ainda não foi ligada no Asaas
+  trocarPeriodicidade(clienteId: number, periodicidade: string): Observable<unknown> {
+    return this.http.patch(`/api/equipe/clientes/${clienteId}/assinatura`, { periodicidade });
   }
 
   sincronizar(clienteId: number): Observable<unknown> {
@@ -172,6 +188,11 @@ export class CobrancaDaEquipeService {
   previa(): Observable<LinhaDaPrevia[]> {
     return this.http.get<LinhaDaPrevia[]>('/api/equipe/cobranca/previa');
   }
+}
+
+// Spec AS: o nome da periodicidade na tela
+export function nomeDaPeriodicidade(periodicidade: string): string {
+  return periodicidade === 'anual_parcelado' ? 'anual 12x no cartão' : periodicidade;
 }
 
 export function reais(centavos: number | null | undefined): string {

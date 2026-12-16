@@ -28,10 +28,12 @@ public class TratamentoDoEvento {
 	private final Cobranca cobranca;
 	private final AvisosDaCobranca avisos;
 	private final ConfigDoAsaas config;
+	private final ObjectProvider<CheckoutDoAsaas> checkouts;
 
 	TratamentoDoEvento(RepositorioDoAsaas repositorio, ObjectProvider<ClienteDoAsaas> asaas, AplicadorDePagamentos aplicador,
 			Cobranca cobranca,
-			AvisosDaCobranca avisos, ConfigDoAsaas config) {
+			AvisosDaCobranca avisos, ConfigDoAsaas config, ObjectProvider<CheckoutDoAsaas> checkouts) {
+		this.checkouts = checkouts;
 		this.repositorio = repositorio;
 		this.asaas = asaas;
 		this.aplicador = aplicador;
@@ -74,6 +76,16 @@ public class TratamentoDoEvento {
 		ClienteDoAsaas cliente = asaas.getIfAvailable();
 		if (cliente == null) {
 			throw new IllegalStateException("O Asaas não está ligado: o evento fica para depois");
+		}
+		if (CaixaDoAsaas.ASSINATURA_CRIADA.equals(evento.tipo())) {
+			// Spec AS, DAS.2: a assinatura criada pelo checkout (o id dela está na coluna do objeto); de checkout que não é nosso, o evento é ignorado
+			CheckoutDoAsaas checkout = checkouts.getIfAvailable();
+			if (checkout == null) {
+				throw new IllegalStateException("O Asaas não está ligado: o evento fica para depois");
+			}
+			boolean nosso = checkout.ligarPelaAssinatura(cobrancaId);
+			ContextoDoCliente.naCamadaDaEquipe(() -> repositorio.fechar(evento.id(), nosso ? "tratado" : "ignorado"));
+			return;
 		}
 		// Um 404 aqui é falha do evento (nova tentativa), nunca "cobrança removida": a removida vem com deleted: true e o aplicador a marca cancelada
 		var fresca = cliente.cobranca(cobrancaId);

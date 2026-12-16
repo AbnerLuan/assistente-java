@@ -253,6 +253,8 @@ public final class CatalogoDePermissoes {
 				"DELETE /api/cliente/numeros/{id}", "PUT /api/conta/nome",
 				// Spec A (cobrança), D19: a faixa de cobrança de qualquer usuário; só o responsável recebe o resto (conferido no código)
 				"GET /api/conta/cobranca",
+				// Spec AS (DAS.3): o responsável gera o link do cartão no Asaas (conferido no código)
+				"POST /api/conta/cobranca/cartao",
 				// Spec D (dados cadastrais): qualquer usuário lê (o responsável recebe a ficha toda) e busca o CEP; o PUT confere o responsável e o "ver como" no código
 				"GET /api/conta/dados-cadastrais", "PUT /api/conta/dados-cadastrais", "GET /api/conta/cep/{cep}",
 				"GET /api/equipe/acesso-atual", "DELETE /api/equipe/acesso-atual", "POST /api/equipe/acesso-atual/editar");
@@ -284,6 +286,8 @@ public final class CatalogoDePermissoes {
 				"POST /api/equipe/clientes/{id}/pagamentos/manual", "POST /api/equipe/clientes/{id}/assinatura/suspender",
 				"POST /api/equipe/clientes/{id}/assinatura/reativar", "POST /api/equipe/clientes/{id}/assinatura/cancelar", "GET /api/equipe/cobranca/previa",
 				"POST /api/equipe/clientes/{id}/assinatura/asaas", "POST /api/equipe/clientes/{id}/assinatura/asaas/sincronizar",
+				// Spec AS: o link do cartão (checkout recorrente) e a troca de periodicidade em teste
+				"POST /api/equipe/clientes/{id}/assinatura/asaas/cartao", "PATCH /api/equipe/clientes/{id}/assinatura",
 				// Spec O5: Acessos do cliente (as funções extras liberadas por cliente, com motivo)
 				"GET /api/equipe/clientes/{id}/acessos", "PUT /api/equipe/clientes/{id}/acessos/{funcao}",
 				// Spec O6: Administração > Logs e Auditoria "por cliente" (a leitura de um cliente pela equipe, com o cliente no caminho)
