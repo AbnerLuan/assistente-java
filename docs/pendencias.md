@@ -2201,3 +2201,5 @@ Spec: `docs/specs/e-convite-por-email.md`. Pedido do dono em 29/11; decisões pe
 - [ ] 2026-12-16 · spec AS2 · telas da equipe mostram códigos crus (`dados_de_cobranca`, `asaas_indisponivel`) em vez de uma mensagem; o log do Asaas guarda só o código, não a `description` do erro (foi preciso reproduzir no sandbox para achar o limite de 30).
 - [ ] 2026-12-16 · spec AS2 · estorno de um parcelamento 12x gera 12 avisos à equipe (um por parcela); agrupar num só.
 - [ ] 2026-12-16 · dono · `deuretorno.com.br` não tem MX: `contato@deuretorno.com.br` (termos e site) não recebe e-mail. Criar caixa ou encaminhamento. `EMAIL_DA_EQUIPE` (avisos da cobrança e S4) não estava definido em produção; gravado no `.env.atendimento` com o e-mail do dono (vale no próximo reinício).
+- [ ] 2026-12-16 · spec AS3 · `RevisaoDaIaMarcandoTest:67` falhou uma vez na CI da spec AS e passou no rerun (intermitente, área da agenda, não tocada pela AS); investigar se repetir.
+- [ ] 2026-12-16 · spec AS3 · o checkout do cartão no Asaas exige telefone no customer (400 `invalid_object`, "O campo phone deve existir"); spec AS3 trata.
