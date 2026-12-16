@@ -88,8 +88,8 @@ describe('CAAS3.5 QA: a equipe', () => {
     }
   });
 
-  it('texto livre com espaços continua legível (compatibilidade)', () => {
-    expect(mensagemDaCobranca(http(404, { detail: 'O cliente não tem assinatura' }), 'equipe')).toBe('O cliente não tem assinatura');
+  it('texto livre com espaços, nas ações do Asaas, também vira a genérica (decisão da volta 2: o detail cru só aparece nas outras ações da equipe)', () => {
+    expect(mensagemDaCobranca(http(404, { detail: 'O cliente não tem assinatura' }), 'equipe')).toBe(FRASE_GENERICA_DA_COBRANCA);
   });
 
   it('lista de validação do servidor continua legível para a equipe', () => {

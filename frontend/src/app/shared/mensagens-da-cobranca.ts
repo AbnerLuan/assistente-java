@@ -6,7 +6,7 @@ export type QuemLe = 'equipe' | 'cliente';
 
 export const FRASE_GENERICA_DA_COBRANCA = 'Não foi possível concluir. Tente de novo em instantes.';
 
-const DA_EQUIPE: Readonly<Record<string, string>> = {
+const DA_EQUIPE = new Map<string, string>(Object.entries({
   dados_de_cobranca: 'Faltam dados de cobrança na ficha do cliente: preencha o documento e o e-mail fiscal em Dados cadastrais e tente de novo.',
   telefone_obrigatorio: 'Falta o telefone do responsável na ficha do cliente: preencha em Dados cadastrais (com DDD) e tente de novo.',
   asaas_indisponivel: 'O Asaas não respondeu agora. Tente de novo em instantes.',
@@ -16,9 +16,9 @@ const DA_EQUIPE: Readonly<Record<string, string>> = {
   ja_ligada: 'A cobrança deste cliente já está ligada ao Asaas.',
   assinatura_sem_preco: 'A assinatura está sem preço vigente. Confira o preço do plano.',
   nao_ligado: 'Este cliente não está ligado ao Asaas.',
-};
+}));
 
-const DO_CLIENTE: Readonly<Record<string, string>> = {
+const DO_CLIENTE = new Map<string, string>(Object.entries({
   dados_de_cobranca: 'Faltam dados de cobrança no seu cadastro. Fale com o suporte.',
   telefone_obrigatorio: 'Falta o telefone do responsável no seu cadastro. Fale com o suporte.',
   asaas_indisponivel: 'O serviço de pagamento não respondeu agora. Tente de novo em instantes.',
@@ -28,9 +28,7 @@ const DO_CLIENTE: Readonly<Record<string, string>> = {
   ja_ligada: 'O cartão já está cadastrado.',
   assinatura_sem_preco: 'Não foi possível concluir. Fale com o suporte.',
   nao_ligado: 'Não foi possível concluir. Fale com o suporte.',
-};
-
-const PARECE_CODIGO = /^[a-z][a-z0-9_]*$/;
+}));
 
 function codigoDoErro(erro: unknown): string | null {
   if (!(erro instanceof HttpErrorResponse)) return null;
@@ -39,13 +37,15 @@ function codigoDoErro(erro: unknown): string | null {
   return typeof detalhe === 'string' ? detalhe.trim() : null;
 }
 
-// A frase do erro de uma ação de cobrança. Código mapeado vira a sua frase; qualquer outro código vira a frase genérica (nunca o código na tela).
-// Texto livre do servidor (por exemplo "O cliente não tem assinatura") segue como antes para a equipe; o cliente sempre recebe a genérica.
+// A frase do erro das ações do Asaas (Ligar no Asaas e Gerar link do cartão, na equipe; Cadastrar cartão, no cliente). Só estas telas usam o mapa: as outras ações da equipe seguem
+// mostrando o detail como antes. Código mapeado vira a sua frase; qualquer outro detail em texto (inclusive maiúsculas, hífen, ponto, "__proto__") vira a frase genérica, nunca o texto cru.
+// Sem detail em texto (lista de validação, corpo vazio, falha de rede) a equipe cai no erro comum e o cliente na genérica.
 export function mensagemDaCobranca(erro: unknown, quem: QuemLe, padrao: string = FRASE_GENERICA_DA_COBRANCA): string {
   const codigo = codigoDoErro(erro);
   const mapa = quem === 'equipe' ? DA_EQUIPE : DO_CLIENTE;
-  if (codigo !== null && Object.prototype.hasOwnProperty.call(mapa, codigo)) return mapa[codigo];
+  const frase = codigo === null ? undefined : mapa.get(codigo);
+  if (frase !== undefined) return frase;
   if (quem === 'cliente') return FRASE_GENERICA_DA_COBRANCA;
-  if (codigo !== null && PARECE_CODIGO.test(codigo)) return FRASE_GENERICA_DA_COBRANCA;
+  if (codigo !== null && codigo !== '') return FRASE_GENERICA_DA_COBRANCA;
   return mensagemErro(erro, padrao);
 }

@@ -156,9 +156,10 @@ describe('CAAS3.5: o mapa das frases', () => {
     expect(FRASE_GENERICA_DA_COBRANCA).toBe('Não foi possível concluir. Tente de novo em instantes.');
   });
 
-  it('texto livre do servidor segue para a equipe; o cliente recebe a genérica', () => {
-    expect(mensagemDaCobranca(erro(404, 'O cliente não tem assinatura'), 'equipe')).toBe('O cliente não tem assinatura');
-    expect(mensagemDaCobranca(erro(404, 'O cliente não tem assinatura'), 'cliente')).toBe(FRASE_GENERICA_DA_COBRANCA);
+  it('qualquer outro detail em texto (maiúsculas, hífen, ponto, protótipo, frase) vira a genérica nas ações do Asaas', () => {
+    for (const d of ['O cliente não tem assinatura', 'ABC', 'codigo-novo', 'a.b', '__proto__', 'constructor']) {
+      for (const quem of ['equipe', 'cliente'] as const) expect(mensagemDaCobranca(erro(404, d), quem)).toBe(FRASE_GENERICA_DA_COBRANCA);
+    }
   });
 });
 
@@ -172,6 +173,15 @@ describe('CAAS3.5: nas telas', () => {
     const erroNaTela = texto(el.querySelector('[data-erro]'));
     expect(erroNaTela).toContain('telefone do responsável');
     expect(erroNaTela).not.toContain('telefone_obrigatorio');
+  });
+
+  it('as outras ações da equipe (sincronizar) seguem mostrando o detail como antes da AS3', () => {
+    const f = abrirFicha(FICHA);
+    const el = f.nativeElement as HTMLElement;
+    (f.componentInstance as unknown as { sincronizar(): void }).sincronizar();
+    http.expectOne({ method: 'POST', url: '/api/equipe/clientes/7/assinatura/asaas/sincronizar' }).flush({ detail: 'nao_ligado' }, { status: 409, statusText: 'Conflict' });
+    f.detectChanges();
+    expect(texto(el.querySelector('[data-erro]'))).toBe('nao_ligado');
   });
 
   it('a equipe vê a frase do Asaas fora do ar em vez de asaas_indisponivel', () => {

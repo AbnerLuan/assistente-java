@@ -330,7 +330,7 @@ export class CobrancaDoClientePage {
       },
       error: (e: unknown) => {
         this.ok.set('');
-        this.erro.set(mensagemDaCobranca(e, 'equipe', 'A ação não foi feita.'));
+        this.erro.set(mensagemErro(e, 'A ação não foi feita.'));
       },
     };
   }

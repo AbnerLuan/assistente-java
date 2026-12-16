@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { catchError, of } from 'rxjs';
 import { mensagemDaCobranca } from '../shared/mensagens-da-cobranca';
+
 // Spec P, D11 e CAP.8; spec A (cobrança), D19: GET /api/conta/cobranca dá {estado, teste_ate, dias_de_atraso, suspensao_em, link_pagamento?...}.
 // Sem a rota (404), com erro ou com {"estado": null}: nenhuma faixa e nenhum erro na tela.
 export interface Cobranca {
