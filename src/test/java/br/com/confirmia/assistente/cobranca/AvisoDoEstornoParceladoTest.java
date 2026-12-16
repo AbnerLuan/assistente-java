@@ -55,7 +55,8 @@ class AvisoDoEstornoParceladoTest extends BaseDaCobranca {
 			ASAAS.status(pagamento, "REFUNDED");
 			estornou("evt_teste_e" + n++, pagamento, cliente);
 		}
-		esperar("os 12 eventos tratados", () -> escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.evento_asaas WHERE estado <> 'recebido'") == 12L);
+		// o evento fica "tratado" na transação e o e-mail sai depois do commit: espera pelos 12 e-mails (o carteiro falso não deduplica)
+		esperar("os 12 avisos entregues ao carteiro", () -> avisosDeEstorno().size() == 12);
 		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.pagamento WHERE assinatura_id = ? AND estado = 'estornado'", id)).isEqualTo(12L);
 		// o carteiro falso não deduplica: quem descarta a repetição é o provedor, pela Idempotency-Key; então vale a chave e o texto serem os mesmos nas 12
 		var avisos = avisosDeEstorno();
@@ -75,7 +76,7 @@ class AvisoDoEstornoParceladoTest extends BaseDaCobranca {
 		String b = ASAAS.cobranca(cliente, null, "REFUNDED", "2026-11-21", "10.00", "CREDIT_CARD");
 		estornou("evt_teste_v1", a, cliente);
 		estornou("evt_teste_v2", b, cliente);
-		esperar("os eventos tratados", () -> escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.evento_asaas WHERE estado <> 'recebido'") == 2L);
+		esperar("os dois avisos entregues ao carteiro", () -> avisosDeEstorno().size() == 2);
 		assertThat(avisosDeEstorno()).extracting(Email::chaveDeIdempotencia).containsExactlyInAnyOrder("cobranca:estornado:" + a, "cobranca:estornado:" + b);
 	}
 }

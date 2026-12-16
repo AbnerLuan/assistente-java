@@ -53,6 +53,28 @@ class TelefoneNoCheckoutTest extends BaseDaCobranca {
 	}
 
 	@Test
+	void caas3_3_telefone_fixo_de_10_digitos_vai_em_phone_e_o_checkout_sai() {
+		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		assinar(c.clienteId(), "2026-12-05");
+		comTelefone(c.clienteId(), "(11) 3265-4321");
+		var r = naEquipe("POST", urlDaEquipe(c.clienteId()), null);
+		assertThat(status(r)).as(texto(r)).isEqualTo(200);
+		var criado = ASAAS.pedidos("POST", "/customers").getFirst().json();
+		assertThat(criado.get("phone").asString()).isEqualTo("1132654321");
+		assertThat(criado.has("mobilePhone")).isFalse();
+	}
+
+	@Test
+	void caas3_3_customer_existente_recebe_o_fixo_em_phone_no_update_antes_do_checkout() {
+		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		assinar(c.clienteId(), "2026-12-05");
+		comTelefone(c.clienteId(), "1132654321");
+		String cliente = criarClienteSemTelefoneNoAsaas(c.clienteId());
+		assertThat(status(naEquipe("POST", urlDaEquipe(c.clienteId()), null))).isEqualTo(200);
+		assertThat(ASAAS.pedidos("POST", "/customers/" + cliente).getFirst().json().get("phone").asString()).isEqualTo("1132654321");
+	}
+
+	@Test
 	void caas3_3_customer_achado_pelo_externalReference_sem_telefone_recebe_o_update_e_o_checkout_sai() {
 		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
 		assinar(c.clienteId(), "2026-12-05");

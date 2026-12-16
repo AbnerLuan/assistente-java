@@ -44,11 +44,11 @@ class DescricaoDoErroDoAsaasTest {
 	}
 
 	@Test
-	void caas3_6_palavra_maiuscula_fora_do_inicio_da_frase_some_mesmo_sem_estar_no_corpo() {
+	void caas3_6_palavra_maiuscula_some_mesmo_sem_estar_no_corpo_salvo_as_comuns_que_abrem_a_frase() {
 		var d = ClienteDoAsaas.descricoes(
 				"{\"errors\":[{\"code\":\"a\",\"description\":\"O cliente Clínica Fulana não possui telefone\"},{\"code\":\"b\",\"description\":\"Rua Augusta não encontrada. Avenida Ação inválida\"}]}",
 				null);
-		assertThat(d).containsExactly("O cliente *** *** não possui telefone", "Rua *** não encontrada. Avenida *** inválida");
+		assertThat(d).containsExactly("O cliente *** *** não possui telefone", "*** *** não encontrada. *** *** inválida");
 	}
 
 	@Test

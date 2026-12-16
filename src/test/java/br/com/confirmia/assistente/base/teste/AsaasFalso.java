@@ -430,9 +430,10 @@ public final class AsaasFalso implements AutoCloseable {
 				if (novo.get("customer") != null && !clientes.containsKey(novo.get("customer"))) {
 					throw new IllegalArgumentException("cliente");
 				}
-				// Como o sandbox: o checkout recusa o customer sem celular (400 invalid_object)
+				// Como o sandbox: o checkout recusa o customer sem telefone (400 invalid_object); aceita celular (mobilePhone) ou fixo (phone)
 				if (novo.get("customer") != null) {
-					Object celular = clientes.get(novo.get("customer")).get("mobilePhone");
+					var doCliente = clientes.get(novo.get("customer"));
+					Object celular = doCliente.get("mobilePhone") != null ? doCliente.get("mobilePhone") : doCliente.get("phone");
 					if (celular == null || celular.toString().isBlank()) {
 						throw new RecusaDoObjeto("O campo phone deve existir");
 					}

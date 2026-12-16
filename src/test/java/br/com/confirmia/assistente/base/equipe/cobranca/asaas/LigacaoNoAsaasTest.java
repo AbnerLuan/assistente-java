@@ -111,7 +111,7 @@ class LigacaoNoAsaasTest extends BaseDaCobranca {
 		var r401 = naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao"));
 		assertThat(status(r401)).isEqualTo(502);
 		assertThat(detalhe(r401)).isEqualTo("asaas_indisponivel");
-		ASAAS.responderSempreCom(400, "{\"errors\":[{\"code\":\"invalid_customer\",\"description\":\"DESCRICAO-DA-RECUSA-VAI-AO-LOG\"}]}");
+		ASAAS.responderSempreCom(400, "{\"errors\":[{\"code\":\"invalid_customer\",\"description\":\"descricao-da-recusa-vai-ao-log\"}]}");
 		assertThat(status(naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao")))).isEqualTo(502);
 		ASAAS.responderSempreCom(500, "{}");
 		assertThat(status(naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao")))).isEqualTo(502);
@@ -120,7 +120,7 @@ class LigacaoNoAsaasTest extends BaseDaCobranca {
 		assertThat(status(naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao")))).isEqualTo(502);
 		ASAAS.demorarTudo(0);
 		assertThat(saida.getAll()).contains("invalid_customer").contains("Asaas recusou a chave").doesNotContain("CORPO-DO-ASAAS-NAO-VAI-AO-LOG")
-				.as("a descrição do 400 vai ao log (DAS3.5); a do 401 não").contains("DESCRICAO-DA-RECUSA-VAI-AO-LOG")
+				.as("a descrição do 400 vai ao log (DAS3.5); a do 401 não").contains("descricao-da-recusa-vai-ao-log")
 				.doesNotContain(AsaasFalso.CHAVE);
 
 		// o cliente nasce e a assinatura falha: o que já existe continua ligado

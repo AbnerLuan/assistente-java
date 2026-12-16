@@ -41,9 +41,13 @@ class TelefoneNoCheckoutQaTest extends BaseDaCobranca {
 	}
 
 	private String celularDoCustomerCriado() {
+		return telefoneDoCustomerCriado("mobilePhone");
+	}
+
+	private String telefoneDoCustomerCriado(String campo) {
 		var criacoes = ASAAS.pedidos("POST", "/customers").stream().filter(p -> p.caminho().equals("/customers")).toList();
 		assertThat(criacoes).hasSize(1);
-		return criacoes.getFirst().json().get("mobilePhone").asString();
+		return criacoes.getFirst().json().get(campo).asString();
 	}
 
 	@Test
@@ -79,7 +83,7 @@ class TelefoneNoCheckoutQaTest extends BaseDaCobranca {
 		versao(c.clienteId(), 1, "  (11)\t3265 - 4321 ");
 		var r = pelaEquipe(c);
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
-		assertThat(celularDoCustomerCriado()).isEqualTo("1132654321");
+		assertThat(telefoneDoCustomerCriado("phone")).as("volta 3: 10 dígitos são fixo e vão em phone").isEqualTo("1132654321");
 	}
 
 	@Test
