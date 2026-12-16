@@ -104,14 +104,37 @@ public class RepositorioDoAsaas {
 				.query((rs, i) -> new Checkout(rs.getString(1), rs.getString(2), rs.getObject(3, OffsetDateTime.class))).optional();
 	}
 
+	/** Guarda o checkout novo; o anterior (se havia outro) passa para a lista dos anteriores, para o pagamento dele ainda ser reconhecido. */
 	public void guardarCheckout(long assinaturaId, String checkoutId, String link, OffsetDateTime expiraEm) {
-		jdbc.sql("UPDATE equipe.assinatura SET asaas_checkout_id = ?, checkout_link = ?, checkout_expira_em = ?, atualizado_em = ? WHERE id = ?")
-				.params(checkoutId, link, expiraEm, agora(), assinaturaId).update();
+		jdbc.sql("UPDATE equipe.assinatura SET asaas_checkouts_anteriores = CASE WHEN asaas_checkout_id IS NOT NULL AND asaas_checkout_id <> ? "
+				+ "THEN coalesce(asaas_checkouts_anteriores, '{}'::text[]) || asaas_checkout_id ELSE asaas_checkouts_anteriores END, "
+				+ "asaas_checkout_id = ?, checkout_link = ?, checkout_expira_em = ?, atualizado_em = ? WHERE id = ?")
+				.params(checkoutId, checkoutId, link, expiraEm, agora(), assinaturaId).update();
 	}
 
-	/** A assinatura que guarda este checkout (o {@code checkoutSession} da assinatura que o Asaas criou). */
+	/** Os checkouts da assinatura: o atual e os anteriores. */
+	public List<String> checkoutsDaAssinatura(long assinaturaId) {
+		return jdbc.sql("SELECT x FROM equipe.assinatura a, unnest(array_remove(coalesce(a.asaas_checkouts_anteriores, '{}'::text[]) || a.asaas_checkout_id, NULL)) AS x "
+				+ "WHERE a.id = ?").param(assinaturaId).query(String.class).list();
+	}
+
+	/** A assinatura que guarda este checkout (o {@code checkoutSession} da assinatura que o Asaas criou), o atual ou um anterior. */
 	public Optional<Long> assinaturaDoCheckout(String checkoutId) {
-		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE asaas_checkout_id = ?").param(checkoutId).query(Long.class).optional();
+		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE asaas_checkout_id = ? OR ? = ANY (asaas_checkouts_anteriores)").params(checkoutId, checkoutId).query(Long.class)
+				.optional();
+	}
+
+	/** Marca a assinatura do Asaas criada em duplicidade pelo checkout, para o cancelamento lá ser repetido até dar certo. Mantém a primeira se já havia outra. */
+	public void marcarDuplicada(long assinaturaId, String asaasAssinaturaId) {
+		jdbc.sql("UPDATE equipe.assinatura SET asaas_duplicada_id = coalesce(asaas_duplicada_id, ?) WHERE id = ?").params(asaasAssinaturaId, assinaturaId).update();
+	}
+
+	public Optional<String> duplicadaACancelar(long assinaturaId) {
+		return jdbc.sql("SELECT asaas_duplicada_id FROM equipe.assinatura WHERE id = ? AND asaas_duplicada_id IS NOT NULL").param(assinaturaId).query(String.class).optional();
+	}
+
+	public void duplicadaCancelada(long assinaturaId) {
+		jdbc.sql("UPDATE equipe.assinatura SET asaas_duplicada_id = NULL WHERE id = ?").param(assinaturaId).update();
 	}
 
 	/** O id da assinatura no Asaas e se ela está cancelada aqui; para a ligação pelo checkout ser idempotente. */

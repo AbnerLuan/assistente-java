@@ -15781,7 +15781,7 @@
   },
   "/api/equipe/clientes/{id}/assinatura/asaas": {
    "post": {
-    "description": "Liga a cobrança do cliente no Asaas: cliente, assinatura e a primeira fatura (spec A, A2, D14). Spec AS (DAS.4): no anual_parcelado cria o parcelamento no cartão (installmentCount) em vez da assinatura do Asaas e devolve asaas_parcelamento_id e o link_fatura da 1ª parcela; só forma cartao (422 parcelado_so_no_cartao) e plano com parcelamento (422 plano_sem_parcelado); a renovação só abre 35 dias antes do fim do período (antes, 409 ja_ligada).",
+    "description": "Liga a cobrança do cliente no Asaas: cliente, assinatura e a primeira fatura (spec A, A2, D14). Spec AS (DAS.4): no anual_parcelado cria o parcelamento no cartão (installmentCount) em vez da assinatura do Asaas e devolve asaas_parcelamento_id e o link_fatura da 1ª parcela; só forma cartao (422 parcelado_so_no_cartao) e plano com parcelamento (422 plano_sem_parcelado); a renovação só abre 35 dias antes do fim do período (antes, 409 ja_ligada). Com o link do cartão (checkout) ainda vigente, 409 checkout_em_aberto: a pessoa pode estar pagando nele e ligar por aqui cobraria em dobro.",
     "operationId": "ligar_no_asaas_api_equipe_clientes__id__assinatura_asaas_post",
     "parameters": [
      {

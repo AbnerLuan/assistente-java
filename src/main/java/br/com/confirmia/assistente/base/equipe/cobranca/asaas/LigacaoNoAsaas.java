@@ -1,6 +1,8 @@
 package br.com.confirmia.assistente.base.equipe.cobranca.asaas;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -38,15 +40,17 @@ public class LigacaoNoAsaas {
 	private final Cobranca cobranca;
 	private final AplicadorDePagamentos aplicador;
 	private final BaseDaLigacao base;
+	private final Clock relogio;
 
 	LigacaoNoAsaas(ClienteDoAsaas asaas, RepositorioDaCobranca repositorio, RepositorioDoAsaas repositorioDoAsaas, Cobranca cobranca,
-			AplicadorDePagamentos aplicador, BaseDaLigacao base) {
+			AplicadorDePagamentos aplicador, BaseDaLigacao base, Clock relogio) {
 		this.asaas = asaas;
 		this.repositorio = repositorio;
 		this.repositorioDoAsaas = repositorioDoAsaas;
 		this.cobranca = cobranca;
 		this.aplicador = aplicador;
 		this.base = base;
+		this.relogio = relogio;
 	}
 
 	public Map<String, Object> ligar(long clienteId, String forma, Cobranca.Quem quem) {
@@ -55,11 +59,15 @@ public class LigacaoNoAsaas {
 		return base.reservada(assinaturaId, () -> ligarReservada(clienteId, forma, quem, lida, assinaturaId));
 	}
 
-	/** As recusas da ligação: já ligada (a assinatura, ou o parcelamento ainda dentro do período) e, no anual parcelado, só cartão e só com o parcelamento no plano. */
+	/** As recusas da ligação: já ligada (a assinatura, ou o parcelamento ainda dentro do período), checkout do cartão em aberto e, no anual parcelado, só cartão e só com o parcelamento no plano. */
 	private void conferir(FatosDaCobranca f, String forma) {
 		var a = f.assinatura();
 		if (a.asaasAssinaturaId() != null) {
 			throw new ErroHttp(409, "ja_ligada");
+		}
+		// Um checkout vigente pode estar sendo pago agora: ligar por aqui também cobraria em dobro (a pessoa espera o link vencer ou conclui o cartão)
+		if (repositorio.checkoutVigente(a.id(), OffsetDateTime.now(relogio))) {
+			throw new ErroHttp(409, "checkout_em_aberto");
 		}
 		if (f.parcelado()) {
 			if (a.anualParcelas() == null || a.anualParcelaCentavos() == null) {

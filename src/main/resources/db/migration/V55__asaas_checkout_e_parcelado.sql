@@ -5,10 +5,14 @@ ALTER TABLE equipe.assinatura
   ADD COLUMN asaas_checkout_id     text UNIQUE,
   ADD COLUMN checkout_link         text,
   ADD COLUMN checkout_expira_em    timestamptz,
-  ADD COLUMN asaas_parcelamento_id text UNIQUE;
+  ADD COLUMN asaas_parcelamento_id text UNIQUE,
+  ADD COLUMN asaas_checkouts_anteriores text[],
+  ADD COLUMN asaas_duplicada_id text;
 ALTER TABLE equipe.assinatura DROP CONSTRAINT assinatura_periodicidade_check;
 ALTER TABLE equipe.assinatura ADD CONSTRAINT assinatura_periodicidade_check CHECK (periodicidade IN ('mensal', 'anual', 'anual_parcelado'));
 COMMENT ON COLUMN equipe.assinatura.asaas_checkout_id IS 'checkout recorrente do Asaas (cartão no teste, spec AS DAS.2); a ligação acontece no SUBSCRIPTION_CREATED com este checkoutSession';
+COMMENT ON COLUMN equipe.assinatura.asaas_checkouts_anteriores IS 'ids dos checkouts anteriores ao atual (link vencido, depois outro gerado): se o cliente pagou o antigo, o SUBSCRIPTION_CREATED dele ainda liga a assinatura';
+COMMENT ON COLUMN equipe.assinatura.asaas_duplicada_id IS 'assinatura do Asaas criada por um checkout nosso depois de a cobrança já estar ligada a outra: cancelada no Asaas pela régua até dar certo (sem cobrança em dobro)';
 COMMENT ON COLUMN equipe.assinatura.asaas_parcelamento_id IS 'installment do Asaas do anual parcelado no cartão (spec AS DAS.4)';
 
 -- Os fatos da cobrança (V54) com o parcelamento do anual no cartão (o id do parcelamento e o parcelamento do plano) (mesma assinatura e mesmo dono; a imagem anterior ignora a chave nova)

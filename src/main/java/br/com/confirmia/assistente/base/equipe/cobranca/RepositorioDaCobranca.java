@@ -276,13 +276,17 @@ public class RepositorioDaCobranca {
 
 	/** Assinaturas já canceladas cujo cancelamento no Asaas ainda não foi feito (A2). */
 	public List<Long> cancelamentosNoAsaasPendentes() {
-		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE cancelamento_no_asaas_pendente AND asaas_assinatura_id IS NOT NULL ORDER BY id")
+		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE (cancelamento_no_asaas_pendente AND asaas_assinatura_id IS NOT NULL) OR asaas_duplicada_id IS NOT NULL ORDER BY id")
 				.query(Long.class).list();
 	}
 
-	/** Assinaturas ligadas no Asaas, não canceladas (para conferir o valor e a conciliação). */
+	/**
+	 * Assinaturas ligadas no Asaas, não canceladas (para conferir o valor e a conciliação). Fica de fora a que já foi cancelada no Asaas para valer no fim do período (DAS.8: com
+	 * {@code cancelar_em} e sem cancelamento pendente): a assinatura lá não existe mais.
+	 */
 	public List<Long> ligadasNoAsaas() {
-		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE asaas_assinatura_id IS NOT NULL AND estado <> 'cancelada' ORDER BY id").query(Long.class)
+		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE asaas_assinatura_id IS NOT NULL AND estado <> 'cancelada' "
+				+ "AND NOT (cancelar_em IS NOT NULL AND NOT cancelamento_no_asaas_pendente) ORDER BY id").query(Long.class)
 				.list();
 	}
 

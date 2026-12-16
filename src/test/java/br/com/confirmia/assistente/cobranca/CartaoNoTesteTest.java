@@ -226,4 +226,155 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 		assertThat(depois.get("pode_cadastrar_cartao").asBoolean()).isFalse();
 		assertThat(depois.get("cobranca_ativa").asBoolean()).isTrue();
 	}
+
+	private String duplicadaDe(long assinatura) {
+		return (String) linhasNaCamada("SELECT asaas_duplicada_id FROM equipe.assinatura WHERE id = ?", assinatura).getFirst().get("asaas_duplicada_id");
+	}
+
+	private static String checkoutDoLink(String link) {
+		return ASAAS.idsDeCheckouts().stream().filter(link::endsWith).findFirst().orElseThrow();
+	}
+
+	@Test
+	void ligar_pela_rota_comum_com_o_checkout_vigente_da_409_checkout_em_aberto_e_depois_que_vence_liga() {
+		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		long id = assinar(c.clienteId(), "2026-12-05");
+		assertThat(status(pedirPeloCliente(c))).isEqualTo(200);
+		var recusa = naEquipe("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/asaas", json("forma", "cartao"));
+		assertThat(status(recusa)).isEqualTo(409);
+		assertThat(detalhe(recusa)).isEqualTo("checkout_em_aberto");
+		assertThat(ASAAS.pedidos("POST", "/subscriptions")).as("nada foi criado no Asaas").isEmpty();
+		assertThat(assinaturaNoAsaas(id)).isNull();
+		relogio.avancar(Duration.ofHours(25));
+		assertThat(status(naEquipe("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/asaas", json("forma", "cartao")))).as("vencido o link, liga").isEqualTo(200);
+	}
+
+	@Test
+	void checkout_pago_depois_da_ligacao_comum_cancela_a_do_checkout_no_asaas_sem_aplicar_as_cobrancas_e_avisa_a_equipe() {
+		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		long id = assinar(c.clienteId(), "2026-12-05");
+		assertThat(status(pedirPeloCliente(c))).isEqualTo(200);
+		String checkout = ASAAS.idsDeCheckouts().getFirst();
+		relogio.avancar(Duration.ofHours(25));
+		assertThat(status(naEquipe("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/asaas", json("forma", "cartao")))).isEqualTo(200);
+		String ligada = assinaturaNoAsaas(id);
+		carteiro.zerar();
+		String doCheckout = ASAAS.pagarCheckout(checkout);
+
+		assertThat(status(webhook(assinaturaCriada("evt_teste_d1", doCheckout, ASAAS.idDoCliente(), checkout)))).isEqualTo(200);
+		esperar("a assinatura do checkout cancelada no Asaas", () -> !ASAAS.idsDeAssinaturas().contains(doCheckout));
+		assertThat(ASAAS.pedidos("DELETE", "/subscriptions/" + doCheckout)).hasSize(1);
+		assertThat(ASAAS.pedidos("DELETE", "/subscriptions/" + ligada)).isEmpty();
+		assertThat(assinaturaNoAsaas(id)).as("a ligada continua a primeira").isEqualTo(ligada);
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.pagamento WHERE assinatura_id = ?", id)).as("as cobranças do checkout não entram como avulsas").isEqualTo(1L);
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.pagamento WHERE asaas_assinatura_id = ?", doCheckout)).isZero();
+		assertThat(duplicadaDe(id)).as("cancelada, a marca sai").isNull();
+		assertThat(carteiro.enviados()).anyMatch(e -> e.para().equals("equipe@exemplo.test") && e.assunto().contains("duplicidade"));
+	}
+
+	@Test
+	void se_o_cancelamento_da_duplicada_falha_a_marca_fica_e_a_regua_repete() {
+		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		long id = assinar(c.clienteId(), "2026-12-05");
+		assertThat(status(pedirPeloCliente(c))).isEqualTo(200);
+		String checkout = ASAAS.idsDeCheckouts().getFirst();
+		relogio.avancar(Duration.ofHours(25));
+		assertThat(status(naEquipe("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/asaas", json("forma", "cartao")))).isEqualTo(200);
+		String doCheckout = ASAAS.pagarCheckout(checkout);
+		ASAAS.falharAsProximas("DELETE /subscriptions", 1);
+
+		assertThat(status(webhook(assinaturaCriada("evt_teste_d2", doCheckout, ASAAS.idDoCliente(), checkout)))).isEqualTo(200);
+		esperar("o evento tratado", () -> escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.evento_asaas WHERE estado = 'recebido'") == 0L);
+		assertThat(ASAAS.idsDeAssinaturas()).as("a do checkout ainda existe no Asaas").contains(doCheckout);
+		assertThat(duplicadaDe(id)).isEqualTo(doCheckout);
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.pagamento WHERE assinatura_id = ?", id)).isEqualTo(1L);
+
+		voltaDaRegua();
+		assertThat(ASAAS.idsDeAssinaturas()).doesNotContain(doCheckout);
+		assertThat(duplicadaDe(id)).isNull();
+	}
+
+	@Test
+	void link_novo_com_o_antigo_pago_e_o_webhook_perdido_liga_a_do_antigo_e_nao_cria_outro_checkout() {
+		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		long id = assinar(c.clienteId(), "2026-12-05");
+		assertThat(status(pedirPeloCliente(c))).isEqualTo(200);
+		String antigo = ASAAS.idsDeCheckouts().getFirst();
+		String sub = ASAAS.pagarCheckout(antigo);
+		relogio.avancar(Duration.ofHours(25));
+
+		var r = pedirPeloCliente(c);
+		assertThat(status(r)).isEqualTo(409);
+		assertThat(detalhe(r)).isEqualTo("ja_ligada");
+		assertThat(ASAAS.pedidos("POST", "/checkouts")).as("não gerou outro link").hasSize(1);
+		assertThat(assinaturaNoAsaas(id)).isEqualTo(sub);
+		assertThat(escalarNaCamada(Boolean.class, "SELECT cartao_confirmado_em IS NOT NULL FROM equipe.assinatura WHERE id = ?", id)).isTrue();
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.pagamento WHERE assinatura_id = ?", id)).isEqualTo(1L);
+	}
+
+	@Test
+	void o_checkout_anterior_continua_reconhecido_pelo_evento_e_pela_conciliacao() {
+		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		long id = assinar(c.clienteId(), "2026-12-05");
+		assertThat(status(pedirPeloCliente(c))).isEqualTo(200);
+		String antigo = ASAAS.idsDeCheckouts().getFirst();
+		relogio.avancar(Duration.ofHours(25));
+		var nova = corpo(pedirPeloCliente(c));
+		String atual = checkoutDoLink(nova.get("link").asString());
+		assertThat(atual).isNotEqualTo(antigo);
+		assertThat(ASAAS.pedidos("POST", "/checkouts")).hasSize(2);
+		assertThat(escalarNaCamada(String.class, "SELECT asaas_checkouts_anteriores::text FROM equipe.assinatura WHERE id = ?", id)).isEqualTo("{" + antigo + "}");
+
+		// o cliente ainda concluiu o link antigo: o evento dele liga a assinatura
+		String sub = ASAAS.pagarCheckout(antigo);
+		assertThat(status(webhook(assinaturaCriada("evt_teste_o1", sub, ASAAS.idDoCliente(), antigo)))).isEqualTo(200);
+		esperar("a assinatura ligada pelo checkout anterior", () -> sub.equals(assinaturaNoAsaas(id)));
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.pagamento WHERE assinatura_id = ?", id)).isEqualTo(1L);
+	}
+
+	@Test
+	void a_conciliacao_liga_pelo_checkout_anterior() {
+		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		long id = assinar(c.clienteId(), "2026-12-05");
+		assertThat(status(pedirPeloCliente(c))).isEqualTo(200);
+		String antigo = ASAAS.idsDeCheckouts().getFirst();
+		relogio.avancar(Duration.ofHours(25));
+		assertThat(status(pedirPeloCliente(c))).isEqualTo(200);
+		String sub = ASAAS.pagarCheckout(antigo);
+		assertThat(ForaDoContexto.chamar(() -> conciliacao.conciliar())).isZero();
+		assertThat(assinaturaNoAsaas(id)).isEqualTo(sub);
+	}
+
+	@Test
+	void caas4_evento_fora_de_ordem_antes_do_checkout_gravado_e_ignorado_e_a_conciliacao_liga_depois() {
+		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		long id = assinar(c.clienteId(), "2026-12-05");
+		assertThat(status(pedirPeloCliente(c))).isEqualTo(200);
+		String checkout = ASAAS.idsDeCheckouts().getFirst();
+		String link = escalarNaCamada(String.class, "SELECT checkout_link FROM equipe.assinatura WHERE id = ?", id);
+		// o Asaas já criou o checkout, mas o nosso registro dele ainda não foi gravado
+		naCamada(j -> j.sql("UPDATE equipe.assinatura SET asaas_checkout_id = NULL WHERE id = ?").params(id).update());
+		String sub = ASAAS.pagarCheckout(checkout);
+		assertThat(status(webhook(assinaturaCriada("evt_teste_f1", sub, ASAAS.idDoCliente(), checkout)))).isEqualTo(200);
+		esperar("o evento fechado", () -> escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.evento_asaas WHERE estado = 'recebido'") == 0L);
+		assertThat(escalarNaCamada(String.class, "SELECT estado FROM equipe.evento_asaas WHERE asaas_evento_id = 'evt_teste_f1&1'")).isEqualTo("ignorado");
+		assertThat(assinaturaNoAsaas(id)).as("ainda sem ligar").isNull();
+
+		// a gravação termina: a conciliação liga a que o evento não pôde ligar
+		naCamada(j -> j.sql("UPDATE equipe.assinatura SET asaas_checkout_id = ? WHERE id = ?").params(checkout, id).update());
+		assertThat(link).endsWith(checkout);
+		assertThat(ForaDoContexto.chamar(() -> conciliacao.conciliar())).isZero();
+		assertThat(assinaturaNoAsaas(id)).isEqualTo(sub);
+	}
+
+	@Test
+	void caas6_a_rota_da_equipe_recusa_quem_nao_tem_a_funcao_da_equipe() {
+		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		assinar(c.clienteId(), "2026-12-05");
+		String doCliente = tokenDoResponsavel(c);
+		var recusa = enviar("POST", urlDaEquipe(c.clienteId()), doCliente, (String) null);
+		assertThat(status(recusa)).isEqualTo(403);
+		assertThat(status(enviar("POST", urlDaEquipe(c.clienteId()), null, (String) null))).isEqualTo(401);
+		assertThat(ASAAS.pedidos("POST", "/checkouts")).isEmpty();
+	}
 }

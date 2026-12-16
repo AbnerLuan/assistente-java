@@ -244,4 +244,20 @@ class AnualParceladoTest extends BaseDaCobranca {
 		assertThat(escalarNaCamada(Boolean.class, "SELECT cancelamento_no_asaas_pendente FROM equipe.assinatura WHERE id = ?", id)).isFalse();
 		assertThat(estadoDaAssinatura(id)).isEqualTo("teste");
 	}
+
+	@Test
+	void caas12_depois_do_cancelamento_no_asaas_a_conciliacao_e_a_conferencia_de_valor_nao_chamam_a_assinatura_removida() {
+		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		assinar(c.clienteId(), "2026-12-05");
+		assertThat(status(naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao")))).isEqualTo(200);
+		assertThat(status(naEquipe("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/cancelar",
+				json("motivo", "pediu para sair", "quando", "fim_do_periodo")))).isEqualTo(200);
+		int leituras = ASAAS.pedidos("GET", "/payments").size() + ASAAS.pedidos("GET", "/subscriptions").size() + ASAAS.pedidos("POST", "/payments").size()
+				+ ASAAS.pedidos("POST", "/subscriptions").size();
+		voltaDaRegua();
+		assertThat(ForaDoContexto.chamar(() -> conciliacao.conciliar())).isZero();
+		int depois = ASAAS.pedidos("GET", "/payments").size() + ASAAS.pedidos("GET", "/subscriptions").size() + ASAAS.pedidos("POST", "/payments").size()
+				+ ASAAS.pedidos("POST", "/subscriptions").size();
+		assertThat(depois).as("nenhuma chamada nova ao Asaas sobre a assinatura removida").isEqualTo(leituras);
+	}
 }
