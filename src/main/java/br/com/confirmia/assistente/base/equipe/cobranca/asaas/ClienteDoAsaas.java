@@ -108,7 +108,7 @@ public class ClienteDoAsaas {
 	/**
 	 * As descrições de erro do Asaas ({@code errors[].description}) para o log (DAS3.5), mascaradas porque podem ecoar dado do cliente, até de um cliente citado só pelo id (nome e endereço
 	 * guardados no Asaas). Em ordem: (1) cada valor de texto do corpo enviado (3 ou mais caracteres) vira {@code ***}, sem diferenciar maiúsculas nem acentos; (2) e-mail vira
-	 * {@code ***@***}; (3) sequência de 3 ou mais dígitos vira {@code ***}; (4) toda palavra que começa com letra maiúscula e não é a primeira da frase (início da descrição ou depois de
+	 * {@code ***@***}; (3) sequência de 3 ou mais dígitos vira {@code ***}; (4) toda palavra que começa com letra maiúscula, inclusive a primeira da frase, exceto as palavras comuns das mensagens do Asaas ({@link #PALAVRAS_COMUNS}); frase = início da descrição ou depois de
 	 * {@code . ! ?}) vira {@code ***}; (5) corte em no máximo 200 caracteres por erro, sem partir um par substituto. Nunca vão para a {@link FalhaNoAsaas}.
 	 */
 	static List<String> descricoes(String texto, @Nullable Map<String, Object> corpo) {
@@ -151,6 +151,10 @@ public class ClienteDoAsaas {
 		}
 		return texto.substring(0, fim);
 	}
+
+	/** As palavras que abrem as mensagens do Asaas e não são dado do cliente; só valem no início de uma frase. "Rua", "Avenida" e nomes ficam de fora de propósito. */
+	private static final java.util.Set<String> PALAVRAS_COMUNS = java.util.Set.of("o", "a", "os", "as", "não", "já", "é", "este", "esta", "campo", "cliente", "cobrança", "valor",
+			"informe", "para", "data", "ocorreu", "erro", "assinatura", "checkout", "telefone");
 
 	private static final java.util.regex.Pattern MARCAS = java.util.regex.Pattern.compile("\\p{M}+");
 	private static final java.util.regex.Pattern PALAVRA_MAIUSCULA = java.util.regex.Pattern.compile("(?<![\\p{L}\\p{M}\\p{N}-])\\p{Lu}[\\p{L}\\p{M}\\p{N}]*(?:-[\\p{L}\\p{M}\\p{N}]+)*");
@@ -197,7 +201,7 @@ public class ClienteDoAsaas {
 		return resultado.append(texto, copiado, texto.length()).toString();
 	}
 
-	/** Troca por {@code ***} a palavra que começa com maiúscula e não abre uma frase (início do texto ou depois de {@code . ! ?}). */
+	/** Troca por {@code ***} a palavra que começa com maiúscula, salvo as palavras comuns que abrem uma frase (início do texto ou depois de {@code . ! ?}). */
 	static String trocarMaiusculas(String texto) {
 		var achados = PALAVRA_MAIUSCULA.matcher(texto);
 		var resultado = new StringBuilder();
@@ -208,7 +212,7 @@ public class ClienteDoAsaas {
 				p--;
 			}
 			boolean abreFrase = p < 0 || ".!?".indexOf(texto.charAt(p)) >= 0;
-			if (!abreFrase) {
+			if (!abreFrase || !PALAVRAS_COMUNS.contains(achados.group().toLowerCase(java.util.Locale.ROOT))) {
 				resultado.append(texto, copiado, achados.start()).append("***");
 				copiado = achados.end();
 			}

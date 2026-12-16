@@ -47,7 +47,7 @@ public class DadosNoAsaas {
 		corpo.put("cpfCnpj", primeiro(versao == null ? null : versao.get("documento"), conta.documento()).replaceAll("[^0-9A-Za-z]", ""));
 		corpo.put("email", primeiro(versao == null ? null : versao.get("email_fiscal"), conta.emailCobranca()));
 		if (versao != null) {
-			colocar(corpo, "mobilePhone", normalizarTelefone(versao.get("responsavel_telefone")));
+			colocarTelefone(corpo, normalizarTelefone(versao.get("responsavel_telefone")));
 			colocar(corpo, "postalCode", versao.get("cep"));
 			colocar(corpo, "addressNumber", versao.get("numero"));
 			colocar(corpo, "addressComplement", versao.get("complemento"));
@@ -93,7 +93,7 @@ public class DadosNoAsaas {
 				throw new ErroHttp(422, "telefone_obrigatorio");
 			}
 			try {
-				asaas.atualizarCliente(asaasClienteId, Map.of("mobilePhone", telefone));
+				asaas.atualizarCliente(asaasClienteId, Map.of(chaveDoTelefone(telefone), telefone));
 			}
 			catch (FalhaNoAsaas falha) {
 				LOG.warn("O telefone do cliente {} não foi ao Asaas antes do checkout (status {})", clienteId, falha.status());
@@ -102,6 +102,17 @@ public class DadosNoAsaas {
 		}
 		finally {
 			trava.unlock();
+		}
+	}
+
+	/** DAS3.3: 11 dígitos (9 depois do DDD) são celular ({@code mobilePhone}); 10 dígitos são fixo ({@code phone}). */
+	static String chaveDoTelefone(String digitos) {
+		return digitos.length() == 11 ? "mobilePhone" : "phone";
+	}
+
+	private static void colocarTelefone(Map<String, Object> corpo, @Nullable String digitos) {
+		if (digitos != null) {
+			corpo.put(chaveDoTelefone(digitos), digitos);
 		}
 	}
 

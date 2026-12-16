@@ -131,8 +131,9 @@ public class AplicadorDePagamentos {
 			}
 			else {
 				// DAS3.6: o parcelamento inteiro é estornado de uma vez (uma cobrança por parcela): um aviso só. A chave e o texto são os mesmos em todas as parcelas, então o provedor de e-mail (Idempotency-Key) descarta as repetições
-				aviso = "O parcelamento " + parcelamento + " da assinatura " + assinaturaId + " (cliente " + clienteId + ") ficou " + estadoDepois
-						+ " (as parcelas dele chegam uma a uma; este é o único aviso). Nada foi suspenso: decida o que fazer.";
+				// Texto fixo e idêntico entre as parcelas (a Idempotency-Key do provedor só descarta a repetição se o corpo for o mesmo) e neutro: não afirma que todo o parcelamento foi atingido
+				aviso = "Uma ou mais parcelas do parcelamento " + parcelamento + " (assinatura " + assinaturaId + ", cliente " + clienteId + ") ficaram " + estadoDepois
+						+ ". Confira no Asaas quais parcelas e decida o que fazer; nada foi suspenso. Outras parcelas do mesmo parcelamento nas próximas 24 h não geram outro aviso.";
 				chave = estadoDepois + ":parcelamento:" + parcelamento;
 			}
 		}
