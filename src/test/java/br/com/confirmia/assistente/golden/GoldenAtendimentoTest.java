@@ -274,9 +274,10 @@ class GoldenAtendimentoTest extends GoldenBase {
 				"POST /api/equipe/clientes/{id}/assinatura/condicoes/{cid}/encerrar", "POST /api/equipe/clientes/{id}/pagamentos/manual",
 				"POST /api/equipe/clientes/{id}/assinatura/suspender", "POST /api/equipe/clientes/{id}/assinatura/reativar",
 				"POST /api/equipe/clientes/{id}/assinatura/cancelar", "GET /api/equipe/cobranca/previa", "POST /api/equipe/clientes/{id}/assinatura/asaas",
-				"POST /api/equipe/clientes/{id}/assinatura/asaas/sincronizar"}) {
+				"POST /api/equipe/clientes/{id}/assinatura/asaas/sincronizar", "POST /api/equipe/clientes/{id}/assinatura/asaas/cartao",
+				"PATCH /api/equipe/clientes/{id}/assinatura"}) {
 			m.put(rota,
-					"rota nova da cobrança (spec A, Asaas), só da equipe, sem comportamento do Python para comparar, com ids, datas e valores gerados: coberta por CobrancaPelaEquipeTest, PrecosDosPlanosTest e CobrancaNoPessoalTest");
+					"rota nova da cobrança (spec A e spec AS, Asaas), só da equipe, sem comportamento do Python para comparar, com ids, datas e valores gerados: coberta por CobrancaPelaEquipeTest, PrecosDosPlanosTest, CobrancaNoPessoalTest, CartaoNoTesteTest e AnualParceladoTest");
 		}
 		for (String rota : new String[]{"GET /api/equipe/tema", "PUT /api/equipe/tema"}) {
 			m.put(rota,
@@ -340,6 +341,8 @@ class GoldenAtendimentoTest extends GoldenBase {
 					"rota nova da U5 (U24, tela Pessoas), só do dono, sem comportamento do Python para comparar, com ids e senha provisória gerados: coberta por PessoasDaEquipeTest");
 		}
 		m.put("GET /api/conta/cobranca", "rota nova da cobrança (spec A, Asaas), sem comportamento do Python para comparar: coberta por CobrancaDoClienteTest");
+		m.put("POST /api/conta/cobranca/cartao",
+				"rota nova da spec AS (cartão no teste pelo checkout do Asaas), só do responsável e com o Asaas ligado, sem comportamento do Python para comparar, com link e validade gerados: coberta por CartaoNoTesteTest");
 		m.put("POST /api/asaas/webhook",
 				"rota nova da cobrança (spec A, Asaas): recebe o evento do Asaas com o token dele e responde 200 sempre: coberta por ReceptorDoAsaasTest");
 		m.put("GET /api/equipe/suporte/clientes", "rota nova do suporte (spec S, S1), só da equipe: coberta por FotografiaDosClientesTest");

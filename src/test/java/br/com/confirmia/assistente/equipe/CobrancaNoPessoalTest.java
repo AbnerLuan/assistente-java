@@ -39,6 +39,8 @@ class CobrancaNoPessoalTest extends TesteDaEquipe {
 				new String[]{"POST", "/api/equipe/clientes/1/assinatura/suspender"}, new String[]{"POST", "/api/equipe/clientes/1/assinatura/reativar"},
 				new String[]{"POST", "/api/equipe/clientes/1/assinatura/cancelar"}, new String[]{"GET", "/api/equipe/cobranca/previa"},
 				new String[]{"POST", "/api/equipe/clientes/1/assinatura/asaas"}, new String[]{"POST", "/api/equipe/clientes/1/assinatura/asaas/sincronizar"},
+				new String[]{"POST", "/api/equipe/clientes/1/assinatura/asaas/cartao"}, new String[]{"PATCH", "/api/equipe/clientes/1/assinatura"},
+				new String[]{"POST", "/api/conta/cobranca/cartao"},
 				new String[]{"GET", "/api/conta/cobranca"}, new String[]{"POST", "/api/asaas/webhook"})) {
 			var r = pedirFora(rota[0], rota[1], token, rota[0].equals("GET") ? null : "{\"motivo\":\"abc\"}");
 			assertThat(status(r)).as(rota[0] + " " + rota[1]).isEqualTo(404);
