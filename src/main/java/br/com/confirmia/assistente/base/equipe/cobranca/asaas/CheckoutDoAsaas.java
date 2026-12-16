@@ -169,12 +169,12 @@ public class CheckoutDoAsaas {
 
 	private Link criar(long clienteId, BaseDaLigacao.Leitura lida, long assinaturaId) {
 		try {
-			String telefone = telefoneDoResponsavel(lida);
+			telefoneDoResponsavel(lida);
 			var garantido = base.garantir(clienteId, lida);
 			String asaasCliente = garantido.id();
 			if (!garantido.criadoAgora()) {
 				// DAS3.2: o cliente que já existia pode ter nascido sem celular; falha aqui = 502 e nenhum checkout
-				dadosNoAsaas.enviarTelefone(asaasCliente, telefone);
+				dadosNoAsaas.enviarTelefone(clienteId, asaasCliente);
 			}
 			var primeiro = base.primeiroVencimento(lida.fatos());
 			Long valor = lida.fatos().valorDoVencimentoSemCortesia(primeiro);
