@@ -326,7 +326,10 @@ public final class CatalogoDePermissoes {
 				// Spec I2, CAI2.5: quem da equipe pode publicar a IA (só o dono liga e desliga, conferido no código)
 				"GET /api/equipe/membros", "PUT /api/equipe/membros/{id}/publicar-ia",
 				// Spec U5, U24: a tela Pessoas (só o dono, conferido no código)
-				"GET /api/equipe/membros/todos", "POST /api/equipe/membros", "PUT /api/equipe/membros/{id}/ativo", "POST /api/equipe/membros/{id}/senha");
+				"GET /api/equipe/membros/todos", "POST /api/equipe/membros", "PUT /api/equipe/membros/{id}/ativo", "POST /api/equipe/membros/{id}/senha",
+				// Spec LD (LD3): a tela Leads do site (apagar é só do dono, conferido no código)
+				"GET /api/equipe/leads", "POST /api/equipe/leads", "PATCH /api/equipe/leads/{id}", "POST /api/equipe/leads/{id}/abrir-conversa",
+				"DELETE /api/equipe/leads/{id}");
 		SO_EQUIPE_FORA_DA_INSTALACAO = conjunto(
 				"DELETE /api/numeros/{id}", "PATCH /api/numeros/{id}", "POST /api/numeros/{id}/desconectar", "POST /api/numeros/{id}/sincronizar-webhook");
 		SO_MASTER_NO_ATENDIMENTO = conjunto(
@@ -341,7 +344,9 @@ public final class CatalogoDePermissoes {
 				"GET /api/conta/google/inicio", "GET /api/conta/google/retorno", "POST /api/conta/google/trocar",
 				"POST /gateway/retorno", "POST /gateway/retorno/", "POST /webhook", "POST /webhook/evolution/{instancia}/{token}",
 				// Spec A (cobrança), A3: o webhook do Asaas, autenticado pelo token do próprio webhook (cabeçalho asaas-access-token), nunca por sessão
-				"POST /api/asaas/webhook");
+				"POST /api/asaas/webhook",
+				// Spec LD (LD2): o formulário da página de venda grava o lead; sem sessão, com isca, limites de taxa e chave própria
+				"POST /api/site/lead");
 		FUNCOES.values().forEach(f -> {
 			f.ver().forEach(rota -> incluir(rota, f.nome(), VER));
 			f.editar().forEach(rota -> incluir(rota, f.nome(), EDITAR));

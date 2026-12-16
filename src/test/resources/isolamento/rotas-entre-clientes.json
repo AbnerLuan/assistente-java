@@ -946,6 +946,10 @@
    "classe": "sem_sessao",
    "coberta_por": "CadastroPorEmailTest (rota pública, sem sessão)"
   },
+  "POST /api/site/lead": {
+   "classe": "sem_sessao",
+   "coberta_por": "LeadsDoSiteTest (rota pública, sem sessão)"
+  },
   "POST /api/conta/verificar": {
    "classe": "sem_sessao",
    "coberta_por": "CadastroPorEmailTest (rota pública, sem sessão)"
@@ -1003,6 +1007,21 @@
    "classe": "equipe"
   },
   "POST /api/equipe/cadastros/{id}/recusar": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/leads": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/leads": {
+   "classe": "equipe"
+  },
+  "PATCH /api/equipe/leads/{id}": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/leads/{id}/abrir-conversa": {
+   "classe": "equipe"
+  },
+  "DELETE /api/equipe/leads/{id}": {
    "classe": "equipe"
   },
   "GET /api/equipe/atualizacoes": {

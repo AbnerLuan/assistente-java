@@ -40,6 +40,9 @@ public class LimitesDeTaxa implements ContadorDeEnvios {
 	static final String CONVITE_POR_CLIENTE_DIA = "convite_cliente_dia";
 	static final String GOOGLE_RETORNO_POR_IP = "google_retorno_ip";
 	static final String GOOGLE_TROCA_POR_IP = "google_troca_ip";
+	static final String LEAD_POR_IP = "lead_ip";
+	static final String LEAD_POR_NUMERO = "lead_numero";
+	static final String LEAD_NO_DIA = "lead_dia";
 	private static final String TOTAL = "total";
 	private static final Logger LOG = LoggerFactory.getLogger("assistente");
 
@@ -105,6 +108,41 @@ public class LimitesDeTaxa implements ContadorDeEnvios {
 		catch (ErroHttp estourou) {
 			LOG.warn("Limite diário de cadastros novos ({}) atingido", taxa.cadastrosPorDia());
 			throw new ErroHttp(503, "cadastro_indisponivel");
+		}
+	}
+
+	// --- os leads do site (spec LD, P5): nunca lançam, porque a rota pública responde 202 igual passando ou não do limite ---
+
+	/** Um envio do formulário deste IP: até {@code leadsPorIpPorHora} por hora. {@code false} = estourou (nada se grava). */
+	public boolean leadPorIp(String ip) {
+		return cabe(LEAD_POR_IP, hmac.de(ip), taxa.leadsPorIpPorHora(), Duration.ofHours(1));
+	}
+
+	/** Um envio do formulário com este número (só o HMAC fica): até {@code leadsPorNumeroPorDia} por dia (24 h). */
+	public boolean leadPorNumero(String whatsapp) {
+		return cabe(LEAD_POR_NUMERO, hmac.de(whatsapp), taxa.leadsPorNumeroPorDia(), Duration.ofDays(1));
+	}
+
+	/** Um lead no total do dia (pelo fuso do relógio): até {@code leadsPorDia}. */
+	public boolean leadNoDia() {
+		return cabe(LEAD_NO_DIA, TOTAL, taxa.leadsPorDia(), Duration.between(inicioDoDia(), relogio.instant()).plusMillis(1));
+	}
+
+	/** O teto de leads por dia (para o aviso à equipe). */
+	public int leadsPorDia() {
+		return taxa.leadsPorDia();
+	}
+
+	private boolean cabe(String tipo, String chave, int limite, Duration janela) {
+		try {
+			tentar(tipo, chave, limite, janela);
+			return true;
+		}
+		catch (ErroHttp estourou) {
+			if (estourou.status() != 429) {
+				throw estourou;
+			}
+			return false;
 		}
 	}
 

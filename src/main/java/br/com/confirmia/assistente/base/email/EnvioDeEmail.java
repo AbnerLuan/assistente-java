@@ -132,6 +132,27 @@ public class EnvioDeEmail {
 		}
 	}
 
+	/**
+	 * Como {@link #avisarAEquipe(Function)}, mas sem segurar a resposta de quem chamou (o aviso de lead novo da rota pública, spec LD, P6): sai numa thread de fundo, ou na hora com
+	 * {@code assistente.email.segundo-plano=false} (os testes). Nunca falha para quem chama.
+	 */
+	public void avisarAEquipeEmSegundoPlano(Function<String, Email> modelo) {
+		Runnable tarefa = () -> {
+			try {
+				avisarAEquipe(modelo);
+			}
+			catch (RuntimeException semAviso) {
+				LOG.warn("O aviso à equipe não saiu");
+			}
+		};
+		if (segundoPlano) {
+			executor.execute(tarefa);
+		}
+		else {
+			tarefa.run();
+		}
+	}
+
 	private void avisarAEquipe(String periodo) {
 		if (emailDaEquipe.isEmpty()) {
 			return;
