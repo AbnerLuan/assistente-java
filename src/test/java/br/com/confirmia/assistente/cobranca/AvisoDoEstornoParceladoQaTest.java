@@ -31,7 +31,8 @@ class AvisoDoEstornoParceladoQaTest extends BaseDaCobranca {
 	}
 
 	private void evento(String id, String tipo, String pagamento, String cliente, String statusDoAsaas) {
-		assertThat(status(webhook("{\"id\":\"" + id + "\",\"event\":\"" + tipo + "\",\"dateCreated\":\"2026-11-20 10:00:00\",\"payment\":{\"id\":\"" + pagamento + "\",\"customer\":\""
+		assertThat(status(webhook("{\"id\":\"" + id + "\",\"event\":\"" + tipo + "\",\"dateCreated\":\"2026-11-20 10:00:00\",\"payment\":{\"id\":\"" + pagamento
+				+ "\",\"customer\":\""
 				+ cliente + "\",\"status\":\"" + statusDoAsaas + "\"}}"))).isEqualTo(200);
 	}
 
@@ -50,8 +51,10 @@ class AvisoDoEstornoParceladoQaTest extends BaseDaCobranca {
 	}
 
 	private List<Email> avisosDeCobranca() {
-		return carteiro.enviados().stream().filter(e -> e.para().equals("equipe@exemplo.test") && e.chaveDeIdempotencia() != null && e.chaveDeIdempotencia().startsWith("cobranca:")
-				&& (e.chaveDeIdempotencia().contains("estornado") || e.chaveDeIdempotencia().contains("contestado"))).toList();
+		return carteiro.enviados().stream()
+				.filter(e -> e.para().equals("equipe@exemplo.test") && e.chaveDeIdempotencia() != null && e.chaveDeIdempotencia().startsWith("cobranca:")
+						&& (e.chaveDeIdempotencia().contains("estornado") || e.chaveDeIdempotencia().contains("contestado")))
+				.toList();
 	}
 
 	private record Parcelado(long assinatura, String parcelamento, String cliente, List<Map<String, Object>> parcelas) {
@@ -123,7 +126,8 @@ class AvisoDoEstornoParceladoQaTest extends BaseDaCobranca {
 			String id = (String) parcela.get("id");
 			boolean contestada = n % 2 == 0;
 			ASAAS.status(id, contestada ? "CHARGEBACK_REQUESTED" : "REFUNDED");
-			evento("evt_teste_m" + n++, contestada ? "PAYMENT_CHARGEBACK_REQUESTED" : "PAYMENT_REFUNDED", id, p.cliente(), contestada ? "CHARGEBACK_REQUESTED" : "REFUNDED");
+			evento("evt_teste_m" + n++, contestada ? "PAYMENT_CHARGEBACK_REQUESTED" : "PAYMENT_REFUNDED", id, p.cliente(),
+					contestada ? "CHARGEBACK_REQUESTED" : "REFUNDED");
 		}
 		tratados();
 		esperar("os dois avisos", () -> avisosDeCobranca().stream().map(Email::chaveDeIdempotencia).distinct().count() == 2);
@@ -133,8 +137,10 @@ class AvisoDoEstornoParceladoQaTest extends BaseDaCobranca {
 		assertThat(avisos).extracting(Email::chaveDeIdempotencia).containsOnly("cobranca:contestado:parcelamento:" + p.parcelamento(),
 				"cobranca:estornado:parcelamento:" + p.parcelamento());
 		// o texto de cada estado diz o estado dele
-		avisos.stream().filter(e -> e.chaveDeIdempotencia().contains(":contestado:")).forEach(e -> assertThat(e.texto()).contains("contestado").doesNotContain("estornado"));
-		avisos.stream().filter(e -> e.chaveDeIdempotencia().contains(":estornado:")).forEach(e -> assertThat(e.texto()).contains("estornado").doesNotContain("contestado"));
+		avisos.stream().filter(e -> e.chaveDeIdempotencia().contains(":contestado:"))
+				.forEach(e -> assertThat(e.texto()).contains("contestado").doesNotContain("estornado"));
+		avisos.stream().filter(e -> e.chaveDeIdempotencia().contains(":estornado:"))
+				.forEach(e -> assertThat(e.texto()).contains("estornado").doesNotContain("contestado"));
 	}
 
 	@Test

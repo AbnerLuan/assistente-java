@@ -153,11 +153,13 @@ public class ClienteDoAsaas {
 	}
 
 	/** As palavras que abrem as mensagens do Asaas e não são dado do cliente; só valem no início de uma frase. "Rua", "Avenida" e nomes ficam de fora de propósito. */
-	private static final java.util.Set<String> PALAVRAS_COMUNS = java.util.Set.of("o", "a", "os", "as", "não", "já", "é", "este", "esta", "campo", "cliente", "cobrança", "valor",
+	private static final java.util.Set<String> PALAVRAS_COMUNS = java.util.Set.of("o", "a", "os", "as", "não", "já", "é", "este", "esta", "campo", "cliente",
+			"cobrança", "valor",
 			"informe", "para", "data", "ocorreu", "erro", "assinatura", "checkout", "telefone");
 
 	private static final java.util.regex.Pattern MARCAS = java.util.regex.Pattern.compile("\\p{M}+");
-	private static final java.util.regex.Pattern PALAVRA_MAIUSCULA = java.util.regex.Pattern.compile("(?<![\\p{L}\\p{M}\\p{N}-])\\p{Lu}[\\p{L}\\p{M}\\p{N}]*(?:-[\\p{L}\\p{M}\\p{N}]+)*");
+	private static final java.util.regex.Pattern PALAVRA_MAIUSCULA = java.util.regex.Pattern
+			.compile("(?<![\\p{L}\\p{M}\\p{N}-])\\p{Lu}[\\p{L}\\p{M}\\p{N}]*(?:-[\\p{L}\\p{M}\\p{N}]+)*");
 
 	/** Troca por {@code ***} cada ocorrência de {@code valor} em {@code texto}, sem diferenciar maiúsculas nem acentos; o resto do texto fica como está (acentos inclusive). */
 	static String trocarSemAcento(String texto, String valor) {
@@ -181,7 +183,8 @@ public class ClienteDoAsaas {
 			i = proximo;
 		}
 		// marcas combinantes soltas depois de uma letra (já decomposta no texto) ficam de fora do plano: estendem o fim do caractere anterior
-		var achados = java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(alvo), java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.UNICODE_CASE)
+		var achados = java.util.regex.Pattern
+				.compile(java.util.regex.Pattern.quote(alvo), java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.UNICODE_CASE)
 				.matcher(plano);
 		var resultado = new StringBuilder();
 		int copiado = 0;

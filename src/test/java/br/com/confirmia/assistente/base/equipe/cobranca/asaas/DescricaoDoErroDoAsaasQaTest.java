@@ -12,7 +12,8 @@ import org.junit.jupiter.api.Test;
 class DescricaoDoErroDoAsaasQaTest {
 
 	private static String corpoCom(String descricao) {
-		return "{\"errors\":[{\"code\":\"invalid_object\",\"description\":" + new tools.jackson.databind.json.JsonMapper().writeValueAsString(descricao) + "}]}";
+		return "{\"errors\":[{\"code\":\"invalid_object\",\"description\":" + new tools.jackson.databind.json.JsonMapper().writeValueAsString(descricao)
+				+ "}]}";
 	}
 
 	@Test
@@ -26,8 +27,9 @@ class DescricaoDoErroDoAsaasQaTest {
 
 	@Test
 	void caas3_6_qa_errors_que_nao_e_array_ou_corpo_estranho_nao_quebra() {
-		for (String t : new String[] { "{\"errors\":\"a@b.com\"}", "{\"errors\":{\"description\":\"x\"}}", "{\"errors\":null}", "{\"errors\":[]}", "[]", "null", "\"texto\"", "123", "", "   ",
-				"{\"errors\":[1,\"x\",null,[]]}" }) {
+		for (String t : new String[]{"{\"errors\":\"a@b.com\"}", "{\"errors\":{\"description\":\"x\"}}", "{\"errors\":null}", "{\"errors\":[]}", "[]", "null",
+				"\"texto\"", "123", "", "   ",
+				"{\"errors\":[1,\"x\",null,[]]}"}) {
 			assertThat(ClienteDoAsaas.descricoes(t, null)).as(t).isEmpty();
 		}
 	}
@@ -74,8 +76,10 @@ class DescricaoDoErroDoAsaasQaTest {
 
 	@Test
 	void caas3_6_qa_email_unicode_e_digitos_em_varios_formatos_somem() {
-		var d = ClienteDoAsaas.descricoes(corpoCom("E-mail josé.ñ+tag@exemplo.com.br, doc 11.222.333/0001-81, tel (11) 98765-4321, cep 01310-100, ok 12"), null);
-		assertThat(d.getFirst()).doesNotContain("josé", "exemplo", "11.222", "222", "333", "0001", "98765", "4321", "01310", "100").contains("ok 12").contains("***@***");
+		var d = ClienteDoAsaas.descricoes(corpoCom("E-mail josé.ñ+tag@exemplo.com.br, doc 11.222.333/0001-81, tel (11) 98765-4321, cep 01310-100, ok 12"),
+				null);
+		assertThat(d.getFirst()).doesNotContain("josé", "exemplo", "11.222", "222", "333", "0001", "98765", "4321", "01310", "100").contains("ok 12")
+				.contains("***@***");
 	}
 
 	@Test
@@ -99,7 +103,8 @@ class DescricaoDoErroDoAsaasQaTest {
 	void caas3_6_qa_muitos_erros_todos_mascarados_e_cada_um_cortado() {
 		var json = new StringBuilder("{\"errors\":[");
 		for (int i = 0; i < 50; i++) {
-			json.append(i == 0 ? "" : ",").append("{\"code\":\"c").append(i).append("\",\"description\":\"fulano").append(i).append("@exemplo.com ").append("z".repeat(300)).append("\"}");
+			json.append(i == 0 ? "" : ",").append("{\"code\":\"c").append(i).append("\",\"description\":\"fulano").append(i).append("@exemplo.com ")
+					.append("z".repeat(300)).append("\"}");
 		}
 		var d = ClienteDoAsaas.descricoes(json.append("]}").toString(), null);
 		assertThat(d).hasSize(50).allSatisfy(s -> assertThat(s.length()).isLessThanOrEqualTo(200)).allSatisfy(s -> assertThat(s).doesNotContain("fulano"));

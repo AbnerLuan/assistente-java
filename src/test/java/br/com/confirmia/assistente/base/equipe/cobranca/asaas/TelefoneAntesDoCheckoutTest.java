@@ -30,7 +30,8 @@ class TelefoneAntesDoCheckoutTest extends BaseDaCobranca {
 		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
 		assinar(c.clienteId(), "2026-12-05");
 		String cliente = ASAAS.semearCliente("Clínica A Ltda", "11222333000181", "a@exemplo.com.br", "dr-cliente-" + c.clienteId());
-		var erro = org.junit.jupiter.api.Assertions.assertThrows(br.com.confirmia.assistente.base.erro.ErroHttp.class, () -> dadosNoAsaas.enviarTelefone(c.clienteId(), cliente));
+		var erro = org.junit.jupiter.api.Assertions.assertThrows(br.com.confirmia.assistente.base.erro.ErroHttp.class,
+				() -> dadosNoAsaas.enviarTelefone(c.clienteId(), cliente));
 		assertThat(erro.getMessage()).contains("telefone_obrigatorio");
 		assertThat(ASAAS.pedidos()).isEmpty();
 	}

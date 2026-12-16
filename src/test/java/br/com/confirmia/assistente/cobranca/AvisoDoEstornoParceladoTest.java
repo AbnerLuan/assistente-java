@@ -30,8 +30,10 @@ class AvisoDoEstornoParceladoTest extends BaseDaCobranca {
 	}
 
 	private void estornou(String evento, String pagamento, String cliente) {
-		assertThat(status(webhook("{\"id\":\"" + evento + "\",\"event\":\"PAYMENT_REFUNDED\",\"dateCreated\":\"2026-11-20 10:00:00\",\"payment\":{\"id\":\"" + pagamento
-				+ "\",\"customer\":\"" + cliente + "\",\"status\":\"REFUNDED\"}}"))).isEqualTo(200);
+		assertThat(status(
+				webhook("{\"id\":\"" + evento + "\",\"event\":\"PAYMENT_REFUNDED\",\"dateCreated\":\"2026-11-20 10:00:00\",\"payment\":{\"id\":\"" + pagamento
+						+ "\",\"customer\":\"" + cliente + "\",\"status\":\"REFUNDED\"}}")))
+				.isEqualTo(200);
 	}
 
 	private List<Email> avisosDeEstorno() {
@@ -60,7 +62,8 @@ class AvisoDoEstornoParceladoTest extends BaseDaCobranca {
 		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.pagamento WHERE assinatura_id = ? AND estado = 'estornado'", id)).isEqualTo(12L);
 		// o carteiro falso não deduplica: quem descarta a repetição é o provedor, pela Idempotency-Key; então vale a chave e o texto serem os mesmos nas 12
 		var avisos = avisosDeEstorno();
-		assertThat(avisos).extracting(Email::chaveDeIdempotencia).as("uma chave por parcelamento").containsOnly("cobranca:estornado:parcelamento:" + parcelamento);
+		assertThat(avisos).extracting(Email::chaveDeIdempotencia).as("uma chave por parcelamento")
+				.containsOnly("cobranca:estornado:parcelamento:" + parcelamento);
 		assertThat(avisos).extracting(Email::texto).as("o mesmo texto").containsOnly(avisos.getFirst().texto());
 		assertThat(avisos.getFirst().texto()).contains("parcelamento " + parcelamento);
 	}

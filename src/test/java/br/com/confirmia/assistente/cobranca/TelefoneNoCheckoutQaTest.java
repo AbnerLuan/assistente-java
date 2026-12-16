@@ -88,7 +88,8 @@ class TelefoneNoCheckoutQaTest extends BaseDaCobranca {
 
 	@Test
 	void caas3_1_qa_so_espacos_letras_ou_digitos_unicode_nao_valem_como_telefone() {
-		for (String tel : new String[] { "   ", "", "onze nove oito sete", "１１９８７６５４３２１", "١١٩٨٧٦٥٤٣٢١", "11 9876-ABCD", "‮11987654321".replace("11987654321", "abc") }) {
+		for (String tel : new String[]{"   ", "", "onze nove oito sete", "１１９８７６５４３２１", "١١٩٨٧٦٥٤٣٢١", "11 9876-ABCD",
+				"‮11987654321".replace("11987654321", "abc")}) {
 			var c = clienteComConta("Clínica " + Math.abs(tel.hashCode()), "u" + Math.abs(tel.hashCode()) + "@exemplo.com.br");
 			assinar(c.clienteId(), "2026-12-05");
 			versao(c.clienteId(), 1, tel);
@@ -219,7 +220,8 @@ class TelefoneNoCheckoutQaTest extends BaseDaCobranca {
 		assertThat(detalhe(doCliente)).isEqualTo("asaas_indisponivel");
 		assertThat(ASAAS.pedidos("POST", "/checkouts")).isEmpty();
 		assertThat(ASAAS.cliente(cus).get("mobilePhone")).isNull();
-		assertThat(escalarNaCamada(Boolean.class, "SELECT asaas_checkout_id IS NULL AND checkout_link IS NULL AND ligando_desde IS NULL FROM equipe.assinatura WHERE id = ?",
+		assertThat(escalarNaCamada(Boolean.class,
+				"SELECT asaas_checkout_id IS NULL AND checkout_link IS NULL AND ligando_desde IS NULL FROM equipe.assinatura WHERE id = ?",
 				assinatura)).as("sem link e sem marca de ligação presa").isTrue();
 	}
 
@@ -227,7 +229,8 @@ class TelefoneNoCheckoutQaTest extends BaseDaCobranca {
 	void caas3_6_qa_o_400_do_asaas_com_nome_acentuado_ecoado_nao_vaza_na_resposta_da_api() {
 		var c = clienteAssinado();
 		versao(c.clienteId(), 1, "11987654321");
-		ASAAS.responderSempreCom(400, "{\"errors\":[{\"code\":\"invalid_object\",\"description\":\"O nome Clínica A Ltda a@exemplo.com.br 11222333000181 é inválido\"}]}");
+		ASAAS.responderSempreCom(400,
+				"{\"errors\":[{\"code\":\"invalid_object\",\"description\":\"O nome Clínica A Ltda a@exemplo.com.br 11222333000181 é inválido\"}]}");
 		var r = pelaEquipe(c);
 		assertThat(status(r)).isIn(502, 422);
 		assertThat(texto(r)).doesNotContain("Clínica A").doesNotContain("exemplo.com.br").doesNotContain("11222333000181").doesNotContain("description");
