@@ -11,7 +11,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -349,7 +348,7 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
 		long id = assinarParcelado(c.clienteId(), "2026-12-05");
 		naCamada(j -> j.sql("UPDATE equipe.conta SET asaas_cliente_id = 'cus_teste_fixo' WHERE cliente_id = ?").params(c.clienteId()).update());
-		for (String resposta : List.of("{}", "[]", "{\"id\":\"pay_x\"}", "{\"id\":\"pay_x\",\"installment\":\"\"}", "{\"id\":7,\"installment\":7}")) {
+		for (String resposta : List.of("{}", "[]", "{\"id\":\"pay_x\"}", "{\"id\":\"\",\"installment\":\"ins_x\"}", "{\"id\":\"pay_x\",\"installment\":\"\"}", "{\"id\":7,\"installment\":7}")) {
 			ASAAS.responderSempreCom(200, resposta);
 			var r = naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao"));
 			assertThat(status(r)).as(resposta + " -> " + texto(r)).isGreaterThanOrEqualTo(400);
@@ -460,7 +459,6 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 	// --- CAAS.11: troca de periodicidade x ligação concorrentes ---
 
 	@Test
-	@Disabled("defeito: Cobranca.trocarPeriodicidade não olha ligando_desde; trocar durante a ligação deixa a assinatura do Asaas com ciclo diferente do local (ver relatório)")
 	void caas11_qa_trocar_a_periodicidade_durante_a_ligacao_em_curso_nao_deixa_o_asaas_divergente() throws Exception {
 		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");
@@ -485,7 +483,6 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 	}
 
 	@Test
-	@Disabled("defeito: Cobranca.trocarPeriodicidade só barra checkout vigente já gravado; trocar durante a criação do checkout deixa link mensal numa assinatura anual (ver relatório)")
 	void caas11_qa_trocar_a_periodicidade_durante_a_criacao_do_checkout_nao_deixa_link_mensal_em_assinatura_anual() throws Exception {
 		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-05");

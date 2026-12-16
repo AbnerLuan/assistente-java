@@ -54,9 +54,8 @@ public class LigacaoNoAsaas {
 	}
 
 	public Map<String, Object> ligar(long clienteId, String forma, Cobranca.Quem quem) {
-		var lida = base.ler(clienteId, f -> conferir(f, forma));
-		long assinaturaId = lida.assinaturaId();
-		return base.reservada(assinaturaId, () -> ligarReservada(clienteId, forma, quem, lida, assinaturaId));
+		var inicial = base.ler(clienteId, f -> conferir(f, forma));
+		return base.reservada(clienteId, inicial.assinaturaId(), f -> conferir(f, forma), lida -> ligarReservada(clienteId, forma, quem, lida, lida.assinaturaId()));
 	}
 
 	/** As recusas da ligação: já ligada (a assinatura, ou o parcelamento ainda dentro do período), checkout do cartão em aberto e, no anual parcelado, só cartão e só com o parcelamento no plano. */
@@ -154,6 +153,7 @@ public class LigacaoNoAsaas {
 		if (doParcelamento == null || !doParcelamento.isString() || doParcelamento.asString().isBlank()) {
 			throw new FalhaNoAsaas("O Asaas não devolveu o parcelamento", 0, true);
 		}
+		BaseDaLigacao.exigirId(primeira);
 		String parcelamento = doParcelamento.asString();
 		cobranca.naTransacao(() -> {
 			repositorio.travar(assinaturaId);

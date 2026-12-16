@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import org.jspecify.annotations.Nullable;
@@ -31,7 +32,7 @@ import tools.jackson.databind.JsonNode;
 class BaseDaLigacao {
 
 	private static final Logger LOG = LoggerFactory.getLogger("assistente");
-	private static final Duration RESERVA = Duration.ofMinutes(2);
+	private static final Duration RESERVA = Cobranca.JANELA_DA_LIGACAO;
 
 	/** O que a leitura traz. */
 	record Leitura(FatosDaCobranca fatos, RepositorioDoAsaas.Conta conta, @Nullable Map<String, @Nullable String> versao) {
@@ -79,7 +80,7 @@ class BaseDaLigacao {
 	 * Só uma ligação por vez: duas ao mesmo tempo criariam dois clientes e duas cobranças no Asaas. A segunda recebe 409 e nunca faz um segundo POST (a marca vale 2 minutos). A marca sai no
 	 * fim, com ou sem erro.
 	 */
-	<T> T reservada(long assinaturaId, Supplier<T> corpo) {
+	<T> T reservada(long clienteId, long assinaturaId, Consumer<FatosDaCobranca> conferir, Function<Leitura, T> corpo) {
 		boolean reservada = Boolean.TRUE.equals(cobranca.naTransacao(() -> {
 			repositorio.travar(assinaturaId);
 			return repositorioDoAsaas.reservarLigacao(assinaturaId, RESERVA);
@@ -88,7 +89,8 @@ class BaseDaLigacao {
 			throw new ErroHttp(409, "ligacao_em_curso");
 		}
 		try {
-			return corpo.get();
+			// Relê depois de reservar: a troca de periodicidade é barrada pela marca, mas o que valia antes dela pode ter mudado (periodicidade, valor, ligação)
+			return corpo.apply(ler(clienteId, conferir));
 		}
 		finally {
 			try {

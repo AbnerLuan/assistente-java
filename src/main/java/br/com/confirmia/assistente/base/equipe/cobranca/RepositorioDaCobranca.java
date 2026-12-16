@@ -106,6 +106,12 @@ public class RepositorioDaCobranca {
 				.query(Integer.class).optional().isPresent();
 	}
 
+	/** Há uma ligação ou criação de checkout no Asaas em curso (a marca {@code ligando_desde} ainda vale {@code janela}). */
+	public boolean ligacaoEmCurso(long assinaturaId, OffsetDateTime agora, java.time.Duration janela) {
+		return jdbc.sql("SELECT 1 FROM equipe.assinatura WHERE id = ? AND ligando_desde IS NOT NULL AND ligando_desde > ?").params(assinaturaId, agora.minus(janela))
+				.query(Integer.class).optional().isPresent();
+	}
+
 	/** Troca a periodicidade e a versão de preço; o reajuste pendente era da periodicidade antiga e sai. */
 	public void trocarPeriodicidade(long assinaturaId, String periodicidade, long precoId) {
 		jdbc.sql("UPDATE equipe.assinatura SET periodicidade = ?, preco_id = ?, reajuste_preco_id = NULL, reajuste_em = NULL, atualizado_em = ? WHERE id = ?")

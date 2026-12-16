@@ -311,8 +311,11 @@ public class Cobranca {
 
 	/**
 	 * Troca a periodicidade de uma assinatura em teste que ainda não foi ligada no Asaas (spec AS, DAS.6): {@code 409 ja_ligada} (assinatura, parcelamento ou checkout vigente no Asaas),
-	 * {@code 409 fora_do_teste}, {@code 422 plano_sem_parcelado} / {@code plano_sem_preco}. A versão de preço passa à da nova periodicidade e um reajuste pendente (da antiga) sai.
+	 * {@code 409 fora_do_teste}, {@code 409 ligacao_em_curso}, {@code 422 plano_sem_parcelado} / {@code plano_sem_preco}. A versão de preço passa à da nova periodicidade e um reajuste pendente (da antiga) sai.
 	 */
+	/** Quanto tempo a marca de ligação ({@code ligando_desde}) vale: depois disso um processo que caiu não trava para sempre. */
+	public static final java.time.Duration JANELA_DA_LIGACAO = java.time.Duration.ofMinutes(2);
+
 	public Map<String, Object> trocarPeriodicidade(long clienteId, String periodicidade, Quem quem) {
 		var resposta = naTransacao(() -> {
 			long id = repositorio.travarDoCliente(clienteId).orElseThrow(() -> new ErroHttp(404, "O cliente não tem assinatura"));
@@ -323,6 +326,10 @@ public class Cobranca {
 			}
 			if (a.asaasAssinaturaId() != null || a.parcelamentoId() != null || repositorio.checkoutVigente(id, OffsetDateTime.now(relogio))) {
 				throw new ErroHttp(409, "ja_ligada");
+			}
+			// A marca da ligação/criação do checkout é gravada sob este mesmo lock: com ela viva, trocar deixaria o Asaas com ciclo e valor diferentes dos locais
+			if (repositorio.ligacaoEmCurso(id, OffsetDateTime.now(relogio), JANELA_DA_LIGACAO)) {
+				throw new ErroHttp(409, "ligacao_em_curso");
 			}
 			if (!"teste".equals(a.estado())) {
 				throw new ErroHttp(409, "fora_do_teste");

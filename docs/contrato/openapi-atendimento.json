@@ -15138,7 +15138,7 @@
     }
    },
    "patch": {
-    "description": "Troca a periodicidade de uma assinatura em teste que ainda não foi ligada no Asaas (spec AS, DAS.6). 409 ja_ligada (assinatura, parcelamento ou checkout vigente no Asaas), 409 fora_do_teste, 409 assinatura_cancelada; 422 plano_sem_parcelado.",
+    "description": "Troca a periodicidade de uma assinatura em teste que ainda não foi ligada no Asaas (spec AS, DAS.6). 409 ja_ligada (assinatura, parcelamento ou checkout vigente no Asaas), 409 fora_do_teste, 409 ligacao_em_curso (ligação ou criação do link do cartão em andamento), 409 assinatura_cancelada; 422 plano_sem_parcelado.",
     "operationId": "trocar_periodicidade_api_equipe_clientes__id__assinatura_patch",
     "parameters": [
      {
@@ -15179,7 +15179,7 @@
       "description": "O cliente não tem assinatura"
      },
      "409": {
-      "description": "ja_ligada, fora_do_teste ou assinatura_cancelada"
+      "description": "ja_ligada, fora_do_teste, ligacao_em_curso ou assinatura_cancelada"
      },
      "422": {
       "content": {

@@ -69,14 +69,23 @@ public class CheckoutDoAsaas {
 
 	/** O link para cadastrar o cartão: o mesmo enquanto vale, outro depois que vence (DAS.3). Erros: 404 sem assinatura, 409 {@code assinatura_cancelada}/{@code nao_e_mensal}/{@code ja_ligada}, 422 {@code dados_de_cobranca}. */
 	public Link gerar(long clienteId) {
-		var lida = base.ler(clienteId, CheckoutDoAsaas::conferir);
-		long assinaturaId = lida.assinaturaId();
-		var vigente = ContextoDoCliente.naCamadaDaEquipe(() -> repositorioDoAsaas.checkout(assinaturaId)).filter(c -> c.expiraEm().isAfter(OffsetDateTime.now(relogio)));
+		var inicial = base.ler(clienteId, CheckoutDoAsaas::conferir);
+		long assinaturaId = inicial.assinaturaId();
+		var vigente = vigente(assinaturaId);
 		if (vigente.isPresent()) {
-			return new Link(vigente.get().link(), vigente.get().expiraEm());
+			return vigente.get();
 		}
 		conciliarOAnterior(assinaturaId);
-		return base.reservada(assinaturaId, () -> criar(clienteId, lida, assinaturaId));
+		return base.reservada(clienteId, assinaturaId, CheckoutDoAsaas::conferir, lida -> {
+			// Outro pedido pode ter gravado o link entre a checagem e a reserva: devolve o mesmo (a marca sai ao fim) em vez de criar um segundo checkout
+			var jaGerado = vigente(assinaturaId);
+			return jaGerado.isPresent() ? jaGerado.get() : criar(clienteId, lida, assinaturaId);
+		});
+	}
+
+	private java.util.Optional<Link> vigente(long assinaturaId) {
+		return ContextoDoCliente.naCamadaDaEquipe(() -> repositorioDoAsaas.checkout(assinaturaId)).filter(c -> c.expiraEm().isAfter(OffsetDateTime.now(relogio)))
+				.map(c -> new Link(c.link(), c.expiraEm()));
 	}
 
 	/**
