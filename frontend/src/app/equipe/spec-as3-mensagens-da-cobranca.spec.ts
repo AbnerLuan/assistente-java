@@ -124,7 +124,7 @@ function abrirFicha(ficha: FichaDaCobranca): ComponentFixture<CobrancaDoClienteP
 }
 
 
-const CODIGOS = ['dados_de_cobranca', 'telefone_obrigatorio', 'asaas_indisponivel', 'ligacao_em_curso', 'assinatura_cancelada', 'nao_e_mensal', 'ja_ligada', 'assinatura_sem_preco', 'nao_ligado'];
+const CODIGOS = ['checkout_em_aberto', 'plano_sem_parcelado', 'parcelado_so_no_cartao', 'dados_de_cobranca', 'telefone_obrigatorio', 'asaas_indisponivel', 'ligacao_em_curso', 'assinatura_cancelada', 'nao_e_mensal', 'ja_ligada', 'assinatura_sem_preco', 'nao_ligado'];
 
 function erro(status: number, detail: unknown): HttpErrorResponse {
   return new HttpErrorResponse({ status, error: { detail } });
@@ -156,10 +156,12 @@ describe('CAAS3.5: o mapa das frases', () => {
     expect(FRASE_GENERICA_DA_COBRANCA).toBe('Não foi possível concluir. Tente de novo em instantes.');
   });
 
-  it('qualquer outro detail em texto (maiúsculas, hífen, ponto, protótipo, frase) vira a genérica nas ações do Asaas', () => {
-    for (const d of ['O cliente não tem assinatura', 'ABC', 'codigo-novo', 'a.b', '__proto__', 'constructor']) {
+  it('código desconhecido (maiúsculas, hífen, ponto, protótipo) vira a genérica; texto livre aparece como veio para a equipe e vira genérica para o cliente', () => {
+    for (const d of ['ABC', 'codigo-novo', 'a.b', '__proto__', 'constructor']) {
       for (const quem of ['equipe', 'cliente'] as const) expect(mensagemDaCobranca(erro(404, d), quem)).toBe(FRASE_GENERICA_DA_COBRANCA);
     }
+    expect(mensagemDaCobranca(erro(404, 'O cliente não tem assinatura'), 'equipe')).toBe('O cliente não tem assinatura');
+    expect(mensagemDaCobranca(erro(404, 'O cliente não tem assinatura'), 'cliente')).toBe(FRASE_GENERICA_DA_COBRANCA);
   });
 });
 

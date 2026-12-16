@@ -16,6 +16,9 @@ const DA_EQUIPE = new Map<string, string>(Object.entries({
   ja_ligada: 'A cobrança deste cliente já está ligada ao Asaas.',
   assinatura_sem_preco: 'A assinatura está sem preço vigente. Confira o preço do plano.',
   nao_ligado: 'Este cliente não está ligado ao Asaas.',
+  checkout_em_aberto: 'Já existe um link do cartão em aberto para este cliente. Use o mesmo link até vencer, ou espere vencer para gerar outro.',
+  plano_sem_parcelado: 'O plano deste cliente não tem o anual em 12x. Escolha outra periodicidade ou ative o parcelamento no plano.',
+  parcelado_so_no_cartao: 'O anual em 12x só pode ser ligado no cartão. Escolha a forma Cartão.',
 }));
 
 const DO_CLIENTE = new Map<string, string>(Object.entries({
@@ -38,7 +41,7 @@ function codigoDoErro(erro: unknown): string | null {
 }
 
 // A frase do erro das ações do Asaas (Ligar no Asaas e Gerar link do cartão, na equipe; Cadastrar cartão, no cliente). Só estas telas usam o mapa: as outras ações da equipe seguem
-// mostrando o detail como antes. Código mapeado vira a sua frase; qualquer outro detail em texto (inclusive maiúsculas, hífen, ponto, "__proto__") vira a frase genérica, nunca o texto cru.
+// mostrando o detail como antes. Código mapeado vira a sua frase; qualquer detail de uma palavra só que não esteja no mapa (inclusive maiúsculas, hífen, ponto, "__proto__") vira a frase genérica. Texto livre com espaços aparece como veio para a equipe; o cliente recebe sempre a frase do mapa ou a genérica.
 // Sem detail em texto (lista de validação, corpo vazio, falha de rede) a equipe cai no erro comum e o cliente na genérica.
 export function mensagemDaCobranca(erro: unknown, quem: QuemLe, padrao: string = FRASE_GENERICA_DA_COBRANCA): string {
   const codigo = codigoDoErro(erro);
@@ -46,6 +49,7 @@ export function mensagemDaCobranca(erro: unknown, quem: QuemLe, padrao: string =
   const frase = codigo === null ? undefined : mapa.get(codigo);
   if (frase !== undefined) return frase;
   if (quem === 'cliente') return FRASE_GENERICA_DA_COBRANCA;
-  if (codigo !== null && codigo !== '') return FRASE_GENERICA_DA_COBRANCA;
+  // Para a equipe: texto livre do servidor (com espaços, como "O cliente não tem assinatura") aparece como veio; uma palavra só que não está no mapa é código desconhecido
+  if (codigo !== null && codigo !== '' && !/\s/.test(codigo)) return FRASE_GENERICA_DA_COBRANCA;
   return mensagemErro(erro, padrao);
 }
