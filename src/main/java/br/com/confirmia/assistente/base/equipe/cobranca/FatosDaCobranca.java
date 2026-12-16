@@ -42,6 +42,7 @@ public record FatosDaCobranca(Assinatura assinatura, List<Pagamento> pagamentos,
 			return null;
 		}
 		JsonNode a = json.get("assinatura");
+		Long parcelas = longo(a, "anual_parcelas");
 		var assinatura = new Assinatura(a.get("id").asLong(), a.get("cliente_id").asLong(), exigir(a, "plano_codigo"), exigir(a, "plano_nome"),
 				exigir(a, "periodicidade"),
 				exigir(a, "estado"), instante(a, "teste_ate"), texto(a, "suspensa_por"), data(a, "cancelar_em"), instante(a, "cancelada_em"),
@@ -49,7 +50,7 @@ public record FatosDaCobranca(Assinatura assinatura, List<Pagamento> pagamentos,
 				longo(a, "reajuste_preco_id"), data(a, "reajuste_em"), texto(a, "asaas_assinatura_id"), texto(a, "forma"), longo(a, "valor_no_asaas_centavos"),
 				instante(a, "cartao_confirmado_em"), longo(a, "preco_valor_centavos"), longo(a, "reajuste_valor_centavos"),
 				a.has("conta_de_teste") && a.get("conta_de_teste").asBoolean(false), texto(a, "asaas_parcelamento_id"),
-				longo(a, "anual_parcelas") == null ? null : Math.toIntExact(longo(a, "anual_parcelas")), longo(a, "anual_parcela_centavos"));
+				parcelas == null ? null : Math.toIntExact(parcelas), longo(a, "anual_parcela_centavos"));
 		var pagamentos = new ArrayList<Pagamento>();
 		for (JsonNode g : json.get("pagamentos")) {
 			pagamentos.add(new Pagamento(g.get("id").asLong(), dataObrigatoria(g, "vencimento"), g.get("valor_centavos").asLong(), exigir(g, "forma"),
@@ -155,7 +156,7 @@ public record FatosDaCobranca(Assinatura assinatura, List<Pagamento> pagamentos,
 			return inicios;
 		}
 		var ordenados = pagamentos.stream().filter(p -> !"cancelado".equals(p.estado())).sorted(java.util.Comparator.comparing(Pagamento::vencimento)
-				.thenComparing(Pagamento::id)).toList();
+				.thenComparingLong(Pagamento::id)).toList();
 		LocalDate inicio = null;
 		for (var p : ordenados) {
 			if (inicio == null || !p.vencimento().isBefore(inicio.plusMonths(MESES_DO_ANUAL))) {
@@ -182,7 +183,7 @@ public record FatosDaCobranca(Assinatura assinatura, List<Pagamento> pagamentos,
 			cancelados.forEach(p -> parcelas.add(new EstadoDaAssinatura.Parcela(p.estado(), p.vencimento())));
 			inicios.forEach(p -> parcelas.add(new EstadoDaAssinatura.Parcela(p.estado(), p.vencimento())));
 			if (!inicios.isEmpty()) {
-				parcelas.add(new EstadoDaAssinatura.Parcela("pendente", fimDoPeriodoParcelado()));
+				parcelas.add(new EstadoDaAssinatura.Parcela("pendente", inicios.get(inicios.size() - 1).vencimento().plusMonths(MESES_DO_ANUAL)));
 			}
 		}
 		else {

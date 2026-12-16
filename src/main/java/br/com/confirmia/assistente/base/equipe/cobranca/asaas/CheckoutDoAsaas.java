@@ -270,7 +270,7 @@ public class CheckoutDoAsaas {
 		var pedido = ContextoDoCliente.naCamadaDaEquipe(() -> {
 			var checkouts = repositorioDoAsaas.checkoutsDaAssinatura(assinaturaId);
 			var cliente = repositorio.clienteDaAssinatura(assinaturaId).flatMap(repositorioDoAsaas::conta).map(RepositorioDoAsaas.Conta::asaasClienteId);
-			return checkouts.isEmpty() || cliente.isEmpty() || cliente.get() == null ? null : Map.entry(checkouts, cliente.get());
+			return checkouts.isEmpty() || cliente.isEmpty() ? null : Map.entry(checkouts, cliente.get());
 		});
 		if (pedido == null) {
 			return false;
