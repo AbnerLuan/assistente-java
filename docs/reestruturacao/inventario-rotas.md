@@ -122,6 +122,7 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | `/equipe/clientes` | equipe: Deu Retorno > Clientes | `assistente.suporte.ativo` (`/api/status` `recursos.suporte`) | `master` | — (some com a chave desligada: a lista dá 404 na API) |
 | `/equipe/esperando` | equipe: Deu Retorno > Esperando a equipe (todos os clientes) | — (a rota lê cada cliente na camada da equipe) | `master` | — |
 | `/equipe/cadastros` | equipe: Deu Retorno > Cadastros (contador dos que aguardam) | — (a fila responde sempre) | `master` | — |
+| `/equipe/leads` | equipe: Deu Retorno > Leads do site (contador dos novos) | — (responde sempre) | `master` | Spec LD: quem deixou o contato no formulário ou no botão do site. |
 | `/equipe/planos` | equipe: Deu Retorno > Planos e preços | — (só as rotas do Asaas dão 404 com `cobranca.asaas.ativo` desligada) | `master` | — |
 | `/equipe/cobranca/previa` | equipe: Deu Retorno > Prévia da régua | — (leitura; a régua em `desligada` só não envia) | `master` | — |
 | `/equipe/atualizacoes` | equipe: grupo Deu Retorno (ATENDIMENTO), com o selo "Novo": Atualizações | — (rota da spec H; 404 no PESSOAL) | `master` | — |

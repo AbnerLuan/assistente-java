@@ -1,5 +1,11 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-12-16 — Nova tela: Leads do site
+- Para: equipe
+- Em Deu Retorno há a tela "Leads do site": quem deixa o nome e o WhatsApp no formulário da página de venda (ou chama pelo botão do WhatsApp) aparece ali, com o tipo de negócio, a origem e o contador dos novos no menu. A equipe abre a conversa com a mensagem já pronta, muda o status (com o motivo quando perde), anota e cadastra à mão quem chamou direto. Só o administrador apaga um lead. Cada lead novo também avisa a equipe por e-mail, sem o número.
+- A Política de privacidade passou à versão 5 e descreve esse contato (guardado por 12 meses se a pessoa não virar cliente). Quem já aceitou a versão anterior não precisa aceitar de novo.
+- O que fazer: abrir a tela, conferir o aviso por e-mail no primeiro lead e atender os novos pelo botão "Abrir conversa".
+
 ## 2026-12-14 — Dados da empresa nas telas e nos e-mails
 - Para: clientes
 - As telas de entrada, cadastro, senha e termos mostram no rodapé a razão social, o CNPJ e o endereço da Deu Retorno, com os links dos Termos de uso e da Privacidade. O rodapé do painel mostra o CNPJ, e os e-mails do sistema trazem uma linha com a razão social, o CNPJ e a cidade. Nada muda no seu plano.
