@@ -70,7 +70,8 @@ class PublicacaoDosTermosTest {
 	void cau1_1_documento_vigente_sem_nota_interna_sem_link_do_cofre_e_sem_cabecalho_do_cofre() {
 		assertThat(real().vigentes()).hasSize(6);
 		for (var d : real().vigentes()) {
-			assertThat(d.versao()).as(d.codigo()).isEqualTo(java.util.Set.of("privacidade", "termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(d.codigo()) ? "4" : "3");
+			assertThat(d.versao()).as(d.codigo())
+					.isEqualTo(java.util.Set.of("privacidade", "termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(d.codigo()) ? "4" : "3");
 			assertThat(problemas(real().texto(d.codigo(), d.versao()).orElseThrow(), false)).as(d.codigo()).isEmpty();
 		}
 	}
@@ -132,9 +133,11 @@ class PublicacaoDosTermosTest {
 		// o mensal não cobra no cadastro do cartão; o anual em 12x cobra no dia em que a fatura é paga, mesmo antes do 31º dia
 		assertThat(termos.texto("termo-do-teste", "4").orElseThrow()).doesNotContain("Nada é cobrado até o 31º dia").contains("sem cobrança")
 				.contains("a compra no cartão é feita no dia do pagamento").contains("os 7 dias para desistir contam desse dia");
-		assertThat(termos.texto("termos-de-uso", "4").orElseThrow()).doesNotContain("sem cobrança até o 31º dia;\n").contains("a compra no cartão é feita no dia do pagamento");
+		assertThat(termos.texto("termos-de-uso", "4").orElseThrow()).doesNotContain("sem cobrança até o 31º dia;\n")
+				.contains("a compra no cartão é feita no dia do pagamento");
 		// a renovação do anual em 12x é um novo parcelamento; sem pagar valem o atraso, a suspensão e o cancelamento (4.3 e 4.4), nunca "o contrato termina"
-		assertThat(termos.texto("contrato-de-servico", "4").orElseThrow()).contains("a renovação é um novo parcelamento de 12 parcelas").contains("valem as cláusulas 4.3 e 4.4")
+		assertThat(termos.texto("contrato-de-servico", "4").orElseThrow()).contains("a renovação é um novo parcelamento de 12 parcelas")
+				.contains("valem as cláusulas 4.3 e 4.4")
 				.doesNotContain("o contrato termina no fim do período pago").contains("a compra no cartão é feita no dia do pagamento");
 		assertThat(termos.vigente("privacidade").orElseThrow().versao()).isEqualTo("4");
 		assertThat(termos.vigente("tratamento-de-dados").orElseThrow().versao()).isEqualTo("3");

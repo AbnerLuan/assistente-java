@@ -60,7 +60,8 @@ public class AvisosDaCobranca {
 
 	/** O aviso de renovação do anual parcelado (spec AS, DAS.5): o período termina em {@code fim} e a renovação não é automática; a equipe liga de novo pelo mesmo botão. Falso se não saiu. */
 	public boolean renovacao(long assinaturaId, long clienteId, LocalDate fim) {
-		return envio.avisarAEquipe(para -> ModelosDeEmail.aviso(para, "Deu Retorno: renovar o anual do cliente " + clienteId + " (termina em " + fim.format(DATA) + ")",
+		return envio.avisarAEquipe(para -> ModelosDeEmail.aviso(para,
+				"Deu Retorno: renovar o anual do cliente " + clienteId + " (termina em " + fim.format(DATA) + ")",
 				"cobranca:renovacao:" + assinaturaId + ":" + fim, "Renovação do anual em 12x",
 				"O período do anual em parcelas da assinatura " + assinaturaId + " (cliente " + clienteId + ") termina em " + fim.format(DATA)
 						+ ". A renovação não é automática: ligue o anual de novo na ficha de cobrança do cliente para criar o parcelamento do período seguinte."));

@@ -150,7 +150,8 @@ abstract class BaseDoEnsaio extends BaseDaNuvem {
 		c.senhaTemporaria = corpo.get("senha_temporaria").asString();
 		for (String documento : List.of("contrato-de-servico", "tratamento-de-dados", "termo-do-teste")) {
 			var a = http("POST", "/api/equipe/clientes/" + c.clienteId + "/aceites", tokenDaEquipe(),
-					mapa("documento", documento, "versao", "tratamento-de-dados".equals(documento) ? "3" : "4", "evidencia", "WhatsApp da Ju, 27/11 09:00 (sintetico)"));
+					mapa("documento", documento, "versao", "tratamento-de-dados".equals(documento) ? "3" : "4", "evidencia",
+							"WhatsApp da Ju, 27/11 09:00 (sintetico)"));
 			assertThat(status(a)).as(documento + " " + texto(a)).isEqualTo(201);
 		}
 		return c;

@@ -245,7 +245,8 @@ public record FatosDaCobranca(Assinatura assinatura, List<Pagamento> pagamentos,
 			candidato = gratis == null ? hoje : gratis;
 		}
 		else {
-			candidato = f.parcelado() ? ultimo.plusMonths(MESES_DO_ANUAL) : "anual".equals(f.assinatura().periodicidade()) ? ultimo.plusYears(1) : ultimo.plusMonths(1);
+			candidato = f.parcelado() ? ultimo.plusMonths(MESES_DO_ANUAL) : "anual".equals(f.assinatura().periodicidade()) ? ultimo.plusYears(1)
+					: ultimo.plusMonths(1);
 		}
 		return candidato.isBefore(hoje) ? hoje : candidato;
 	}

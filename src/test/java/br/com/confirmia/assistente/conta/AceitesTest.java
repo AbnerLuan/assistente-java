@@ -39,9 +39,13 @@ class AceitesTest extends BaseDaConta {
 				"termo-de-risco-da-conexao");
 		for (var d : lista) {
 			assertThat(d.propertyNames()).containsExactly("documento", "titulo", "versao", "sha256", "exige_novo_aceite");
-			assertThat(d.get("versao").asString()).isEqualTo(java.util.Set.of("privacidade", "termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(d.get("documento").asString()) ? "4" : "3");
+			assertThat(d.get("versao").asString())
+					.isEqualTo(java.util.Set.of("privacidade", "termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(d.get("documento").asString())
+							? "4" : "3");
 			assertThat(d.get("sha256").asString())
-					.isEqualTo(sha256Do(d.get("documento").asString() + (java.util.Set.of("privacidade", "termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(d.get("documento").asString()) ? "/4.md" : "/3.md")));
+					.isEqualTo(sha256Do(d.get("documento").asString()
+							+ (java.util.Set.of("privacidade", "termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(d.get("documento").asString())
+									? "/4.md" : "/3.md")));
 			assertThat(d.get("exige_novo_aceite").asBoolean()).isFalse();
 		}
 	}

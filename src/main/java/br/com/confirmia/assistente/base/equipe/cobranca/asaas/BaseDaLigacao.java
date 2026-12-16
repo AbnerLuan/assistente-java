@@ -48,7 +48,8 @@ class BaseDaLigacao {
 	private final Cobranca cobranca;
 	private final RepositorioDosDados dados;
 
-	BaseDaLigacao(ClienteDoAsaas asaas, RepositorioDaCobranca repositorio, RepositorioDoAsaas repositorioDoAsaas, Cobranca cobranca, RepositorioDosDados dados) {
+	BaseDaLigacao(ClienteDoAsaas asaas, RepositorioDaCobranca repositorio, RepositorioDoAsaas repositorioDoAsaas, Cobranca cobranca,
+			RepositorioDosDados dados) {
 		this.asaas = asaas;
 		this.repositorio = repositorio;
 		this.repositorioDoAsaas = repositorioDoAsaas;

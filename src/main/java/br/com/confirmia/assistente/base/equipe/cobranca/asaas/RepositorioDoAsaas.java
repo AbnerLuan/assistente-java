@@ -100,7 +100,8 @@ public class RepositorioDoAsaas {
 	}
 
 	public Optional<Checkout> checkout(long assinaturaId) {
-		return jdbc.sql("SELECT asaas_checkout_id, checkout_link, checkout_expira_em FROM equipe.assinatura WHERE id = ? AND asaas_checkout_id IS NOT NULL").param(assinaturaId)
+		return jdbc.sql("SELECT asaas_checkout_id, checkout_link, checkout_expira_em FROM equipe.assinatura WHERE id = ? AND asaas_checkout_id IS NOT NULL")
+				.param(assinaturaId)
 				.query((rs, i) -> new Checkout(rs.getString(1), rs.getString(2), rs.getObject(3, OffsetDateTime.class))).optional();
 	}
 
@@ -114,23 +115,28 @@ public class RepositorioDoAsaas {
 
 	/** Os checkouts da assinatura: o atual e os anteriores. */
 	public List<String> checkoutsDaAssinatura(long assinaturaId) {
-		return jdbc.sql("SELECT x FROM equipe.assinatura a, unnest(array_remove(coalesce(a.asaas_checkouts_anteriores, '{}'::text[]) || a.asaas_checkout_id, NULL)) AS x "
-				+ "WHERE a.id = ?").param(assinaturaId).query(String.class).list();
+		return jdbc.sql(
+				"SELECT x FROM equipe.assinatura a, unnest(array_remove(coalesce(a.asaas_checkouts_anteriores, '{}'::text[]) || a.asaas_checkout_id, NULL)) AS x "
+						+ "WHERE a.id = ?")
+				.param(assinaturaId).query(String.class).list();
 	}
 
 	/** A assinatura que guarda este checkout (o {@code checkoutSession} da assinatura que o Asaas criou), o atual ou um anterior. */
 	public Optional<Long> assinaturaDoCheckout(String checkoutId) {
-		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE asaas_checkout_id = ? OR ? = ANY (asaas_checkouts_anteriores)").params(checkoutId, checkoutId).query(Long.class)
+		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE asaas_checkout_id = ? OR ? = ANY (asaas_checkouts_anteriores)").params(checkoutId, checkoutId)
+				.query(Long.class)
 				.optional();
 	}
 
 	/** Marca a assinatura do Asaas criada em duplicidade pelo checkout, para o cancelamento lá ser repetido até dar certo. Mantém a primeira se já havia outra. */
 	public void marcarDuplicada(long assinaturaId, String asaasAssinaturaId) {
-		jdbc.sql("UPDATE equipe.assinatura SET asaas_duplicada_id = coalesce(asaas_duplicada_id, ?) WHERE id = ?").params(asaasAssinaturaId, assinaturaId).update();
+		jdbc.sql("UPDATE equipe.assinatura SET asaas_duplicada_id = coalesce(asaas_duplicada_id, ?) WHERE id = ?").params(asaasAssinaturaId, assinaturaId)
+				.update();
 	}
 
 	public Optional<String> duplicadaACancelar(long assinaturaId) {
-		return jdbc.sql("SELECT asaas_duplicada_id FROM equipe.assinatura WHERE id = ? AND asaas_duplicada_id IS NOT NULL").param(assinaturaId).query(String.class).optional();
+		return jdbc.sql("SELECT asaas_duplicada_id FROM equipe.assinatura WHERE id = ? AND asaas_duplicada_id IS NOT NULL").param(assinaturaId)
+				.query(String.class).optional();
 	}
 
 	public void duplicadaCancelada(long assinaturaId) {
@@ -139,7 +145,8 @@ public class RepositorioDoAsaas {
 
 	/** O id da assinatura no Asaas e se ela está cancelada aqui; para a ligação pelo checkout ser idempotente. */
 	public Optional<String> idNoAsaas(long assinaturaId) {
-		return jdbc.sql("SELECT asaas_assinatura_id FROM equipe.assinatura WHERE id = ? AND asaas_assinatura_id IS NOT NULL").param(assinaturaId).query(String.class)
+		return jdbc.sql("SELECT asaas_assinatura_id FROM equipe.assinatura WHERE id = ? AND asaas_assinatura_id IS NOT NULL").param(assinaturaId)
+				.query(String.class)
 				.optional();
 	}
 
@@ -149,13 +156,15 @@ public class RepositorioDoAsaas {
 
 	/** As assinaturas com checkout guardado e ainda sem assinatura no Asaas (a conciliação procura a do checkout), não canceladas. */
 	public List<Long> comCheckoutPendente() {
-		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE asaas_checkout_id IS NOT NULL AND asaas_assinatura_id IS NULL AND estado <> 'cancelada' ORDER BY id")
+		return jdbc.sql(
+				"SELECT id FROM equipe.assinatura WHERE asaas_checkout_id IS NOT NULL AND asaas_assinatura_id IS NULL AND estado <> 'cancelada' ORDER BY id")
 				.query(Long.class).list();
 	}
 
 	/** As assinaturas do anual parcelado já ligadas (com o parcelamento no Asaas), não canceladas. */
 	public List<Long> comParcelamento() {
-		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE asaas_parcelamento_id IS NOT NULL AND estado <> 'cancelada' ORDER BY id").query(Long.class).list();
+		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE asaas_parcelamento_id IS NOT NULL AND estado <> 'cancelada' ORDER BY id").query(Long.class)
+				.list();
 	}
 
 	/** Guarda o parcelamento do período (a renovação troca o anterior pelo novo): a forma é cartão. */
@@ -166,12 +175,14 @@ public class RepositorioDoAsaas {
 
 	/** A assinatura do cliente que guarda este parcelamento (o {@code installment} da cobrança), pelo atual. */
 	public Optional<Long> assinaturaDoParcelamento(long clienteId, String parcelamentoId) {
-		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE asaas_parcelamento_id = ? AND cliente_id = ?").params(parcelamentoId, clienteId).query(Long.class)
+		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE asaas_parcelamento_id = ? AND cliente_id = ?").params(parcelamentoId, clienteId)
+				.query(Long.class)
 				.optional();
 	}
 
 	public Optional<String> parcelamentoDaAssinatura(long assinaturaId) {
-		return jdbc.sql("SELECT asaas_parcelamento_id FROM equipe.assinatura WHERE id = ? AND asaas_parcelamento_id IS NOT NULL").param(assinaturaId).query(String.class)
+		return jdbc.sql("SELECT asaas_parcelamento_id FROM equipe.assinatura WHERE id = ? AND asaas_parcelamento_id IS NOT NULL").param(assinaturaId)
+				.query(String.class)
 				.optional();
 	}
 

@@ -53,8 +53,10 @@ public class CheckoutDoAsaas {
 	private final Clock relogio;
 	private final String retorno;
 
-	CheckoutDoAsaas(ClienteDoAsaas asaas, RepositorioDaCobranca repositorio, RepositorioDoAsaas repositorioDoAsaas, Cobranca cobranca, AplicadorDePagamentos aplicador,
-			BaseDaLigacao base, AvisosDaCobranca avisos, DoAsaas doAsaas, Clock relogio, @Value("${assistente.conta.endereco-publico:https://app.deuretorno.com.br}") String endereco) {
+	CheckoutDoAsaas(ClienteDoAsaas asaas, RepositorioDaCobranca repositorio, RepositorioDoAsaas repositorioDoAsaas, Cobranca cobranca,
+			AplicadorDePagamentos aplicador,
+			BaseDaLigacao base, AvisosDaCobranca avisos, DoAsaas doAsaas, Clock relogio,
+			@Value("${assistente.conta.endereco-publico:https://app.deuretorno.com.br}") String endereco) {
 		this.asaas = asaas;
 		this.repositorio = repositorio;
 		this.repositorioDoAsaas = repositorioDoAsaas;
@@ -84,7 +86,8 @@ public class CheckoutDoAsaas {
 	}
 
 	private java.util.Optional<Link> vigente(long assinaturaId) {
-		return ContextoDoCliente.naCamadaDaEquipe(() -> repositorioDoAsaas.checkout(assinaturaId)).filter(c -> c.expiraEm().isAfter(OffsetDateTime.now(relogio)))
+		return ContextoDoCliente.naCamadaDaEquipe(() -> repositorioDoAsaas.checkout(assinaturaId))
+				.filter(c -> c.expiraEm().isAfter(OffsetDateTime.now(relogio)))
 				.map(c -> new Link(c.link(), c.expiraEm()));
 	}
 
@@ -158,8 +161,9 @@ public class CheckoutDoAsaas {
 			corpo.put("externalReference", "dr-checkout-" + assinaturaId);
 			corpo.put("callback", Map.of("successUrl", retorno, "cancelUrl", retorno, "expiredUrl", retorno));
 			corpo.put("customer", asaasCliente);
-			corpo.put("items", List.of(Map.of("name", "Deu Retorno - " + lida.fatos().assinatura().planoNome(), "description", "Assinatura mensal", "quantity", 1, "value",
-					MapaDoAsaas.decimal(valor))));
+			corpo.put("items",
+					List.of(Map.of("name", "Deu Retorno - " + lida.fatos().assinatura().planoNome(), "description", "Assinatura mensal", "quantity", 1, "value",
+							MapaDoAsaas.decimal(valor))));
 			corpo.put("subscription", Map.of("cycle", "MONTHLY", "nextDueDate", primeiro.toString()));
 			OffsetDateTime expira = OffsetDateTime.now(relogio).plusMinutes(MINUTOS_DE_VALIDADE);
 			JsonNode checkout = asaas.criarCheckout(corpo);
@@ -250,11 +254,14 @@ public class CheckoutDoAsaas {
 
 	/** Cancela no Asaas a assinatura do checkout em duplicidade (a marca fica se falhar e a régua repete), sem aplicar as cobranças dela, e avisa a equipe. */
 	private void descartarDuplicada(long assinaturaId, String asaasAssinaturaId) {
-		LOG.warn("O checkout da assinatura {} gerou a assinatura {} no Asaas, mas a cobrança já está ligada a outra; a do checkout será cancelada", assinaturaId, asaasAssinaturaId);
+		LOG.warn("O checkout da assinatura {} gerou a assinatura {} no Asaas, mas a cobrança já está ligada a outra; a do checkout será cancelada",
+				assinaturaId, asaasAssinaturaId);
 		doAsaas.cancelarPendente(assinaturaId);
 		long cliente = ContextoDoCliente.naCamadaDaEquipe(() -> repositorio.clienteDaAssinatura(assinaturaId).orElse(0L));
-		avisos.aEquipe("checkout-duplicado:" + asaasAssinaturaId, "Deu Retorno: assinatura em duplicidade no Asaas (cliente " + cliente + ")", "Assinatura em duplicidade no Asaas",
-				"A assinatura " + assinaturaId + " (cliente " + cliente + ") já estava ligada a outra assinatura do Asaas quando o checkout criou a " + asaasAssinaturaId
+		avisos.aEquipe("checkout-duplicado:" + asaasAssinaturaId, "Deu Retorno: assinatura em duplicidade no Asaas (cliente " + cliente + ")",
+				"Assinatura em duplicidade no Asaas",
+				"A assinatura " + assinaturaId + " (cliente " + cliente + ") já estava ligada a outra assinatura do Asaas quando o checkout criou a "
+						+ asaasAssinaturaId
 						+ ". A do checkout foi cancelada no Asaas (a régua repete se falhou) e as cobranças dela não foram aplicadas. Confira no Asaas se o cliente não pagou nada nela.");
 	}
 

@@ -75,7 +75,8 @@ public class AtualizacaoDoValorNoAsaas implements DoAsaas {
 			LOG.info("Assinatura {}: a assinatura em duplicidade do checkout foi cancelada no Asaas", assinaturaId);
 		}
 		catch (FalhaNoAsaas falha) {
-			LOG.warn("O cancelamento no Asaas da assinatura em duplicidade do checkout (assinatura {}) falhou ({}); a régua repete", assinaturaId, falha.getMessage());
+			LOG.warn("O cancelamento no Asaas da assinatura em duplicidade do checkout (assinatura {}) falhou ({}); a régua repete", assinaturaId,
+					falha.getMessage());
 		}
 	}
 

@@ -44,9 +44,13 @@ class EnsaioDaPrimeiraClinicaTest extends BaseDoEnsaio {
 		var aceites = linhas(c.clienteId, "SELECT documento, versao, sha256, origem, evidencia, registrado_por FROM aceite ORDER BY id");
 		assertThat(aceites).hasSize(3);
 		for (var a : aceites) {
-			assertThat(a).containsEntry("versao", java.util.Set.of("privacidade", "termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(a.get("documento")) ? "4" : "3").containsEntry("origem", "manual")
+			assertThat(a)
+					.containsEntry("versao",
+							java.util.Set.of("privacidade", "termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(a.get("documento")) ? "4" : "3")
+					.containsEntry("origem", "manual")
 					.containsEntry("registrado_por", 1L);
-			assertThat(a.get("sha256")).isEqualTo(sha256Do(a.get("documento") + (java.util.Set.of("termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(a.get("documento")) ? "/4.md" : "/3.md")));
+			assertThat(a.get("sha256")).isEqualTo(sha256Do(a.get("documento")
+					+ (java.util.Set.of("termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(a.get("documento")) ? "/4.md" : "/3.md")));
 			assertThat((String) a.get("evidencia")).isNotBlank();
 		}
 		// a clinica nao mexeu no cliente 1
@@ -66,8 +70,13 @@ class EnsaioDaPrimeiraClinicaTest extends BaseDoEnsaio {
 		var aceites = linhas(c.clienteId, "SELECT documento, versao, sha256, origem, usuario_id, ip FROM aceite WHERE origem = 'painel' ORDER BY id");
 		assertThat(aceites).extracting(l -> l.get("documento")).containsExactly("termos-de-uso", "privacidade", "termo-de-risco-da-conexao");
 		for (var a : aceites) {
-			assertThat(a).containsEntry("versao", java.util.Set.of("privacidade", "termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(a.get("documento")) ? "4" : "3").containsEntry("usuario_id", c.usuarioId);
-			assertThat(a.get("sha256")).isEqualTo(sha256Do(a.get("documento") + (java.util.Set.of("privacidade", "termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(a.get("documento")) ? "/4.md" : "/3.md")));
+			assertThat(a)
+					.containsEntry("versao",
+							java.util.Set.of("privacidade", "termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(a.get("documento")) ? "4" : "3")
+					.containsEntry("usuario_id", c.usuarioId);
+			assertThat(a.get("sha256")).isEqualTo(sha256Do(
+					a.get("documento") + (java.util.Set.of("privacidade", "termos-de-uso", "contrato-de-servico", "termo-do-teste").contains(a.get("documento"))
+							? "/4.md" : "/3.md")));
 			assertThat((String) a.get("ip")).isNotBlank();
 		}
 		assertThat(json(httpGet("/api/conta/aceites", c.token))).hasSize(6);

@@ -190,7 +190,8 @@ class CobrancaDaEquipeController {
 	@SoNoAtendimento
 	@ExigePermissao(funcao = CatalogoDePermissoes.EQUIPE)
 	@ComCorpoJson
-	Map<String, Object> trocarPeriodicidade(@PathVariable("id") String idBruto, HttpServletRequest requisicao, @RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
+	Map<String, Object> trocarPeriodicidade(@PathVariable("id") String idBruto, HttpServletRequest requisicao,
+			@RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
 		var erros = new Erros();
 		Long id = Pydantic.inteiroDoCaminho(erros, "id", idBruto, 1, Long.MAX_VALUE);
 		var corpo = Pydantic.corpoJson(requisicao, erros);

@@ -44,7 +44,8 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 	}
 
 	private static String assinaturaCriada(String evento, String assinatura, String cliente, String checkout) {
-		return "{\"id\":\"" + evento + "&1\",\"event\":\"SUBSCRIPTION_CREATED\",\"dateCreated\":\"2026-11-20 10:00:00\",\"subscription\":{\"id\":\"" + assinatura
+		return "{\"id\":\"" + evento + "&1\",\"event\":\"SUBSCRIPTION_CREATED\",\"dateCreated\":\"2026-11-20 10:00:00\",\"subscription\":{\"id\":\""
+				+ assinatura
 				+ "\",\"customer\":\"" + cliente + "\",\"checkoutSession\":\"" + checkout + "\"}}";
 	}
 
@@ -111,7 +112,8 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 		assertThat(escalarNaCamada(String.class, "SELECT forma FROM equipe.assinatura WHERE id = ?", id)).isEqualTo("cartao");
 		assertThat(escalarNaCamada(Boolean.class, "SELECT cartao_confirmado_em IS NOT NULL FROM equipe.assinatura WHERE id = ?", id)).isTrue();
 		assertThat(escalarNaCamada(Long.class, "SELECT valor_no_asaas_centavos FROM equipe.assinatura WHERE id = ?", id)).isEqualTo(MENSAL);
-		var pagamentos = linhasNaCamada("SELECT estado, vencimento::text AS vencimento, forma, asaas_assinatura_id FROM equipe.pagamento WHERE assinatura_id = ?", id);
+		var pagamentos = linhasNaCamada(
+				"SELECT estado, vencimento::text AS vencimento, forma, asaas_assinatura_id FROM equipe.pagamento WHERE assinatura_id = ?", id);
 		assertThat(pagamentos).hasSize(1);
 		assertThat(pagamentos.getFirst()).containsEntry("estado", "pendente").containsEntry("vencimento", "2026-12-05").containsEntry("forma", "cartao")
 				.containsEntry("asaas_assinatura_id", sub);
@@ -137,9 +139,12 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 		String checkout = ASAAS.idsDeCheckouts().getFirst();
 		String alheia = ASAAS.assinaturaDeCheckoutAlheio(ASAAS.idDoCliente());
 		assertThat(status(webhook(assinaturaCriada("evt_teste_a1", alheia, ASAAS.idDoCliente(), "chk_de_outro")))).isEqualTo(200);
-		assertThat(status(webhook("{\"id\":\"evt_teste_p1&1\",\"event\":\"CHECKOUT_PAID\",\"dateCreated\":\"2026-11-20 10:00:00\",\"checkout\":{\"id\":\"" + checkout
-				+ "\",\"externalReference\":\"dr-checkout-" + id + "\"}}"))).isEqualTo(200);
-		esperar("o evento do checkout alheio fechado", () -> escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.evento_asaas WHERE estado = 'recebido'") == 0L);
+		assertThat(status(
+				webhook("{\"id\":\"evt_teste_p1&1\",\"event\":\"CHECKOUT_PAID\",\"dateCreated\":\"2026-11-20 10:00:00\",\"checkout\":{\"id\":\"" + checkout
+						+ "\",\"externalReference\":\"dr-checkout-" + id + "\"}}")))
+				.isEqualTo(200);
+		esperar("o evento do checkout alheio fechado",
+				() -> escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.evento_asaas WHERE estado = 'recebido'") == 0L);
 		assertThat(escalarNaCamada(String.class, "SELECT estado FROM equipe.evento_asaas WHERE asaas_evento_id = 'evt_teste_a1&1'")).isEqualTo("ignorado");
 		assertThat(escalarNaCamada(String.class, "SELECT estado FROM equipe.evento_asaas WHERE asaas_evento_id = 'evt_teste_p1&1'")).isEqualTo("ignorado");
 		assertThat(assinaturaNoAsaas(id)).isNull();
@@ -187,7 +192,8 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 
 		var cancelada = clienteComConta("Clínica D", "d@exemplo.com.br");
 		assinar(cancelada.clienteId(), "2026-12-05");
-		assertThat(status(naEquipe("POST", "/api/equipe/clientes/" + cancelada.clienteId() + "/assinatura/cancelar", json("motivo", "pediu para sair", "quando", "agora"))))
+		assertThat(status(naEquipe("POST", "/api/equipe/clientes/" + cancelada.clienteId() + "/assinatura/cancelar",
+				json("motivo", "pediu para sair", "quando", "agora"))))
 				.isEqualTo(200);
 		var rCancelada = naEquipe("POST", urlDaEquipe(cancelada.clienteId()), null);
 		assertThat(status(rCancelada)).isEqualTo(409);
@@ -208,7 +214,8 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 		var recusa = enviar("POST", "/api/conta/cobranca/cartao", tokenDoUsuarioNoCliente(outro), (String) null);
 		assertThat(status(recusa)).isEqualTo(403);
 		assertThat(detalhe(recusa)).isEqualTo("responsavel");
-		String acesso = corpo(enviar("POST", "/api/equipe/clientes/" + c.clienteId() + "/acesso", tokenDaEquipe(), json("modo", "ver"))).get("token").asString();
+		String acesso = corpo(enviar("POST", "/api/equipe/clientes/" + c.clienteId() + "/acesso", tokenDaEquipe(), json("modo", "ver"))).get("token")
+				.asString();
 		assertThat(status(enviar("POST", "/api/conta/cobranca/cartao", acesso, (String) null))).isEqualTo(403);
 		assertThat(status(enviar("POST", "/api/conta/cobranca/cartao", null, (String) null))).isEqualTo(401);
 		assertThat(ASAAS.pedidos("POST", "/checkouts")).isEmpty();
@@ -246,7 +253,8 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 		assertThat(ASAAS.pedidos("POST", "/subscriptions")).as("nada foi criado no Asaas").isEmpty();
 		assertThat(assinaturaNoAsaas(id)).isNull();
 		relogio.avancar(Duration.ofHours(25));
-		assertThat(status(naEquipe("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/asaas", json("forma", "cartao")))).as("vencido o link, liga").isEqualTo(200);
+		assertThat(status(naEquipe("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/asaas", json("forma", "cartao")))).as("vencido o link, liga")
+				.isEqualTo(200);
 	}
 
 	@Test
@@ -266,7 +274,8 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 		assertThat(ASAAS.pedidos("DELETE", "/subscriptions/" + doCheckout)).hasSize(1);
 		assertThat(ASAAS.pedidos("DELETE", "/subscriptions/" + ligada)).isEmpty();
 		assertThat(assinaturaNoAsaas(id)).as("a ligada continua a primeira").isEqualTo(ligada);
-		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.pagamento WHERE assinatura_id = ?", id)).as("as cobranças do checkout não entram como avulsas").isEqualTo(1L);
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.pagamento WHERE assinatura_id = ?", id))
+				.as("as cobranças do checkout não entram como avulsas").isEqualTo(1L);
 		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.pagamento WHERE asaas_assinatura_id = ?", doCheckout)).isZero();
 		assertThat(duplicadaDe(id)).as("cancelada, a marca sai").isNull();
 		assertThat(carteiro.enviados()).anyMatch(e -> e.para().equals("equipe@exemplo.test") && e.assunto().contains("duplicidade"));
@@ -323,7 +332,8 @@ class CartaoNoTesteTest extends BaseDaCobranca {
 		String atual = checkoutDoLink(nova.get("link").asString());
 		assertThat(atual).isNotEqualTo(antigo);
 		assertThat(ASAAS.pedidos("POST", "/checkouts")).hasSize(2);
-		assertThat(escalarNaCamada(String.class, "SELECT asaas_checkouts_anteriores::text FROM equipe.assinatura WHERE id = ?", id)).isEqualTo("{" + antigo + "}");
+		assertThat(escalarNaCamada(String.class, "SELECT asaas_checkouts_anteriores::text FROM equipe.assinatura WHERE id = ?", id))
+				.isEqualTo("{" + antigo + "}");
 
 		// o cliente ainda concluiu o link antigo: o evento dele liga a assinatura
 		String sub = ASAAS.pagarCheckout(antigo);

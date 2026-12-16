@@ -188,7 +188,8 @@ public final class AsaasFalso implements AutoCloseable {
 		nova.put("deleted", false);
 		nova.put("checkoutSession", checkoutId);
 		assinaturas.put(id, nova);
-		String cobranca = cobranca((String) nova.get("customer"), id, "PENDING", (String) nova.get("nextDueDate"), String.valueOf(nova.get("value")), "CREDIT_CARD");
+		String cobranca = cobranca((String) nova.get("customer"), id, "PENDING", (String) nova.get("nextDueDate"), String.valueOf(nova.get("value")),
+				"CREDIT_CARD");
 		cobrancas.get(cobranca).put("checkoutSession", checkoutId);
 		return id;
 	}
@@ -229,7 +230,8 @@ public final class AsaasFalso implements AutoCloseable {
 	}
 
 	public List<Map<String, Object>> cobrancasDoParcelamento(String installment) {
-		return cobrancas.values().stream().filter(c -> installment.equals(c.get("installment"))).sorted(java.util.Comparator.comparing(c -> (String) c.get("dueDate"))).toList();
+		return cobrancas.values().stream().filter(c -> installment.equals(c.get("installment")))
+				.sorted(java.util.Comparator.comparing(c -> (String) c.get("dueDate"))).toList();
 	}
 
 	// --- o que o teste lê ---
@@ -487,7 +489,8 @@ public final class AsaasFalso implements AutoCloseable {
 		Map<String, Object> primeira = null;
 		for (int i = 0; i < parcelas; i++) {
 			String id = cobranca((String) pedido.get("customer"), null, "PENDING", vencimento.plusMonths(i).toString(),
-					total.divide(java.math.BigDecimal.valueOf(parcelas), 2, java.math.RoundingMode.HALF_UP).toPlainString(), (String) pedido.get("billingType"));
+					total.divide(java.math.BigDecimal.valueOf(parcelas), 2, java.math.RoundingMode.HALF_UP).toPlainString(),
+					(String) pedido.get("billingType"));
 			var c = cobrancas.get(id);
 			c.put("installment", parcelamento);
 			c.put("externalReference", pedido.get("externalReference"));

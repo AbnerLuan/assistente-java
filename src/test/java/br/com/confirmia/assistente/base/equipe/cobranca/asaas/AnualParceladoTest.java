@@ -190,10 +190,12 @@ class AnualParceladoTest extends BaseDaCobranca {
 		var r = naEquipe("PATCH", "/api/equipe/clientes/" + c.clienteId() + "/assinatura", json("periodicidade", "anual_parcelado"));
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 		assertThat(escalarNaCamada(String.class, "SELECT periodicidade FROM equipe.assinatura WHERE id = ?", id)).isEqualTo("anual_parcelado");
-		assertThat(escalarNaCamada(Long.class, "SELECT p.valor_centavos FROM equipe.assinatura a JOIN equipe.preco_do_plano p ON p.id = a.preco_id WHERE a.id = ?", id))
+		assertThat(escalarNaCamada(Long.class,
+				"SELECT p.valor_centavos FROM equipe.assinatura a JOIN equipe.preco_do_plano p ON p.id = a.preco_id WHERE a.id = ?", id))
 				.as("a versão de preço anual").isEqualTo(ANUAL);
 		assertThat(status(naEquipe("PATCH", "/api/equipe/clientes/" + c.clienteId() + "/assinatura", json("periodicidade", "mensal")))).isEqualTo(200);
-		assertThat(escalarNaCamada(Long.class, "SELECT p.valor_centavos FROM equipe.assinatura a JOIN equipe.preco_do_plano p ON p.id = a.preco_id WHERE a.id = ?", id))
+		assertThat(escalarNaCamada(Long.class,
+				"SELECT p.valor_centavos FROM equipe.assinatura a JOIN equipe.preco_do_plano p ON p.id = a.preco_id WHERE a.id = ?", id))
 				.isEqualTo(MENSAL);
 		var invalida = naEquipe("PATCH", "/api/equipe/clientes/" + c.clienteId() + "/assinatura", json("periodicidade", "semanal"));
 		assertThat(status(invalida)).isEqualTo(422);
@@ -218,12 +220,14 @@ class AnualParceladoTest extends BaseDaCobranca {
 		long id = assinar(c.clienteId(), "2026-12-05");
 		assertThat(status(naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao")))).isEqualTo(200);
 		ASAAS.falharAsProximas("DELETE /subscriptions", 1);
-		var r = naEquipe("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/cancelar", json("motivo", "pediu para sair", "quando", "fim_do_periodo"));
+		var r = naEquipe("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/cancelar",
+				json("motivo", "pediu para sair", "quando", "fim_do_periodo"));
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 		assertThat(ASAAS.pedidos("DELETE", "/subscriptions")).as("na hora do agendamento").hasSize(1);
 		assertThat(estadoDaAssinatura(id)).as("a assinatura daqui segue viva até a data").isEqualTo("teste");
 		assertThat(escalarNaCamada(String.class, "SELECT cancelar_em::text FROM equipe.assinatura WHERE id = ?", id)).isEqualTo("2026-12-05");
-		assertThat(escalarNaCamada(Boolean.class, "SELECT cancelamento_no_asaas_pendente FROM equipe.assinatura WHERE id = ?", id)).as("o Asaas falhou").isTrue();
+		assertThat(escalarNaCamada(Boolean.class, "SELECT cancelamento_no_asaas_pendente FROM equipe.assinatura WHERE id = ?", id)).as("o Asaas falhou")
+				.isTrue();
 		voltaDaRegua();
 		assertThat(ASAAS.pedidos("DELETE", "/subscriptions")).as("a régua repetiu").hasSize(2);
 		assertThat(escalarNaCamada(Boolean.class, "SELECT cancelamento_no_asaas_pendente FROM equipe.assinatura WHERE id = ?", id)).isFalse();

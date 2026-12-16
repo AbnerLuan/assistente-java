@@ -55,7 +55,8 @@ public class LigacaoNoAsaas {
 
 	public Map<String, Object> ligar(long clienteId, String forma, Cobranca.Quem quem) {
 		var inicial = base.ler(clienteId, f -> conferir(f, forma));
-		return base.reservada(clienteId, inicial.assinaturaId(), f -> conferir(f, forma), lida -> ligarReservada(clienteId, forma, quem, lida, lida.assinaturaId()));
+		return base.reservada(clienteId, inicial.assinaturaId(), f -> conferir(f, forma),
+				lida -> ligarReservada(clienteId, forma, quem, lida, lida.assinaturaId()));
 	}
 
 	/** As recusas da ligação: já ligada (a assinatura, ou o parcelamento ainda dentro do período), checkout do cartão em aberto e, no anual parcelado, só cartão e só com o parcelamento no plano. */

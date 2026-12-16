@@ -96,7 +96,8 @@ public class RepositorioDaCobranca {
 
 	/** O plano da assinatura. */
 	public Optional<Plano> planoDaAssinatura(long assinaturaId) {
-		return jdbc.sql("SELECT p.id, p.codigo, p.nome, p.ativo FROM equipe.assinatura a JOIN equipe.plano p ON p.id = a.plano_id WHERE a.id = ?").param(assinaturaId)
+		return jdbc.sql("SELECT p.id, p.codigo, p.nome, p.ativo FROM equipe.assinatura a JOIN equipe.plano p ON p.id = a.plano_id WHERE a.id = ?")
+				.param(assinaturaId)
 				.query((rs, i) -> new Plano(rs.getLong("id"), rs.getString("codigo"), rs.getString("nome"), rs.getBoolean("ativo"))).optional();
 	}
 
@@ -108,7 +109,8 @@ public class RepositorioDaCobranca {
 
 	/** Há uma ligação ou criação de checkout no Asaas em curso (a marca {@code ligando_desde} ainda vale {@code janela}). */
 	public boolean ligacaoEmCurso(long assinaturaId, OffsetDateTime agora, java.time.Duration janela) {
-		return jdbc.sql("SELECT 1 FROM equipe.assinatura WHERE id = ? AND ligando_desde IS NOT NULL AND ligando_desde > ?").params(assinaturaId, agora.minus(janela))
+		return jdbc.sql("SELECT 1 FROM equipe.assinatura WHERE id = ? AND ligando_desde IS NOT NULL AND ligando_desde > ?")
+				.params(assinaturaId, agora.minus(janela))
 				.query(Integer.class).optional().isPresent();
 	}
 
@@ -276,13 +278,15 @@ public class RepositorioDaCobranca {
 
 	/** As assinaturas do anual parcelado já ligadas e não canceladas (a régua avisa a renovação). */
 	public List<Long> parceladasLigadas() {
-		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE periodicidade = 'anual_parcelado' AND asaas_parcelamento_id IS NOT NULL AND estado <> 'cancelada' ORDER BY id")
+		return jdbc.sql(
+				"SELECT id FROM equipe.assinatura WHERE periodicidade = 'anual_parcelado' AND asaas_parcelamento_id IS NOT NULL AND estado <> 'cancelada' ORDER BY id")
 				.query(Long.class).list();
 	}
 
 	/** Assinaturas já canceladas cujo cancelamento no Asaas ainda não foi feito (A2). */
 	public List<Long> cancelamentosNoAsaasPendentes() {
-		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE (cancelamento_no_asaas_pendente AND asaas_assinatura_id IS NOT NULL) OR asaas_duplicada_id IS NOT NULL ORDER BY id")
+		return jdbc.sql(
+				"SELECT id FROM equipe.assinatura WHERE (cancelamento_no_asaas_pendente AND asaas_assinatura_id IS NOT NULL) OR asaas_duplicada_id IS NOT NULL ORDER BY id")
 				.query(Long.class).list();
 	}
 

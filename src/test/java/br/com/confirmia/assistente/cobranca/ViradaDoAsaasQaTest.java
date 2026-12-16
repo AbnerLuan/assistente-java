@@ -61,7 +61,8 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 	}
 
 	private static String assinaturaCriada(String evento, String assinatura, String cliente, String checkout) {
-		return "{\"id\":\"" + evento + "&1\",\"event\":\"SUBSCRIPTION_CREATED\",\"dateCreated\":\"2026-11-20 10:00:00\",\"subscription\":{\"id\":\"" + assinatura
+		return "{\"id\":\"" + evento + "&1\",\"event\":\"SUBSCRIPTION_CREATED\",\"dateCreated\":\"2026-11-20 10:00:00\",\"subscription\":{\"id\":\""
+				+ assinatura
 				+ "\",\"customer\":\"" + cliente + "\",\"checkoutSession\":\"" + checkout + "\"}}";
 	}
 
@@ -151,7 +152,8 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 		assertThat(detalhe(daEquipe)).isEqualTo("asaas_indisponivel");
 		var doClienteR = enviar("POST", "/api/conta/cobranca/cartao", doCliente, (String) null);
 		assertThat(status(doClienteR)).isEqualTo(502);
-		assertThat(escalarNaCamada(Boolean.class, "SELECT asaas_checkout_id IS NULL AND checkout_link IS NULL FROM equipe.assinatura WHERE id = ?", id)).isTrue();
+		assertThat(escalarNaCamada(Boolean.class, "SELECT asaas_checkout_id IS NULL AND checkout_link IS NULL FROM equipe.assinatura WHERE id = ?", id))
+				.isTrue();
 		assertThat(semMarcaDeLigacao(id)).isTrue();
 		ASAAS.falharAsProximas("POST /checkouts", 0);
 		var certo = naEquipe("POST", urlDaEquipe(c.clienteId()), null);
@@ -233,9 +235,12 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 				"{\"event\":\"SUBSCRIPTION_CREATED\",\"subscription\":null}", "{\"event\":\"SUBSCRIPTION_CREATED\",\"subscription\":\"sub_x\"}",
 				"{\"event\":\"SUBSCRIPTION_CREATED\",\"subscription\":[]}", "{\"event\":\"SUBSCRIPTION_CREATED\",\"subscription\":{}}",
 				"{\"event\":\"SUBSCRIPTION_CREATED\",\"subscription\":{\"id\":null}}", "{\"event\":\"SUBSCRIPTION_CREATED\",\"subscription\":{\"id\":\"\"}}",
-				"{\"event\":\"SUBSCRIPTION_CREATED\",\"subscription\":{\"id\":123}}", "{\"event\":\"SUBSCRIPTION_CREATED\",\"subscription\":{\"id\":{\"a\":1}}}",
-				"{\"event\":\"SUBSCRIPTION_CREATED\",\"subscription\":{\"id\":\"sub_日本_" + "x".repeat(400) + "\"}}", "{\"event\":42,\"subscription\":{\"id\":\"sub_x\"}}",
-				"{\"id\":\"evt_teste_m1&1\",\"event\":\"SUBSCRIPTION_CREATED\",\"subscription\":{\"id\":\"sub_teste_inexistente\",\"checkoutSession\":\"" + checkout + "\"}}");
+				"{\"event\":\"SUBSCRIPTION_CREATED\",\"subscription\":{\"id\":123}}",
+				"{\"event\":\"SUBSCRIPTION_CREATED\",\"subscription\":{\"id\":{\"a\":1}}}",
+				"{\"event\":\"SUBSCRIPTION_CREATED\",\"subscription\":{\"id\":\"sub_日本_" + "x".repeat(400) + "\"}}",
+				"{\"event\":42,\"subscription\":{\"id\":\"sub_x\"}}",
+				"{\"id\":\"evt_teste_m1&1\",\"event\":\"SUBSCRIPTION_CREATED\",\"subscription\":{\"id\":\"sub_teste_inexistente\",\"checkoutSession\":\""
+						+ checkout + "\"}}");
 		for (String corpo : corpos) {
 			var r = webhook(corpo);
 			assertThat(status(r)).as("corpo: " + corpo.substring(0, Math.min(60, corpo.length()))).isEqualTo(200);
@@ -282,7 +287,8 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 			esperar("eventos tratados", () -> eventosAbertos() == 0L);
 			assertThat(assinaturaNoAsaas(id)).as("volta " + volta).isEqualTo(sub);
 			assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.pagamento WHERE assinatura_id = ?", id)).isEqualTo(1L);
-			assertThat(escalarNaCamada(Boolean.class, "SELECT asaas_duplicada_id IS NULL FROM equipe.assinatura WHERE id = ?", id)).as("nenhuma duplicidade falsa").isTrue();
+			assertThat(escalarNaCamada(Boolean.class, "SELECT asaas_duplicada_id IS NULL FROM equipe.assinatura WHERE id = ?", id))
+					.as("nenhuma duplicidade falsa").isTrue();
 			assertThat(ASAAS.pedidos("DELETE", "/subscriptions")).as("nada cancelado no Asaas").isEmpty();
 			assertThat(estadoDaAssinatura(id)).isEqualTo("teste");
 		}
@@ -348,7 +354,8 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
 		long id = assinarParcelado(c.clienteId(), "2026-12-05");
 		naCamada(j -> j.sql("UPDATE equipe.conta SET asaas_cliente_id = 'cus_teste_fixo' WHERE cliente_id = ?").params(c.clienteId()).update());
-		for (String resposta : List.of("{}", "[]", "{\"id\":\"pay_x\"}", "{\"id\":\"\",\"installment\":\"ins_x\"}", "{\"id\":\"pay_x\",\"installment\":\"\"}", "{\"id\":7,\"installment\":7}")) {
+		for (String resposta : List.of("{}", "[]", "{\"id\":\"pay_x\"}", "{\"id\":\"\",\"installment\":\"ins_x\"}", "{\"id\":\"pay_x\",\"installment\":\"\"}",
+				"{\"id\":7,\"installment\":7}")) {
 			ASAAS.responderSempreCom(200, resposta);
 			var r = naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao"));
 			assertThat(status(r)).as(resposta + " -> " + texto(r)).isGreaterThanOrEqualTo(400);
@@ -511,12 +518,14 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 		var r = naEquipe("PATCH", "/api/equipe/clientes/" + c.clienteId() + "/assinatura", json("periodicidade", "anual"));
 		assertThat(status(r)).isEqualTo(409);
 		assertThat(detalhe(r)).isEqualTo("ja_ligada");
-		for (String corpo : List.of("{}", "{\"periodicidade\":null}", "{\"periodicidade\":42}", "{\"periodicidade\":\"\"}", "[]", "nao e json", "{\"periodicidade\":\"ANUAL\"}")) {
+		for (String corpo : List.of("{}", "{\"periodicidade\":null}", "{\"periodicidade\":42}", "{\"periodicidade\":\"\"}", "[]", "nao e json",
+				"{\"periodicidade\":\"ANUAL\"}")) {
 			var ruim = naEquipe("PATCH", "/api/equipe/clientes/" + c.clienteId() + "/assinatura", corpo);
 			assertThat(status(ruim)).as(corpo).isEqualTo(422);
 		}
 		relogio.avancar(Duration.ofHours(25));
-		assertThat(status(naEquipe("PATCH", "/api/equipe/clientes/" + c.clienteId() + "/assinatura", json("periodicidade", "anual")))).as("link vencido, troca vale").isEqualTo(200);
+		assertThat(status(naEquipe("PATCH", "/api/equipe/clientes/" + c.clienteId() + "/assinatura", json("periodicidade", "anual"))))
+				.as("link vencido, troca vale").isEqualTo(200);
 	}
 
 	// --- CAAS.12: cancelamento ---
@@ -526,9 +535,11 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
 		assinar(c.clienteId(), "2026-12-05");
 		assertThat(status(naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao")))).isEqualTo(200);
-		var primeira = naEquipe("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/cancelar", json("motivo", "pediu para sair", "quando", "fim_do_periodo"));
+		var primeira = naEquipe("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/cancelar",
+				json("motivo", "pediu para sair", "quando", "fim_do_periodo"));
 		assertThat(status(primeira)).isEqualTo(200);
-		var segunda = naEquipe("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/cancelar", json("motivo", "pediu para sair", "quando", "fim_do_periodo"));
+		var segunda = naEquipe("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/cancelar",
+				json("motivo", "pediu para sair", "quando", "fim_do_periodo"));
 		assertThat(status(segunda)).as(texto(segunda)).isIn(200, 409);
 		assertThat(ASAAS.pedidos("DELETE", "/subscriptions").size()).isLessThanOrEqualTo(2);
 		assertThat(ASAAS.quantasAssinaturas()).isZero();
@@ -540,7 +551,8 @@ class ViradaDoAsaasQaTest extends BaseDaCobranca {
 		long id = assinar(c.clienteId(), "2026-12-05");
 		assertThat(status(naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao")))).isEqualTo(200);
 		ASAAS.falharAsProximas("DELETE /subscriptions", 100);
-		assertThat(status(naEquipe("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/cancelar", json("motivo", "pediu para sair", "quando", "fim_do_periodo"))))
+		assertThat(status(naEquipe("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/cancelar",
+				json("motivo", "pediu para sair", "quando", "fim_do_periodo"))))
 				.isEqualTo(200);
 		for (int i = 0; i < 3; i++) {
 			voltaDaRegua();
