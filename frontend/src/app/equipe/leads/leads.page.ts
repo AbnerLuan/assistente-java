@@ -62,7 +62,7 @@ export function queryDoFiltro(filtro: FiltroDeLeads): Record<string, string | nu
 type Modo = 'status' | 'nota';
 
 // Spec LD, LD4: a tela "Leads do site" da equipe. Lista (mais nova primeiro) com filtros na URL, "Abrir conversa" (o link wa.me já vem na lista e abre em nova aba no próprio clique, sem esperar a
-// API; a chamada que muda o status sai em paralelo), mudar status (com motivo quando perdido), anotar e, no "…", apagar (só o dono; o servidor confere). O WhatsApp aparece aqui e só aqui:
+// API; a chamada que muda o status sai em paralelo), mudar status (com motivo quando perdido), anotar e apagar (só o dono; o servidor confere). O WhatsApp aparece aqui e só aqui:
 // o e-mail de aviso nunca o leva.
 @Component({
   selector: 'app-leads-page',
@@ -94,26 +94,8 @@ type Modo = 'status' | 'nota';
       gap: var(--otz-space-xs);
       align-items: center;
     }
-    .leads__mais {
-      position: relative;
-    }
-    .leads__mais > summary {
-      list-style: none;
-      cursor: pointer;
-    }
-    .leads__mais > summary::-webkit-details-marker {
-      display: none;
-    }
-    .leads__mais-menu {
-      position: absolute;
-      right: 0;
-      z-index: 2;
-      display: flex;
-      flex-direction: column;
-      min-width: 9rem;
-      padding: var(--otz-space-xs);
-      border: var(--otz-border-width-thin) solid var(--otz-color-border-subtle);
-      background-color: var(--otz-color-bg-surface);
+    .leads__apagar {
+      color: var(--otz-color-text-danger);
     }
     .leads__nota {
       max-width: 16rem;
@@ -321,12 +303,8 @@ type Modo = 'status' | 'nota';
                         >
                         <button class="otz-botao otz-botao--secundario" type="button" data-mudar-status (click)="abrirEditor(lead, 'status')">Mudar status</button>
                         <button class="otz-botao otz-botao--secundario" type="button" data-anotar (click)="abrirEditor(lead, 'nota')">Anotar</button>
-                        <details class="leads__mais" data-mais>
-                          <summary class="otz-botao otz-botao--secundario otz-botao--icone" aria-label="Mais ações" title="Mais ações"><i class="pi pi-ellipsis-h" aria-hidden="true"></i></summary>
-                          <div class="leads__mais-menu">
-                            <button class="otz-botao otz-botao--perigo" type="button" data-apagar (click)="apagar(lead)">Apagar</button>
-                          </div>
-                        </details>
+                        <!-- Botão direto: um menu "…" abria dentro da rolagem da tabela e ficava cortado -->
+                        <button class="otz-botao otz-botao--secundario leads__apagar" type="button" data-apagar [attr.aria-label]="'Apagar o lead ' + lead.nome" (click)="apagar(lead)"><i class="pi pi-trash" aria-hidden="true"></i>Apagar</button>
                       </div>
                     </td>
                   </tr>
