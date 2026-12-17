@@ -56,6 +56,9 @@ class CamadaDaEquipeNoBancoTest {
 			// a V39 (O5): uma função liberada para o cliente 1
 			s.execute(
 					"INSERT INTO equipe.funcao_do_cliente (cliente_id, funcao, ligada, motivo, feito_em) VALUES (1, 'envio_em_massa', true, 'Teste sintético', now())");
+			// a V57 (LD): um lead do site (número inventado)
+			s.execute("INSERT INTO equipe.lead (nome, whatsapp, nicho, pagina, politica_versao, criado_em, atualizado_em) "
+					+ "VALUES ('Lead Sintético', '5542900000001', 'estetica', '/estetica/', '4', now(), now())");
 			// a V54 (X20): o histórico da marca de conta de teste
 			s.execute("INSERT INTO equipe.historico_da_conta_de_teste (cliente_id, marcada, motivo, membro_id, em) VALUES (1, true, 'sintetico', 1, now())");
 			// a V34 (I1) traz a versão 1 das regras fixas e do segmento; só o rascunho precisa de linha
@@ -122,7 +125,7 @@ class CamadaDaEquipeNoBancoTest {
 				"ia_modelo_segmento_versao", "ia_rascunho",
 				"ia_regras_da_agenda_versao",
 				"ia_regras_fixas_versao",
-				"membro", "membro_permissao", "pagamento",
+				"lead", "membro", "membro_permissao", "pagamento",
 				"plano",
 				"preco_do_plano", "registro_de_acesso_do_membro", "resumo_do_cliente", "tentativa");
 	}

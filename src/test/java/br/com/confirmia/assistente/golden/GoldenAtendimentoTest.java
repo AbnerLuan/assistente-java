@@ -352,6 +352,14 @@ class GoldenAtendimentoTest extends GoldenBase {
 		for (String rota : new String[]{"GET /api/equipe/acesso-atual", "DELETE /api/equipe/acesso-atual", "POST /api/equipe/acesso-atual/editar"}) {
 			m.put(rota, "rota nova do suporte (spec S, S3), só da equipe em acesso ao cliente, com prazo e id gerados: coberta por AcessoAtualTest");
 		}
+		for (String rota : new String[]{"GET /api/equipe/leads", "POST /api/equipe/leads", "PATCH /api/equipe/leads/{id}",
+				"POST /api/equipe/leads/{id}/abrir-conversa",
+				"DELETE /api/equipe/leads/{id}"}) {
+			m.put(rota,
+					"rota nova da LD (tela Leads do site), só da equipe, sem comportamento do Python para comparar, com ids, datas e links gerados: coberta por LeadsDaEquipeTest");
+		}
+		m.put("POST /api/site/lead",
+				"rota nova da LD (formulário da página de venda), pública e sem comportamento do Python para comparar, com ids e datas gerados: coberta por LeadsDoSiteTest");
 		m.put("GET /api/equipe/esperando",
 				"rota nova da O4, só da equipe, lê cada cliente da camada da equipe e não tem comportamento do Python para comparar: coberta por EsperandoEntreClientesTest");
 		return m;

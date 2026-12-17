@@ -168,6 +168,8 @@ const DEU_RETORNO = [
   ['Esperando a equipe', '/equipe/esperando', 'pi-clock'],
   ['Configurações da IA', '/equipe/ia', 'pi-sliders-h'],
   ['Cadastros', '/equipe/cadastros', 'pi-inbox'],
+  // Spec LD, LD4: os leads do site
+  ['Leads do site', '/equipe/leads', 'pi-users'],
   ['Planos e preços', '/equipe/planos', 'pi-tag'],
   ['Prévia dos avisos de cobrança', '/equipe/cobranca/previa', 'pi-calendar'],
   // Spec O5: as funções extras de cada cliente

@@ -12271,6 +12271,549 @@
     "summary": "Recusar Cadastro"
    }
   },
+  "/api/equipe/leads": {
+   "get": {
+    "description": "A tela Leads do site (spec LD, LD3): lista paginada de 50, a mais nova primeiro por atualizado_em, com link_conversa (o mesmo da rota abrir-conversa) e a contagem de novos para o menu. status aceita vários separados por vírgula; busca procura no nome e no número (só dígitos). Só a sessão da equipe, sem acesso a um cliente.",
+    "operationId": "listar_leads_api_equipe_leads_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "in": "query",
+      "name": "nicho",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "estetica",
+          "marcenaria",
+          "imobiliaria",
+          "outro"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Nicho"
+      }
+     },
+     {
+      "in": "query",
+      "name": "dias",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 3650,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Dias"
+      }
+     },
+     {
+      "in": "query",
+      "name": "busca",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 60,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Busca"
+      }
+     },
+     {
+      "in": "query",
+      "name": "pagina",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Pagina"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Leads"
+   },
+   "post": {
+    "description": "Cadastra um lead à mão (quem chamou pelo botão direto do WhatsApp), com os mesmos campos e regras do formulário; pagina = manual. Só a equipe (spec LD, LD3).",
+    "operationId": "cadastrar_lead_api_equipe_leads_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "nome": {
+          "maxLength": 60,
+          "minLength": 2,
+          "type": "string"
+         },
+         "whatsapp": {
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+         },
+         "nicho": {
+          "enum": [
+           "estetica",
+           "marcenaria",
+           "imobiliaria",
+           "outro"
+          ],
+          "type": "string"
+         },
+         "volume": {
+          "anyOf": [
+           {
+            "enum": [
+             "ate_20",
+             "20_50",
+             "mais_50"
+            ],
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        },
+        "required": [
+         "nome",
+         "whatsapp",
+         "nicho"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Created"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Cadastrar Lead"
+   }
+  },
+  "/api/equipe/leads/{id}": {
+   "patch": {
+    "description": "Muda o status, o motivo da perda e a nota do lead (spec LD, LD3). perdido sem motivo_perda é 422; a primeira saída de novo grava primeiro_contato_em. Só a equipe.",
+    "operationId": "alterar_lead_api_equipe_leads__id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "status": {
+          "enum": [
+           "novo",
+           "em_contato",
+           "virou_cliente",
+           "perdido"
+          ],
+          "type": "string"
+         },
+         "motivo_perda": {
+          "anyOf": [
+           {
+            "enum": [
+             "sem_resposta",
+             "sem_interesse",
+             "preco",
+             "fora_do_perfil",
+             "pediu_para_nao_contatar",
+             "outro"
+            ],
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "nota": {
+          "anyOf": [
+           {
+            "maxLength": 500,
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        },
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "Lead não encontrado"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Alterar Lead"
+   },
+   "delete": {
+    "description": "Apaga o lead de vez (pedido do titular, LGPD art. 18). Só o dono da equipe (403 \"administrador\" aos demais); a auditoria guarda quem e quando, sem nome nem número (spec LD, LD3).",
+    "operationId": "apagar_lead_api_equipe_leads__id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só o dono"
+     },
+     "404": {
+      "description": "Lead não encontrado"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Apagar Lead"
+   }
+  },
+  "/api/equipe/leads/{id}/abrir-conversa": {
+   "post": {
+    "description": "Devolve o link https://wa.me/<numero>?text=<mensagem sugerida> e, se o lead está novo, passa a em_contato (com primeiro_contato_em). Quem envia é a pessoa da equipe, no WhatsApp dela: a rota só monta o link (spec LD, LD3).",
+    "operationId": "abrir_conversa_do_lead_api_equipe_leads__id__abrir_conversa_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "Lead não encontrado"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Abrir Conversa Do Lead"
+   }
+  },
+  "/api/site/lead": {
+   "post": {
+    "description": "O formulário da página de venda grava o lead do site (spec LD, LD2): isca (campo site preenchido responde 202 e não grava), validação (422), limites de taxa (5 por hora por IP, 3 por dia por número, 200 por dia no total; acima disso 202 igual e nada gravado) e gravação ou atualização do mesmo número em 24 h. Sempre 202 {\"ok\": true}; 404 com assistente.site.leads-ligado=false; 413 com o corpo acima de 4 KB. Pública, sem sessão; nenhum IP é guardado no lead.",
+    "operationId": "receber_lead_api_site_lead_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "nome": {
+          "maxLength": 60,
+          "minLength": 2,
+          "type": "string"
+         },
+         "whatsapp": {
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+         },
+         "nicho": {
+          "enum": [
+           "estetica",
+           "marcenaria",
+           "imobiliaria",
+           "outro"
+          ],
+          "type": "string"
+         },
+         "volume": {
+          "anyOf": [
+           {
+            "enum": [
+             "ate_20",
+             "20_50",
+             "mais_50"
+            ],
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "pagina": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+         },
+         "campanha": {
+          "anyOf": [
+           {
+            "type": "object"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "politica_versao": {
+          "maxLength": 20,
+          "minLength": 1,
+          "type": "string"
+         },
+         "site": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "nome",
+         "whatsapp",
+         "nicho",
+         "pagina",
+         "politica_versao"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Accepted"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "413": {
+      "description": "Payload Too Large"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Receber Lead"
+   }
+  },
   "/api/equipe/clientes": {
    "get": {
     "description": "Todos os clientes, de qualquer situação, por id (id, nome, situacao). Só a sessão da equipe, sem acesso a um cliente.",

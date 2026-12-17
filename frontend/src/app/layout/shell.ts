@@ -20,6 +20,7 @@ import { filter, map } from 'rxjs';
 import { AguardandoService } from '../atendimento/aguardando.service';
 import { AtualizacoesService } from '../equipe/atualizacoes.service';
 import { CadastrosAguardandoService } from '../equipe/cadastros-aguardando.service';
+import { LeadsNovosService } from '../equipe/leads/leads.service';
 import { EsperandoContadorService } from '../equipe/esperando-contador.service';
 import { AuthService, MOTIVO_RENOVAR, NAVEGAR_PARA_FORA, voltaInterna } from '../core/auth.service';
 import { ROTAS_SO_PESSOAL } from '../core/perfil.guard';
@@ -74,6 +75,8 @@ interface ItemDoMenu {
   master?: boolean;
   // Spec U3 (CAU3.2): mostra quantos cadastros aguardam a aprovação da equipe.
   contadorCadastros?: boolean;
+  // Spec LD, LD4: o contador dos leads do site em "novo"
+  contadorLeads?: boolean;
   // Spec U5 (CAU5.24.1): mostra quantas conversas esperam a equipe, em todos os clientes.
   contadorEsperando?: boolean;
   // Spec H: o selo "Novo" com quantas atualizações o membro ainda não viu.
@@ -179,6 +182,8 @@ const ITENS_DEU_RETORNO: ItemDoMenu[] = [
   // Spec O, O4 (CAO4.1): a fila única de conversas esperando a equipe, de todos os clientes
   { rota: '/equipe/esperando', grupo: 'atendimento-ia', rotulo: 'Esperando a equipe', curto: 'Fila geral', icone: 'pi-clock', master: true, contadorEsperando: true },
   { rota: '/equipe/cadastros', grupo: 'clientes-cobranca', rotulo: 'Cadastros', curto: 'Cadastros', icone: 'pi-inbox', master: true, contadorCadastros: true },
+  // Spec LD, LD4: quem deixou o contato no site; leva o contador dos novos
+  { rota: '/equipe/leads', grupo: 'clientes-cobranca', rotulo: 'Leads do site', curto: 'Leads', icone: 'pi-users', master: true, contadorLeads: true },
   { rota: '/equipe/planos', grupo: 'clientes-cobranca', rotulo: 'Planos e preços', curto: 'Planos', icone: 'pi-tag', master: true },
   { rota: '/equipe/cobranca/previa', grupo: 'clientes-cobranca', rotulo: 'Prévia dos avisos de cobrança', curto: 'Avisos', icone: 'pi-calendar', master: true },
   // Spec H: o que mudou no sistema, com o selo "Novo"
@@ -620,6 +625,11 @@ export function itemAtivo(rotas: string[], caminho: string[]): string | null {
             {{ cadastros.total() }}
           </span>
         }
+        @if (item.contadorLeads && leadsNovos.temNovos()) {
+          <span class="otz-tag otz-tag--erro otz-tag--pequena shell__contador" data-contador="leads" aria-hidden="true">
+            {{ leadsNovos.total() }}
+          </span>
+        }
         @if (item.contadorEsperando && esperando.temFila()) {
           <span class="otz-tag otz-tag--erro otz-tag--pequena shell__contador" data-contador="esperando" aria-hidden="true">
             {{ esperando.total() }}
@@ -660,6 +670,7 @@ export class Shell {
   protected readonly euService = inject(EuService);
   protected readonly aguardando = inject(AguardandoService);
   protected readonly cadastros = inject(CadastrosAguardandoService);
+  protected readonly leadsNovos = inject(LeadsNovosService);
   protected readonly esperando = inject(EsperandoContadorService);
   protected readonly atualizacoes = inject(AtualizacoesService);
   private readonly router = inject(Router);
@@ -787,6 +798,11 @@ export class Shell {
       const ativo = this.noAtendimento() && this.euService.eu()?.tipo === 'master';
       untracked(() => this.cadastros.acompanhar(ativo));
     });
+    // Spec LD, LD4: o contador dos leads novos só existe para a equipe no ATENDIMENTO; ao sair, para de consultar.
+    effect(() => {
+      const ativo = this.noAtendimento() && this.euService.eu()?.tipo === 'master';
+      untracked(() => this.leadsNovos.acompanhar(ativo));
+    });
     // Spec U5, U24: o contador de "Esperando a equipe" (todos os clientes) só existe para a equipe no ATENDIMENTO; ao sair, para de consultar.
     effect(() => {
       const ativo = this.noAtendimento() && this.euService.eu()?.tipo === 'master';
@@ -852,6 +868,7 @@ export class Shell {
     const marcas: { chave: string; texto: string; curto?: string; classe: string; rotulo: string }[] = [];
     for (const item of grupo.itens) {
       if (item.contadorEsperando && this.esperando.temFila()) marcas.push({ chave: 'esperando', texto: String(this.esperando.total()), classe: 'otz-tag--erro', rotulo: this.rotuloDoItem(item) });
+      if (item.contadorLeads && this.leadsNovos.temNovos()) marcas.push({ chave: 'leads', texto: String(this.leadsNovos.total()), classe: 'otz-tag--erro', rotulo: this.rotuloDoItem(item) });
       if (item.contadorCadastros && this.cadastros.temFila()) marcas.push({ chave: 'cadastros', texto: String(this.cadastros.total()), classe: 'otz-tag--erro', rotulo: this.rotuloDoItem(item) });
       if (item.seloAtualizacoes && this.atualizacoes.novas() > 0) marcas.push({ chave: 'atualizacoes', texto: `Novo ${this.atualizacoes.novas()}`, curto: String(this.atualizacoes.novas()), classe: 'otz-tag--novo', rotulo: this.rotuloDoItem(item) });
     }
@@ -959,6 +976,7 @@ export class Shell {
 
   // O nome vai no aria-label e no title; o da fila leva o número junto.
   protected rotuloDoItem(item: ItemDoMenu): string {
+    if (item.contadorLeads && this.leadsNovos.temNovos()) return `${item.rotulo}: ${this.leadsNovos.total()}`;
     if (item.contadorCadastros && this.cadastros.temFila()) return `${item.rotulo}: ${this.cadastros.total()}`;
     if (item.contadorEsperando && this.esperando.temFila()) return `${item.rotulo}: ${this.esperando.total()}`;
     if (item.seloAtualizacoes && this.atualizacoes.novas() > 0) return `${item.rotulo}: ${this.atualizacoes.novas()} nova(s)`;

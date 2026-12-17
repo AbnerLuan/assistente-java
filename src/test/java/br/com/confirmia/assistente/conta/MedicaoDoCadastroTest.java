@@ -47,15 +47,15 @@ class MedicaoDoCadastroTest {
 
 	@Test
 	void cam8_a_politica_vigente_descreve_a_medicao_e_o_hash_do_manifesto_confere() throws Exception {
-		var texto = new String(new ClassPathResource("termos/privacidade/4.md").getContentAsByteArray(), StandardCharsets.UTF_8);
+		var texto = new String(new ClassPathResource("termos/privacidade/5.md").getContentAsByteArray(), StandardCharsets.UTF_8);
 		assertThat(texto).doesNotContain("[A CONFIRMAR: quais ferramentas").doesNotContain("[A CONFIRMAR: se há aviso de cookies");
 		assertThat(texto).contains("Umami").contains("sem cookies").contains("Pixel da Meta").contains("Aceitar");
 		var manifesto = new String(new ClassPathResource("termos/manifesto.json").getContentAsByteArray(), StandardCharsets.UTF_8);
 		var hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(texto.getBytes(StandardCharsets.UTF_8)));
 		assertThat(manifesto).contains("\"codigo\": \"privacidade\"").contains(hash);
-		// sem novo aceite: a vigente é a 4 (spec CN, P6) e não exige aceite de novo
+		// sem novo aceite: a vigente é a 5 (spec LD, LD5) e não exige aceite de novo
 		var bloco = manifesto.substring(manifesto.indexOf("\"codigo\": \"privacidade\""));
 		bloco = bloco.substring(0, bloco.indexOf('}'));
-		assertThat(bloco).contains("\"versao\": \"4\"").contains("\"exige_novo_aceite\": false");
+		assertThat(bloco).contains("\"versao\": \"5\"").contains("\"exige_novo_aceite\": false");
 	}
 }

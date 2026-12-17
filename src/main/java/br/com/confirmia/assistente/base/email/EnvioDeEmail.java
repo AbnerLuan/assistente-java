@@ -119,16 +119,46 @@ public class EnvioDeEmail {
 	 * carteiro ou sem cota devolve falso (o aviso é só um conforto; a fila mostra o cadastro de qualquer jeito).
 	 */
 	public boolean avisarAEquipe(Function<String, Email> modelo) {
+		return avisarAEquipe(modelo, Classe.OPERACAO);
+	}
+
+	/** Como {@link #avisarAEquipe(Function)}, na classe de cota dada (o aviso de lead novo usa {@link Classe#LEAD}). */
+	public boolean avisarAEquipe(Function<String, Email> modelo, Classe classe) {
 		if (emailDaEquipe.isEmpty()) {
 			return false;
 		}
 		try {
-			enviar(modelo.apply(emailDaEquipe), Classe.OPERACAO);
+			enviar(modelo.apply(emailDaEquipe), classe);
 			return true;
 		}
 		catch (ErroHttp semEnvio) {
 			LOG.warn("O aviso à equipe não saiu");
 			return false;
+		}
+	}
+
+	/**
+	 * Como {@link #avisarAEquipe(Function)}, mas sem segurar a resposta de quem chamou (o aviso de lead novo da rota pública, spec LD, P6): sai numa thread de fundo, ou na hora com
+	 * {@code assistente.email.segundo-plano=false} (os testes). Nunca falha para quem chama.
+	 */
+	public void avisarAEquipeEmSegundoPlano(Function<String, Email> modelo) {
+		avisarAEquipeEmSegundoPlano(modelo, Classe.OPERACAO);
+	}
+
+	public void avisarAEquipeEmSegundoPlano(Function<String, Email> modelo, Classe classe) {
+		Runnable tarefa = () -> {
+			try {
+				avisarAEquipe(modelo, classe);
+			}
+			catch (RuntimeException semAviso) {
+				LOG.warn("O aviso à equipe não saiu");
+			}
+		};
+		if (segundoPlano) {
+			executor.execute(tarefa);
+		}
+		else {
+			tarefa.run();
 		}
 	}
 

@@ -73,6 +73,8 @@ afterEach(() => {
   http.match('/api/equipe/atualizacoes');
   // Spec U5, U24: o contador de "Esperando a equipe" (todos os clientes) também consulta
   http.match('/api/equipe/esperando');
+  // Spec LD, LD4: e o contador dos leads novos
+  http.match((r) => r.url === '/api/equipe/leads');
   http.verify();
   localStorage.clear();
 });
@@ -119,7 +121,7 @@ describe('CAU3.1 grupo "Deu Retorno" no menu lateral da equipe', () => {
     expect(g.getAttribute('role')).toBe('group');
     expect(titulo(g)).toBe('Deu Retorno');
     expect(document.getElementById(g.getAttribute('aria-labelledby')!)).toBe(g.querySelector('.shell__grupo-titulo'));
-    expect(hrefs(g)).toEqual(['/equipe/esperando', '/equipe/ia', '/equipe/clientes', '/equipe/cadastros', '/equipe/planos', '/equipe/cobranca/previa', '/equipe/acessos', '/equipe/atualizacoes', '/equipe/cores', '/equipe/pessoas']);
+    expect(hrefs(g)).toEqual(['/equipe/esperando', '/equipe/ia', '/equipe/clientes', '/equipe/cadastros', '/equipe/leads', '/equipe/planos', '/equipe/cobranca/previa', '/equipe/acessos', '/equipe/atualizacoes', '/equipe/cores', '/equipe/pessoas']);
     http.expectOne(URL_CADASTROS).flush(cadastros(0));
     f.destroy();
   });
@@ -127,7 +129,7 @@ describe('CAU3.1 grupo "Deu Retorno" no menu lateral da equipe', () => {
   it('com a chave do suporte desligada (ou sem o campo, de um servidor anterior), o item Clientes some e o resto fica', async () => {
     for (const recursos of [{ suporte: false }, undefined]) {
       const f = await abrir(status('ATENDIMENTO', recursos), master());
-      expect(hrefs(grupo(f))).toEqual(['/equipe/esperando', '/equipe/ia', '/equipe/cadastros', '/equipe/planos', '/equipe/cobranca/previa', '/equipe/acessos', '/equipe/atualizacoes', '/equipe/cores', '/equipe/pessoas']);
+      expect(hrefs(grupo(f))).toEqual(['/equipe/esperando', '/equipe/ia', '/equipe/cadastros', '/equipe/leads', '/equipe/planos', '/equipe/cobranca/previa', '/equipe/acessos', '/equipe/atualizacoes', '/equipe/cores', '/equipe/pessoas']);
       http.expectOne(URL_CADASTROS).flush(cadastros(0));
       f.destroy();
       TestBed.resetTestingModule();

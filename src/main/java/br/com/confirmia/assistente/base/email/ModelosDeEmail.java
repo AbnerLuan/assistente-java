@@ -103,6 +103,24 @@ public final class ModelosDeEmail {
 				"Aviso automático, um por dia.");
 	}
 
+	/** O aviso à equipe de um lead novo do site (spec LD, P6): nome, tipo de negócio, faixa e o link da tela. Nunca leva o número (fica só no painel). */
+	public static Email leadNovo(String para, long id, String nome, String nicho, String faixa, String linkDaTela) {
+		// O nome é texto livre de quem preencheu o formulário: uma linha só e escapado no HTML
+		String quem = nome.replaceAll("\\s+", " ").strip();
+		return montar(para, "Deu Retorno: lead novo no site", "lead-novo:" + id, "Lead novo no site",
+				quem + " deixou o contato no site. Tipo de negócio: " + nicho + ". Mensagens por dia: " + faixa
+						+ ". O WhatsApp está na tela de leads do painel.",
+				"Abrir os leads", linkDaTela, "Aviso automático, um por lead novo.");
+	}
+
+	/** O aviso à equipe quando o total diário de leads do site estoura (spec LD, P5): um por dia. */
+	public static Email limiteDeLeads(String para, String dia, int limite) {
+		return montar(para, "Deu Retorno: limite diário de leads do site atingido", "limite-leads:" + dia, "Limite diário de leads do site",
+				"Hoje (" + dia + ") o formulário do site chegou a " + limite
+						+ " envios. Os próximos não são gravados até amanhã. Se não foi você, vale olhar se há abuso.",
+				null, null, "Aviso automático, um por dia.");
+	}
+
 	/**
 	 * O e-mail ao cliente quando a equipe aprova o cadastro (D11): o link do painel. O remetente é {@code nao-responda@}, então o rodapé não pede resposta: manda "falar com a gente" pelo
 	 * e-mail de contato e, se configurado, pelo WhatsApp (spec Q1, A4). Com {@code emTeste} (a aprovação criou a assinatura em teste), diz que o teste de 30 dias começa hoje.

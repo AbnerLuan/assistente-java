@@ -1424,6 +1424,64 @@ export interface FilaDeCadastros {
   cadastros: ResumoDoCadastro[];
 }
 
+// Spec LD (LD3): os leads do site, de GET /api/equipe/leads. O WhatsApp vem só dígitos (55 + DDD + número); link_conversa é o wa.me com a mensagem sugerida.
+export type StatusDoLead = 'novo' | 'em_contato' | 'virou_cliente' | 'perdido';
+export type NichoDoLead = 'estetica' | 'marcenaria' | 'imobiliaria' | 'outro';
+export type VolumeDoLead = 'ate_20' | '20_50' | 'mais_50';
+export type MotivoDaPerda = 'sem_resposta' | 'sem_interesse' | 'preco' | 'fora_do_perfil' | 'pediu_para_nao_contatar' | 'outro';
+
+export interface LeadDoSite {
+  id: number;
+  nome: string;
+  whatsapp: string;
+  nicho: NichoDoLead;
+  volume: VolumeDoLead | null;
+  // O caminho da página de origem ("/estetica/") ou "manual"
+  pagina: string;
+  campanha: Partial<Record<'utm_source' | 'utm_medium' | 'utm_campaign' | 'utm_content' | 'utm_term' | 'fonte', string>>;
+  status: StatusDoLead;
+  motivo_perda: MotivoDaPerda | null;
+  nota: string | null;
+  envios: number;
+  politica_versao: string;
+  criado_em: string;
+  atualizado_em: string;
+  primeiro_contato_em: string | null;
+  link_conversa: string;
+}
+
+export interface ListaDeLeads {
+  leads: LeadDoSite[];
+  total: number;
+  pagina: number;
+  por_pagina: number;
+  // Quantos leads estão em "novo", sem depender dos filtros (o contador do menu)
+  novos: number;
+}
+
+export interface FiltroDeLeads {
+  // Vazio: todos os status
+  status: StatusDoLead[];
+  nicho: NichoDoLead | '';
+  // 0: todo o período
+  dias: number;
+  busca: string;
+  pagina: number;
+}
+
+export interface LeadNovoEntrada {
+  nome: string;
+  whatsapp: string;
+  nicho: NichoDoLead;
+  volume: VolumeDoLead | null;
+}
+
+export interface AlteracaoDoLead {
+  status?: StatusDoLead;
+  motivo_perda?: MotivoDaPerda | null;
+  nota?: string | null;
+}
+
 // Spec K1, G3: os aprovados dos últimos 7 dias (GET /api/equipe/cadastros/aprovados), com quem aprovou e quando.
 export interface AprovadoDoCadastro extends ResumoDoCadastro {
   aprovado_em: string | null;

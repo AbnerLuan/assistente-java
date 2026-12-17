@@ -10,9 +10,9 @@
   {
    "codigo": "privacidade",
    "titulo": "Política de privacidade",
-   "versao": "4",
+   "versao": "5",
    "exige_novo_aceite": false,
-   "sha256": "0ffc42efdd80fa80960933bcb699ef2d9bb250151450cc041ee0ad10e92eb338"
+   "sha256": "7398849c5c23c2ac94ad7dc6a15d78e8d9eb8313d0fbdec95dd35675b9ef96f2"
   },
   {
    "codigo": "contrato-de-servico",

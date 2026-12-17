@@ -31,7 +31,7 @@ class AguardandoFalso {
 
 const CHAVE = 'assistente.menu-grupos';
 const ROTAS_DA_EQUIPE = [
-  '/equipe/clientes', '/equipe/esperando', '/equipe/cadastros', '/equipe/planos', '/equipe/cobranca/previa',
+  '/equipe/clientes', '/equipe/esperando', '/equipe/cadastros', '/equipe/leads', '/equipe/planos', '/equipe/cobranca/previa',
   '/equipe/atualizacoes', '/equipe/cores', '/equipe/ia', '/equipe/pessoas', '/equipe/acessos',
 ];
 const ROTAS_DO_SISTEMA = ['/conversas', '/docs', '/logs', '/auditoria'];
@@ -102,7 +102,7 @@ describe('CAMN.1 e CAMN.2 grupos da equipe', () => {
     expect(botoes(f).map((b) => b.getAttribute('data-grupo-botao'))).toEqual(['atendimento-ia', 'clientes-cobranca', 'equipe-painel', 'sistema']);
     await abrirTodos(f);
     expect(hrefsDe(f, 'atendimento-ia')).toEqual(['/equipe/esperando', '/equipe/ia']);
-    expect(hrefsDe(f, 'clientes-cobranca')).toEqual(['/equipe/clientes', '/equipe/cadastros', '/equipe/planos', '/equipe/cobranca/previa', '/equipe/acessos']);
+    expect(hrefsDe(f, 'clientes-cobranca')).toEqual(['/equipe/clientes', '/equipe/cadastros', '/equipe/leads', '/equipe/planos', '/equipe/cobranca/previa', '/equipe/acessos']);
     expect(hrefsDe(f, 'equipe-painel')).toEqual(['/equipe/atualizacoes', '/equipe/cores', '/equipe/pessoas']);
     expect(hrefsDe(f, 'sistema')).toEqual(ROTAS_DO_SISTEMA);
     f.destroy();
