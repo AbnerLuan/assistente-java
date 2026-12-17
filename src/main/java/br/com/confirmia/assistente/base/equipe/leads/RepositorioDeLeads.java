@@ -145,9 +145,13 @@ class RepositorioDeLeads {
 			// O % e o _ que a pessoa digita valem como texto (escapados com a barra); o número casa só pelos dígitos
 			String texto = "%" + f.busca().strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
 			String digitos = NumeroDeWhatsapp.soDigitos(f.busca());
-			if (digitos.isEmpty()) {
+			// O número só entra quando a busca é de número: sem letras (fora a máscara) e com pelo menos 4 dígitos; "Maria 2" busca só o nome
+			boolean temLetras = f.busca().chars().anyMatch(Character::isLetter);
+			if (temLetras || digitos.length() < 4) {
+				// Com letras os dígitos não entram na busca do nome ("Maria 2" acha as Marias)
+				String doNome = temLetras ? f.busca().replaceAll("[0-9]", "").strip() : f.busca().strip();
 				partes.add("nome ILIKE ?");
-				parametros.add(texto);
+				parametros.add("%" + doNome.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
 			}
 			else {
 				partes.add("(nome ILIKE ? OR whatsapp LIKE ?)");

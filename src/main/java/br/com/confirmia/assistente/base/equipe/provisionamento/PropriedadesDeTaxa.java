@@ -12,5 +12,6 @@ public record PropriedadesDeTaxa(@DefaultValue("5") int cadastrosPorIpPorHora, @
 		@DefaultValue("20") int emailsPorIpPorHora, @DefaultValue("30") int cadastrosPorDia, @DefaultValue("10") int trocasDoGooglePorIpPorMinuto,
 		@DefaultValue("8") int convitesPorResponsavelPorHora,
 		@DefaultValue("10") int convitesPorClientePorHora, @DefaultValue("30") int convitesPorClientePorDia,
-		@DefaultValue("5") int leadsPorIpPorHora, @DefaultValue("3") int leadsPorNumeroPorDia, @DefaultValue("200") int leadsPorDia) {
+		@DefaultValue("5") int leadsPorIpPorHora, @DefaultValue("3") int leadsPorNumeroPorDia, @DefaultValue("200") int leadsPorDia,
+		@DefaultValue("20") int leadsAvisosPorDia) {
 }

@@ -69,15 +69,29 @@ class LeadsDoSiteLimitesTest extends BaseDosLeads {
 	}
 
 	@Test
+	void cald6_so_os_20_primeiros_leads_novos_do_dia_mandam_email_e_o_21o_grava_sem_email() {
+		for (int i = 1; i <= 25; i++) {
+			assertThat(enviar("42 99100-" + String.format("%04d", i), "203.0.113." + (100 + i)).valor()).isEqualTo(202);
+		}
+		assertThat(totalDeLeads()).as("todos gravam").isEqualTo(25);
+		assertThat(carteiro.enviados()).as("20 avisos, nenhum a mais").hasSize(20);
+		// no dia seguinte a cota de avisos volta
+		relogio.avancar(Duration.ofDays(1));
+		carteiro.zerar();
+		enviar("42 99100-0099", "203.0.113.200");
+		assertThat(carteiro.enviados()).hasSize(1);
+	}
+
+	@Test
 	void cald6_ip_e_numero_so_ficam_como_hmac_nas_tentativas() {
 		enviar(NUMERO, "203.0.113.50");
 		var chaves = linhasNaCamada("SELECT tipo, chave FROM equipe.tentativa WHERE tipo LIKE 'lead%' ORDER BY tipo");
-		assertThat(chaves).extracting(l -> l.get("tipo")).containsExactly("lead_dia", "lead_ip", "lead_numero");
+		assertThat(chaves).extracting(l -> l.get("tipo")).containsExactly("lead_aviso", "lead_dia", "lead_ip", "lead_numero");
 		for (var linha : chaves) {
 			String chave = (String) linha.get("chave");
 			assertThat(chave).doesNotContain("203.0.113.50").doesNotContain("900000");
 		}
-		assertThat(chaves.get(1).get("chave").toString()).hasSize(64);
 		assertThat(chaves.get(2).get("chave").toString()).hasSize(64);
+		assertThat(chaves.get(3).get("chave").toString()).hasSize(64);
 	}
 }

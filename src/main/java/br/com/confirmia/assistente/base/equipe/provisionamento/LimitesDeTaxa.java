@@ -43,6 +43,7 @@ public class LimitesDeTaxa implements ContadorDeEnvios {
 	static final String LEAD_POR_IP = "lead_ip";
 	static final String LEAD_POR_NUMERO = "lead_numero";
 	static final String LEAD_NO_DIA = "lead_dia";
+	static final String LEAD_AVISO = "lead_aviso";
 	private static final String TOTAL = "total";
 	private static final Logger LOG = LoggerFactory.getLogger("assistente");
 
@@ -126,6 +127,11 @@ public class LimitesDeTaxa implements ContadorDeEnvios {
 	/** Um lead no total do dia (pelo fuso do relógio): até {@code leadsPorDia}. */
 	public boolean leadNoDia() {
 		return cabe(LEAD_NO_DIA, TOTAL, taxa.leadsPorDia(), Duration.between(inicioDoDia(), relogio.instant()).plusMillis(1));
+	}
+
+	/** Um aviso de lead novo por e-mail no dia (pelo fuso do relógio): até {@code leadsAvisosPorDia}; do seguinte em diante o lead grava, mas não sai e-mail (a cota é de todos os e-mails). */
+	public boolean leadAviso() {
+		return cabe(LEAD_AVISO, TOTAL, taxa.leadsAvisosPorDia(), Duration.between(inicioDoDia(), relogio.instant()).plusMillis(1));
 	}
 
 	/** O teto de leads por dia (para o aviso à equipe). */

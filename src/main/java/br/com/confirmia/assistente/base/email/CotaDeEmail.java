@@ -19,7 +19,9 @@ public class CotaDeEmail {
 
 	/** De que lado da cota um e-mail conta. */
 	public enum Classe {
-		CADASTRO, OPERACAO
+		CADASTRO, OPERACAO,
+		/** O aviso de lead novo do site: para antes do limite do dia, deixando {@code reserva-clientes} e-mails para verificação, senha e convite dos clientes. */
+		LEAD
 	}
 
 	private static final Logger LOG = LoggerFactory.getLogger("assistente");
@@ -31,10 +33,18 @@ public class CotaDeEmail {
 	private final int limiteMensal;
 	private final int reservaDiaria;
 	private final int reservaMensal;
+	private final int reservaDeClientes;
 
+	CotaDeEmail(ContadorDeEnvios contador, Clock relogio, int limiteDiario, int limiteMensal, int reservaDiaria, int reservaMensal) {
+		this(contador, relogio, limiteDiario, limiteMensal, reservaDiaria, reservaMensal, 30);
+	}
+
+	@org.springframework.beans.factory.annotation.Autowired
 	CotaDeEmail(ContadorDeEnvios contador, Clock relogio, @Value("${assistente.email.limite-diario:90}") int limiteDiario,
 			@Value("${assistente.email.limite-mensal:2900}") int limiteMensal, @Value("${assistente.email.reserva-diaria:10}") int reservaDiaria,
-			@Value("${assistente.email.reserva-mensal:100}") int reservaMensal) {
+			@Value("${assistente.email.reserva-mensal:100}") int reservaMensal,
+			@Value("${assistente.email.reserva-clientes:30}") int reservaDeClientes) {
+		this.reservaDeClientes = reservaDeClientes;
 		this.contador = contador;
 		this.relogio = relogio;
 		this.limiteDiario = limiteDiario;
@@ -46,7 +56,8 @@ public class CotaDeEmail {
 	/** Ainda cabe um e-mail desta classe hoje e neste mês? */
 	public boolean cabe(Classe classe) {
 		boolean operacao = classe == Classe.OPERACAO;
-		return contador.enviadosDesde(inicioDoDia()) < limiteDiario + (operacao ? reservaDiaria : 0)
+		int teto = classe == Classe.LEAD ? limiteDiario - reservaDeClientes : limiteDiario + (operacao ? reservaDiaria : 0);
+		return contador.enviadosDesde(inicioDoDia()) < teto
 				&& contador.enviadosDesde(inicioDoMes()) < limiteMensal + (operacao ? reservaMensal : 0);
 	}
 

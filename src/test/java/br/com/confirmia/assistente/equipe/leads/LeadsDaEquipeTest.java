@@ -119,6 +119,17 @@ class LeadsDaEquipeTest extends BaseDosLeads {
 	// --- CALD.12 ---
 
 	@Test
+	void cald12_busca_com_letras_so_olha_o_nome_e_so_busca_numero_com_4_digitos_ou_mais() {
+		semear("Maria Souza", "5542999990001", "estetica", "novo", null, 10);
+		semear("Maria Lima", "5521988882222", "estetica", "novo", null, 20);
+		semear("Joana 2", "5511977773333", "estetica", "novo", null, 30);
+		assertThat(nomes("?busca=Maria 2")).as("os dígitos não entram quando há letras").containsExactly("Maria Souza", "Maria Lima");
+		assertThat(nomes("?busca=9999")).containsExactly("Maria Souza");
+		assertThat(nomes("?busca=(42) 9999")).containsExactly("Maria Souza");
+		assertThat(nomes("?busca=2")).as("menos de 4 dígitos busca só no nome").containsExactly("Joana 2");
+	}
+
+	@Test
 	void cald12_filtros_por_status_nicho_dias_e_busca_devolvem_so_o_que_casa() {
 		semear("Ana Souza", "5542900000001", "estetica", "novo", null, 60);
 		semear("Bia Lima", "5542911112222", "marcenaria", "em_contato", null, 60 * 24 * 10);

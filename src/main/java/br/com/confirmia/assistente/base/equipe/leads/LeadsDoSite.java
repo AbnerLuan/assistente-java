@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.base.email.CotaDeEmail;
 import br.com.confirmia.assistente.base.email.EnvioDeEmail;
 import br.com.confirmia.assistente.base.email.ModelosDeEmail;
 import br.com.confirmia.assistente.base.equipe.RepositorioDaEquipe;
@@ -88,7 +89,9 @@ public class LeadsDoSite {
 		}
 		if (resultado.criado()) {
 			LOG.info("lead gravado id={}", resultado.id());
-			avisarOLeadNovo(resultado.id(), pedido);
+			if (limites.leadAviso()) {
+				avisarOLeadNovo(resultado.id(), pedido);
+			}
 		}
 		else {
 			LOG.info("lead atualizado id={}", resultado.id());
@@ -120,14 +123,14 @@ public class LeadsDoSite {
 	private void avisarOLeadNovo(long id, PedidoDeLead pedido) {
 		String tela = conta.enderecoPublico() + "/admin/equipe/leads";
 		envio.avisarAEquipeEmSegundoPlano(para -> ModelosDeEmail.leadNovo(para, id, pedido.nome(), PedidoDeLead.rotuloDoNicho(pedido.nicho()),
-				PedidoDeLead.rotuloDoVolume(pedido.volume()), tela));
+				PedidoDeLead.rotuloDoVolume(pedido.volume()), tela), CotaDeEmail.Classe.LEAD);
 	}
 
 	/** O total diário estourou (P5): um aviso por dia à equipe, marcado no banco; sem endereço, carteiro ou cota, não manda nada. */
 	private void avisarOLimiteDoDia() {
 		String dia = LocalDate.now(relogio).toString();
 		if (limites.marcarAviso("limite-leads:" + dia)) {
-			envio.avisarAEquipe(para -> ModelosDeEmail.limiteDeLeads(para, dia, limites.leadsPorDia()));
+			envio.avisarAEquipeEmSegundoPlano(para -> ModelosDeEmail.limiteDeLeads(para, dia, limites.leadsPorDia()));
 		}
 	}
 
