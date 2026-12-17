@@ -15,7 +15,7 @@ public record PedidoDeLead(String nome, String whatsapp, String nicho, @Nullable
 	/** O nome do tipo de negócio como a equipe o lê (a tela e o e-mail). */
 	public static String rotuloDoNicho(String nicho) {
 		return switch (nicho) {
-			case "estetica" -> "Estética/clínica";
+			case "estetica" -> "Estética";
 			case "marcenaria" -> "Marcenaria/planejados";
 			case "imobiliaria" -> "Imobiliária";
 			default -> "Outro";

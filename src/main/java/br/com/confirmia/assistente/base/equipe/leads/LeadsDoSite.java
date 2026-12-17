@@ -38,6 +38,7 @@ public class LeadsDoSite {
 	/** D9: o mesmo número dentro desta janela, desde a última atualização, é o mesmo lead. */
 	private static final Duration JANELA_DO_MESMO_LEAD = Duration.ofHours(24);
 	public static final int POR_PAGINA = 50;
+	private static final java.util.regex.Pattern ESPACOS = java.util.regex.Pattern.compile("\\s+");
 	/** D8, P8: a retenção, em meses desde a última atualização. */
 	public static final int RETENCAO_EM_MESES = 12;
 
@@ -139,7 +140,7 @@ public class LeadsDoSite {
 	/** Só o primeiro nome de quem da equipe está logado: é o que assina a mensagem sugerida ("Aqui é Juliana, da Deu Retorno"). */
 	public String primeiroNomeDoMembro(long membroId, String login) {
 		String nome = equipe.porId(membroId).map(m -> m.nome()).orElse(login);
-		String primeiro = nome.strip().split("\\s+")[0];
+		String primeiro = ESPACOS.splitAsStream(nome.strip()).findFirst().orElse("");
 		return primeiro.isEmpty() ? "da equipe" : primeiro;
 	}
 

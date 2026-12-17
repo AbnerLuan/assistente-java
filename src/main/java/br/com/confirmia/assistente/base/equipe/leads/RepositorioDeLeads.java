@@ -74,7 +74,8 @@ class RepositorioDeLeads {
 		return jdbc.sql(
 				"INSERT INTO equipe.lead (nome, whatsapp, nicho, volume, pagina, campanha, politica_versao, criado_em, atualizado_em, ultimo_envio_em, atualizado_por) "
 						+ "VALUES (?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?, ?) RETURNING id")
-				.params(p.nome(), p.whatsapp(), p.nicho(), p.volume(), p.pagina(), json(p.campanha()), p.politicaVersao(), agora, agora, agora, membro)
+				.params(java.util.Arrays.asList(p.nome(), p.whatsapp(), p.nicho(), p.volume(), p.pagina(), json(p.campanha()), p.politicaVersao(), agora, agora,
+						agora, membro))
 				.query(Long.class).single();
 	}
 
@@ -83,7 +84,9 @@ class RepositorioDeLeads {
 		jdbc.sql(
 				"UPDATE equipe.lead SET nome = ?, nicho = ?, volume = coalesce(?, volume), pagina = ?, campanha = CASE WHEN ?::jsonb = '{}'::jsonb THEN campanha ELSE ?::jsonb END, "
 						+ "politica_versao = ?, envios = envios + 1, atualizado_em = ?, ultimo_envio_em = ? WHERE id = ?")
-				.params(p.nome(), p.nicho(), p.volume(), p.pagina(), json(p.campanha()), json(p.campanha()), p.politicaVersao(), agora, agora, id).update();
+				.params(java.util.Arrays.asList(p.nome(), p.nicho(), p.volume(), p.pagina(), json(p.campanha()), json(p.campanha()), p.politicaVersao(), agora,
+						agora, id))
+				.update();
 	}
 
 	Optional<Lead> travar(long id) {
@@ -97,7 +100,7 @@ class RepositorioDeLeads {
 	void gravarMudanca(long id, String status, @Nullable String motivo, @Nullable String nota, @Nullable OffsetDateTime primeiroContato, long membro,
 			OffsetDateTime agora) {
 		jdbc.sql("UPDATE equipe.lead SET status = ?, motivo_perda = ?, nota = ?, primeiro_contato_em = ?, atualizado_por = ?, atualizado_em = ? WHERE id = ?")
-				.params(status, motivo, nota, primeiroContato, membro, agora, id).update();
+				.params(java.util.Arrays.asList(status, motivo, nota, primeiroContato, membro, agora, id)).update();
 	}
 
 	boolean apagar(long id) {

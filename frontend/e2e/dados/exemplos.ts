@@ -158,6 +158,7 @@ export function exemplo(caminho: string, consulta: URLSearchParams): unknown {
     case '/api/equipe/atualizacoes': return { atualizacoes: [{ data: dia(1), titulo: 'Conversas mais fáceis de ler', para: ['clientes', 'equipe'], linhas: ['A lista de mensagens agora rola sozinha.'], o_que_fazer: null, pr: null, numero: 12 }] };
     case '/api/equipe/cadastros': return { aprovados_na_semana: 2, cadastros: [CADASTRO(1), CADASTRO(2), CADASTRO(3)] };
     case '/api/equipe/cadastros/aprovados': return { aprovados_na_semana: 2, cadastros: [{ ...CADASTRO(9), situacao: 'ativo', aprovado_em: iso(1000), aprovado_por: 'Marina' }] };
+    case '/api/equipe/leads': return { leads: [{ id: 1, nome: 'Ana Exemplo', whatsapp: '5542900000001', nicho: 'estetica', volume: 'ate_20', pagina: '/estetica/', campanha: { fonte: 'meta' }, status: 'novo', motivo_perda: null, nota: 'Quer ver a agenda', envios: 1, politica_versao: '5', criado_em: iso(60), atualizado_em: iso(60), primeiro_contato_em: null, link_conversa: 'https://wa.me/5542999332773?text=Oi' }], total: 1, pagina: 1, por_pagina: 50, novos: 1 };
     case '/api/equipe/esperando': return { total: 2, clientes: [{ cliente_id: 1, nome: 'Clínica Exemplo', esperando: 2 }] };
     case '/api/equipe/suporte/clientes': return [CLIENTE_SUPORTE(1, 'Clínica Exemplo'), CLIENTE_SUPORTE(2, 'Estética Modelo'), CLIENTE_SUPORTE(3, 'Espaço Demonstração')];
     case '/api/equipe/suporte/bases-em-bloco-unico': return { total: 1, contas: [{ cliente_id: 2, nome: 'Estética Modelo', numeros: 1 }], clientes_com_falha: 0 };

@@ -43,6 +43,7 @@ import jakarta.servlet.http.HttpServletRequest;
 @NoPerfilAtendimento
 class LeadsDaEquipeController {
 
+	private static final java.util.regex.Pattern VIRGULA = java.util.regex.Pattern.compile(",");
 	private static final String ROTA = "/api/equipe/leads";
 	private static final String ADMINISTRADOR = "administrador";
 	private static final int BUSCA_MAXIMA = 60;
@@ -153,7 +154,7 @@ class LeadsDaEquipeController {
 		if (bruto == null || bruto.isBlank()) {
 			return saida;
 		}
-		for (String item : bruto.split(",")) {
+		for (String item : VIRGULA.splitAsStream(bruto).toList()) {
 			String valor = item.strip();
 			if (!ModelosDosLeads.STATUS.contains(valor)) {
 				erros.adicionar(Pydantic.loc("query", "status"), "Input should be 'novo', 'em_contato', 'virou_cliente' or 'perdido'");
