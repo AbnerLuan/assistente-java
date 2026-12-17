@@ -72,14 +72,18 @@ const DDDS = new Set(
   '11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99'.split(' '),
 );
 
-// A mesma regra do servidor (NumeroDeWhatsapp): só dígitos, com ou sem 55, DDD brasileiro, 8 ou 9 dígitos depois dele. Vazio quando não vale.
+// A mesma regra do servidor (NumeroDeWhatsapp): só dígitos, com ou sem 55, DDD brasileiro, celular de 9 dígitos começando em 9 ou fixo de 8 começando em 2 a 5. Vazio quando não vale.
 export function normalizarWhatsapp(texto: string): string {
   const d = texto.replace(/\D/g, '');
   let nacional: string;
   if (d.length === 10 || d.length === 11) nacional = d;
   else if ((d.length === 12 || d.length === 13) && d.startsWith('55')) nacional = d.slice(2);
   else return '';
-  return DDDS.has(nacional.slice(0, 2)) ? `55${nacional}` : '';
+  if (!DDDS.has(nacional.slice(0, 2))) return '';
+  const primeiro = nacional[2];
+  const celular = nacional.length === 11 && primeiro === '9';
+  const fixo = nacional.length === 10 && '2345'.includes(primeiro);
+  return celular || fixo ? `55${nacional}` : '';
 }
 
 // "5542999999999" → "(42) 99999-9999"; sem o nono dígito → "(42) 9999-9999"; o que não tem esta forma sai como veio.

@@ -22,16 +22,16 @@ class LeadsDoSiteLimitesTest extends BaseDosLeads {
 	@Test
 	void cald6_a_sexta_tentativa_do_mesmo_ip_na_hora_responde_202_e_nao_grava() {
 		for (int i = 1; i <= 5; i++) {
-			assertThat(enviar("42 9000-00" + (10 + i), "203.0.113.9").valor()).isEqualTo(202);
+			assertThat(enviar("42 99000-00" + (10 + i), "203.0.113.9").valor()).isEqualTo(202);
 		}
 		assertThat(totalDeLeads()).isEqualTo(5);
-		assertThat(enviar("42 9000-0099", "203.0.113.9").valor()).as("a sexta responde igual").isEqualTo(202);
+		assertThat(enviar("42 99000-0099", "203.0.113.9").valor()).as("a sexta responde igual").isEqualTo(202);
 		assertThat(totalDeLeads()).as("e não grava").isEqualTo(5);
 		// outro IP segue livre; uma hora depois o IP volta
-		assertThat(enviar("42 9000-0098", "203.0.113.10").valor()).isEqualTo(202);
+		assertThat(enviar("42 99000-0098", "203.0.113.10").valor()).isEqualTo(202);
 		assertThat(totalDeLeads()).isEqualTo(6);
 		relogio.avancar(Duration.ofHours(1).plusMinutes(1));
-		enviar("42 9000-0097", "203.0.113.9");
+		enviar("42 99000-0097", "203.0.113.9");
 		assertThat(totalDeLeads()).isEqualTo(7);
 	}
 
@@ -45,7 +45,7 @@ class LeadsDoSiteLimitesTest extends BaseDosLeads {
 		assertThat(leads().getFirst()).as("a quarta não atualiza").containsEntry("envios", 3);
 		assertThat(totalDeLeads()).isEqualTo(1);
 		// outro número no mesmo IP segue livre
-		assertThat(enviar("42 9000-0002", "203.0.113.31").valor()).isEqualTo(202);
+		assertThat(enviar("42 99000-0002", "203.0.113.31").valor()).isEqualTo(202);
 		assertThat(totalDeLeads()).isEqualTo(2);
 	}
 
@@ -54,17 +54,17 @@ class LeadsDoSiteLimitesTest extends BaseDosLeads {
 		// 199 tentativas já feitas hoje (sem passar por 199 pedidos): a 200ª ainda passa, a 201ª não
 		semearComoDono("INSERT INTO equipe.tentativa (tipo, chave, criado_em) SELECT 'lead_dia', 'total', now() FROM generate_series(1, 199)");
 		semearComoDono("UPDATE equipe.tentativa SET criado_em = '" + relogio.instant() + "' WHERE tipo = 'lead_dia'");
-		assertThat(enviar("42 9000-0001", "203.0.113.40").valor()).isEqualTo(202);
+		assertThat(enviar("42 99000-0001", "203.0.113.40").valor()).isEqualTo(202);
 		assertThat(totalDeLeads()).as("a 200ª grava").isEqualTo(1);
 		carteiro.zerar();
-		assertThat(enviar("42 9000-0002", "203.0.113.41").valor()).isEqualTo(202);
-		assertThat(enviar("42 9000-0003", "203.0.113.42").valor()).isEqualTo(202);
+		assertThat(enviar("42 99000-0002", "203.0.113.41").valor()).isEqualTo(202);
+		assertThat(enviar("42 99000-0003", "203.0.113.42").valor()).isEqualTo(202);
 		assertThat(totalDeLeads()).as("a 201ª e a 202ª não gravam").isEqualTo(1);
 		assertThat(carteiro.enviados()).as("um e-mail só").hasSize(1);
 		assertThat(carteiro.ultimo().assunto()).containsIgnoringCase("leads");
 		// no dia seguinte volta, e o aviso do novo estouro é de novo um por dia
 		relogio.avancar(Duration.ofDays(1));
-		assertThat(enviar("42 9000-0004", "203.0.113.43").valor()).isEqualTo(202);
+		assertThat(enviar("42 99000-0004", "203.0.113.43").valor()).isEqualTo(202);
 		assertThat(totalDeLeads()).isEqualTo(2);
 	}
 

@@ -21,6 +21,13 @@ class NumeroDeWhatsappTest {
 		assertThat(NumeroDeWhatsapp.normalizar("554233334444")).contains("554233334444");
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = {"(42) 89999-9999", "42899999999", "+1 415 555 2671", "14155552671", "(42) 6333-4444", "(42) 7333-4444", "(42) 8333-4444",
+			"(42) 9333-4444", "(42) 1333-4444", "55429999999"})
+	void cald2_formato_brasileiro_celular_de_9_digitos_comeca_em_9_e_fixo_de_8_em_2_a_5(String entrada) {
+		assertThat(NumeroDeWhatsapp.normalizar(entrada)).isEmpty();
+	}
+
 	@Test
 	void cald2_um_numero_de_11_digitos_que_comeca_com_55_e_do_ddd_55() {
 		assertThat(NumeroDeWhatsapp.normalizar("55999999999")).contains("5555999999999");

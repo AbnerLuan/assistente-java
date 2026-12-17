@@ -22,6 +22,10 @@ describe('CALD.18: formatos da tela de leads', () => {
     expect(normalizarWhatsapp('+55 42 99999-9999')).toBe('5542999999999');
     expect(normalizarWhatsapp('(10) 99999-9999')).toBe('');
     expect(normalizarWhatsapp('999')).toBe('');
+    expect(normalizarWhatsapp('+1 415 555 2671')).toBe('');
+    expect(normalizarWhatsapp('(42) 89999-9999')).toBe('');
+    expect(normalizarWhatsapp('(42) 9333-4444')).toBe('');
+    expect(normalizarWhatsapp('(42) 3333-4444')).toBe('554233334444');
   });
 
   it('diz o tempo em palavras', () => {

@@ -43,7 +43,7 @@ class LeadsDoSiteQuebraQaTest extends BaseDosLeads {
 	}
 
 	private static String numeroDe(int i) {
-		return "42 9000-" + String.format("%04d", i);
+		return "42 99000-" + String.format("%04d", i);
 	}
 
 	// ---------- corpo malformado, nao JSON, tipo errado ----------
@@ -234,7 +234,7 @@ class LeadsDoSiteQuebraQaTest extends BaseDosLeads {
 		semearComoDono("DELETE FROM equipe.lead");
 		assertThat(gravarEPegarNumero("+55 (55) 99999-9999")).isEqualTo("5555999999999");
 		semearComoDono("DELETE FROM equipe.lead");
-		assertThat(gravarEPegarNumero("55 9999-9999")).as("10 digitos: DDD 55, 8 digitos").isEqualTo("555599999999");
+		assertThat(gravarEPegarNumero("55 3999-9999")).as("10 digitos: DDD 55, fixo de 8 digitos").isEqualTo("555539999999");
 	}
 
 	@Test

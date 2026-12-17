@@ -4,7 +4,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * O WhatsApp do lead (spec LD, LD2): tira tudo que não é dígito, aceita com ou sem {@code 55}, confere o DDD numa lista fixa dos DDDs brasileiros e aceita 8 ou 9 dígitos depois dele.
+ * O WhatsApp do lead (spec LD, LD2): tira tudo que não é dígito, aceita com ou sem {@code 55}, confere o DDD numa lista fixa dos DDDs brasileiros e exige o formato brasileiro depois dele: 9 dígitos começando em 9 (celular) ou 8 dígitos começando em 2 a 5 (fixo).
  * O resultado é sempre {@code 55} + DDD + número, só dígitos. Sem {@code 55} são 10 ou 11 dígitos; com ele, 12 ou 13 (um número de 11 dígitos que começa com 55 é do DDD 55).
  */
 public final class NumeroDeWhatsapp {
@@ -44,6 +44,12 @@ public final class NumeroDeWhatsapp {
 		else {
 			return Optional.empty();
 		}
-		return DDDS.contains(nacional.substring(0, 2)) ? Optional.of("55" + nacional) : Optional.empty();
+		if (!DDDS.contains(nacional.substring(0, 2))) {
+			return Optional.empty();
+		}
+		char primeiro = nacional.charAt(2);
+		boolean celular = nacional.length() == 11 && primeiro == '9';
+		boolean fixo = nacional.length() == 10 && primeiro >= '2' && primeiro <= '5';
+		return celular || fixo ? Optional.of("55" + nacional) : Optional.empty();
 	}
 }
