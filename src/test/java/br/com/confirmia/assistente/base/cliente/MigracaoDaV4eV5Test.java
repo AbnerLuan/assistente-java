@@ -32,7 +32,7 @@ class MigracaoDaV4eV5Test {
 			try (ResultSet rs = s.executeQuery("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('flyway_schema_history', "
 					// as duas da V8 (F3b) são novas, sem dado migrado: o teste de privilégios e da semente do cliente 1 as cobre
 					// e as três da V13 (retomada), o aceite da V14 (C1), a da V16 (próximo passo) a identidade do usuário da V17 (C2) e a da V20 (painel do cliente), idem
-					+ "'cliente', 'parceiro', 'memoria_numero', 'memoria_contato', 'memoria_fato', 'conversa_leitura', 'agenda', 'agenda_numero', 'agenda_recurso', 'agenda_servico', 'agenda_servico_recurso', 'agenda_compromisso', 'agenda_ocupacao', 'agenda_bloqueio', 'agenda_evento', 'agenda_espera', 'agenda_envio', 'agenda_envio_numero', 'agenda_aviso_do_dia', 'agenda_vaga', 'agenda_comando', 'agenda_aviso_telefone', 'ativacao_etapa', 'limite_do_cliente', 'aviso_de_limite', 'retomada_config', 'retomada_envio', 'contato_sem_retomada', 'aceite', 'proximo_passo', 'identidade_do_usuario', 'painel_do_cliente', 'relatorio_emitido', 'relatorio_config', 'formulario_de_ativacao', 'aviso_juridico', 'registro_de_acesso', 'contato_ignorado') ORDER BY tablename")) {
+					+ "'cliente', 'parceiro', 'memoria_numero', 'memoria_contato', 'memoria_fato', 'conversa_leitura', 'agenda', 'agenda_numero', 'agenda_recurso', 'agenda_servico', 'agenda_servico_recurso', 'agenda_compromisso', 'agenda_ocupacao', 'agenda_bloqueio', 'agenda_evento', 'agenda_espera', 'agenda_envio', 'agenda_envio_numero', 'agenda_aviso_do_dia', 'agenda_vaga', 'agenda_comando', 'agenda_aviso_telefone', 'ativacao_etapa', 'limite_do_cliente', 'aviso_de_limite', 'retomada_config', 'retomada_envio', 'contato_sem_retomada', 'aceite', 'proximo_passo', 'identidade_do_usuario', 'painel_do_cliente', 'relatorio_emitido', 'relatorio_config', 'formulario_de_ativacao', 'aviso_juridico', 'registro_de_acesso', 'contato_ignorado', 'numero_meta', 'meta_template_estado', 'meta_status_mensagem', 'meta_custo_diario') ORDER BY tablename")) {
 				while (rs.next()) {
 					tabelas.add(rs.getString(1));
 				}
@@ -109,7 +109,7 @@ class MigracaoDaV4eV5Test {
 						+ "FROM pg_constraint WHERE contype = 'f' AND connamespace = 'public'::regnamespace AND confrelid <> 'public.cliente'::regclass AND confrelid <> 'public.parceiro'::regclass")) {
 			rs.next();
 			assertThat(rs.getLong(1)).as("FKs simples entre tabelas de negócio").isZero();
-			assertThat(rs.getLong(2)).as("FKs compostas").isEqualTo(59);
+			assertThat(rs.getLong(2)).as("FKs compostas").isEqualTo(63);
 		}
 	}
 }

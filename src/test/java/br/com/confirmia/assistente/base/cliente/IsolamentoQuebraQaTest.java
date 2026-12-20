@@ -296,6 +296,7 @@ class IsolamentoQuebraQaTest {
 						"cliente_da_identidade:assistente_resolvedor:search_path=pg_catalog, pg_temp;"
 								+ "cliente_da_instancia:assistente_resolvedor:search_path=pg_catalog, pg_temp;"
 								+ "cliente_do_login:assistente_resolvedor:search_path=pg_catalog, pg_temp;"
+								+ "cliente_do_phone_number_id:assistente_resolvedor:search_path=pg_catalog, pg_temp;"
 								+ "cliente_do_usuario:assistente_resolvedor:search_path=pg_catalog, pg_temp;"
 								+ "clientes_do_percurso:assistente_resolvedor:search_path=pg_catalog, pg_temp;"
 								+ "instancias_do_webhook:assistente_resolvedor:search_path=pg_catalog, pg_temp;"

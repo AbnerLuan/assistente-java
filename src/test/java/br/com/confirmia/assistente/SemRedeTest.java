@@ -87,6 +87,18 @@ class SemRedeTest extends TesteDeIntegracao {
 		assertThat(props.getProperty("assistente.central-token")).isEqualTo("tok-sintetico-central-0001");
 	}
 
+	/** Spec META (lote 1, CAMETA.15): a Graph API da Meta no loopback, com ou sem o profile test (o catálogo genérico acima também a pega pelo graph-url). */
+	@Test
+	void cameta15_graph_url_da_meta_no_loopback_nos_testes() throws IOException {
+		assertThat(URI.create(env.getProperty("assistente.meta.graph-url", "")).getHost()).isIn("127.0.0.1", "localhost");
+		var props = new java.util.Properties();
+		try (var in = Files.newBufferedReader(Path.of("src/test/resources/application.properties"))) {
+			props.load(in);
+		}
+		assertThat(URI.create(props.getProperty("assistente.meta.graph-url", "")).getHost()).isIn("127.0.0.1", "localhost");
+		assertThat(urlsConfiguraveis()).contains("assistente.meta.graph-url");
+	}
+
 	private static Set<String> urlsConfiguraveis() throws IOException {
 		Set<String> chaves = new TreeSet<>();
 		try (Stream<Path> arquivos = Files.walk(Path.of("src/main/java"))) {

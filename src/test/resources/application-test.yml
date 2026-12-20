@@ -29,6 +29,9 @@ assistente:
   # Spec D: a busca de CEP no loopback
   cep:
     url: http://127.0.0.1:1
+  # Spec META (lote 1, D11): a Graph API da Meta no loopback (a subida falha se não for)
+  meta:
+    graph-url: http://127.0.0.1:1
   docs:
     # Nunca o docs/ real: os testes que servem guias apontam para um diretório temporário (assistente.docs.dir)
     dir: target/docs-de-teste-inexistente

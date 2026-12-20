@@ -57,6 +57,24 @@ public class Segredos {
 		return ler("ASAAS_WEBHOOK_TOKEN", "assistente.cobranca.webhook.token");
 	}
 
+	/** Opcionais (spec META, D11): os segredos do app da Meta; nunca a log, resposta, prompt ou banco. */
+	public String metaAppId() {
+		return ler("META_APP_ID", "assistente.meta.app-id");
+	}
+
+	public String metaAppSecret() {
+		return ler("META_APP_SECRET", "assistente.meta.app-secret");
+	}
+
+	public String metaWebhookVerifyToken() {
+		return ler("META_WEBHOOK_VERIFY_TOKEN", "assistente.meta.webhook-verify-token");
+	}
+
+	/** A chave AES-256 (32 bytes em Base64) que cifra o token de cada número em numero_meta. */
+	public String metaChaveCifra() {
+		return ler("META_CHAVE_CIFRA", "assistente.meta.chave-cifra");
+	}
+
 	public String painelMasterSecret() {
 		return ler("PAINEL_MASTER_SECRET", "assistente.painel-master-secret");
 	}

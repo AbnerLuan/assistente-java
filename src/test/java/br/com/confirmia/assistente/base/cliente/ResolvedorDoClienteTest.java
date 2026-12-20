@@ -118,7 +118,7 @@ class ResolvedorDoClienteTest {
 			}
 			assertThat(colunas).containsExactly("cliente.id", "cliente.nome", "cliente.situacao", "formulario_de_ativacao.respostas",
 					"formulario_de_ativacao.tenant_id", "identidade_do_usuario.tenant_id",
-					"identidade_do_usuario.tipo", "identidade_do_usuario.valor", "numero.instancia", "numero.tenant_id",
+					"identidade_do_usuario.tipo", "identidade_do_usuario.valor", "numero.instancia", "numero.meta_phone_number_id", "numero.tenant_id",
 					"painel_auditoria.tenant_id", "painel_auditoria.usuario_id", "painel_usuario.ativo", "painel_usuario.id", "painel_usuario.login",
 					"painel_usuario.nome", "painel_usuario.tenant_id", "painel_usuario.versao_sessao");
 			// quem pode executar: a aplicação e o dono do papel; PUBLIC não
