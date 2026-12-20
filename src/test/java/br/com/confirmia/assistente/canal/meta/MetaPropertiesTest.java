@@ -32,11 +32,12 @@ class MetaPropertiesTest {
 
 	@Test
 	void camet15_no_profile_test_o_loopback_sobe_e_a_base_leva_a_versao() {
-		contexto.withPropertyValues("spring.profiles.active=test", "assistente.meta.graph-url=http://127.0.0.1:9/", "assistente.meta.graph-versao=v27.0").run(c -> {
-			assertThat(c).hasNotFailed();
-			assertThat(c.getBean(MetaProperties.class).graphBase()).isEqualTo("http://127.0.0.1:9/v27.0");
-			assertThat(c.getBean(MetaProperties.class).ativo()).isFalse();
-		});
+		contexto.withPropertyValues("spring.profiles.active=test", "assistente.meta.graph-url=http://127.0.0.1:9/", "assistente.meta.graph-versao=v27.0")
+				.run(c -> {
+					assertThat(c).hasNotFailed();
+					assertThat(c.getBean(MetaProperties.class).graphBase()).isEqualTo("http://127.0.0.1:9/v27.0");
+					assertThat(c.getBean(MetaProperties.class).ativo()).isFalse();
+				});
 	}
 
 	@Test

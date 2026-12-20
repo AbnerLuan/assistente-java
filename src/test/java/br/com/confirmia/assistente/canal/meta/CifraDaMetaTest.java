@@ -41,7 +41,8 @@ class CifraDaMetaTest {
 	@Test
 	void camet11_chave_errada_adulteracao_e_lixo_falham_sem_vazar_token_nem_payload() {
 		String payload = CifraDaMeta.cifrar(TOKEN, CHAVE);
-		assertThatThrownBy(() -> CifraDaMeta.decifrar(payload, chave((byte) 8))).isInstanceOf(ErroCifra.class).hasMessageNotContaining(TOKEN).hasMessageNotContaining(payload);
+		assertThatThrownBy(() -> CifraDaMeta.decifrar(payload, chave((byte) 8))).isInstanceOf(ErroCifra.class).hasMessageNotContaining(TOKEN)
+				.hasMessageNotContaining(payload);
 		byte[] bruto = Base64.getDecoder().decode(payload);
 		bruto[bruto.length - 1] ^= 1;
 		String adulterado = Base64.getEncoder().encodeToString(bruto);

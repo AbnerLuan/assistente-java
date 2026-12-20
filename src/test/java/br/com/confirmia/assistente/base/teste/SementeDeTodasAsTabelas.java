@@ -118,12 +118,15 @@ public final class SementeDeTodasAsTabelas {
 				a -> "INSERT INTO conversa_leitura (conversa_id, usuario_id, lida_ate_mensagem_id, lida_em) VALUES (" + a.pai() + ", " + a.pai()
 						+ ", 0, now())");
 		// V58 (META, lote 1): as credenciais do número na Meta (token só cifrado, sintético) e as três tabelas de estado/status/custo
-		modelo("numero_meta", true, a -> "INSERT INTO numero_meta (numero_id, phone_number_id, waba_id, token_cifrado, criado_em, atualizado_em) VALUES (" + a.pai()
-				+ ", 'pn-" + a.sufixo() + "', 'waba-" + a.sufixo() + "', 'cifrado-sintetico', now(), now())");
+		modelo("numero_meta", true,
+				a -> "INSERT INTO numero_meta (numero_id, phone_number_id, waba_id, token_cifrado, criado_em, atualizado_em) VALUES (" + a.pai()
+						+ ", 'pn-" + a.sufixo() + "', 'waba-" + a.sufixo() + "', 'cifrado-sintetico', now(), now())");
 		modelo("meta_template_estado", true,
-				a -> "INSERT INTO meta_template_estado (numero_id, template, estado, atualizado_em) VALUES (" + a.pai() + ", 't-" + a.sufixo() + "', 'PENDING', now())");
-		modelo("meta_status_mensagem", true, a -> "INSERT INTO meta_status_mensagem (numero_id, wa_msg_id, status, recebido_em) VALUES (" + a.pai() + ", 'wamid-"
-				+ a.sufixo() + "', 'sent', now())");
+				a -> "INSERT INTO meta_template_estado (numero_id, template, estado, atualizado_em) VALUES (" + a.pai() + ", 't-" + a.sufixo()
+						+ "', 'PENDING', now())");
+		modelo("meta_status_mensagem", true,
+				a -> "INSERT INTO meta_status_mensagem (numero_id, wa_msg_id, status, recebido_em) VALUES (" + a.pai() + ", 'wamid-"
+						+ a.sufixo() + "', 'sent', now())");
 		modelo("meta_custo_diario", true,
 				a -> "INSERT INTO meta_custo_diario (numero_id, dia, categoria, quantidade) VALUES (" + a.pai() + ", current_date, 'utility', 1)");
 		// V44 (AG1, agenda): o expediente vazio e o fuso padrão; o serviço, o recurso e o compromisso de mesmo n (a semente dá o mesmo id ao pai e à linha); a ocupação e o
