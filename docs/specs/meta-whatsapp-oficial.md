@@ -2,7 +2,7 @@
 
 > Pedido do dono (20/12/2026): integrar a API oficial do WhatsApp (WhatsApp Business Cloud API da Meta) no Deu Retorno.
 > A conta Business da Meta já existe (memória "Asaas e Meta prontos", 15/12). Esta spec é **só documento**: nada no
-> código até ser aprovada. Pontos da API marcados *(a conferir na documentação da Meta)* precisam ser confirmados no
+> código até ser aprovada. Lote 0 feito em 20/12 (itens conferidos no texto; sobra só o preço oficial de marketing em BRL). Pontos da API marcados *(a conferir na documentação da Meta)* precisam ser confirmados no
 > Lote 0 antes de virarem código.
 
 ## Objetivo
@@ -32,9 +32,10 @@ mesma caixa do webhook de hoje, e o envio fora da janela de 24 h passa a ser por
   por `(wa_msg_id, status)`.
 - **D5 — Envio:** texto (`type: text`), resposta citando (`context.message_id`, equivale à `Citacao`), mídia por link ou
   por upload (`POST /{phone_number_id}/media` → id), e "digitando" pelo indicador de digitação da Cloud API
-  *(a conferir na documentação da Meta: `typing_indicator` junto com o "marcar como lida")*; se não houver, `digitando`
-  vira no-op com log de debug. `verificarWhatsapp` não existe na Cloud API: o canal Meta devolve o telefone normalizado
-  como jid para todos (a Meta só diz que não tem WhatsApp no status `failed`, código 131026 *(a conferir)*), e quem usa
+  (conferido em 20/12: `POST /{phone_number_id}/messages` com `status: read`, `message_id` e `typing_indicator: {type: text}`;
+  marca a última mensagem recebida como lida e some na resposta ou em 25 s). `digitando` exige o `wa_msg_id` da última
+  recebida; sem ele, no-op com log de debug; sem repetição longa. `verificarWhatsapp` não existe na Cloud API: o canal Meta devolve o telefone normalizado
+  como jid para todos (a Meta só diz que não tem WhatsApp no status `failed`, código 131026, "undeliverable": ambíguo, pode ser também termos não aceitos ou app velho; tratar como "não entregável (provavelmente sem WhatsApp)"; fora da janela de 24 h a Meta devolve 131047), e quem usa
   o resultado (ativação, importação de contatos) aceita isso.
 - **D6 — Janela de 24 h.** A janela abre/renova com cada mensagem **recebida** do contato (guardada em
   `conversa.ultima_entrada_em`, que já pode ser derivada do histórico; coluna nova para consulta barata). Dentro dela:
@@ -49,7 +50,7 @@ mesma caixa do webhook de hoje, e o envio fora da janela de 24 h passa a ser por
   REJECTED`) é lido de volta e guardado em `meta_template_estado`. Template não aprovado ⇒ envio proativo daquele tipo
   fica suspenso para aquele número, com aviso no painel (nunca cai para texto livre).
 - **D8 — Mídia recebida:** o webhook traz o `media id`; `baixarMidia` faz `GET /{media-id}` (URL temporária) e depois
-  `GET` da URL com o mesmo token *(a URL expira em minutos — a conferir)*. Para o canal Meta, a assinatura passa a
+  `GET` da URL com o mesmo token (conferido: a URL expira em 5 min; baixar logo ao receber o webhook e, se expirou, pedir de novo pelo id). Para o canal Meta, a assinatura passa a
   receber um `JsonNode` com `{ "meta_media_id": ... }` montado pelo adaptador da entrada, sem mudar o tipo da interface.
 - **D9 — Grupos não existem na Cloud API.** As funções que dependem de grupo — **agenda pelo grupo** (`AgendaPeloGrupo`,
   `EntradaDoGrupo`, `FerramentasDoGrupo`, `AvisoAoGrupoDaAgenda`, `GrupoDaAgendaController`, `LacoDoResumo`,
@@ -65,8 +66,7 @@ mesma caixa do webhook de hoje, e o envio fora da janela de 24 h passa a ser por
   (garantia 4); a API devolve só `token_configurado: true` e os 4 últimos caracteres. Logs da Graph API mascaram
   `Authorization` e o `access_token` de query.
 - **D11 — Segredos de app no `.env`:** `META_APP_ID`, `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN`, `META_CHAVE_CIFRA`,
-  `META_GRAPH_URL` (padrão `https://graph.facebook.com`), `META_GRAPH_VERSAO` (ex.: `v23.0` *(a conferir a versão
-  vigente)*), `META_ATIVO` (padrão `false`). No profile `test`, `META_GRAPH_URL` só pode ser loopback (trava igual à da
+  `META_GRAPH_URL` (padrão `https://graph.facebook.com`), `META_GRAPH_VERSAO` (padrão `v27.0`, vigente desde 04/11/2026), `META_ATIVO` (padrão `false`). No profile `test`, `META_GRAPH_URL` só pode ser loopback (trava igual à da
   Evolution em `Canais`, e `SemRedeTest` passa a conferir).
 - **D12 — DECISÃO DO DONO: onboarding.** Recomendação: **cadastro manual agora** (a equipe cola `phone_number_id`,
   `waba_id` e o token de sistema no painel da equipe, depois de criar o número na WABA do cliente ou na WABA do
@@ -74,7 +74,10 @@ mesma caixa do webhook de hoje, e o envio fora da janela de 24 h passa a ser por
   ganha quando houver muitos clientes). Alternativa: uma WABA só do Deu Retorno com todos os números (mais simples de
   operar, mas os números ficam "nossos" e a cobrança da Meta vem toda para nós).
 - **D13 — DECISÃO DO DONO: quem paga a Meta.** A Meta cobra por mensagem de template entregue (marketing, utilidade,
-  autenticação; serviço dentro da janela grátis) *(modelo por mensagem desde 07/2025 — a conferir valores do Brasil)*.
+  autenticação) e, **desde 01/10/2026, também a de serviço e a de utilidade dentro da janela** (mesma tarifa de
+  utilidade do país; grátis só a janela de anúncio click-to-WhatsApp). Brasil: utilidade/autenticação/serviço US$ 0,0068
+  por mensagem (oficial, 01/07/2026); marketing ~R$ 0,32 (terceiros, **conferir na tabela BRL oficial**; tabela nova em
+  01/01/2027). Exige forma de pagamento na WABA; faturamento em BRL disponível. Valores ficam parametrizáveis.
   Recomendação: **o cliente paga direto à Meta** (cartão do cliente na WABA dele) no início, e nós registramos a
   contagem por categoria (`meta_custo_diario`: número, dia, categoria, quantidade, vinda do `pricing` dos status) para
   mostrar no painel. Repassar no plano fica para quando houver volume.
