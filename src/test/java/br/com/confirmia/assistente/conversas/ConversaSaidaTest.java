@@ -19,7 +19,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 class ConversaSaidaTest extends BaseDeConversas {
 
 	private static final Set<String> CALCULADOS_DA_LISTA = Set.of("numero_apelido", "destino_nome");
-	private static final Set<String> NAO_SAEM = Set.of("resumo");
+	/** {@code ultima_entrada_em} (V58, spec Meta D6) é interna: a janela de 24 h do canal Meta; não muda o contrato da API. */
+	private static final Set<String> NAO_SAEM = Set.of("resumo", "ultima_entrada_em");
 
 	/** As colunas do contrato: a do cliente (V4) nunca sai pela API (spec F2, D15). */
 	private Set<String> colunasDeConversa() {

@@ -117,6 +117,18 @@ public final class SementeDeTodasAsTabelas {
 		modelo("conversa_leitura", true,
 				a -> "INSERT INTO conversa_leitura (conversa_id, usuario_id, lida_ate_mensagem_id, lida_em) VALUES (" + a.pai() + ", " + a.pai()
 						+ ", 0, now())");
+		// V58 (META, lote 1): as credenciais do número na Meta (token só cifrado, sintético) e as três tabelas de estado/status/custo
+		modelo("numero_meta", true,
+				a -> "INSERT INTO numero_meta (numero_id, phone_number_id, waba_id, token_cifrado, criado_em, atualizado_em) VALUES (" + a.pai()
+						+ ", 'pn-" + a.sufixo() + "', 'waba-" + a.sufixo() + "', 'cifrado-sintetico', now(), now())");
+		modelo("meta_template_estado", true,
+				a -> "INSERT INTO meta_template_estado (numero_id, template, estado, atualizado_em) VALUES (" + a.pai() + ", 't-" + a.sufixo()
+						+ "', 'PENDING', now())");
+		modelo("meta_status_mensagem", true,
+				a -> "INSERT INTO meta_status_mensagem (numero_id, wa_msg_id, status, recebido_em) VALUES (" + a.pai() + ", 'wamid-"
+						+ a.sufixo() + "', 'sent', now())");
+		modelo("meta_custo_diario", true,
+				a -> "INSERT INTO meta_custo_diario (numero_id, dia, categoria, quantidade) VALUES (" + a.pai() + ", current_date, 'utility', 1)");
 		// V44 (AG1, agenda): o expediente vazio e o fuso padrão; o serviço, o recurso e o compromisso de mesmo n (a semente dá o mesmo id ao pai e à linha); a ocupação e o
 		// envio deslocam o período e a referência pelo v (a restrição de exclusão e o único não deixam repetir)
 		modelo("agenda", false, a -> "INSERT INTO agenda (id, nome, fuso, criado_em, atualizado_em) VALUES (" + a.id() + ", 'ag-" + a.sufixo()
@@ -194,7 +206,8 @@ public final class SementeDeTodasAsTabelas {
 	private static final java.util.Set<String> DA_V13 = java.util.Set.of("retomada_config", "retomada_envio", "contato_sem_retomada", "proximo_passo",
 			"identidade_do_usuario", "memoria_numero", "memoria_contato", "memoria_fato", "conversa_leitura", "agenda", "agenda_numero", "agenda_recurso",
 			"agenda_servico", "agenda_servico_recurso", "agenda_compromisso", "agenda_ocupacao", "agenda_bloqueio", "agenda_evento", "agenda_espera",
-			"agenda_envio", "agenda_envio_numero", "agenda_aviso_do_dia", "agenda_vaga", "agenda_comando", "agenda_aviso_telefone", "ativacao_etapa");
+			"agenda_envio", "agenda_envio_numero", "agenda_aviso_do_dia", "agenda_vaga", "agenda_comando", "agenda_aviso_telefone", "ativacao_etapa",
+			"numero_meta", "meta_template_estado", "meta_status_mensagem", "meta_custo_diario");
 
 	/** As tabelas que existem até a V10 (todas menos as da V13 em diante). */
 	public static List<String> tabelasAteAV10() {
