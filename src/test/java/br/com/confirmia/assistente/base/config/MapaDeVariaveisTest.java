@@ -49,7 +49,9 @@ class MapaDeVariaveisTest {
 			// spec AG1: a chave geral da agenda (padrão desligada)
 			"AGENDA_ATIVO",
 			// spec medicao-do-cadastro: a medição do cadastro (Umami e pixel da Meta, desligados por padrão). Nenhuma é segredo: o navegador precisa da URL do script, do id do site e do id do pixel
-			"MEDICAO_UMAMI_ATIVO", "MEDICAO_UMAMI_SCRIPT_URL", "MEDICAO_UMAMI_WEBSITE_ID", "MEDICAO_META_PIXEL_ATIVO", "MEDICAO_META_PIXEL_ID");
+			"MEDICAO_UMAMI_ATIVO", "MEDICAO_UMAMI_SCRIPT_URL", "MEDICAO_UMAMI_WEBSITE_ID", "MEDICAO_META_PIXEL_ATIVO", "MEDICAO_META_PIXEL_ID",
+			// spec Meta, Lote 1: a API oficial do WhatsApp (desligada por padrão; o segredo do app, o token de verificação do webhook e a chave de cifra nunca vão a log, resposta, prompt ou banco)
+			"META_ATIVO", "META_GRAPH_URL", "META_GRAPH_VERSAO", "META_APP_ID", "META_APP_SECRET", "META_WEBHOOK_VERIFY_TOKEN", "META_CHAVE_CIFRA");
 	/** Do processo ou da imagem, sem leitura no codigo. */
 	private static final Set<String> DA_IMAGEM = Set.of("TZ", "SERVER_PORT");
 
