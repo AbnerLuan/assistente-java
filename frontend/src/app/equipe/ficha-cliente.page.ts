@@ -59,7 +59,7 @@ const RESUMO_MAXIMO = 500;
     .ficha__grade {
       display: grid;
       gap: var(--otz-space-lg);
-      grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
     }
     .ficha__lista {
       display: flex;
@@ -71,7 +71,8 @@ const RESUMO_MAXIMO = 500;
     }
     .ficha__dl {
       display: grid;
-      grid-template-columns: auto 1fr;
+      /* minmax(0, …): sem o zero a coluna não encolhe abaixo do e-mail e ele sai do cartão */
+      grid-template-columns: auto minmax(0, 1fr);
       gap: var(--otz-space-xs) var(--otz-space-md);
       margin: 0;
     }
@@ -81,6 +82,10 @@ const RESUMO_MAXIMO = 500;
     .ficha__dl dd {
       margin: 0;
       overflow-wrap: anywhere;
+    }
+    /* Os dados cadastrais, logo abaixo, ocupam a linha inteira: em uma coluna só a Conta ficava estreita, com um vão ao lado */
+    .ficha__conta {
+      grid-column: 1 / -1;
     }
     /* Spec U5, U26: o cartão Conta ocupa a largura dos outros e os rótulos não quebram ("Razão social", "Aprovado em") */
     .ficha__dl dt {
@@ -185,7 +190,7 @@ const RESUMO_MAXIMO = 500;
         </div>
       }
       <div class="ficha__grade">
-        <section class="otz-card" aria-labelledby="ficha-conta" data-bloco="conta">
+        <section class="otz-card ficha__conta" aria-labelledby="ficha-conta" data-bloco="conta">
           <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ficha-conta">Conta</h2></div>
           @if (f.conta; as c) {
             <dl class="ficha__dl">
