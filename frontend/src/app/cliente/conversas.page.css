@@ -82,15 +82,34 @@
   gap: var(--otz-space-2xs);
 }
 
+/* Cada parte diz a sua coluna: a do número só existe com mais de um número, e sem ela o trecho tomava a coluna errada e empurrava a etiqueta para cima da hora */
+.conversas-linha__nome {
+  grid-column: 1;
+}
+
+.conversas-linha__numero {
+  grid-column: 2;
+}
+
+.conversas-linha__previa {
+  grid-column: 3;
+}
+
+.conversas-linha__tags {
+  grid-column: 4;
+  justify-content: flex-end;
+}
+
 .conversas-linha__hora {
+  grid-column: 5;
   font: var(--otz-typography-dense);
   font-variant-numeric: tabular-nums;
   color: var(--otz-color-text-secondary);
   white-space: nowrap;
 }
 
-/* Celular: duas faixas na mesma linha de toque, nome e hora em cima, trecho e selo embaixo; sem rolagem horizontal */
-@media (max-width: 44.999rem) {
+/* Celular e tela média (com o menu lateral não cabe tudo numa faixa): nome e hora em cima, trecho e selo embaixo; sem rolagem horizontal */
+@media (max-width: 74.999rem) {
   .conversas-linha {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -108,6 +127,7 @@
   .conversas-linha__hora {
     grid-column: 2;
     grid-row: 1;
+    justify-self: end;
   }
 
   .conversas-linha__previa {
@@ -116,6 +136,14 @@
 
   .conversas-linha__tags {
     grid-column: 2;
-    justify-content: flex-end;
+  }
+}
+
+/* No celular, duas etiquetas ao lado do trecho não deixam lugar para ele: vão para a faixa de baixo */
+@media (max-width: 44.999rem) {
+  .conversas-linha__previa:has(+ .conversas-linha__tags > .otz-tag + .otz-tag),
+  .conversas-linha__tags:has(> .otz-tag + .otz-tag) {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
   }
 }
