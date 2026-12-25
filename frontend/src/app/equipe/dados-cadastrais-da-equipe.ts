@@ -112,7 +112,7 @@ const MENSAGENS_DO_CEP: Record<string, string> = {
     .dc__grupos {
       display: grid;
       gap: var(--otz-space-lg);
-      grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
     }
     .dc__grupo {
       display: flex;
@@ -132,6 +132,16 @@ const MENSAGENS_DO_CEP: Record<string, string> = {
     .dc__dl dd {
       margin: 0;
       overflow-wrap: anywhere;
+    }
+    /* Celular: rótulo em cima do valor, como nos outros cartões da ficha */
+    @media (max-width: 44.999rem) {
+      .dc__dl {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--otz-space-none);
+      }
+      .dc__dl dd {
+        margin-bottom: var(--otz-space-xs);
+      }
     }
     .dc__lista {
       display: flex;
