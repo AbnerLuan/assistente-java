@@ -19,10 +19,11 @@ for (const [tipo, email] of Object.entries(EMAILS)) {
       await page.goto('/admin/equipe/clientes/1');
       const cartao = page.locator('[data-bloco="conta"]');
       await expect(cartao.locator('[data-email]')).toHaveText(email);
+      await expect(page.locator('[data-bloco="dados"] .dc__dl')).not.toHaveCount(0); // vem de outra chamada
       await cartao.scrollIntoViewIfNeeded();
       await capturar(page, `ficha-conta-${tipo}-${largura}`);
       // Mede o texto de cada valor (pode vazar da caixa dele) contra a borda do cartão, em todos os cartões da ficha
-      const vazando = await page.locator('.ficha__grade > .otz-card dd').evaluateAll((dds) =>
+      const vazando = await page.locator('.ficha__grade .otz-card dd').evaluateAll((dds) =>
         dds.flatMap((dd) => {
           const texto = document.createRange();
           texto.selectNodeContents(dd);
@@ -30,9 +31,16 @@ for (const [tipo, email] of Object.entries(EMAILS)) {
           return sobra > 0 ? [`${dd.textContent}: ${Math.round(sobra)}px`] : [];
         }));
       expect(vazando).toEqual([]);
+      // Os cartões e os grupos dos dados cadastrais cabem na tela
+      const fora = await page.locator('.ficha__grade .otz-card, .dc__grupo').evaluateAll((es) => es.filter((e) => e.getBoundingClientRect().right > innerWidth).length);
+      expect(fora).toBe(0);
       const larguras = await cartao.evaluate((c) => [c.getBoundingClientRect().width, c.parentElement!.getBoundingClientRect().width]);
       expect(Math.abs(larguras[0] - larguras[1])).toBeLessThanOrEqual(1);
-      // Na tela larga o e-mail comum fica numa linha só
+      // Nenhuma data quebra no meio
+      const quebradas = await cartao.locator('dd').evaluateAll((dds) =>
+        dds.filter((dd) => /^\s*\d{2}\/\d{2}\/\d{4}/.test(dd.textContent ?? '')).map((dd) => { const x = document.createRange(); x.selectNodeContents(dd); return x.getClientRects().length; }));
+      expect(quebradas).toEqual([1, 1]);
+      // O e-mail comum fica numa linha só; no celular ele não cabe em uma e quebra dentro do cartão
       if (tipo === 'comum' && largura >= 768) {
         const linhas = await cartao.locator('[data-email]').evaluate((dd) => { const t = document.createRange(); t.selectNodeContents(dd); return t.getClientRects().length; });
         expect(linhas).toBe(1);

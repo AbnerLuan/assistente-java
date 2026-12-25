@@ -94,6 +94,16 @@ const RESUMO_MAXIMO = 500;
     .ficha__dl dd.ficha__email {
       overflow-wrap: break-word;
     }
+    /* Celular: rótulo em cima do valor; lado a lado sobrava pouco e a data e o e-mail quebravam no meio */
+    @media (max-width: 44.999rem) {
+      .ficha__dl {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--otz-space-none);
+      }
+      .ficha__dl dd {
+        margin-bottom: var(--otz-space-xs);
+      }
+    }
     .ficha__responsavel {
       display: flex;
       flex-wrap: wrap;
