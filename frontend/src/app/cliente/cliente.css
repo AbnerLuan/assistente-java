@@ -46,6 +46,11 @@
   gap: var(--otz-space-sm);
 }
 
+/* O valor quebra dentro do cartão em vez de sair dele ("1 h 20 min", "120 de 480") */
+.cliente-grade .otz-kpi__valor {
+  white-space: normal;
+}
+
 .cliente-kpi-link {
   color: inherit;
   text-decoration: none;

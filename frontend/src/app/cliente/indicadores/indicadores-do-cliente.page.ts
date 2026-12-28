@@ -52,6 +52,9 @@ const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
       grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
       gap: var(--otz-space-sm);
     }
+    .cliente-grade .otz-kpi__valor {
+      white-space: normal;
+    }
     .ind-barra {
       display: block;
       min-width: 6rem;
