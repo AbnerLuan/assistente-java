@@ -121,8 +121,12 @@ describe('Início: os números da promessa', () => {
       retomadas: { enviadas: 4, responderam: 1 },
       proximos_passos: { pre_agendados: 3, marcados: 2 },
     });
+    // O número grande é só o número: a frase vai na referência, que quebra linha dentro do cartão
+    const valor = (cartao: string) => texto(el.querySelector(`[data-cartao="${cartao}"] .otz-kpi__valor`));
+    expect(valor('retomadas')).toBe('1 de 4');
+    expect(valor('proximos-passos')).toBe('5');
     const retomadas = texto(el.querySelector('[data-cartao="retomadas"]'));
-    expect(retomadas).toContain('1 de 4 responderam');
+    expect(retomadas).toContain('Clientes que responderam à retomada');
     expect(retomadas).not.toContain('Em breve');
     const passos = texto(el.querySelector('[data-cartao="proximos-passos"]'));
     expect(passos).toContain('3 pré-agendados');

@@ -387,13 +387,15 @@ export function fraseDoDestaque(n: number): string {
         @if (i.retomadas; as r) {
           <section class="otz-kpi" data-cartao="retomadas">
             <p class="otz-kpi__rotulo">Clientes retomados</p>
-            <p class="otz-kpi__valor">{{ r.responderam + ' de ' + r.enviadas + ' responderam' }}</p>
+            <p class="otz-kpi__valor">{{ r.responderam }} de {{ r.enviadas }}</p>
+            <p class="otz-kpi__referencia">Clientes que responderam à retomada</p>
           </section>
         }
         @if (i.proximos_passos; as pp) {
           <section class="otz-kpi" data-cartao="proximos-passos">
             <p class="otz-kpi__rotulo">Próximos passos marcados</p>
-            <p class="otz-kpi__valor">{{ pp.pre_agendados + ' pré-agendados · ' + pp.marcados + ' marcados' }}</p>
+            <p class="otz-kpi__valor">{{ pp.pre_agendados + pp.marcados }}</p>
+            <p class="otz-kpi__referencia">{{ pp.marcados }} marcados e {{ pp.pre_agendados }} pré-agendados</p>
           </section>
         }
       </div>
