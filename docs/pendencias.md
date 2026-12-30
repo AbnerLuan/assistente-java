@@ -4,6 +4,9 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-12-29 · spec AJ · **na nuvem, a passagem para a equipe manda a "Mensagem ao passar para a equipe" configurada** e ignora a `mensagem_cliente` da IA, inclusive no pré-agendamento; exceção: `pergunta_de_saude`, em que a regra do segmento proíbe citar a equipe. No sistema da empresa (gateway) nada muda · a tela prometia isso e o cliente recebia outra frase
+- 2026-12-29 · spec AJ · **vídeos da Ajuda em `deploy/vps/caddy/videos/` na VPS, fora do git** (repo público, 27 MB) e servidos pelo Caddy com Range; o link abre sem login. VPS refeita: copiar de novo por scp
+- 2026-12-29 · spec AJ · pendente: no modo acompanhado, a sugestão de transferir ainda mostra a frase que a IA escreveu, não a configurada
 - 2026-12-20 · Asaas · régua `COBRANCA_REGUA_MODO=ativa` em produção a pedido do dono (passo 7 do checklist da virada), antes da assinatura real do passo 6: simulação de 4 dias sem nenhuma mudança prevista, só as assinaturas de teste (clientes 5 e 6) e 0 pagamentos; backup `.env.atendimento.bak-regua-ativa-*` · voltar = `desligada` + reinício
 - 2026-12-20 · spec Meta · Lote 0 conferido na documentação da Meta (#152): Graph v27.0, `typing_indicator` com marcar como lida, mídia 5 min, 131026 ambíguo, 131047 fora da janela; mensagem de serviço é cobrada desde 01/10/2026 (reforça D13: o cliente paga a Meta) · sobra conferir o preço de marketing em BRL na tabela oficial
 - 2026-12-15 · spec AS (Lote 1) · **conferido no sandbox**: resultado em `docs/specs/a-cobranca-asaas.md`, seção "Conferido no sandbox em 15/12/2026". Principais: `User-Agent` obrigatório; checkout `RECURRENT` **não cobra no ato** (libera o Lote 3) e liga pelo `checkoutSession`, não pelo `externalReference`; 12x no cartão confirma as 12 parcelas de uma vez; `id` do evento é `evt_<hash>&<n>` com hash repetido · Lote 1 da spec AS

@@ -153,7 +153,7 @@ estado_do_caddy() {
     fi
 }
 
-# Spec U3: a cópia em uso é a versão anterior do aberto (sem /saude, /cadastro, /login e /termos)? O deploy a regrava com a nova depois da imagem saudável
+# Spec U3: a cópia em uso é a versão anterior do aberto (hoje, a sem os vídeos da Ajuda, spec AJ)? O deploy a regrava com a nova depois da imagem saudável
 caddy_e_o_aberto_anterior() {
     cmp -s "$PASTA/deploy/vps/caddy/estado/atendimento.caddy" "$PASTA/deploy/vps/caddy/atendimento-aberto-anterior.caddy"
 }
@@ -163,7 +163,7 @@ caddy_e_o_aberto_anterior() {
 reaplicar_caddy() {
     [[ $(atendimento_estado) == aberto ]] || return 0
     caddy_e_o_aberto_anterior || return 0
-    echo "==> Caddy: regravando o estado aberto com as rotas novas (/saude, /cadastro, /login, /termos)"
+    echo "==> Caddy: regravando o estado aberto com as rotas novas"
     trocar_caddy aberto
 }
 

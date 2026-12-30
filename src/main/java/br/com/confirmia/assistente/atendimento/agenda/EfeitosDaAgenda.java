@@ -226,7 +226,7 @@ public class EfeitosDaAgenda {
 					if (c.origem() == Origem.IA) {
 						grupo.avisarSe("pendente", eventoId, conversa.numeroId(), TextosDaAgenda.avisoVenceu(servico, texto, nome));
 						completo = aoContato(eventoId, conversa, conversaId, EnviosDaAgenda.EXPIRADO,
-								configs.config(conversa.numeroId()).mensagemTransferencia(), servico, texto, nome, true);
+								configs.config(conversa.numeroId()).mensagemAoPassar(), servico, texto, nome, true);
 					}
 				}
 			}

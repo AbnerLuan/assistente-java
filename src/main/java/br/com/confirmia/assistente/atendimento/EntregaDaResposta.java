@@ -281,13 +281,16 @@ public class EntregaDaResposta {
 	 */
 	private boolean enviarTransferencia(long pedidoDbId, Resultado resultado, CanalDoNumero canal, long conversaId, long numeroId,
 			String jid, Supplier<String> conferirTudo, @Nullable Long ultimaMensagemId) {
-		String texto = resultado.mensagemCliente() != null && !resultado.mensagemCliente().isEmpty() ? resultado.mensagemCliente()
-				: configs.config(numeroId).mensagemTransferencia();
 		ProximoPasso resumo = resultado.proximoPasso();
 		Supplier<@Nullable Long> gravar = resumo == null ? null
 				: () -> proximosPassos.gravarComId(conversaId, numeroId, ultimaMensagemId, pedidoDbId, resumo);
 		// "Pergunta de saúde" e variações iguais ao código, depois de normalizadas, gravam o código (o rótulo e a contagem dependem dele)
 		boolean automatica = automaticaDeSaude(resultado);
+		// Na nuvem vale a frase que a clínica configurou ("Mensagem ao passar para a equipe"), nunca a que a IA escreveu; só a pergunta de saúde fica com a da IA,
+		// porque a regra do segmento proíbe citar a equipe nela. No sistema da empresa, a mensagem dela continua valendo (spec 12b).
+		boolean daIa = !provedor.nuvemAtiva() || automatica;
+		String texto = daIa && resultado.mensagemCliente() != null && !resultado.mensagemCliente().isEmpty() ? resultado.mensagemCliente()
+				: configs.config(numeroId).mensagemAoPassar();
 		MensagemETransferencia r = mensagemETransferencia(canal, conversaId, numeroId, jid, texto,
 				automatica ? Transferencias.MOTIVO_PERGUNTA_DE_SAUDE : resultado.motivo(),
 				automatica || resumo != null ? "sistema" : "ia", conferirTudo, pedidoDbId, gravar);

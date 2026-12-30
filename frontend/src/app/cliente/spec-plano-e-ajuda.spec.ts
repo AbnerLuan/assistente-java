@@ -311,6 +311,23 @@ describe('CAP.20: Ajuda', () => {
     expect(topicosValidos([])).toEqual([]);
   });
 
+  it('CAAJ.3: o arquivo publicado tem os quatro vídeos, sem texto de exemplo', async () => {
+    const fs = (await import(/* @vite-ignore */ 'node:' + 'fs')) as {
+      readFileSync(p: string, e: string): string;
+    };
+    const publicado = JSON.parse(fs.readFileSync('public/ajuda/cliente.json', 'utf8'));
+    const lista = topicosValidos(publicado);
+    expect(lista.map((t) => t.titulo)).toEqual([
+      'Conectar o WhatsApp da clínica',
+      'Configurar a IA',
+      'Assumir uma conversa',
+      'Ler o Início, Indicadores e Relatórios',
+    ]);
+    for (const t of lista)
+      expect(t.video).toMatch(/^https:\/\/app\.deuretorno\.com\.br\/admin\/ajuda\/videos\/[a-z0-9-]+\.mp4$/);
+    expect(JSON.stringify(publicado)).not.toMatch(/exemplo|example/i);
+  });
+
   it('CAW1.6: arquivo ausente ou quebrado: só o cartão de contato, sem frase de erro', async () => {
     const { el, fixture } = await abrirAjuda(404);
     expect(el.querySelector('[data-sem-ajuda]')).toBeNull();

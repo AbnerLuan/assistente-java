@@ -25,6 +25,8 @@ import tools.jackson.databind.JsonNode;
 @Timeout(240)
 class ProximoPassoNaNuvemTest extends BaseDaNuvem {
 
+	private static final String CONFIGURADA = "Já anotei tudo e a nossa recepção confirma com você.";
+
 	@Autowired
 	ProximosPassos proximosPassos;
 	@Autowired
@@ -52,7 +54,7 @@ class ProximoPassoNaNuvemTest extends BaseDaNuvem {
 	}
 
 	private long preparar(Nuvem... respostas) {
-		config(numA, "modo", "ia_primeiro", "grupo_interno_jid", GRUPO_INTERNO);
+		config(numA, "modo", "ia_primeiro", "grupo_interno_jid", GRUPO_INTERNO, "mensagem_transferencia", CONFIGURADA);
 		PonteDasFalsas.nuvemRoteiro(respostas);
 		cicloCom("quero marcar uma limpeza de pele, terça à tarde. Meu nome é Maria", "Maria");
 		return conversaId(numA, CLI);
@@ -76,7 +78,7 @@ class ProximoPassoNaNuvemTest extends BaseDaNuvem {
 	void cav15_1_decidir_com_pre_agendamento_grava_o_resumo_avisa_o_grupo_e_leva_o_resumo_ao_detalhe() {
 		long c = preparar(Nuvem.decidir(decisao(resumo(), "transferir", "pre_agendamento")));
 		assertThat(linhaDe(c).get("estado")).isEqualTo("humano");
-		assertThat(enviadasAo(CLI)).as("a mensagem que a IA escreveu vai ao cliente").containsExactly("Já passo para a equipe confirmar o horário.");
+		assertThat(enviadasAo(CLI)).as("CAAJ.1: a mensagem configurada vai ao cliente, não a que a IA escreveu").containsExactly(CONFIGURADA);
 
 		var linha = jdbc.sql(
 				"SELECT wa_msg_id, nome, procedimento, preferencia_horario, situacao, inicio, evento_id, numero_id FROM proximo_passo WHERE conversa_id = ?")

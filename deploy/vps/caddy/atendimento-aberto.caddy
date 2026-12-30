@@ -7,6 +7,19 @@
 		-Server
 	}
 
+	# Os vídeos da Ajuda (spec AJ): arquivos em deploy/vps/caddy/videos/ na VPS, fora do git; o Caddy atende o Range que o player do iPhone exige
+	@videos path /admin/ajuda/videos/*.mp4
+	handle @videos {
+		# route: na ordem escrita (o Caddy poria o header antes do uri); o 404 sai sem cache, para um vídeo copiado depois aparecer na hora
+		route {
+			uri strip_prefix /admin/ajuda/videos
+			root * /etc/caddy/deploy/videos
+			@existe file
+			header @existe Cache-Control "public, max-age=604800"
+			file_server
+		}
+	}
+
 	# Como no painel pessoal: o /webhook do atendimento fica só na rede do compose, para a Evolution
 	# Spec U3, D10: /saude, /cadastro, /login e /termos/* também chegam ao Java (a raiz redireciona para /admin/; a saúde e os endereços públicos da raiz são dele)
 	@painel path / /admin /admin/* /api/* /saude /cadastro /login /termos/*

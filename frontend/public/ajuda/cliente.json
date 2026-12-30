@@ -3,26 +3,26 @@
     {
       "id": "conectar-o-numero",
       "titulo": "Conectar o WhatsApp da clínica",
-      "texto": "Texto de exemplo: abra Meu WhatsApp, toque em conectar e leia o código com o celular da clínica. Quando aparecer conectado, a IA já pode responder.",
-      "video": "https://example.com/videos/exemplo-conectar-o-numero"
+      "texto": "Abra Meu WhatsApp, toque em Mostrar o código e leia o código com o celular da clínica. Depois de conectar, configure a IA para ela começar a responder.",
+      "video": "https://app.deuretorno.com.br/admin/ajuda/videos/conectar-o-whatsapp-v1.mp4"
     },
     {
       "id": "configurar-a-ia",
       "titulo": "Configurar a IA",
-      "texto": "Texto de exemplo: em Configurar a IA, escreva como a clínica atende, os serviços e os horários. Revise as instruções sempre que algo mudar.",
-      "video": "https://example.com/videos/exemplo-configurar-a-ia"
+      "texto": "Em Configurar a IA, escreva como a clínica atende, os serviços, os preços e os horários. Revise sempre que algo mudar.",
+      "video": "https://app.deuretorno.com.br/admin/ajuda/videos/configurar-a-ia-v1.mp4"
     },
     {
       "id": "assumir-uma-conversa",
       "titulo": "Assumir uma conversa",
-      "texto": "Texto de exemplo: abra a conversa e toque em Eu respondo. A IA para de responder ali até você devolver a conversa para ela.",
-      "video": "https://example.com/videos/exemplo-assumir-uma-conversa"
+      "texto": "Abra a conversa e toque em Eu respondo. A IA para de responder ali até você devolver a conversa para ela.",
+      "video": "https://app.deuretorno.com.br/admin/ajuda/videos/assumir-uma-conversa-v1.mp4"
     },
     {
       "id": "ler-o-inicio",
-      "titulo": "Ler o Início",
-      "texto": "Texto de exemplo: o Início mostra quantas conversas a IA atendeu, quanto tempo levou para responder e quem está esperando por você.",
-      "video": null
+      "titulo": "Ler o Início, Indicadores e Relatórios",
+      "texto": "Veja quantas conversas foram atendidas, quanto tempo levou a primeira resposta e quem está esperando por você. Em Relatórios, salve o resumo em PDF.",
+      "video": "https://app.deuretorno.com.br/admin/ajuda/videos/inicio-indicadores-e-relatorios-v1.mp4"
     }
   ]
 }
