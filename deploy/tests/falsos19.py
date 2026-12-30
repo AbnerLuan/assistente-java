@@ -322,7 +322,7 @@ class Ambiente19(Ambiente18d):
         shutil.copy(RAIZ / "deploy" / "vps" / "caddy" / "atendimento-aberto.caddy", self.estado_caddy)
 
     def abrir_caddy_anterior(self):
-        """O aberto de antes da U3 (sem /saude, /cadastro, /login e /termos): a cópia que já está em uso na VPS."""
+        """O aberto de antes da spec AJ (sem os vídeos da Ajuda): a cópia que já está em uso na VPS."""
         self.estado_caddy.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(RAIZ / "deploy" / "vps" / "caddy" / "atendimento-aberto-anterior.caddy", self.estado_caddy)
 

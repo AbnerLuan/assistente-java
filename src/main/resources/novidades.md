@@ -1,5 +1,11 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-12-29 — Vídeos na Ajuda e mensagem ao passar para a equipe
+- Para: clientes
+- A Ajuda tem quatro vídeos curtos: conectar o WhatsApp, configurar a IA, assumir uma conversa e ler o Início, os Indicadores e os Relatórios.
+- Quando a IA passa a conversa para a equipe, o cliente recebe a frase escrita em Configurar a IA, aba Mensagens. Antes a IA podia escrever uma frase própria. Em pergunta de saúde, a IA continua dizendo só que vai verificar e retornar.
+- O que fazer: conferir a frase da aba Mensagens.
+
 ## 2026-12-16 — Nova tela: Leads do site
 - Para: equipe
 - Em Deu Retorno há a tela "Leads do site": quem deixa o nome e o WhatsApp no formulário da página de venda (ou chama pelo botão do WhatsApp) aparece ali, com o tipo de negócio, a origem e o contador dos novos no menu. A equipe abre a conversa com a mensagem já pronta, muda o status (com o motivo quando perde), anota e cadastra à mão quem chamou direto. Só o administrador apaga um lead. Cada lead novo também avisa a equipe por e-mail, sem o número.

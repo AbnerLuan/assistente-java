@@ -456,7 +456,7 @@ class NuvemTest extends BaseDaNuvem {
 		assertThat(p.get("provedor")).isEqualTo("nuvem");
 		assertThat(num(p.get("enviadas"))).isEqualTo(2);
 		cicloCom("quero falar com uma pessoa");
-		assertThat(enviadasAo(CLI)).endsWith("Já chamo alguém.");
+		assertThat(enviadasAo(CLI)).endsWith("Vou verificar os detalhes com atenção e já te retorno."); // CAAJ.1: a configurada do número, não a da IA
 		assertThat(linhaDe(convA()).get("estado")).isEqualTo("humano");
 	}
 

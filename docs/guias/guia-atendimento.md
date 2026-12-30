@@ -92,6 +92,7 @@ A conversa passa para um atendente, com o cliente marcado como aguardando, quand
 | Motivo | O cliente recebe mensagem? |
 | --- | --- |
 | O sistema da empresa pede a transferência | Sim: a mensagem da empresa ou, se ela não mandar, a mensagem de transferência configurada no número |
+| A IA na nuvem passa a conversa | Sim, a mensagem de transferência do número. Em pergunta de saúde, a frase da IA dizendo que vai verificar e retornar |
 | O sistema da empresa falhou duas vezes seguidas na mesma conversa | Sim, a mensagem de transferência do número |
 | A IA já mandou respostas demais seguidas sem nenhuma mensagem do atendente (12, por padrão) | Sim, a mensagem de transferência do número |
 | O número atingiu o limite de respostas da IA por hora (30, por padrão, somando as conversas do número) | Não |

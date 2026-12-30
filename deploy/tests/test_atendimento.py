@@ -31,8 +31,16 @@ class CA19_3_ArquivosDoCaddy(unittest.TestCase):
             self.assertIn(pedaco, aberto)
         # a versao de antes fica guardada: e a copia que ja esta em uso na VPS e continua valendo como "aberto"
         anterior = (CADDY / "atendimento-aberto-anterior.caddy").read_bytes().decode("utf-8")
-        self.assertIn("@painel path / /admin /admin/* /api/*\n", anterior)
-        self.assertNotIn("/saude", anterior)
+        self.assertIn("@painel path / /admin /admin/* /api/* /saude /cadastro /login /termos/*\n", anterior)
+        self.assertNotIn("/admin/ajuda/videos", anterior)
+
+    def test_CAAJ_4_o_aberto_serve_os_videos_da_ajuda_por_arquivo(self):
+        # Spec AJ: so .mp4, da pasta fora do git, e antes do proxy (senao o Java responderia o index do painel)
+        aberto = (CADDY / "atendimento-aberto.caddy").read_bytes().decode("utf-8")
+        self.assertIn("@videos path /admin/ajuda/videos/*.mp4", aberto)
+        self.assertIn("root * /etc/caddy/deploy/videos", aberto)
+        self.assertLess(aberto.index("handle @videos"), aberto.index("handle @painel"))
+        self.assertIn("deploy/vps/caddy/videos/", ler(CADDY.parents[2] / ".gitignore"))
 
     def test_CA19_3_3_o_caddyfile_difere_so_no_import_do_bloco(self):
         t = ler(CADDY / "Caddyfile")
@@ -439,17 +447,16 @@ class CA19_6_AbrirEDesligar(Base):
         self.assertEqual(r.returncode, 0, self.saida(r))
         self.assertEqual(a.caddy_atual(), "aberto")
 
-    def test_CAU3_6_o_aberto_novo_repassa_as_portas_e_a_copia_antiga_nao(self):
+    def test_CAAJ_4_o_aberto_novo_tem_os_videos_e_a_copia_antiga_nao(self):
         a = self.preparar()
         a.marcador("aberto")
         a.abrir_caddy_anterior()
-        matcher = [l for l in a.estado_caddy.read_text(encoding="utf-8").splitlines() if "@painel path" in l][0]
-        for caminho in ("/saude", "/cadastro", "/login", "/termos/*"):
-            self.assertNotIn(caminho, matcher)
+        self.assertNotIn("@videos", a.estado_caddy.read_text(encoding="utf-8"))
         a.abrir_caddy()
-        matcher = [l for l in a.estado_caddy.read_text(encoding="utf-8").splitlines() if "@painel path" in l][0]
+        novo = a.estado_caddy.read_text(encoding="utf-8")
+        self.assertIn("@videos", novo)
         for caminho in ("/saude", "/cadastro", "/login", "/termos/*"):
-            self.assertIn(caminho, matcher)
+            self.assertIn(caminho, [l for l in novo.splitlines() if "@painel path" in l][0])
 
     def test_CAU3_6_caddy_antigo_em_uso_continua_aberto_para_o_conferir(self):
         a = self.preparar()

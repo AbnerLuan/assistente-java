@@ -14,8 +14,9 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
+import br.com.confirmia.assistente.base.texto.SecoesDaBase;
 
 /**
  * A configuração por número (estado.py:42-96): uma linha em {@code atendimento_config} para cada número, criada na subida
@@ -42,6 +43,11 @@ public class ConfigDoAtendimento {
 			int alertaSemRespostaMin, String mensagemTransferencia, String atualizadoEm, String iaInstrucoes, String iaBase,
 			String iaModelo, String papel, String comandosAutorizadosJson, @Nullable String nicho, @Nullable Integer nichoVersao,
 			@Nullable String nichoAplicadoEm) {
+
+		/** A mensagem de transferência que pode ir ao cliente: a que ainda tem marcador do modelo ({@code [A JU ESCREVE]}) dá lugar à frase padrão. */
+		public String mensagemAoPassar() {
+			return SecoesDaBase.preenchida(mensagemTransferencia) ? mensagemTransferencia : MENSAGEM_TRANSFERENCIA_PADRAO;
+		}
 	}
 
 	private static final RowMapper<Config> MAPEADOR = (rs, i) -> new Config(rs.getLong("numero_id"), rs.getString("modo"),

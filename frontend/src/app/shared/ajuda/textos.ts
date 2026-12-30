@@ -518,8 +518,8 @@ export const TEXTOS = {
   'atendimento.config.mensagemTransferencia': {
     nivel: 'apoio',
     texto:
-      'Enviada ao cliente quando a IA transfere a conversa sem mandar a mensagem dela, e quando o bot transfere ' +
-      'por falhas seguidas ou respostas demais.',
+      'Enviada ao cliente quando a IA passa a conversa para a equipe, e quando o bot transfere por falhas seguidas ou ' +
+      'respostas demais. Em pergunta de saúde, a IA só diz que vai verificar e retornar.',
   },
   'atendimento.config.horario': {
     nivel: 'apoio',

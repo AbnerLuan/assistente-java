@@ -82,7 +82,7 @@ public class TransferenciaAutomatica {
 		EntregaDaResposta.MensagemETransferencia r = null;
 		try {
 			r = entrega.mensagemETransferencia(canal, conversaId, numeroId, jid,
-					configs.config(numeroId).mensagemTransferencia(), motivo, "sistema", conferir, null);
+					configs.config(numeroId).mensagemAoPassar(), motivo, "sistema", conferir, null);
 			transferiu = r.transferiu();
 		}
 		catch (CancellationException interrompida) {

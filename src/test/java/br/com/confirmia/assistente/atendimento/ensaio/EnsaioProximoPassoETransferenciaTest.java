@@ -48,7 +48,8 @@ class EnsaioProximoPassoETransferenciaTest extends BaseDoEnsaio {
 		assertThat(estado).containsEntry("estado", "humano").containsEntry("motivo_transferencia", "pre_agendamento");
 		assertThat(estado.get("aguardando_humano_desde")).isNotNull();
 		// a mensagem de passagem foi ao paciente, uma vez, pela instancia da clinica
-		assertThat(enviosDe(c.instancia, PACIENTE_1)).containsExactly("Perfeito, Maria! Ja passei para a equipe confirmar o horario.");
+		assertThat(enviosDe(c.instancia, PACIENTE_1)).containsExactly(
+				escalar(c.clienteId, String.class, "SELECT mensagem_transferencia FROM atendimento_config WHERE numero_id = ?", c.numeroId));
 		// o resumo, preso ao wa_msg_id da ultima mensagem do paciente (garantia 6)
 		var linha = linhas(c.clienteId,
 				"SELECT wa_msg_id, nome, procedimento, preferencia_horario, situacao, numero_id FROM proximo_passo WHERE conversa_id = ?", conversa).getFirst();
