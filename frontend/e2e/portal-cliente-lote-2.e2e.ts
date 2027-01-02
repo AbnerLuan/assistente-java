@@ -14,7 +14,7 @@ const TEMAS: TemaDoCliente[] = ['deu-retorno', 'deu-retorno-escuro', 'otimiza'];
 async function abrir(page: Page, caminho: string, largura = 1440, cenario: Partial<Cenario> = {}): Promise<void> {
   await page.setViewportSize({ width: largura, height: largura < 700 ? 844 : 900 });
   simularApi(page, { painel: 'cliente', tema: 'deu-retorno', ...cenario });
-  await entrarComoSessao(page);
+  await entrarComoSessao(page, undefined, cenario.verComo && caminho !== '/cliente');
   await page.goto(`/admin${caminho}`);
   await page.waitForLoadState('networkidle');
   await expect(page.locator('main h1, .cliente-topo, h1').first()).toBeVisible();
@@ -289,3 +289,181 @@ for (const tema of TEMAS)
         }
       }
     });
+
+// ---------- Varreduras em todas as telas e abas (revisão) ----------
+const DO_NUMERO = ['', '/conexao', '/quem-responde', '/limites', '/horario', '/equipe', '/contatos'].map((aba) => `/cliente/whatsapp/numero/1${aba}`);
+const VER_COMO = ['/cliente/ia-avancada', ...DO_NUMERO];
+
+// Abre cada tela (e, dentro dela, cada aba) e roda a medida; devolve os achados com o endereço e a aba
+async function varrer(page: Page, medir: () => Promise<string[]>, largura = 1440, cenario: Partial<Cenario> = {}): Promise<string[]> {
+  const achados: string[] = [];
+  for (const caminho of [...TELAS, ...VER_COMO]) {
+    await abrir(page, caminho, largura, { ...cenario, ...(VER_COMO.includes(caminho) ? { verComo: true } : {}) });
+    await page.waitForTimeout(150);
+    const abas = caminho.startsWith('/cliente/whatsapp/numero') ? 0 : await page.locator('main [role="tab"]').count();
+    for (let i = 0; i < Math.max(abas, 1); i++) {
+      if (abas) {
+        await page.locator('main [role="tab"]').nth(i).click();
+        await page.waitForTimeout(100);
+      }
+      for (const a of await medir()) achados.push(`${caminho}${abas ? ` aba ${i}` : ''}: ${a}`);
+    }
+  }
+  return achados;
+}
+
+const descrever = `(e) => e.tagName.toLowerCase() + '.' + [...e.classList].join('.') + ' "' + (e.textContent ?? '').trim().replace(/\\s+/g, ' ').slice(0, 30) + '"'`;
+
+test('CAUXC2.4 varredura: nenhum cartão nem indicador dentro de cartão, e nenhuma sombra parada', async ({ page }) => {
+  test.setTimeout(120_000);
+  const achados = await varrer(page, () =>
+    page.evaluate((d) => {
+      const desc = eval(d) as (e: Element) => string;
+      return [...document.querySelectorAll<HTMLElement>('main :is(.otz-card, .otz-kpi)')]
+        .filter((e) => e.getBoundingClientRect().width > 1)
+        .filter((e) => {
+          const s = getComputedStyle(e);
+          return s.boxShadow !== 'none' || (!!e.parentElement?.closest('.otz-card') && (s.borderLeftWidth !== '0px' || s.borderRightWidth !== '0px'));
+        })
+        .map(desc);
+    }, descrever),
+  );
+  expect(achados).toEqual([]);
+});
+
+test('CAUXC2.3 varredura: nenhuma etiqueta com menos de 14 px', async ({ page }) => {
+  test.setTimeout(120_000);
+  const achados = await varrer(page, () =>
+    page.evaluate((d) => {
+      const desc = eval(d) as (e: Element) => string;
+      return [...document.querySelectorAll('main .otz-tag')].filter((e) => e.getBoundingClientRect().width > 1 && parseFloat(getComputedStyle(e).fontSize) < 14).map(desc);
+    }, descrever),
+  );
+  expect(achados).toEqual([]);
+});
+
+for (const tema of ['deu-retorno', 'deu-retorno-escuro'] as const)
+  test(`CAUXC2.6 varredura ${tema}: coral só na ação principal (uma por tela), no item do menu, nos links e na barra de uso do Plano`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const achados = await varrer(
+      page,
+      () =>
+        page.evaluate((d) => {
+          const desc = eval(d) as (e: Element) => string;
+          const CORAL = /rgb\((255, 90, 54|255, 112, 80|255, 130, 102|255, 122, 92|180, 50, 15|255, 233, 226)\)/;
+          const principais = new Set<string>();
+          const fora: string[] = [];
+          for (const e of document.querySelectorAll<HTMLElement>('body *')) {
+            const r = e.getBoundingClientRect();
+            const s = getComputedStyle(e);
+            if (r.width <= 1 || r.height <= 1 || s.visibility === 'hidden') continue;
+            const texto = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
+            const coral = CORAL.test(s.backgroundColor) || (texto && CORAL.test(s.color)) || (parseFloat(s.borderTopWidth) > 0 && CORAL.test(s.borderTopColor));
+            if (!coral || e.closest('a[href]:not(.otz-botao), .cliente-link, .cliente-item--ativo, .cliente-barra, [data-uso], .cliente-previa__acao, .cliente-cor__amostra, [data-tema-previa]')) continue;
+            const botao = e.closest<HTMLElement>('.otz-botao:not(.otz-botao--secundario, .otz-botao--perigo, .otz-botao--texto)');
+            if (botao) principais.add((botao.textContent ?? '').trim());
+            else fora.push(desc(e));
+          }
+          return principais.size > 1 ? [...fora, `mais de uma ação principal: ${[...principais].join(' | ')}`] : fora;
+        }, descrever),
+      1440,
+      { tema },
+    );
+    expect(achados).toEqual([]);
+  });
+
+test('CAUXC2.9 varredura: 16 px entre o título do cartão e o que vem depois', async ({ page }) => {
+  test.setTimeout(120_000);
+  const achados = await varrer(page, () =>
+    page.evaluate(() => {
+      const fora: string[] = [];
+      for (const t of document.querySelectorAll<HTMLElement>('main .otz-card > :is(h2, h3, .otz-secao__titulo, .otz-card__titulo, .otz-secao__cabecalho)')) {
+        if (t.closest('.otz-kpi') || t.getBoundingClientRect().height <= 1) continue;
+        let n = t.nextElementSibling as HTMLElement | null;
+        // O primeiro irmão que se vê (componentes sem caixa própria entram pelo primeiro filho)
+        while (n && getComputedStyle(n).display !== 'contents' && n.getBoundingClientRect().height <= 1) n = n.nextElementSibling as HTMLElement | null;
+        if (!n) continue;
+        const topos = [...(n.matches('fieldset') || n.getBoundingClientRect().height <= 1 ? n.querySelectorAll<HTMLElement>('*') : [n])]
+          .map((e) => e.getBoundingClientRect())
+          .filter((r) => r.width > 1 && r.height > 1)
+          .map((r) => r.top);
+        if (!topos.length) continue;
+        const vao = Math.round(Math.min(...topos) - t.getBoundingClientRect().bottom);
+        if (vao !== 16) fora.push(`${vao}px depois de "${(t.textContent ?? '').trim().slice(0, 30)}"`);
+      }
+      return fora;
+    }),
+  );
+  expect(achados).toEqual([]);
+});
+
+const vao = async (de: Locator, ate: Locator) => {
+  const [a, b] = [await caixa(de), await caixa(ate)];
+  return Math.round(b.y - (a.y + a.height));
+};
+
+test('CAUXC2.9: título e subtítulo juntos, com 8 px', async ({ page }) => {
+  for (const largura of [1440, 390])
+    for (const caminho of ['/cliente/esperando', '/cliente/equipe', '/cliente/indicadores', '/cliente/envio-em-massa', '/cliente/envio-em-massa/novo', '/cliente/envio-em-massa/1']) {
+      await abrir(page, caminho, largura);
+      expect(await vao(page.locator('main h1'), page.locator('main h1 + p')), `${caminho} ${largura}`).toBe(8);
+    }
+});
+
+test('CAUXC2.9: o erro não fica colado no título nem espremido ao lado do botão', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  simularApi(page, { painel: 'cliente', tema: 'deu-retorno' });
+  await page.route('**/api/cliente/agenda**', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"detail":"Não foi possível carregar a agenda agora"}' }));
+  await entrarComoSessao(page);
+  await page.goto('/admin/cliente/agenda');
+  const erro = page.locator('[data-erro="carga"]');
+  await expect(erro).toBeVisible();
+  expect(await vao(page.locator('main h1'), erro)).toBeGreaterThanOrEqual(16);
+  expect((await caixa(erro.locator('span'))).width).toBeGreaterThanOrEqual(250);
+});
+
+test('CAUXC2.9: em uma linha só o seletor de período no celular e "Copiar a configuração" no computador', async ({ page }) => {
+  const linhas = (alvo: Locator) =>
+    alvo.evaluate((e) => {
+      const r = document.createRange();
+      r.selectNodeContents(e);
+      return new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size;
+    });
+  await abrir(page, '/cliente/indicadores', 390);
+  for (const opcao of await page.locator('main .otz-segmentado__opcao').all()) expect(await linhas(opcao), await opcao.innerText()).toBe(1);
+  await abrir(page, '/cliente/configurar', 1440);
+  expect(await linhas(page.locator('[data-copiar-abrir]'))).toBe(1);
+});
+
+test('CAUXC2.7: número inválido no "Ver como" tem um só caminho de volta, o link do topo', async ({ page }) => {
+  await abrir(page, '/cliente/whatsapp/numero/abc', 1440, { verComo: true });
+  await expect(page.locator('main .otz-estado')).toBeVisible();
+  await expect(page.locator('main a[href="/admin/cliente/whatsapp"]')).toHaveCount(1);
+});
+
+test('CAUXC2.6: a opção escolhida dos dados de cobrança não usa a cor de ação', async ({ page }) => {
+  await abrir(page, '/cliente/conta');
+  await page.locator('app-conta-do-cliente').getByRole('button', { name: 'Completar' }).click();
+  const escolhida = page.locator('.dados-opcao--escolhida').first();
+  await expect(escolhida).toBeVisible();
+  expect(await estilo(escolhida, 'border-top-color')).toBe(await cor(page, '--otz-color-text-default'));
+  expect(await estilo(escolhida, 'background-color')).toBe(await cor(page, '--otz-color-bg-subtle'));
+});
+
+test('CAUXC2.5 relatório: o valor médio usa o campo único', async ({ page }) => {
+  await abrir(page, '/cliente/relatorios/1');
+  const campo = page.locator('[data-campo-valor-medio]');
+  expect(Math.round((await caixa(campo)).height)).toBe(48);
+  for (const p of ['border-radius', 'border-top-width', 'border-left-width']) expect(await estilo(campo, p), p).toBe(p === 'border-radius' ? '12px' : '1px');
+});
+
+test('CAUXC2.7: na impressão saem o "Voltar", o topo e o menu do casco', async ({ page }) => {
+  for (const largura of [1440, 390]) {
+    await abrir(page, '/cliente/relatorios/1', largura);
+    await page.emulateMedia({ media: 'print' });
+    for (const seletor of ['main a.cliente-voltar', '.cliente-topo', '.cliente-lateral', '.cliente-barra', '.relatorio-acoes'])
+      for (const alvo of await page.locator(seletor).all()) await expect(alvo, `${seletor} ${largura}`).toBeHidden();
+    await expect(page.locator('[data-folha]')).toBeVisible();
+    await page.emulateMedia({ media: 'screen' });
+  }
+});
