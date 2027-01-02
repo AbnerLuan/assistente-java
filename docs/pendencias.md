@@ -2241,3 +2241,4 @@ Spec: `docs/specs/e-convite-por-email.md`. Pedido do dono em 29/11; decisões pe
 - [x] 2027-01-02 · spec UXC1 · no celular a tabela do portal vira lista por CSS, com papéis ARIA; os componentes divididos com a equipe só mudam no portal · decisão da sessão
 - [x] 2027-01-02 · spec UXC1 · "Salvar" das abas de Configurar a agenda só ativa com alteração (a aba "IA e avisos" usa o mesmo botão); "Continuar" da ativação guiada não muda · decisão da sessão
 - [ ] 2027-01-02 · spec UXC1 · o projeto não tem axe: a acessibilidade foi conferida por papéis, foco e ids nos testes. Decidir se entra como dependência dos e2e
+- [ ] 2027-01-02 · spec UXC1 · para outro lote: `cliente/relatorios/relatorios.page.ts` (linhas 46 e 57) ainda usa `otz-entrada`, o mesmo campo sem borda do D5
