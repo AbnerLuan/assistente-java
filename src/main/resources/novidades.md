@@ -1,5 +1,11 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2027-01-02 — Agenda melhor no celular
+- Para: clientes
+- No celular, os horários aparecem logo no alto da tela da Agenda. O botão Marcar continua à vista.
+- Bloquear, Lista de espera, Faltas e Configurar ficam no botão Mais. Quem atende, período e cancelados ficam no botão Filtros, que mostra quantos estão em uso.
+- O que fazer: nada. No computador a tela continua igual.
+
 ## 2026-12-29 — Vídeos na Ajuda e mensagem ao passar para a equipe
 - Para: clientes
 - A Ajuda tem quatro vídeos curtos: conectar o WhatsApp, configurar a IA, assumir uma conversa e ler o Início, os Indicadores e os Relatórios.
