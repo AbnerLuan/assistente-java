@@ -116,7 +116,9 @@ public class LacoDosRecados implements SmartLifecycle {
 					encerrar(recado);
 					continue;
 				}
-				enviadas += enviarProximo(recado) ? 1 : 0;
+				if (enviarProximo(recado)) {
+					enviadas++;
+				}
 				if (repositorio.itens(recado.id()).stream().noneMatch(i -> "pendente".equals(i.estado()) || "enviando".equals(i.estado()))) {
 					encerrar(recado);
 				}

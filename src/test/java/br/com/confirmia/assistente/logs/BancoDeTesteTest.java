@@ -75,7 +75,7 @@ class BancoDeTesteTest extends TesteBase {
 		// V49 (AG6): as vagas que abrem horário
 		esperadas.add("agenda_vaga");
 		// V50 (AG7): os comandos do grupo e os telefones de aviso do dono
-		esperadas.addAll(java.util.List.of("agenda_comando", "agenda_aviso_telefone"));
+		esperadas.addAll(java.util.List.of("agenda_comando", "agenda_aviso_telefone", "agenda_recado", "agenda_recado_item"));
 		// V51 (X, lote 2): as etapas da ativação feitas pela equipe
 		esperadas.add("ativacao_etapa");
 		// V58 (spec Meta, Lote 1): credenciais, templates, status e custo do canal oficial
