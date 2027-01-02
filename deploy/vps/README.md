@@ -30,14 +30,14 @@ Host github-assistente-java
     IdentityFile ~/.ssh/id_ed25519_java
     IdentitiesOnly yes
 CFG
-cat ~/.ssh/id_ed25519_java.pub   # vai nas Deploy keys de AbnerLuan/assistente-java, sem escrita
+cat ~/.ssh/id_ed25519_java.pub   # vai nas Deploy keys de AbnerLuan/deuretorno-app, sem escrita
 ```
 
 ## 2. Clone
 
 ```bash
 sudo install -d -o deploy -g deploy /opt/assistente-java
-git clone git@github-assistente-java:AbnerLuan/assistente-java.git /opt/assistente-java
+git clone git@github-assistente-java:AbnerLuan/deuretorno-app.git /opt/assistente-java
 ```
 
 ## 3. `.env` do Java

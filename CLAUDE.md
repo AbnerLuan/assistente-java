@@ -33,7 +33,8 @@ andamento em `docs/reestruturacao/progresso.md`. Depois dela vem a fundação mu
   o Spring registra divergirem do arquivo; os testes de contrato de cada módulo conferem parâmetros, corpos e status.
   Rotas que só imitam o FastAPI estão marcadas com `x-compat`. `integracao-openapi.json` é o contrato com a Central
   (dono: a Central).
-- Remoto privado `AbnerLuan/assistente-java`. Merge na `main` = deploy dos dois perfis (`publicar` com prova da
+- Remoto público `AbnerLuan/deuretorno-app` (até 2027-01-02, `assistente-java`; a imagem no GHCR e a pasta
+  da VPS mantêm o nome antigo). Merge na `main` = deploy dos dois perfis (`publicar` com prova da
   imagem, depois `deploy` na VPS); merge só de docs e testes não publica (`scripts/ci_afeta_producao.py`). A esteira
   roda nos runners do PC do dono quando a variável `RUNNER_LINUX` está definida (`deploy/runner/`).
 - Deploy na VPS (`deploy/vps/`): um caminho só, `atualizar-java.sh <sha>` baixa a imagem, sobe e confere a saúde; a volta é o
