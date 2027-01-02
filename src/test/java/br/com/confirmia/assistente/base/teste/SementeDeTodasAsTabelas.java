@@ -167,6 +167,13 @@ public final class SementeDeTodasAsTabelas {
 		modelo("agenda_aviso_do_dia", true,
 				a -> "INSERT INTO agenda_aviso_do_dia (numero_id, dia, tipo, enviado_em) VALUES (" + a.pai() + ", date '2026-12-10' + " + a.v()
 						+ ", 'teto', now())");
+		// V59 (AGD): a proposta de recado e o item dela (o compromisso e a conversa de mesmo n; o v desloca o compromisso pela chave única)
+		modelo("agenda_recado", true,
+				a -> "INSERT INTO agenda_recado (id, numero_id, canal_jid, tipo, criado_em, expira_em) VALUES (" + a.id() + ", " + a.pai()
+						+ ", 'j-" + a.sufixo() + "', 'recado', now(), now())");
+		modelo("agenda_recado_item", true,
+				a -> "INSERT INTO agenda_recado_item (recado_id, compromisso_id, conversa_id, inicio) VALUES (" + a.pai() + ", " + a.pai() + ", " + a.pai()
+						+ ", now())");
 		// V49 (AG6): a fila de horários que abriram (o período desloca pelo v)
 		modelo("agenda_vaga", true,
 				a -> "INSERT INTO agenda_vaga (agenda_id, recurso_ids, periodo, motivo, criada_em) VALUES (" + a.pai()
@@ -207,7 +214,7 @@ public final class SementeDeTodasAsTabelas {
 			"identidade_do_usuario", "memoria_numero", "memoria_contato", "memoria_fato", "conversa_leitura", "agenda", "agenda_numero", "agenda_recurso",
 			"agenda_servico", "agenda_servico_recurso", "agenda_compromisso", "agenda_ocupacao", "agenda_bloqueio", "agenda_evento", "agenda_espera",
 			"agenda_envio", "agenda_envio_numero", "agenda_aviso_do_dia", "agenda_vaga", "agenda_comando", "agenda_aviso_telefone", "ativacao_etapa",
-			"numero_meta", "meta_template_estado", "meta_status_mensagem", "meta_custo_diario");
+			"numero_meta", "meta_template_estado", "meta_status_mensagem", "meta_custo_diario", "agenda_recado", "agenda_recado_item");
 
 	/** As tabelas que existem até a V10 (todas menos as da V13 em diante). */
 	public static List<String> tabelasAteAV10() {
