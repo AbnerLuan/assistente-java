@@ -52,6 +52,9 @@ const ABAS: { aba: AbaNumero; rotulo: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './numero.page.css',
   template: `
+    @if (!naInstalacao) {
+      <a class="cliente-voltar" [routerLink]="listaDosNumeros"><i class="pi pi-arrow-left" aria-hidden="true"></i>Todos os números</a>
+    }
     <header class="otz-cabecalho-pagina">
       <div class="numero__titulos">
         <h1 class="otz-cabecalho-pagina__titulo numero__titulo" id="numero-titulo" tabindex="-1">
@@ -72,9 +75,11 @@ const ABAS: { aba: AbaNumero; rotulo: string }[] = [
             </select>
           </div>
         }
-        <a class="otz-botao otz-botao--secundario" [routerLink]="listaDosNumeros">
-          <i class="pi pi-arrow-left" aria-hidden="true"></i>Todos os números
-        </a>
+        @if (naInstalacao) {
+          <a class="otz-botao otz-botao--secundario" [routerLink]="listaDosNumeros">
+            <i class="pi pi-arrow-left" aria-hidden="true"></i>Todos os números
+          </a>
+        }
       </div>
     </header>
 
@@ -85,9 +90,12 @@ const ABAS: { aba: AbaNumero; rotulo: string }[] = [
           <p class="otz-estado__titulo">Não conseguimos carregar o número</p>
           <p class="otz-estado__texto">{{ ctx.erro() }}</p>
           @if (ctx.idInvalido()) {
-            <a class="otz-botao otz-botao--secundario" [routerLink]="listaDosNumeros">
-              <i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar à lista
-            </a>
+            <!-- No portal o link "Todos os números", no topo, já é o caminho de volta -->
+            @if (naInstalacao) {
+              <a class="otz-botao otz-botao--secundario" [routerLink]="listaDosNumeros">
+                <i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar à lista
+              </a>
+            }
           } @else {
             <button class="otz-botao otz-botao--secundario" type="button" (click)="ctx.carregar()">Tentar de novo</button>
           }

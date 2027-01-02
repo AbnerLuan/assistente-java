@@ -27,12 +27,8 @@ export function percentual(taxa: number): string {
     @if (naoEncontrada()) {
       <app-nao-encontrada-page />
     } @else {
-      <div class="agenda-topo">
-        <h1 class="otz-cabecalho-pagina__titulo">Faltas</h1>
-        <div class="cliente-acoes">
-          <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/agenda" data-voltar>Voltar à agenda</a>
-        </div>
-      </div>
+      <a class="cliente-voltar" routerLink="/cliente/agenda" data-voltar><i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar à agenda</a>
+      <h1 class="otz-cabecalho-pagina__titulo">Faltas</h1>
 
       <div class="cal-visoes agenda-periodos" role="group" aria-label="Período" data-periodos>
         @for (a of atalhos; track a.valor) {

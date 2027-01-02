@@ -10,7 +10,7 @@ import {
   untracked,
 } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { Location } from '@angular/common';
+import { DOCUMENT, Location } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, interval, map, startWith } from 'rxjs';
 import { AguardandoService } from '../atendimento/aguardando.service';
@@ -26,6 +26,9 @@ import { DadosCadastraisService } from './dados-cadastrais.service';
 import { EmpresaService } from '../core/empresa.service';
 import { TEMA_PADRAO, TemaService, temaValido } from './tema.service';
 import { UsoService } from './uso.service';
+
+// Spec UXC2: o atributo no <html> que liga o padrão visual do portal (alcança também os diálogos); sai junto com o casco
+export const ATRIBUTO_DO_PORTAL = 'data-portal';
 
 // Spec P, D10 (W3, item 6): abaixo de 720 px a barra fica embaixo (Início, Conversas, Esperando você e Mais); a partir dela, menu lateral com os mesmos
 // itens. Era 1024 px; o menu lateral (15 rem) já deixa ~450 px de conteúdo em 720 px. O `cliente.css` repete este valor.
@@ -275,7 +278,7 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
         <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
         <span>{{ textoDaFaixa() }}</span>
         @if (painelService.temNoMenu('whatsapp')) {
-          <a class="otz-botao cliente-faixa__acao" routerLink="/cliente/whatsapp" data-reconectar
+          <a class="otz-botao otz-botao--secundario cliente-faixa__acao" routerLink="/cliente/whatsapp" data-reconectar
             >Reconectar</a
           >
         }
@@ -293,7 +296,7 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
         <span>{{ f.texto }}</span>
         @if (f.pagar) {
           <a
-            class="otz-botao cliente-faixa__acao"
+            class="otz-botao otz-botao--secundario cliente-faixa__acao"
             [href]="f.pagar"
             target="_blank"
             rel="noopener noreferrer"
@@ -311,7 +314,7 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
       >
         <i class="pi pi-info-circle" aria-hidden="true"></i>
         <span>{{ u.texto }}</span>
-        <a class="otz-botao cliente-faixa__acao" routerLink="/cliente/plano" data-ver-uso
+        <a class="otz-botao otz-botao--secundario cliente-faixa__acao" routerLink="/cliente/plano" data-ver-uso
           >Ver o uso</a
         >
       </div>
@@ -364,14 +367,14 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
       <main #principal class="cliente-conteudo" id="conteudo-principal" tabindex="-1">
         @if (auth.acessoEncerrado()) {
           <section class="cliente-encerrado" aria-labelledby="cliente-encerrado-titulo" data-acesso-encerrado>
+            <a class="cliente-voltar" [href]="enderecoDaFicha()" data-voltar-a-ficha (click)="$event.preventDefault(); voltarAFicha()">
+              <i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar à ficha do cliente
+            </a>
             <i class="pi pi-lock cliente-encerrado__icone" aria-hidden="true"></i>
             <h1 class="cliente-encerrado__titulo" id="cliente-encerrado-titulo">Acesso encerrado</h1>
             <p class="cliente-encerrado__texto">
               O acesso da equipe a este cliente terminou. Para ver o cliente de novo, abra o "Ver como" pela ficha dele.
             </p>
-            <button type="button" class="otz-botao" data-voltar-a-ficha (click)="voltarAFicha()">
-              Voltar à ficha do cliente
-            </button>
           </section>
         } @else {
           <router-outlet />
@@ -478,6 +481,7 @@ export class ShellDoCliente {
   protected readonly identidade = inject(IdentidadeService);
   private readonly uso = inject(UsoService);
   private readonly tema = inject(TemaService);
+  private readonly documento = inject(DOCUMENT);
   private readonly router = inject(Router);
   private readonly raiz = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
@@ -585,6 +589,8 @@ export class ShellDoCliente {
   });
 
   constructor() {
+    // Antes da primeira pintura do casco: a fonte antiga não chega a aparecer
+    this.documento.documentElement.setAttribute(ATRIBUTO_DO_PORTAL, '');
     // Spec U5, U2: trocar de página abre no topo; voltar do navegador restaura a posição
     // Só as abas do número no "ver como" ficam de fora; /cliente/conversas e /cliente/conversas/:id são telas separadas e a conversa abre no topo
     rolarAoNavegar(() => this.raiz.nativeElement.querySelector<HTMLElement>('main.cliente-conteudo'), { ignorar: naMesmaBaseDeListaEDetalhe });
@@ -611,6 +617,7 @@ export class ShellDoCliente {
       this.uso.limpar();
       this.identidade.soltar();
       this.tema.limpar();
+      this.documento.documentElement.removeAttribute(ATRIBUTO_DO_PORTAL);
     });
   }
 
@@ -642,9 +649,14 @@ export class ShellDoCliente {
 
   // U6: "Voltar à ficha do cliente" na tela de encerrado: esquece o que a aba guardava do acesso e leva esta aba à ficha (recarrega o painel da equipe, que usa a sessão dela na localStorage)
   protected voltarAFicha(): void {
-    const id = this.auth.clienteDoAcesso();
+    const endereco = this.enderecoDaFicha();
     this.auth.esquecerAcesso();
-    this.navegarParaFora(this.local.prepareExternalUrl(id ? '/equipe/clientes/' + id : '/equipe/clientes'));
+    this.navegarParaFora(endereco);
+  }
+
+  protected enderecoDaFicha(): string {
+    const id = this.auth.clienteDoAcesso();
+    return this.local.prepareExternalUrl(id ? '/equipe/clientes/' + id : '/equipe/clientes');
   }
 
   // O shell já relê os números a cada 15 s (só para quem tem Meu WhatsApp no menu) para a faixa "desconectado" aparecer e sumir sozinha

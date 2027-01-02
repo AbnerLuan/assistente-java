@@ -1,0 +1,35 @@
+/* Spec UXC2: os tokens do portal do cliente. O atributo data-portal é ligado no <html> pelo casco do cliente (shell-do-cliente) e retirado na saída; login, cadastro e painel adm
+   não o têm. Como dr/tokens.css, é onde moram os valores (fora do lint:css de propósito); as regras ficam em app/cliente/portal.css. A cópia em styles/otz/ não é tocada.
+   Os --otz-typography-* chegam prontos da raiz: trocar só a família não mudaria nada, por isso os dois são redefinidos aqui. */
+:root[data-portal] {
+  --font-sans: var(--dr-fonte-texto);
+  --otz-font-family-display: var(--dr-fonte-titulo);
+  --otz-font-family-body: var(--dr-fonte-texto);
+  --otz-font-size-lg: var(--dr-tx-18);
+  --otz-typography-page-title: var(--dr-peso-negrito) var(--dr-tx-28) / var(--dr-lh-36) var(--otz-font-family-display);
+  --otz-typography-section-title: var(--dr-peso-negrito) var(--dr-tx-18) / var(--dr-lh-28) var(--otz-font-family-display);
+  --otz-typography-body: var(--dr-peso-normal) var(--dr-tx-16) / var(--dr-lh-24) var(--otz-font-family-body);
+  --otz-typography-dense: var(--dr-peso-normal) var(--dr-tx-14) / var(--dr-lh-22) var(--otz-font-family-body);
+  --otz-typography-caption: var(--dr-peso-normal) var(--dr-tx-14) / var(--dr-lh-20) var(--otz-font-family-body);
+  --otz-typography-label: var(--dr-peso-negrito) var(--dr-tx-14) / var(--dr-lh-22) var(--otz-font-family-body);
+  --otz-typography-table-header: var(--dr-peso-negrito) var(--dr-tx-14) / var(--dr-lh-22) var(--otz-font-family-display);
+  --otz-typography-kpi-value: var(--dr-peso-negrito) var(--dr-tx-28) / var(--dr-lh-36) var(--otz-font-family-display);
+  /* Cartão sem sombra: quem flutua (menu, diálogo, barra) usa --otz-shadow-overlay, que continua */
+  --otz-shadow-card: none;
+  /* O que está ligado (filtro, período, visão) fica em petróleo: o coral é da ação principal e do item atual do menu */
+  --portal-ligado-fundo: var(--otz-color-text-default);
+  --portal-ligado-texto: var(--otz-color-bg-surface);
+  --otz-tabs-text-active: var(--otz-color-text-default);
+  --otz-tabs-indicator: var(--otz-color-text-default);
+  --otz-chip-filtro-bg-active: var(--portal-ligado-fundo);
+  --otz-chip-filtro-text-active: var(--portal-ligado-texto);
+  --otz-chip-filtro-border-color-active: var(--portal-ligado-fundo);
+}
+
+/* No celular (o corte do portal) tudo o que usa a altura de controle do design system passa de 40 para 48 px */
+@media (max-width: 44.999rem) {
+  :root[data-portal] {
+    --otz-control-height: var(--otz-control-height-lg);
+    --otz-chip-filtro-height: var(--dr-lh-44);
+  }
+}

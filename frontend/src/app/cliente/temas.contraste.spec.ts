@@ -126,6 +126,9 @@ const PARES: [string, string, string, number][] = [
   ['borda ativa em superfície', '--otz-color-border-active', '--otz-color-bg-surface', 3],
   ['anel de foco em fundo', '--otz-color-focus-ring', '--otz-color-bg-app', 3],
   ['anel de foco em superfície', '--otz-color-focus-ring', '--otz-color-bg-surface', 3],
+  // Spec UXC2: o que está ligado no portal (filtro, período, visão) é a cor do texto com o texto na cor da superfície; o destrutivo fora do diálogo é texto de perigo no contorno
+  ['ligado no portal', '--otz-color-bg-surface', '--otz-color-text-default', 4.5],
+  ['destrutivo de contorno em hover', '--otz-color-feedback-error-text', '--otz-color-feedback-error-bg', 4.5],
 ];
 
 describe('CAT.11: contraste WCAG dos pares principais de cada tema', () => {

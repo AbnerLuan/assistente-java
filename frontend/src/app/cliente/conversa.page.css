@@ -202,11 +202,6 @@
     flex: 1 1 auto;
   }
 
-  .conversa-chat__topo > .conversa-chat__voltar-link {
-    flex: 0 0 auto;
-  }
-
-  .conversa-chat__voltar,
   .conversa-chat__rotulo-mais,
   .conversa-chat__rotulo-longo {
     display: none;

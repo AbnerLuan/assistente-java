@@ -43,7 +43,7 @@ export function dataLegivel(texto: string): string {
         <label class="otz-campo">
           <span class="otz-campo__rotulo">De</span>
           <input
-            class="otz-entrada cliente-alvo"
+            class="otz-campo__controle cliente-alvo"
             type="date"
             name="desde"
             [value]="desde()"
@@ -54,7 +54,7 @@ export function dataLegivel(texto: string): string {
         <label class="otz-campo">
           <span class="otz-campo__rotulo">Até</span>
           <input
-            class="otz-entrada cliente-alvo"
+            class="otz-campo__controle cliente-alvo"
             type="date"
             name="ate"
             [value]="ate()"

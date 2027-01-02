@@ -61,13 +61,11 @@ const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
     }
   `,
   template: `
+    <a class="cliente-voltar" routerLink="/cliente"><i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar ao início</a>
     <header class="otz-cabecalho-pagina">
       <div>
         <h1 class="otz-cabecalho-pagina__titulo" data-titulo>Indicadores</h1>
         <p class="otz-cabecalho-pagina__subtitulo">Como o seu atendimento está indo no período escolhido.</p>
-      </div>
-      <div class="otz-cabecalho-pagina__acoes">
-        <a class="otz-botao otz-botao--secundario" routerLink="/cliente">Voltar ao início</a>
       </div>
     </header>
 
