@@ -1,6 +1,8 @@
 /* ---- W3: conversa aberta (Mais opções e "O que aconteceu" recolhido) ---- */
+/* O botão fica sempre no fim da linha em que cair (também quando os botões do topo quebram), para o menu, alinhado à direita dele, caber na área do conteúdo */
 .cliente-mais-opcoes {
   position: relative;
+  margin-left: auto;
 }
 
 .cliente-mais-opcoes__menu {

@@ -11,7 +11,7 @@ Corrigir sete defeitos de tela e de acessibilidade do portal do cliente achados 
 - Em Equipe, o botão "Convidar pessoa" só existe com o painel fechado: perde o `aria-controls` (sessão, 2027-01-02).
 
 ## Escopo
-- D1 menu "Mais opções" da conversa alinhado à direita do botão também no computador.
+- D1 menu "Mais opções" da conversa alinhado à direita do botão também no computador, com o botão sempre no fim da linha dele.
 - D2 e D3 lista no celular: Lista de espera, Envio em massa (lista, novo e detalhe), Faltas, Números ignorados e Indicadores. O mapa de horas continua rolando, com foco por teclado, nome e aviso.
 - D4 "Personalizado" dentro do botão nas Faltas.
 - D5 campo "Apelido do número" com borda.
@@ -28,7 +28,7 @@ Corrigir sete defeitos de tela e de acessibilidade do portal do cliente achados 
 - Sem mudança de API, banco ou dependência.
 
 ## Critérios de aceite
-- **CAUXC1.1** Dada uma conversa em 1440x900 ou 390x844, quando "Mais opções" abre, então o menu fica inteiro dentro da tela.
+- **CAUXC1.1** Dada uma conversa em 390, 720, 768, 1100 ou 1440 px, quando "Mais opções" abre (com o botão na primeira linha ou quebrado para a seguinte), então o menu fica inteiro dentro da área do conteúdo, alinhado à direita do botão e sem nada por cima.
 - **CAUXC1.2** Dada a Lista de espera em 390 px, então cada entrada é um item com rótulos e "Tirar da lista" à vista, sem rolagem horizontal; em 1440 px continua tabela.
 - **CAUXC1.3** O mesmo para Envio em massa, Faltas, Números ignorados e Indicadores; tabela, cabeçalhos e células continuam na árvore de acessibilidade.
 - **CAUXC1.4** Em 360, 390 e 1440 px, o texto de cada botão de período das Faltas cabe no botão.
