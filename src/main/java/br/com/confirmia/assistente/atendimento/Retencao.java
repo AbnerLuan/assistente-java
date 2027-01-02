@@ -134,6 +134,18 @@ public class Retencao {
 			if (proximosPassos > 0) {
 				log.info("Atendimento: {} resumo(s) de próximo passo expurgado(s)", proximosPassos);
 			}
+			// Spec AGD (DAGD.12): a proposta vencida perde o texto; o registro do recado (ids e estado) sai com o prazo dos pedidos
+			jdbc.sql("UPDATE agenda_recado SET estado = 'vencida', texto = NULL, pedida_por = NULL, concluido_em = ? WHERE estado = 'aberta' AND expira_em < ?")
+					.params(momento.atZone(relogio.getZone()).toOffsetDateTime(), momento.atZone(relogio.getZone()).toOffsetDateTime()).update();
+			// O envio que passou do prazo é encerrado aqui também (cliente suspenso ou laço parado): o texto sai e nada mais é enviado
+			var limiteDoEnvio = momento.atZone(relogio.getZone()).toOffsetDateTime().minus(RecadoNoCanal.PRAZO_DO_ENVIO);
+			jdbc.sql("UPDATE agenda_recado_item SET estado = CASE WHEN estado = 'enviando' THEN 'incerta' ELSE 'pulada' END, "
+					+ "motivo = CASE WHEN estado = 'pendente' THEN 'passou do prazo de envio' ELSE motivo END WHERE estado IN ('pendente', 'enviando') "
+					+ "AND recado_id IN (SELECT id FROM agenda_recado WHERE estado = 'enviando' AND confirmado_em <= ?)").params(limiteDoEnvio).update();
+			jdbc.sql("UPDATE agenda_recado SET estado = 'concluida', texto = NULL, concluido_em = ? WHERE estado = 'enviando' AND confirmado_em <= ?")
+					.params(momento.atZone(relogio.getZone()).toOffsetDateTime(), limiteDoEnvio).update();
+			jdbc.sql("DELETE FROM agenda_recado WHERE estado <> 'enviando' AND criado_em < ?")
+					.param(momento.minusDays(pedidosDias).atZone(relogio.getZone()).toOffsetDateTime()).update();
 			// Spec AG1 (D14): a agenda tem o prazo próprio e as contagens dela vão a log; o conjunto de chaves deste mapa é contrato
 			agenda.expurgar(momento.atZone(relogio.getZone()).toInstant());
 			var contagens = new LinkedHashMap<String, Long>();
@@ -270,6 +282,17 @@ public class Retencao {
 						.params(supressao.valorParaGravar(ContextoDoCliente.exigir().valor(), jid), numeroId, jid).update();
 				jdbc.sql("DELETE FROM contato_sem_retomada WHERE numero_id = ? AND jid = ?").params(numeroId, jid).update();
 			}
+			// Spec AGD: o telefone de quem comandou a agenda pelo privado sai dos registros dela, com ou sem conversa e com ou sem o nono dígito. O comando fica (sem o
+			// telefone): é ele que impede a mesma mensagem de rodar de novo. O recado do canal sai com os itens
+			jdbc.sql(
+					"UPDATE agenda_comando SET grupo_jid = ?, pergunta_wa_msg_id = NULL, concluido_em = coalesce(concluido_em, criado_em) WHERE numero_id = ? AND "
+							+ ContatosIgnorados.chaveSql("grupo_jid") + " = " + ContatosIgnorados.chaveSql("?::text"))
+					.params(JID_APAGADO, numeroId, jid).update();
+			jdbc.sql("DELETE FROM agenda_recado WHERE numero_id = ? AND " + ContatosIgnorados.chaveSql("canal_jid") + " = "
+					+ ContatosIgnorados.chaveSql("?::text"))
+					.params(numeroId, jid).update();
+			jdbc.sql("UPDATE agenda_recado SET pedida_por = NULL WHERE numero_id = ? AND " + ContatosIgnorados.chaveSql("pedida_por") + " = "
+					+ ContatosIgnorados.chaveSql("?::text")).params(numeroId, jid).update();
 			Long conversaId = jdbc.sql("SELECT id FROM conversa WHERE numero_id = ? AND jid = ?").params(numeroId, jid)
 					.query(Long.class).optional().orElse(null);
 			// Spec AG1 (D14, DA19): os compromissos da conversa e os sem conversa com o telefone do titular perdem nome, telefone e observação; horário e situação ficam (indicadores)

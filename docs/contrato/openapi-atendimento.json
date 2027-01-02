@@ -19728,7 +19728,7 @@
   },
   "/api/cliente/agenda/avisos": {
    "get": {
-    "description": "Os avisos ligados, a hora do resumo da manhã e os telefones do dono (spec AG7, DG7.10).",
+    "description": "Os avisos ligados, a hora do resumo da manhã, os telefones do dono (com opera: pode comandar a agenda) e grupo_sem_prefixo (spec AG7, DG7.10; AGD).",
     "operationId": "ver_avisos_da_agenda_api_cliente_agenda_avisos_get",
     "parameters": [
      {
@@ -19913,6 +19913,70 @@
      }
     },
     "summary": "Remover Telefone Do Dono"
+   },
+   "put": {
+    "description": "Dá ou tira o poder de comandar a agenda pelo privado (spec AGD). Corpo {\"opera\": bool}. 404 se não existe.",
+    "operationId": "permitir_comando_do_telefone_api_cliente_agenda_avisos_telefones__id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Permitir Comando Do Telefone"
    }
   },
   "/api/cliente/agenda/numeros/{numero_id}/grupo": {

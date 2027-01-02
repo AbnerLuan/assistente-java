@@ -630,10 +630,13 @@ public class RepositorioDaAgenda {
 	}
 
 	public int mensagensAoContatoDesde(long numeroId, Instant desde) {
+		// O recado e o aviso do agente (spec AGD) contam no mesmo teto: são mensagem ativa ao contato
 		return jdbc.sql(
-				"SELECT count(*) FROM agenda_envio WHERE numero_id = ? AND reservada_em >= ? AND estado IN ('reservada', 'enviada', 'incerta') "
-						+ "AND tipo IN ('confirmacao', 'lembrete', 'oferta_da_espera', 'aprovado', 'expirado')")
-				.params(numeroId, ts(desde)).query(Integer.class).single();
+				"SELECT (SELECT count(*) FROM agenda_envio WHERE numero_id = ? AND reservada_em >= ? AND estado IN ('reservada', 'enviada', 'incerta') "
+						+ "AND tipo IN ('confirmacao', 'lembrete', 'oferta_da_espera', 'aprovado', 'expirado')) "
+						+ "+ (SELECT count(DISTINCT (i.recado_id, i.conversa_id)) FROM agenda_recado_item i JOIN conversa c ON c.id = i.conversa_id "
+						+ "WHERE c.numero_id = ? AND i.reservada_em >= ? AND i.estado IN ('enviando', 'enviada', 'incerta'))")
+				.params(numeroId, ts(desde), numeroId, ts(desde)).query(Integer.class).single();
 	}
 
 	/** O evento {@code criado} da marcação da conversa com a chave dada, se foi gravado a partir de {@code desde}. */

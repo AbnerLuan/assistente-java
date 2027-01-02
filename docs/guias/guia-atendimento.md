@@ -170,6 +170,17 @@ O atendente pode mandar comandos para o próprio número, na conversa consigo me
 
 O telefone pode ir com ou sem o 55, com espaços, traços ou parênteses. Um contato bloqueado no painel não muda por comando: desbloqueie antes. Qualquer outra coisa começada por `#` recebe a lista dos comandos.
 
+## Agenda pelo WhatsApp
+
+Quem cuida da agenda pode consultá-la e alterá-la pelo WhatsApp, por texto ou áudio (até 2 minutos). Configure em Agenda, Configurar, aba IA e avisos, em "A equipe pelo WhatsApp".
+
+- **Conversa privada:** cadastre o telefone em "Telefones do dono" e marque "Pode comandar a agenda". Esse telefone escreve direto ao número do negócio. Cadastrar o telefone só para receber avisos não dá esse poder, e o número cadastrado não é atendido como cliente.
+- **Grupo:** escolha o grupo da equipe. A mensagem começa com "agenda", a menos que você marque "No grupo, não precisa começar com agenda". Todas as pessoas do grupo comandam a agenda: deixe nele só quem é de confiança.
+- **O que pedir:** "como está quinta?", "passa a Ana para sexta às 10h", "avisa quem tem horário amanhã que vamos abrir às 10h".
+- **Nada vai ao cliente sem confirmação.** Antes de avisar alguém, o sistema mostra o texto, quem recebe e quem fica de fora, e espera um "sim" (vale por 30 minutos). No grupo, o "sim" sozinho vale de quem pediu; outra pessoa responde citando a mensagem ou escreve "agenda sim". Se depois da proposta o sistema mandou outra mensagem, responda citando a proposta (no privado, também vale "enviar recado").
+- As mensagens saem uma a uma, com poucos segundos entre elas, das 08:00 às 20:00 e dentro do limite diário do número. Quem já está no horário marcado não recebe, e o que não sair em 60 minutos não sai mais. No fim chega o resumo de quem recebeu e quem não recebeu.
+- Recado não pode levar assunto de saúde nem outro dado sensível.
+
 ## Número de comandos (tarefas)
 
 Com o gateway da empresa, um número pode receber pedidos de tarefa dos colaboradores: o colaborador manda ao número, em texto ou áudio, algo como "adiciona na minha lista ligar para o fornecedor até sexta às 15h", e a IA da empresa cria a tarefa e responde a confirmação ali mesmo.

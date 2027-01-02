@@ -19,12 +19,12 @@ public interface AvisosDaAgenda {
 	int MAXIMO_DE_TELEFONES = 3;
 	String RESUMO_HORA_PADRAO = "07:30";
 
-	/** Um telefone do dono (só dígitos, 8 a 20). */
-	record Telefone(long id, String telefone) {
+	/** Um telefone do dono (só dígitos, 8 a 20). {@code opera}: pode comandar a agenda pelo privado (spec AGD). */
+	record Telefone(long id, String telefone, boolean opera) {
 	}
 
 	/** O que a tela edita. */
-	record Visao(Map<String, Boolean> avisos, String resumoHora, List<Telefone> telefones) {
+	record Visao(Map<String, Boolean> avisos, String resumoHora, List<Telefone> telefones, boolean grupoSemPrefixo) {
 	}
 
 	Visao ver();
@@ -42,6 +42,14 @@ public interface AvisosDaAgenda {
 
 	/** Cadastra (só dígitos, já normalizados). {@code limite_de_telefones} no quarto; {@code telefone_repetido} se já está. */
 	Telefone adicionarTelefone(String telefone, @Nullable Long usuarioId);
+
+	/** Toda mensagem de texto ou áudio do grupo da equipe é para o agente (spec AGD, DAGD.3)? Sem agenda, falso. */
+	boolean grupoSemPrefixo();
+
+	void definirGrupoSemPrefixo(boolean semPrefixo);
+
+	/** Dá ou tira o poder de comandar a agenda; falso se o id não é da agenda do cliente. */
+	boolean definirOpera(long id, boolean opera);
 
 	/** Remove; vazio se o id não é da agenda do cliente. */
 	Optional<Telefone> removerTelefone(long id);

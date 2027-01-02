@@ -560,6 +560,9 @@
   "POST /api/cliente/agenda/avisos/telefones": {
    "classe": "escrita"
   },
+  "PUT /api/cliente/agenda/avisos/telefones/{id}": {
+   "classe": "por_id"
+  },
   "DELETE /api/cliente/agenda/avisos/telefones/{id}": {
    "classe": "por_id"
   },
