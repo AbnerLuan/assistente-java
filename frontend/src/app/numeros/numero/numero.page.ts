@@ -90,9 +90,12 @@ const ABAS: { aba: AbaNumero; rotulo: string }[] = [
           <p class="otz-estado__titulo">Não conseguimos carregar o número</p>
           <p class="otz-estado__texto">{{ ctx.erro() }}</p>
           @if (ctx.idInvalido()) {
-            <a class="otz-botao otz-botao--secundario" [routerLink]="listaDosNumeros">
-              <i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar à lista
-            </a>
+            <!-- No portal o link "Todos os números", no topo, já é o caminho de volta -->
+            @if (naInstalacao) {
+              <a class="otz-botao otz-botao--secundario" [routerLink]="listaDosNumeros">
+                <i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar à lista
+              </a>
+            }
           } @else {
             <button class="otz-botao otz-botao--secundario" type="button" (click)="ctx.carregar()">Tentar de novo</button>
           }

@@ -110,7 +110,7 @@ const ROTULOS_DOS_AJUSTES: Record<string, string> = {
             <div class="otz-secao__acoes">
               <button
                 type="button"
-                class="otz-botao"
+                class="otz-botao otz-botao--secundario"
                 data-aplicar
                 [disabled]="ocupado()"
                 (click)="aplicar()"

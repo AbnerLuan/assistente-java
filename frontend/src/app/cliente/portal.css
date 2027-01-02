@@ -39,6 +39,25 @@
   border-style: none;
 }
 
+/* Dentro de um cartão, o bloco é só um trecho separado por uma linha; o indicador, só o texto */
+:root[data-portal] main .otz-card .otz-card {
+  padding: var(--otz-space-md) var(--otz-space-none) var(--otz-space-none);
+  border-width: var(--otz-border-width-thin) var(--otz-space-none) var(--otz-space-none);
+  border-radius: var(--otz-radius-none);
+}
+
+:root[data-portal] main .otz-card .otz-kpi {
+  padding: var(--otz-space-none);
+  border-style: none;
+  box-shadow: none;
+}
+
+/* Etiqueta: nada abaixo de 14 px (spec W) */
+:root[data-portal] .otz-tag--pequena {
+  font-size: var(--otz-font-size-sm);
+  line-height: var(--otz-font-line-height-sm);
+}
+
 /* ---------- Campos (P4): a mesma caixa em todo o portal (a de cliente.css) ---------- */
 :root[data-portal] :is(input.otz-campo__controle, select.otz-campo__controle, textarea.otz-campo__controle) {
   box-sizing: border-box;
@@ -142,6 +161,16 @@
   background: var(--otz-color-chart-1);
 }
 
+/* A opção escolhida dos dados de cobrança e a resposta "a IA responde" do "Ver como" também não são ação principal */
+:root[data-portal] .dados-opcao--escolhida {
+  border-color: var(--portal-ligado-fundo);
+  background-color: var(--otz-color-bg-subtle);
+}
+
+:root[data-portal] .numero__motivo--sim {
+  color: var(--otz-color-text-default);
+}
+
 /* ---------- Voltar (P6): link com seta, acima do título ---------- */
 :root[data-portal] :is(.cliente-voltar, [data-voltar-portal]) {
   display: inline-flex;
@@ -219,6 +248,62 @@
   gap: var(--otz-space-xl);
 }
 
+/* Do título do cartão ao que vem depois: sempre 16 px */
+:root[data-portal] main .otz-card:not(.otz-kpi) > :is(h2, h3, .otz-secao__titulo, .otz-card__titulo, .otz-secao__cabecalho):not(:last-child) {
+  margin-block-end: var(--otz-space-md);
+}
+
+/* Estes dois cartões já têm espaço entre os filhos (8 e 12 px): a margem só completa os 16 */
+:root[data-portal] main .otz-card.cliente-caixa:not(.otz-kpi) > h2:not(:last-child) {
+  margin-block-end: var(--otz-space-xs);
+}
+
+:root[data-portal] main .otz-card[data-primeiros-passos] > .otz-secao__cabecalho:not(:last-child) {
+  margin-block-end: var(--otz-space-2xs);
+}
+
+/* Título e subtítulo juntos: 8 px */
+:root[data-portal] main .otz-cabecalho-pagina h1 + p {
+  margin-top: var(--otz-space-xs);
+}
+
+:root[data-portal] main.cliente-conteudo > * > h1 + p {
+  margin-top: calc(var(--otz-space-xs) - var(--otz-space-xl));
+}
+
+/* Erro da Agenda longe do título; com botão, o texto não é espremido: o botão desce */
+:root[data-portal] app-agenda [data-erro] {
+  margin-top: var(--otz-space-md);
+}
+
+:root[data-portal] main .otz-mensagem:has(> .otz-botao) {
+  flex-wrap: wrap;
+}
+
+:root[data-portal] main .otz-mensagem:has(> .otz-botao) > span {
+  flex: 1 1 16rem;
+}
+
+/* Rótulos de botão que cabem numa linha não quebram */
+:root[data-portal] [data-filtros] .otz-segmentado__opcao {
+  white-space: nowrap;
+}
+
+@media (max-width: 44.999rem) {
+  :root[data-portal] [data-filtros] .otz-segmentado__opcao {
+    padding-inline: var(--otz-space-xs);
+  }
+}
+
+@media (min-width: 45rem) {
+  :root[data-portal] [data-copiar-abrir] {
+    align-self: flex-start;
+    width: fit-content;
+    max-width: none;
+    white-space: nowrap;
+  }
+}
+
 /* ---------- Largura (P8): limita o bloco, nunca a página (a U18 continua); o título fica no mesmo eixo ---------- */
 /* Formulário: 720 px */
 :root[data-portal]
@@ -278,5 +363,12 @@
   :root[data-portal] .otz-ajuda__botao {
     min-width: 2.75rem;
     min-height: 2.75rem;
+  }
+}
+
+/* ---------- Impressão (relatório em PDF): o casco e o "Voltar" não saem no papel. Fica no fim para vencer as regras de tela ---------- */
+@media print {
+  :root[data-portal] :is(.cliente-voltar, [data-voltar-portal], .cliente-topo, .cliente-lateral, .cliente-barra, .cliente-mais, .cliente-faixa, .cliente-rodape) {
+    display: none;
   }
 }

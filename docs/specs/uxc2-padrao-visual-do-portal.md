@@ -37,7 +37,7 @@ Um padrão visual só em todas as telas do portal do cliente: fontes, escala, ca
 - **CAUXC2.7** "Voltar" entre telas é um link com seta, acima do título, com o mesmo destino.
 - **CAUXC2.8** Fora do diálogo de confirmação, o botão destrutivo é de contorno.
 - **CAUXC2.9** 8 px entre rótulo e campo, 16 px entre campos e 32 px entre seções; título e botão não encostam no cartão.
-- **CAUXC2.10** Formulário com até 720 px e leitura com até 960 px; agenda e tabelas até 1.200 px; o título fica alinhado em todas as telas.
+- **CAUXC2.10** Formulário com até 720 px e leitura com até 960 px; agenda e tabelas até 1.200 px; o título fica alinhado em todas as telas, com duas exceções: no Relatório o título é o da folha (recuado pela margem dela) e na Página não encontrada o conteúdo é centralizado.
 - **CAUXC2.11** Em 390 px, tudo o que se toca tem pelo menos 44 px de altura.
 - **CAUXC2.12** Nenhuma rolagem horizontal em 1440x900 e 390x844, foco visível e as três paletas com contraste WCAG.
 

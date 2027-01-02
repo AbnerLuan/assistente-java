@@ -206,7 +206,7 @@ export function fraseDoDia3(atendidas: number, foraDoHorario: number): string {
             >
             <input
               id="valor-medio"
-              class="otz-campo cliente-alvo"
+              class="otz-campo__controle cliente-alvo"
               type="text"
               inputmode="decimal"
               autocomplete="off"
@@ -217,7 +217,7 @@ export function fraseDoDia3(atendidas: number, foraDoHorario: number): string {
             />
             <button
               type="submit"
-              class="otz-botao cliente-alvo"
+              class="otz-botao otz-botao--secundario cliente-alvo"
               [disabled]="salvandoValor()"
               data-acao="salvar-valor-medio"
             >
