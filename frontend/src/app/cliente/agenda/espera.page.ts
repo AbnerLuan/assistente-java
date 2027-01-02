@@ -36,12 +36,8 @@ import { errosDoServidor } from './validacoes-da-agenda';
     @if (naoEncontrada()) {
       <app-nao-encontrada-page />
     } @else {
-      <div class="agenda-topo">
-        <h1 class="otz-cabecalho-pagina__titulo">Lista de espera</h1>
-        <div class="cliente-acoes">
-          <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/agenda" data-voltar>Voltar à agenda</a>
-        </div>
-      </div>
+      <a class="cliente-voltar" routerLink="/cliente/agenda" data-voltar><i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar à agenda</a>
+      <h1 class="otz-cabecalho-pagina__titulo">Lista de espera</h1>
 
       @if (erro(); as mensagem) {
         <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="espera">

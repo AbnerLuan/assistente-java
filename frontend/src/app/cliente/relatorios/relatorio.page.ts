@@ -37,10 +37,10 @@ export function fraseDoDia3(atendidas: number, foraDoHorario: number): string {
   encapsulation: ViewEncapsulation.None,
   styleUrl: './relatorio.css',
   template: `
+    <a class="cliente-voltar" routerLink="/cliente/relatorios" data-acao="voltar"
+      ><i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar</a
+    >
     <div class="relatorio-acoes" data-acoes>
-      <a class="otz-botao cliente-alvo" routerLink="/cliente/relatorios" data-acao="voltar"
-        >Voltar</a
-      >
       @if (relatorio()) {
         <button
           type="button"
@@ -54,7 +54,7 @@ export function fraseDoDia3(atendidas: number, foraDoHorario: number): string {
       @if (ehPrevia() && relatorio() && podeGuardar() && numeroDaPrevia() === null) {
         <button
           type="button"
-          class="otz-botao cliente-alvo"
+          class="otz-botao otz-botao--secundario cliente-alvo"
           [disabled]="guardando()"
           (click)="guardar()"
           data-acao="guardar"

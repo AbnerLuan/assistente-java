@@ -107,12 +107,8 @@ function finalDoTelefone(jid: string): string {
   styleUrls: ['./cliente.css', './conversa.page.css'],
   template: `
     <div class="conversa-chat__topo">
-      <a
-        class="otz-botao otz-botao--secundario cliente-alvo conversa-chat__voltar-link"
-        routerLink="/cliente/conversas"
-        data-voltar
-        aria-label="Voltar para as conversas"
-        ><i class="pi pi-arrow-left" aria-hidden="true"></i><span class="conversa-chat__voltar">Voltar</span></a
+      <a class="cliente-voltar conversa-chat__voltar-link" routerLink="/cliente/conversas" data-voltar aria-label="Voltar para as conversas"
+        ><i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar</a
       >
       @if (detalhe(); as d) {
         <h1 class="otz-cabecalho-pagina__titulo conversa-chat__nome" data-contato>{{ nome() }}</h1>

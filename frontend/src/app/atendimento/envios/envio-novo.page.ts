@@ -67,16 +67,21 @@ export function textoDoErroEnvio(e: unknown, padrao: string): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './envios.page.css',
   template: `
+    @if (listaNoCelular) {
+      <a class="cliente-voltar" [routerLink]="base"><i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar aos envios</a>
+    }
     <header class="otz-cabecalho-pagina">
       <div>
         <h1 class="otz-cabecalho-pagina__titulo">Novo envio em massa</h1>
         <p class="otz-cabecalho-pagina__subtitulo">Escreva a mensagem, carregue os telefones e confira a lista.</p>
       </div>
-      <div class="otz-cabecalho-pagina__acoes">
-        <a class="otz-botao otz-botao--secundario" [routerLink]="base">
-          <i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar aos envios
-        </a>
-      </div>
+      @if (!listaNoCelular) {
+        <div class="otz-cabecalho-pagina__acoes">
+          <a class="otz-botao otz-botao--secundario" [routerLink]="base">
+            <i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar aos envios
+          </a>
+        </div>
+      }
     </header>
 
     <div class="otz-mensagem otz-mensagem--alerta" role="note" data-aviso-risco>

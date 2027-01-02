@@ -59,6 +59,9 @@ type FiltroItens = 'todos' | 'falhou' | 'pulado' | 'enviado';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './envios.page.css',
   template: `
+    @if (listaNoCelular) {
+      <a class="cliente-voltar" [routerLink]="base"><i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar aos envios</a>
+    }
     <header class="otz-cabecalho-pagina">
       <div>
         <h1 class="otz-cabecalho-pagina__titulo" tabindex="-1" #titulo>{{ lote()?.nome || 'Envio em massa' }}</h1>
@@ -68,11 +71,13 @@ type FiltroItens = 'todos' | 'falhou' | 'pulado' | 'enviado';
           </p>
         }
       </div>
-      <div class="otz-cabecalho-pagina__acoes">
-        <a class="otz-botao otz-botao--secundario" [routerLink]="base">
-          <i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar aos envios
-        </a>
-      </div>
+      @if (!listaNoCelular) {
+        <div class="otz-cabecalho-pagina__acoes">
+          <a class="otz-botao otz-botao--secundario" [routerLink]="base">
+            <i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar aos envios
+          </a>
+        </div>
+      }
     </header>
 
     @if (carregando() && !lote()) {
