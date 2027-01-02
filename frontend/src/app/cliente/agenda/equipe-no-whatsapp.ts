@@ -11,7 +11,13 @@ const BASE = '/api/cliente/agenda';
 export interface AvisosDaAgendaOut {
   avisos: Record<string, boolean>;
   resumo_hora: string;
-  telefones: { id: number; telefone: string }[];
+  grupo_sem_prefixo: boolean;
+  telefones: TelefoneDoDono[];
+}
+export interface TelefoneDoDono {
+  id: number;
+  telefone: string;
+  opera: boolean;
 }
 export interface GrupoDoNumero {
   jid: string;
@@ -40,7 +46,12 @@ export const HORA_VALIDA = /^([01]\d|2[0-3]):[0-5]\d$/;
   template: `
     <div data-equipe-whatsapp>
       <p class="otz-kpi__referencia">
-        No grupo da equipe, escreva "agenda" no começo da mensagem para consultar e alterar a agenda. Os avisos de transferência também vão para esse grupo.
+        @if (semPrefixo()) {
+          No grupo da equipe, é só escrever ou mandar um áudio para consultar e alterar a agenda.
+        } @else {
+          No grupo da equipe, escreva "agenda" no começo da mensagem para consultar e alterar a agenda.
+        }
+        Os avisos de transferência também vão para esse grupo.
         As mudanças desta seção são salvas na hora.
       </p>
 
@@ -70,6 +81,27 @@ export const HORA_VALIDA = /^([01]\d|2[0-3]):[0-5]\d$/;
         }
       </fieldset>
 
+      <fieldset class="agenda-campos" [disabled]="!editavel()">
+        <label class="agenda-opcao">
+          <input type="checkbox" data-sem-prefixo [checked]="semPrefixo()" [disabled]="salvando()" (change)="gravarSemPrefixo($event)" />
+          <span>No grupo, não precisa começar com "agenda"</span>
+        </label>
+        <p class="otz-kpi__referencia" data-aviso-do-grupo>
+          Todas as pessoas do grupo comandam a agenda: deixe nele só quem é de confiança. Com essa opção ligada, toda mensagem e áudio do grupo é lido pela assistente.
+        </p>
+        @if (erroSemPrefixo(); as mensagem) {
+          <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="sem-prefixo"><i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ mensagem }}</span></div>
+        }
+      </fieldset>
+
+      <h3 class="otz-secao__titulo">O que pedir</h3>
+      <ul class="otz-kpi__referencia" data-exemplos>
+        <li>"como está quinta?"</li>
+        <li>"passa a Ana para sexta às 10h"</li>
+        <li>"avisa quem tem horário amanhã que vamos abrir às 10h"</li>
+      </ul>
+      <p class="otz-kpi__referencia">Vale por texto ou áudio. Nada é enviado a um cliente sem você responder "sim".</p>
+
       <h3 class="otz-secao__titulo">Avisos</h3>
       <fieldset class="agenda-campos" [disabled]="!editavel()">
         <div class="agenda-opcoes">
@@ -96,10 +128,15 @@ export const HORA_VALIDA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
       <h3 class="otz-secao__titulo">Telefones do dono</h3>
       <p class="otz-kpi__referencia">Recebem o resumo e os avisos no WhatsApp, das 08:00 às 20:00. Estes números não recebem respostas da IA.</p>
+      <p class="otz-kpi__referencia">Quem pode comandar a agenda conversa direto com o número do negócio, por texto ou áudio, para consultar, alterar e mandar recados.</p>
       <ul class="agenda-lista" data-telefones>
         @for (t of telefones(); track t.id) {
-          <li>
+          <li class="agenda-item">
             <span>{{ formatar(t.telefone) }}</span>
+            <label class="agenda-opcao">
+              <input type="checkbox" [attr.data-opera]="t.id" [checked]="t.opera" [disabled]="!editavel() || salvando()" (change)="gravarOpera(t.id, $event)" />
+              <span>Pode comandar a agenda</span>
+            </label>
             <button type="button" class="otz-botao otz-botao--secundario cliente-alvo" [attr.data-remover]="t.id" [disabled]="!editavel()" (click)="remover(t.id)">Remover</button>
           </li>
         }
@@ -140,7 +177,9 @@ export class EquipeNoWhatsapp implements OnInit {
   protected readonly carregandoGrupos = signal(true);
   protected readonly avisos = signal<Record<string, boolean>>({});
   protected readonly resumoHora = signal('07:30');
-  protected readonly telefones = signal<{ id: number; telefone: string }[]>([]);
+  protected readonly telefones = signal<TelefoneDoDono[]>([]);
+  protected readonly semPrefixo = signal(false);
+  protected readonly erroSemPrefixo = signal<string | null>(null);
   protected readonly novoTelefone = signal('');
   protected readonly salvando = signal(false);
   protected readonly erroGrupo = signal<string | null>(null);
@@ -192,6 +231,7 @@ export class EquipeNoWhatsapp implements OnInit {
     this.avisos.set(v.avisos);
     this.resumoHora.set(v.resumo_hora);
     this.telefones.set(v.telefones);
+    this.semPrefixo.set(v.grupo_sem_prefixo);
   }
 
   private async carregarGrupos(): Promise<void> {
@@ -238,6 +278,37 @@ export class EquipeNoWhatsapp implements OnInit {
     } finally {
       this.salvando.set(false);
     }
+  }
+
+  // Grava só este campo: as caixas de avisos ainda não salvas ficam como a pessoa deixou.
+  protected async gravarSemPrefixo(evento: Event): Promise<void> {
+    const caixa = evento.target as HTMLInputElement;
+    const ligado = caixa.checked;
+    this.erroSemPrefixo.set(null);
+    this.salvando.set(true);
+    try {
+      await firstValueFrom(this.http.put(`${BASE}/avisos`, { grupo_sem_prefixo: ligado }));
+      this.semPrefixo.set(ligado);
+    } catch (e) {
+      caixa.checked = this.semPrefixo();
+      this.erroSemPrefixo.set(mensagemDoCampo(e, 'Não foi possível salvar. Tente de novo.'));
+    } finally {
+      this.salvando.set(false);
+    }
+  }
+
+  protected async gravarOpera(id: number, evento: Event): Promise<void> {
+    const caixa = evento.target as HTMLInputElement;
+    const opera = caixa.checked;
+    await this.agirNosTelefones(async () => {
+      try {
+        await firstValueFrom(this.http.put(`${BASE}/avisos/telefones/${id}`, { opera }));
+      } catch (e) {
+        caixa.checked = !opera;
+        throw e;
+      }
+      this.telefones.update((lista) => lista.map((t) => (t.id === id ? { ...t, opera } : t)));
+    });
   }
 
   protected async salvarAvisos(): Promise<void> {

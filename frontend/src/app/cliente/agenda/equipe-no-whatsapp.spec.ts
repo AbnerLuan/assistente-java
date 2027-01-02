@@ -5,7 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { NumerosService } from '../../numeros/numeros.service';
 import { EquipeNoWhatsapp, GRUPO_FORA_DA_LISTA, GRUPOS_INDISPONIVEIS, HORA_VALIDA } from './equipe-no-whatsapp';
 
-const AVISOS = { avisos: { resumo: true, marcado_ia: false }, resumo_hora: '07:30', telefones: [{ id: 5, telefone: '5500000000001' }] };
+const AVISOS = { avisos: { resumo: true, marcado_ia: false }, resumo_hora: '07:30', grupo_sem_prefixo: false, telefones: [{ id: 5, telefone: '5500000000001', opera: false }] };
 
 async function montar(grupo: string | null) {
   TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
@@ -199,6 +199,55 @@ describe('Equipe pelo WhatsApp (AG7)', () => {
     expect(erro.textContent).toContain('Escolha uma hora entre 06:00 e 19:59');
     expect(erro.textContent).not.toContain('resumo_hora');
     expect(el.querySelector('[data-resumo-hora]')!.getAttribute('aria-describedby')).toBe(erro.id);
+  });
+
+  it('CAGD.14 mostra e salva quem comanda a agenda e o grupo sem prefixo', async () => {
+    const { fixture, http } = await montar('1203@g.us');
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('[data-aviso-do-grupo]')!.textContent).toContain('Todas as pessoas do grupo comandam a agenda');
+    expect(el.querySelector('[data-exemplos]')!.textContent).toContain('como está quinta?');
+    const opera = el.querySelector<HTMLInputElement>('[data-opera="5"]')!;
+    expect(opera.checked).toBe(false);
+    opera.click();
+    const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/cliente/agenda/avisos/telefones/5');
+    expect(put.request.body).toEqual({ opera: true });
+    put.flush({ id: 5, telefone: '5500000000001', opera: true });
+    await assentar(fixture);
+    expect(opera.checked).toBe(true);
+    const grupo = el.querySelector<HTMLInputElement>('[data-sem-prefixo]')!;
+    grupo.click();
+    const doGrupo = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/cliente/agenda/avisos');
+    expect(doGrupo.request.body).toEqual({ grupo_sem_prefixo: true });
+    doGrupo.flush({ ...AVISOS, grupo_sem_prefixo: true });
+    await assentar(fixture);
+    expect(grupo.checked).toBe(true);
+    expect(el.textContent).toContain('é só escrever ou mandar um áudio');
+    http.verify();
+  });
+
+  it('CAGD.14 a recusa do servidor devolve a caixa ao que está salvo', async () => {
+    const { fixture, http } = await montar(null);
+    const el: HTMLElement = fixture.nativeElement;
+    const grupo = el.querySelector<HTMLInputElement>('[data-sem-prefixo]')!;
+    grupo.click();
+    http.expectOne((r) => r.method === 'PUT').flush({ detail: 'x' }, { status: 403, statusText: 'Forbidden' });
+    await assentar(fixture);
+    expect(grupo.checked).toBe(false);
+    const opera = el.querySelector<HTMLInputElement>('[data-opera="5"]')!;
+    opera.click();
+    http.expectOne((r) => r.method === 'PUT').flush({ detail: 'x' }, { status: 403, statusText: 'Forbidden' });
+    await assentar(fixture);
+    expect(opera.checked).toBe(false);
+    http.verify();
+  });
+
+  it('CAGD.14 quem só vê não muda as caixas', async () => {
+    const { fixture } = await montar(null);
+    fixture.componentRef.setInput('editavel', false);
+    await assentar(fixture);
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector<HTMLInputElement>('[data-opera="5"]')!.disabled).toBe(true);
+    expect(el.querySelector<HTMLInputElement>('[data-sem-prefixo]')!.closest('fieldset')!.disabled).toBe(true);
   });
 
   it('a hora do resumo segue HH:MM', () => {
