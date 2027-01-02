@@ -26,13 +26,13 @@ class RepositorioDeRecados {
 	}
 
 	record Recado(long id, long numeroId, String canalJid, String tipo, @Nullable String texto, @Nullable String propostaWaMsgId, @Nullable String pedidaPor,
-			Instant expiraEm) {
+			Instant expiraEm, boolean simSolto, @Nullable Instant confirmadoEm) {
 	}
 
 	record Item(long id, long compromissoId, long conversaId, Instant inicio, String estado, @Nullable String motivo) {
 	}
 
-	private static final String COLUNAS = "SELECT id, numero_id, canal_jid, tipo, texto, proposta_wa_msg_id, pedida_por, expira_em FROM agenda_recado ";
+	private static final String COLUNAS = "SELECT id, numero_id, canal_jid, tipo, texto, proposta_wa_msg_id, pedida_por, expira_em, sim_solto, confirmado_em FROM agenda_recado ";
 
 	private final JdbcClient jdbc;
 	private final TransactionTemplate transacao;
@@ -46,10 +46,15 @@ class RepositorioDeRecados {
 		return OffsetDateTime.ofInstant(i, ZoneOffset.UTC);
 	}
 
+	private static @Nullable Instant instante(@Nullable OffsetDateTime o) {
+		return o == null ? null : o.toInstant();
+	}
+
 	private List<Recado> recados(String onde, Object... parametros) {
 		return jdbc.sql(COLUNAS + onde).params(parametros)
 				.query((rs, i) -> new Recado(rs.getLong("id"), rs.getLong("numero_id"), rs.getString("canal_jid"), rs.getString("tipo"), rs.getString("texto"),
-						rs.getString("proposta_wa_msg_id"), rs.getString("pedida_por"), rs.getObject("expira_em", OffsetDateTime.class).toInstant()))
+						rs.getString("proposta_wa_msg_id"), rs.getString("pedida_por"), rs.getObject("expira_em", OffsetDateTime.class).toInstant(),
+						rs.getBoolean("sim_solto"), instante(rs.getObject("confirmado_em", OffsetDateTime.class))))
 				.list();
 	}
 
@@ -58,8 +63,8 @@ class RepositorioDeRecados {
 			Instant agora, Instant expiraEm) {
 		transacao.executeWithoutResult(s -> {
 			descartar(numeroId, canalJid, agora);
-			long id = jdbc.sql("INSERT INTO agenda_recado (numero_id, canal_jid, tipo, texto, proposta_wa_msg_id, pedida_por, criado_em, expira_em) "
-					+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id")
+			long id = jdbc.sql("INSERT INTO agenda_recado (numero_id, canal_jid, tipo, texto, proposta_wa_msg_id, pedida_por, sim_solto, criado_em, expira_em) "
+					+ "VALUES (?, ?, ?, ?, ?, ?, true, ?, ?) RETURNING id")
 					.params(java.util.Arrays.asList(numeroId, canalJid, tipo, texto, waMsgId, pedidaPor, ts(agora), ts(expiraEm))).query(Long.class).single();
 			for (ItemNovo item : itens) {
 				jdbc.sql("INSERT INTO agenda_recado_item (recado_id, compromisso_id, conversa_id, inicio) VALUES (?, ?, ?, ?)")
@@ -87,8 +92,9 @@ class RepositorioDeRecados {
 	}
 
 	/** Passa a proposta para o envio: verdadeiro só para quem passou. */
-	boolean iniciarEnvio(long id) {
-		return jdbc.sql("UPDATE agenda_recado SET estado = 'enviando', pedida_por = NULL WHERE id = ? AND estado = 'aberta'").param(id).update() > 0;
+	boolean iniciarEnvio(long id, Instant agora) {
+		return jdbc.sql("UPDATE agenda_recado SET estado = 'enviando', pedida_por = NULL, confirmado_em = ? WHERE id = ? AND estado = 'aberta'")
+				.params(ts(agora), id).update() > 0;
 	}
 
 	List<Recado> enviando() {
@@ -103,23 +109,23 @@ class RepositorioDeRecados {
 				.list();
 	}
 
-	/** Reserva o destinatário antes do envio (no máximo uma vez): verdadeiro só para quem reservou. */
-	boolean reservar(long recadoId, long conversaId, Instant agora) {
-		return jdbc.sql("UPDATE agenda_recado_item SET estado = 'enviando', reservada_em = ? WHERE recado_id = ? AND conversa_id = ? AND estado = 'pendente'")
-				.params(ts(agora), recadoId, conversaId).update() > 0;
+	/** Reserva os itens da pessoa antes do envio (no máximo uma vez), já na conversa por onde a mensagem sai: verdadeiro só para quem reservou. */
+	boolean reservar(List<Long> itens, long conversaId, Instant agora) {
+		return jdbc.sql(
+				"UPDATE agenda_recado_item SET estado = 'enviando', reservada_em = :agora, conversa_id = :conversa WHERE id IN (:itens) AND estado = 'pendente'")
+				.param("agora", ts(agora)).param("conversa", conversaId).param("itens", itens).update() > 0;
 	}
 
-	/** O desfecho do destinatário (todos os compromissos dele no recado). */
-	void concluirPessoa(long recadoId, long conversaId, String estado, @Nullable String motivo) {
-		jdbc.sql("UPDATE agenda_recado_item SET estado = ?, motivo = ? WHERE recado_id = ? AND conversa_id = ? AND estado IN ('pendente', 'enviando')")
-				.params(java.util.Arrays.asList(estado, motivo, recadoId, conversaId)).update();
+	/** O desfecho da pessoa (todos os compromissos dela no recado). */
+	void concluirPessoa(List<Long> itens, String estado, @Nullable String motivo) {
+		jdbc.sql("UPDATE agenda_recado_item SET estado = :estado, motivo = :motivo WHERE id IN (:itens) AND estado IN ('pendente', 'enviando')")
+				.param("estado", estado).param("motivo", motivo, java.sql.Types.VARCHAR).param("itens", itens).update();
 	}
 
-	/** Depois de uma queda: o que estava saindo é incerto e o que não foi reservado não sai mais. */
-	void interromper(long recadoId) {
+	/** Depois de uma queda ou do prazo: o que estava saindo é incerto e o que não foi reservado não sai mais, pelo motivo dado. */
+	void interromper(long recadoId, String motivo) {
 		jdbc.sql("UPDATE agenda_recado_item SET estado = 'incerta' WHERE recado_id = ? AND estado = 'enviando'").param(recadoId).update();
-		jdbc.sql("UPDATE agenda_recado_item SET estado = 'pulada', motivo = 'interrompido' WHERE recado_id = ? AND estado = 'pendente'").param(recadoId)
-				.update();
+		jdbc.sql("UPDATE agenda_recado_item SET estado = 'pulada', motivo = ? WHERE recado_id = ? AND estado = 'pendente'").params(motivo, recadoId).update();
 	}
 
 	/** Encerra o envio, apaga o texto e reserva o relatório: verdadeiro só para quem deve mandá-lo. */
@@ -129,7 +135,17 @@ class RepositorioDeRecados {
 				.params(ts(agora), id).update() > 0;
 	}
 
-	void relatorioEnviado(long id) {
-		jdbc.sql("UPDATE agenda_recado SET relatorio = 'enviada' WHERE id = ?").param(id).update();
+	/** O desfecho do relatório: {@code enviada}, ou {@code pendente} quando se sabe que não saiu. */
+	void relatorio(long id, String estado) {
+		jdbc.sql("UPDATE agenda_recado SET relatorio = ? WHERE id = ?").params(estado, id).update();
+	}
+
+	/** Os relatórios que não saíram, de recados confirmados depois de {@code desde}. */
+	List<Recado> relatoriosPendentes(Instant desde) {
+		return recados("WHERE estado = 'concluida' AND relatorio = 'pendente' AND confirmado_em > ? ORDER BY id", ts(desde));
+	}
+
+	boolean reivindicarRelatorio(long id) {
+		return jdbc.sql("UPDATE agenda_recado SET relatorio = 'enviando' WHERE id = ? AND relatorio = 'pendente'").param(id).update() > 0;
 	}
 }

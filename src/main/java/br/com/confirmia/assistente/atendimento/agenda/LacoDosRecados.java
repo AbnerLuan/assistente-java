@@ -5,13 +5,14 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.ReentrantLock;
 
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -19,7 +20,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.context.event.EventListener;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.agenda.AgendaDoNumero;
@@ -31,6 +31,7 @@ import br.com.confirmia.assistente.agenda.Situacao;
 import br.com.confirmia.assistente.atendimento.ConversaDoModulo;
 import br.com.confirmia.assistente.atendimento.EnvioNaConversa;
 import br.com.confirmia.assistente.atendimento.EstadoDaConversa;
+import br.com.confirmia.assistente.atendimento.RecadoNoCanal;
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.cliente.PercursoDosClientes;
 import br.com.confirmia.assistente.base.cliente.PercursoDosClientes.Alcance;
@@ -39,8 +40,8 @@ import br.com.confirmia.assistente.canal.Envio;
 
 /**
  * O envio dos recados confirmados (spec AGD, DAGD.10 e DAGD.11): um destinatário por vez, com os freios da agenda (janela, teto, espaçamento, pausa), reconferido e reservado sob o lock da conversa e
- * registrado nela antes de soltar. No fim o canal recebe o relatório, uma vez. O {@code enviando} que esta instância não confirmou ficou de uma queda: o que estava saindo vira incerto, o resto não
- * sai mais e o relatório vai uma vez. Nenhum texto, nome ou telefone vai a log.
+ * registrado nela antes de soltar. No fim o canal recebe o relatório, uma vez. O {@code enviando} que esta instância não confirmou ficou de uma queda, e o que passou do prazo não sai mais: o que
+ * estava saindo vira incerto, o resto é pulado e o relatório é tentado. Nenhum texto, nome ou telefone vai a log.
  */
 @Component
 @EnableConfigurationProperties(PropriedadesDasTarefasDoAtendimento.class)
@@ -48,8 +49,11 @@ import br.com.confirmia.assistente.canal.Envio;
 public class LacoDosRecados implements SmartLifecycle {
 
 	private static final Logger log = LoggerFactory.getLogger(LacoDosRecados.class);
-	private static final Duration INTERVALO = Duration.ofSeconds(15);
-	private static final Duration ESPERA_DO_LOCK = Duration.ofSeconds(30);
+	private static final Duration INTERVALO = Duration.ofSeconds(5);
+	/** Conversa ocupada fica para a volta seguinte: uma espera longa seguraria as outras. */
+	private static final Duration ESPERA_DO_LOCK = Duration.ofSeconds(5);
+	private static final Duration ENTRE_TENTATIVAS = Duration.ofSeconds(60);
+	private static final String FORA_DO_PRAZO = "passou do prazo de envio";
 	private static final ExecutorService EXECUTOR = Executors.newVirtualThreadPerTaskExecutor();
 
 	/** A reserva não foi feita (o destinatário deixou de valer sob o lock, ou outro fio chegou antes): nada é enviado. */
@@ -58,9 +62,6 @@ public class LacoDosRecados implements SmartLifecycle {
 		NaoReservada() {
 			super("reserva não feita", null, false, false);
 		}
-	}
-
-	private record Conversa(long numeroId, String jid) {
 	}
 
 	private final PercursoDosClientes percurso;
@@ -72,14 +73,16 @@ public class LacoDosRecados implements SmartLifecycle {
 	private final FreiosDaAgenda freios;
 	private final EnvioNaConversa envio;
 	private final EstadoDaConversa estado;
-	private final JdbcClient jdbc;
 	private final Clock relogio;
 	private final boolean tarefasDeFundo;
+	private final Map<Long, ReentrantLock> voltas = new ConcurrentHashMap<>();
+	/** Quando o relatório de cada recado foi tentado, para não insistir a cada volta. */
+	private final Map<Long, Instant> tentativas = new ConcurrentHashMap<>();
 	private volatile boolean rodando;
 	private volatile @Nullable Thread laco;
 
 	LacoDosRecados(PercursoDosClientes percurso, RepositorioDeRecados repositorio, RecadosDaAgenda recados, AgendaPeloGrupo canal, PortaoDaAgenda portao,
-			ConsultasDaAgenda consultas, FreiosDaAgenda freios, EnvioNaConversa envio, EstadoDaConversa estado, JdbcClient jdbc, Clock relogio,
+			ConsultasDaAgenda consultas, FreiosDaAgenda freios, EnvioNaConversa envio, EstadoDaConversa estado, Clock relogio,
 			PropriedadesDasTarefasDoAtendimento tarefas) {
 		this.percurso = percurso;
 		this.repositorio = repositorio;
@@ -90,7 +93,6 @@ public class LacoDosRecados implements SmartLifecycle {
 		this.freios = freios;
 		this.envio = envio;
 		this.estado = estado;
-		this.jdbc = jdbc;
 		this.relogio = relogio;
 		this.tarefasDeFundo = tarefas.tarefasDeFundo();
 	}
@@ -102,18 +104,51 @@ public class LacoDosRecados implements SmartLifecycle {
 		return total.get();
 	}
 
-	/** Uma volta no cliente do contexto. Uma por vez: o evento da confirmação e o relógio não se atropelam. */
-	synchronized int voltar() {
-		if (!portao.valeParaCliente()) {
+	/**
+	 * Uma volta no cliente do contexto. Uma por vez em cada cliente: a do evento e a do relógio não se atropelam, e um cliente lento não segura a dos outros. O prazo e o relatório pendente valem mesmo com
+	 * a função desligada.
+	 */
+	int voltar() {
+		var trava = voltas.computeIfAbsent(ContextoDoCliente.exigir().valor(), k -> new ReentrantLock());
+		if (!trava.tryLock()) {
 			return 0;
 		}
+		try {
+			return umaVolta();
+		}
+		finally {
+			trava.unlock();
+		}
+	}
+
+	private static boolean passouDoPrazo(RepositorioDeRecados.Recado recado, Instant agora) {
+		var confirmado = recado.confirmadoEm();
+		return confirmado == null || !agora.isBefore(confirmado.plus(RecadoNoCanal.PRAZO_DO_ENVIO));
+	}
+
+	private int umaVolta() {
+		for (var recado : repositorio.relatoriosPendentes(relogio.instant().minus(RecadoNoCanal.PRAZO_DO_ENVIO))) {
+			Instant tentada = tentativas.get(recado.id());
+			if ((tentada == null || !relogio.instant().isBefore(tentada.plus(ENTRE_TENTATIVAS))) && repositorio.reivindicarRelatorio(recado.id())) {
+				relatar(recado);
+			}
+		}
+		boolean ligada = portao.valeParaCliente();
 		repositorio.vencer(relogio.instant());
 		int enviadas = 0;
 		for (var recado : repositorio.enviando()) {
 			try {
-				if (!recados.emEnvio(recado.id())) {
-					repositorio.interromper(recado.id());
+				if (passouDoPrazo(recado, relogio.instant())) {
+					repositorio.interromper(recado.id(), FORA_DO_PRAZO);
 					encerrar(recado);
+					continue;
+				}
+				if (!recados.emEnvio(recado.id())) {
+					repositorio.interromper(recado.id(), "interrompido");
+					encerrar(recado);
+					continue;
+				}
+				if (!ligada) {
 					continue;
 				}
 				if (enviarProximo(recado)) {
@@ -133,46 +168,45 @@ public class LacoDosRecados implements SmartLifecycle {
 		return enviadas;
 	}
 
-	private Map<Long, List<RepositorioDeRecados.Item>> porPessoa(long recadoId) {
-		var pessoas = new LinkedHashMap<Long, List<RepositorioDeRecados.Item>>();
-		repositorio.itens(recadoId).forEach(i -> pessoas.computeIfAbsent(i.conversaId(), k -> new ArrayList<>()).add(i));
-		return pessoas;
+	private static List<Long> ids(List<RepositorioDeRecados.Item> itens) {
+		return itens.stream().map(RepositorioDeRecados.Item::id).toList();
 	}
 
-	private @Nullable Conversa conversa(long conversaId) {
-		return jdbc.sql("SELECT numero_id, jid FROM conversa WHERE id = ?").param(conversaId)
-				.query((rs, i) -> new Conversa(rs.getLong("numero_id"), rs.getString("jid"))).optional().orElse(null);
+	/** Por onde a pessoa recebe: a conversa dela no número que recebeu o pedido; senão, a do compromisso mais próximo. */
+	private long conversaDaPessoa(RepositorioDeRecados.Recado recado, List<RepositorioDeRecados.Item> itens) {
+		for (var item : itens) {
+			var c = recados.conversa(item.conversaId());
+			if (c != null && c.numeroId() == recado.numeroId()) {
+				return item.conversaId();
+			}
+		}
+		return itens.getFirst().conversaId();
 	}
 
 	/** Passa pelos que não valem e envia ao primeiro que vale; falso se nada saiu (acabou, ou o número espera a vez). */
 	private boolean enviarProximo(RepositorioDeRecados.Recado recado) {
-		for (var pessoa : porPessoa(recado.id()).entrySet()) {
-			var itens = pessoa.getValue();
+		for (var itens : recados.porPessoa(repositorio.itens(recado.id())).values()) {
 			if (itens.stream().noneMatch(i -> "pendente".equals(i.estado()))) {
 				continue;
 			}
-			long conversaId = pessoa.getKey();
-			Conversa conversa = conversa(conversaId);
+			long conversaId = conversaDaPessoa(recado, itens);
+			var conversa = recados.conversa(conversaId);
 			AgendaDoNumero agenda = conversa == null ? null : portao.valeParaEquipe(conversa.numeroId()).orElse(null);
 			if (conversa == null || agenda == null) {
-				repositorio.concluirPessoa(recado.id(), conversaId, "pulada", "agenda desligada para o número");
+				repositorio.concluirPessoa(ids(itens), "pulada", conversa == null ? "sem WhatsApp ligado" : "agenda desligada para o número");
 				continue;
 			}
 			Instant agora = relogio.instant();
 			ZoneId fuso = ZoneId.of(agenda.fuso());
-			String motivo = conferir(recado, conversa, conversaId, itens, agora, fuso);
+			String motivo = conferir(recado, itens, agora, fuso);
 			if (motivo == null && freios.tetoAtingido(agora, fuso, conversa.numeroId())) {
 				motivo = "limite de mensagens do dia";
 			}
 			if (motivo != null) {
-				repositorio.concluirPessoa(recado.id(), conversaId, "pulada", motivo);
+				repositorio.concluirPessoa(ids(itens), "pulada", motivo);
 				continue;
 			}
-			if (freios.pausado(conversa.numeroId(), agora) || freios.esperandoOEspacamento(conversa.numeroId(), agora)) {
-				return false;
-			}
-			Instant vez = freios.reivindicarAVez(conversa.numeroId(), agora);
-			if (vez == null) {
+			if (freios.pausado(conversa.numeroId(), agora) || freios.esperandoParaORecado(conversa.numeroId(), agora)) {
 				return false;
 			}
 			switch (enviar(recado, conversa, conversaId, itens, fuso)) {
@@ -180,18 +214,20 @@ public class LacoDosRecados implements SmartLifecycle {
 					return true;
 				}
 				case ADIAR -> {
-					freios.devolverAVez(conversa.numeroId(), vez);
 					return false;
 				}
-				case PULOU -> freios.devolverAVez(conversa.numeroId(), vez);
+				case PULOU -> {
+				}
 			}
 		}
 		return false;
 	}
 
-	/** O destinatário ainda vale (DAGD.10)? Nulo se vale; senão o motivo que vai ao relatório. */
-	private @Nullable String conferir(RepositorioDeRecados.Recado recado, Conversa conversa, long conversaId, List<RepositorioDeRecados.Item> itens,
-			Instant agora, ZoneId fuso) {
+	/** A pessoa ainda pode receber (DAGD.10)? Nulo se pode; senão o motivo que vai ao relatório. */
+	private @Nullable String conferir(RepositorioDeRecados.Recado recado, List<RepositorioDeRecados.Item> itens, Instant agora, ZoneId fuso) {
+		if (passouDoPrazo(recado, agora)) {
+			return FORA_DO_PRAZO;
+		}
 		if (!freios.dentroDaJanela(agora, fuso)) {
 			return "fora do horário de envio";
 		}
@@ -206,16 +242,28 @@ public class LacoDosRecados implements SmartLifecycle {
 			if (!c.inicio().equals(item.inicio())) {
 				return "o horário mudou";
 			}
+			if (!c.inicio().isAfter(agora)) {
+				return "o horário já começou";
+			}
 			boolean serve = RecadosDaAgenda.CANCELADO.equals(recado.tipo()) ? c.situacao() == Situacao.CANCELADO
 					: c.situacao() == Situacao.PENDENTE || c.situacao() == Situacao.MARCADO || c.situacao() == Situacao.CONFIRMADO;
 			if (!serve) {
 				return "a situação do compromisso mudou";
 			}
-			if (!Long.valueOf(conversaId).equals(c.conversaId())) {
+			if (!Long.valueOf(item.conversaId()).equals(c.conversaId())) {
 				return "sem WhatsApp ligado";
 			}
+			var conversa = recados.conversa(item.conversaId());
+			if (conversa == null) {
+				return "sem WhatsApp ligado";
+			}
+			// Vale para todas as conversas da pessoa: bloqueada ou ignorada numa, não recebe pela outra
+			String recusa = recados.motivoDeNaoEscrever(conversa.numeroId(), item.conversaId(), conversa.jid());
+			if (recusa != null) {
+				return recusa;
+			}
 		}
-		return recados.motivoDeNaoEscrever(conversa.numeroId(), conversaId, conversa.jid());
+		return null;
 	}
 
 	private enum Vez {
@@ -227,20 +275,21 @@ public class LacoDosRecados implements SmartLifecycle {
 		if (!RecadosDaAgenda.RECADO.equals(recado.tipo()) || !texto.contains("{nome}")) {
 			return texto;
 		}
-		String nome = consultas.compromisso(itens.getFirst().compromissoId()).compromisso().contatoNome();
-		return texto.replace("{nome}", TextosDaAgenda.primeiroNome(FerramentasDoGrupo.nomeSeguro(nome)));
+		return RecadosDaAgenda.comNome(texto, consultas.compromisso(itens.getFirst().compromissoId()).compromisso().contatoNome());
 	}
 
-	private Vez enviar(RepositorioDeRecados.Recado recado, Conversa conversa, long conversaId, List<RepositorioDeRecados.Item> itens, ZoneId fuso) {
+	private Vez enviar(RepositorioDeRecados.Recado recado, RecadosDaAgenda.Conversa conversa, long conversaId, List<RepositorioDeRecados.Item> itens,
+			ZoneId fuso) {
 		String texto = textoPara(recado, itens);
+		List<Long> ids = ids(itens);
 		var reservado = new java.util.concurrent.atomic.AtomicBoolean();
 		Runnable reservar = () -> {
-			String motivo = conferir(recado, conversa, conversaId, itens, relogio.instant(), fuso);
+			String motivo = conferir(recado, itens, relogio.instant(), fuso);
 			if (motivo != null) {
-				repositorio.concluirPessoa(recado.id(), conversaId, "pulada", motivo);
+				repositorio.concluirPessoa(ids, "pulada", motivo);
 				throw new NaoReservada();
 			}
-			if (!repositorio.reservar(recado.id(), conversaId, relogio.instant())) {
+			if (!repositorio.reservar(ids, conversaId, relogio.instant())) {
 				throw new NaoReservada();
 			}
 			reservado.set(true);
@@ -262,13 +311,12 @@ public class LacoDosRecados implements SmartLifecycle {
 			if ("conversa_ocupada".equals(recusa.codigo())) {
 				return Vez.ADIAR;
 			}
-			repositorio.concluirPessoa(recado.id(), conversaId, "falhou",
-					"numero_indisponivel".equals(recusa.codigo()) ? "número fora do ar" : "envio recusado");
+			repositorio.concluirPessoa(ids, "falhou", "numero_indisponivel".equals(recusa.codigo()) ? "número fora do ar" : "envio recusado");
 			return Vez.PULOU;
 		}
 		catch (CancellationException interrompida) {
 			if (reservado.get()) {
-				repositorio.concluirPessoa(recado.id(), conversaId, "incerta", null);
+				repositorio.concluirPessoa(ids, "incerta", null);
 			}
 			throw interrompida;
 		}
@@ -277,19 +325,28 @@ public class LacoDosRecados implements SmartLifecycle {
 				throw erro;
 			}
 			log.error("Agenda: falha no recado {} depois da reserva; fica incerto ({})", recado.id(), erro.getClass().getSimpleName());
-			repositorio.concluirPessoa(recado.id(), conversaId, "incerta", null);
-			freios.depoisDoEnvio(conversa.numeroId(), false, relogio.instant());
+			repositorio.concluirPessoa(ids, "incerta", null);
+			freios.depoisDoRecado(conversa.numeroId(), false, relogio.instant());
 			return Vez.ENVIOU;
 		}
 		String desfecho = resultado.ok() ? "enviada" : resultado.incerto() ? "incerta" : "falhou";
-		repositorio.concluirPessoa(recado.id(), conversaId, desfecho, null);
-		freios.depoisDoEnvio(conversa.numeroId(), resultado.ok(), relogio.instant());
+		repositorio.concluirPessoa(ids, desfecho, null);
+		freios.depoisDoRecado(conversa.numeroId(), resultado.ok(), relogio.instant());
 		return Vez.ENVIOU;
 	}
 
-	/** "Avisei 6 de 7" e quem não recebeu, ao canal, uma vez só. */
+	/** Conclui o envio (o texto sai do banco) e manda o relatório, uma vez. */
 	private void encerrar(RepositorioDeRecados.Recado recado) {
-		var pessoas = porPessoa(recado.id());
+		boolean deve = repositorio.concluir(recado.id(), relogio.instant());
+		recados.encerrado(recado.id());
+		if (deve) {
+			relatar(recado);
+		}
+	}
+
+	/** "Avisei 6 de 7" e quem não recebeu. Só se tenta de novo o relatório que se sabe que não saiu, e só dentro do prazo. */
+	private void relatar(RepositorioDeRecados.Recado recado) {
+		var pessoas = recados.porPessoa(repositorio.itens(recado.id()));
 		var naoReceberam = new ArrayList<String>();
 		int enviadas = 0;
 		for (var itens : pessoas.values()) {
@@ -312,18 +369,19 @@ public class LacoDosRecados implements SmartLifecycle {
 			};
 			naoReceberam.add("- " + nome + ": " + motivo);
 		}
-		boolean relatar = repositorio.concluir(recado.id(), relogio.instant());
-		recados.encerrado(recado.id());
-		if (!relatar) {
-			return;
-		}
 		String texto = "Avisei " + enviadas + " de " + pessoas.size() + "."
 				+ (naoReceberam.isEmpty() ? "" : "\nNão receberam:\n" + String.join("\n", naoReceberam));
-		if (canal.dizer(recado.numeroId(), recado.canalJid(), texto)) {
-			repositorio.relatorioEnviado(recado.id());
+		tentativas.put(recado.id(), relogio.instant());
+		Envio saida = canal.dizer(recado.numeroId(), recado.canalJid(), texto);
+		if (saida != null && saida.ok()) {
+			repositorio.relatorio(recado.id(), "enviada");
+			tentativas.remove(recado.id());
+		}
+		else if (saida == null || !saida.incerto()) {
+			repositorio.relatorio(recado.id(), "pendente");
 		}
 		else {
-			log.error("Agenda: o relatório do recado {} não saiu", recado.id());
+			log.error("Agenda: o relatório do recado {} ficou sem desfecho", recado.id());
 		}
 	}
 

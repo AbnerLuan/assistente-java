@@ -5,6 +5,8 @@ import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -27,6 +29,9 @@ class FreiosDaAgenda {
 
 	static final int ESPACO_MIN_S = 45;
 	static final int ESPACO_MAX_S = 180;
+	/** O recado e o aviso pedidos ao agente têm pressa (spec AGD): intervalo curto entre duas pessoas. */
+	static final int ESPACO_MIN_DO_RECADO_S = 10;
+	static final int ESPACO_MAX_DO_RECADO_S = 30;
 	/** Falhas seguidas do número que o pausam, e por quanto tempo. */
 	static final int FALHAS_PARA_PAUSAR = 3;
 	static final Duration PAUSA_POR_FALHAS = Duration.ofMinutes(60);
@@ -37,6 +42,8 @@ class FreiosDaAgenda {
 	private final int tetoPorNumeroDia;
 	private final LocalTime abre;
 	private final LocalTime fecha;
+	/** Só em memória: depois de um reinício nenhum recado sai sozinho. */
+	private final Map<Long, Instant> proximoRecado = new ConcurrentHashMap<>();
 
 	FreiosDaAgenda(EnviosDaAgenda envios, JdbcClient jdbc, Sorteio sorteio, PropriedadesDosEnviosDaAgenda propriedades) {
 		this.envios = envios;
@@ -102,6 +109,23 @@ class FreiosDaAgenda {
 	Instant reivindicarAVez(long numeroId, Instant agora) {
 		Instant proximo = agora.plusSeconds(sorteio.randint(ESPACO_MIN_S, ESPACO_MAX_S));
 		return envios.reivindicarVez(numeroId, agora, proximo) ? proximo : null;
+	}
+
+	/** O recado espera o intervalo dele, e não encosta numa outra mensagem ativa do número. Não espera os 45 a 180 s dos outros envios. */
+	boolean esperandoParaORecado(long numeroId, Instant agora) {
+		var proximo = proximoRecado.get(numeroId);
+		// O limite de cima descarta uma marca deixada por um relógio que voltou
+		if (proximo != null && proximo.isAfter(agora) && !proximo.isAfter(agora.plusSeconds(ESPACO_MAX_DO_RECADO_S))) {
+			return true;
+		}
+		Instant desde = agora.minusSeconds(ESPACO_MIN_DO_RECADO_S);
+		return envios.enviouDesde(numeroId, desde) || retomadaDesde(numeroId, desde);
+	}
+
+	/** Depois de um recado: marca o próximo dele e conta como as outras mensagens do número (pausa por falhas e espaçamento dos outros envios). */
+	void depoisDoRecado(long numeroId, boolean ok, Instant agora) {
+		proximoRecado.put(numeroId, agora.plusSeconds(sorteio.randint(ESPACO_MIN_DO_RECADO_S, ESPACO_MAX_DO_RECADO_S)));
+		depoisDoEnvio(numeroId, ok, agora);
 	}
 
 	/** Nada saiu na volta: o número não espera por um espaçamento que não houve. */

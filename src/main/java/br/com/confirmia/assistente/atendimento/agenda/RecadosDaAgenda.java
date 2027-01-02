@@ -68,14 +68,14 @@ class RecadosDaAgenda {
 	}
 
 	/** A conversa de um compromisso, ou por que não escrever a ele. */
-	private record Destino(@Nullable Long conversaId, @Nullable String motivo) {
+	private record Destino(@Nullable Long conversaId, @Nullable String motivo, @Nullable String pessoa) {
 	}
 
 	/** Alguém confirmou: o laço não precisa esperar a próxima volta. */
 	record RecadoConfirmado(long recadoId) {
 	}
 
-	private record Conversa(long numeroId, String jid) {
+	record Conversa(long numeroId, String jid) {
 	}
 
 	private final RepositorioDeRecados repositorio;
@@ -114,6 +114,16 @@ class RecadosDaAgenda {
 		emEnvio.clear();
 	}
 
+	/** Os itens de cada pessoa, pela chave do telefone (com e sem o nono dígito, em qualquer número), na ordem do horário mais próximo. */
+	Map<String, List<RepositorioDeRecados.Item>> porPessoa(List<RepositorioDeRecados.Item> itens) {
+		var pessoas = new LinkedHashMap<String, List<RepositorioDeRecados.Item>>();
+		for (var item : itens) {
+			Conversa c = conversa(item.conversaId());
+			pessoas.computeIfAbsent(c == null ? "conversa " + item.conversaId() : ElegibilidadeDoContato.chave(c.jid()), k -> new ArrayList<>()).add(item);
+		}
+		return pessoas;
+	}
+
 	// --- a montagem ---
 
 	private static boolean ativo(Situacao s) {
@@ -132,14 +142,15 @@ class RecadosDaAgenda {
 		Long conversaId = c.conversaId();
 		Conversa conversa = conversaId == null ? null : conversa(conversaId);
 		if (conversaId == null || conversa == null || !numerosDaAgenda.contains(conversa.numeroId())) {
-			return new Destino(null, "sem WhatsApp ligado");
+			return new Destino(null, "sem WhatsApp ligado", null);
 		}
 		String motivo = motivoDeNaoEscrever(conversa.numeroId(), conversaId, conversa.jid());
-		return motivo == null ? new Destino(conversaId, null) : new Destino(null, motivo);
+		return new Destino(motivo == null ? conversaId : null, motivo, ElegibilidadeDoContato.chave(conversa.jid()));
 	}
 
 	/** A conversa individual, autorizada e com telefone a que a agenda pode escrever; nulo se não serve. */
-	private @Nullable Conversa conversa(long conversaId) {
+	@Nullable
+	Conversa conversa(long conversaId) {
 		return jdbc.sql("SELECT numero_id, jid FROM conversa WHERE id = ? AND tipo_jid = 'individual' AND autorizada AND destino_tipo = 'MODULO' "
 				+ "AND jid LIKE '%@s.whatsapp.net'").param(conversaId).query((rs, i) -> new Conversa(rs.getLong("numero_id"), rs.getString("jid"))).optional()
 				.orElse(null);
@@ -167,6 +178,10 @@ class RecadosDaAgenda {
 		return n.isEmpty() ? "sem nome" : n;
 	}
 
+	static String comNome(String texto, String contato) {
+		return texto.replace("{nome}", TextosDaAgenda.primeiroNome(FerramentasDoGrupo.nomeSeguro(contato)));
+	}
+
 	/**
 	 * A proposta de recado aos compromissos ativos e futuros do filtro. Sem nenhum destinatário não há proposta: {@code mensagem} explica. {@code ids} nulo é o dia todo do filtro; um id que não está
 	 * nele é {@code nao_encontrado}.
@@ -184,20 +199,32 @@ class RecadosDaAgenda {
 			throw new ErroDaAgenda("nao_encontrado");
 		}
 		var itens = new ArrayList<RepositorioDeRecados.ItemNovo>();
-		Map<Long, List<String>> horarios = new LinkedHashMap<>();
-		Map<Long, String> nomes = new LinkedHashMap<>();
+		Map<String, List<String>> horarios = new LinkedHashMap<>();
+		Map<String, String> nomes = new LinkedHashMap<>();
 		var fora = new ArrayList<String>();
-		for (Compromisso c : compromissos) {
-			Destino d = destino(c, numeros);
-			Long conversaId = d.conversaId();
-			if (conversaId == null) {
-				fora.add("- " + nome(c) + " (" + quando(c, fuso) + "): " + d.motivo());
-				continue;
+		var destinos = new LinkedHashMap<Compromisso, Destino>();
+		compromissos.forEach(c -> destinos.put(c, destino(c, numeros)));
+		// A pessoa que não pode receber por uma conversa não recebe pela outra
+		Map<String, String> recusadas = new LinkedHashMap<>();
+		destinos.values().forEach(d -> {
+			String pessoa = d.pessoa();
+			String motivo = d.motivo();
+			if (pessoa != null && motivo != null) {
+				recusadas.put(pessoa, motivo);
 			}
-			horarios.computeIfAbsent(conversaId, k -> new ArrayList<>()).add(quando(c, fuso));
-			nomes.putIfAbsent(conversaId, nome(c));
+		});
+		destinos.forEach((c, d) -> {
+			Long conversaId = d.conversaId();
+			String pessoa = d.pessoa();
+			String motivo = pessoa != null && recusadas.containsKey(pessoa) ? recusadas.get(pessoa) : d.motivo();
+			if (conversaId == null || pessoa == null || motivo != null) {
+				fora.add("- " + nome(c) + " (" + quando(c, fuso) + "): " + motivo);
+				return;
+			}
+			horarios.computeIfAbsent(pessoa, k -> new ArrayList<>()).add(quando(c, fuso));
+			nomes.putIfAbsent(pessoa, nome(c));
 			itens.add(new RepositorioDeRecados.ItemNovo(c.id(), conversaId, c.inicio()));
-		}
+		});
 		if (horarios.size() > MAXIMO_DE_PESSOAS) {
 			return new Proposta(RECADO, texto, List.of(),
 					"São " + horarios.size() + " pessoas e o limite é " + MAXIMO_DE_PESSOAS + ". Divida por período ou por profissional.");
@@ -207,8 +234,13 @@ class RecadosDaAgenda {
 			s.append("Não achei quem possa receber esse recado: nada será enviado.");
 		}
 		else {
-			s.append("📣 Recado pronto para enviar:\n\"").append(texto).append("\"\nRecebem (").append(horarios.size()).append("):");
-			horarios.forEach((conversaId, h) -> s.append("\n- ").append(nomes.get(conversaId)).append(" (").append(String.join(", ", h)).append(')'));
+			s.append("📣 Recado pronto para enviar:\n\"").append(texto).append('"');
+			if (texto.contains("{nome}")) {
+				String primeiro = nomes.values().iterator().next();
+				s.append("\nExemplo para ").append(primeiro).append(": \"").append(comNome(texto, primeiro)).append('"');
+			}
+			s.append("\nRecebem (").append(horarios.size()).append("):");
+			horarios.forEach((pessoa, h) -> s.append("\n- ").append(nomes.get(pessoa)).append(" (").append(String.join(", ", h)).append(')'));
 		}
 		if (!fora.isEmpty()) {
 			s.append("\nFicam de fora (").append(fora.size()).append("):\n").append(String.join("\n", fora));
@@ -253,11 +285,14 @@ class RecadosDaAgenda {
 				.find();
 	}
 
+	private static String normalizar(String texto) {
+		String t = ACENTOS.matcher(Normalizer.normalize(texto, Normalizer.Form.NFD)).replaceAll("").toLowerCase(Locale.ROOT).replace("*", "").strip();
+		return PREFIXO.matcher(t).replaceFirst("").replaceAll("[.!]+$", "").replaceAll("\\s+", " ").strip();
+	}
+
 	/** "sim", "não" ou nulo (outra coisa): só a mensagem inteira vale, sem acento, maiúscula, asterisco nem ponto final, com ou sem o "agenda" na frente. */
 	static @Nullable Boolean lerConfirmacao(String texto) {
-		String t = ACENTOS.matcher(Normalizer.normalize(texto, Normalizer.Form.NFD)).replaceAll("").toLowerCase(Locale.ROOT).replace("*", "").strip();
-		t = PREFIXO.matcher(t).replaceFirst("");
-		t = t.replaceAll("[.!]+$", "").replaceAll("\\s+", " ").strip();
+		String t = normalizar(texto);
 		return SIM.contains(t) ? Boolean.TRUE : NAO.contains(t) ? Boolean.FALSE : null;
 	}
 
@@ -266,7 +301,8 @@ class RecadosDaAgenda {
 	 */
 	Optional<String> confirmar(AgendaDoNumero agenda, long numeroId, String canalJid, String texto, @Nullable String citadaId, boolean privado,
 			@Nullable String participante) {
-		Boolean sim = lerConfirmacao(texto);
+		boolean porExtenso = privado && "enviar recado".equals(normalizar(texto));
+		Boolean sim = porExtenso ? Boolean.TRUE : lerConfirmacao(texto);
 		if (sim == null) {
 			return Optional.empty();
 		}
@@ -276,8 +312,14 @@ class RecadosDaAgenda {
 			return Optional.empty();
 		}
 		// No grupo, o "sim" solto só vale de quem pediu; outro participante confirma citando a proposta ou escrevendo "agenda sim" (DAGD.9)
-		if (sim && !privado && citadaId == null && !comPrefixo(texto) && (participante == null || !participante.equals(recado.pedidaPor()))) {
+		boolean explicito = citadaId != null || porExtenso || (!privado && comPrefixo(texto));
+		if (sim && !privado && !explicito && (participante == null || !participante.equals(recado.pedidaPor()))) {
 			return Optional.empty();
+		}
+		// Depois da proposta o canal recebeu outra mensagem nossa: o "sim" solto pode ser a resposta a ela
+		if (sim && !explicito && !recado.simSolto()) {
+			return Optional
+					.of("Para eu enviar o recado, responda citando a mensagem da proposta ou escreva \"" + (privado ? "enviar recado" : "agenda sim") + "\".");
 		}
 		if (!sim) {
 			repositorio.descartar(numeroId, canalJid, agora);
@@ -297,13 +339,15 @@ class RecadosDaAgenda {
 			}
 		}
 		// Antes de mudar o estado: o laço nunca vê um "enviando" que não esteja na lista
-		emEnvio.add(recado.id());
-		if (!repositorio.iniciarEnvio(recado.id())) {
-			emEnvio.remove(recado.id());
+		boolean marcado = emEnvio.add(recado.id());
+		if (!repositorio.iniciarEnvio(recado.id(), agora)) {
+			if (marcado) {
+				emEnvio.remove(recado.id());
+			}
 			return Optional.empty();
 		}
 		eventos.publishEvent(new RecadoConfirmado(recado.id()));
-		long pessoas = itens.stream().map(RepositorioDeRecados.Item::conversaId).distinct().count();
+		int pessoas = porPessoa(itens).size();
 		return Optional.of("Certo, vou enviar para " + pessoas + (pessoas == 1 ? " pessoa" : " pessoas") + " e aviso quando terminar.");
 	}
 }

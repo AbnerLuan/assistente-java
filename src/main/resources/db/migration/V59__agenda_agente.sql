@@ -1,6 +1,6 @@
 -- Agente da agenda pelo WhatsApp (spec AGD): (a) agenda_aviso_telefone.opera, quem pode comandar pelo privado (padrão falso: cadastrar para receber avisos não dá poder nenhum);
 -- (b) agenda.grupo_sem_prefixo, o grupo em que toda mensagem é para o agente (padrão falso); (c) agenda_recado e agenda_recado_item, a proposta de aviso ou recado aos clientes e o envio dela
--- (o texto só existe enquanto a proposta está aberta ou sendo enviada; pedida_por é o identificador técnico de quem pediu no grupo, só com a proposta aberta; o item guarda ids e estado, nunca nome nem telefone); (d) o desfecho 'ignorado' do comando.
+-- (o texto só existe enquanto a proposta está aberta ou sendo enviada; pedida_por é o identificador técnico de quem pediu no grupo, só com a proposta aberta; sim_solto diz se a proposta ainda é a nossa última mensagem no canal; confirmado_em conta o prazo do envio; o item guarda ids e estado, nunca nome nem telefone); (d) o desfecho 'ignorado' do comando.
 --
 -- Compatível com a imagem anterior: colunas com padrão, tabelas novas que ela não lê e um CHECK que ganha um valor. A volta de 59 para 58 fica com o elo 59 -> 58 de deploy/vps/atualizar-java.sh.
 
@@ -21,7 +21,9 @@ CREATE TABLE agenda_recado (
   proposta_wa_msg_id text,
   pedida_por        text,
   estado            text        NOT NULL DEFAULT 'aberta' CHECK (estado IN ('aberta', 'enviando', 'concluida', 'cancelada', 'vencida')),
-  relatorio         text        CHECK (relatorio IS NULL OR relatorio IN ('enviando', 'enviada')),
+  sim_solto         boolean     NOT NULL DEFAULT false,
+  confirmado_em     timestamptz,
+  relatorio         text        CHECK (relatorio IS NULL OR relatorio IN ('pendente', 'enviando', 'enviada')),
   criado_em         timestamptz NOT NULL,
   expira_em         timestamptz NOT NULL,
   concluido_em      timestamptz,

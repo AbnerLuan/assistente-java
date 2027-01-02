@@ -118,6 +118,7 @@ public class AgendaPeloGrupo {
 	private final Clock relogio;
 	private final Duration prazoTotal;
 	private final RecadosDaAgenda recados;
+	private final br.com.confirmia.assistente.atendimento.RecadoNoCanal recadoNoCanal;
 	private final MemoriaDoCanal memoria;
 	private final Transcritor transcritor;
 
@@ -125,7 +126,7 @@ public class AgendaPeloGrupo {
 			EscolhaDoProvedor provedor,
 			NumerosDoAgendador numeros, LocksDeConversa locks, TravasDeEnvio travas, RegistroDeUso uso, TabelaDePrecos precos,
 			@Qualifier("clienteDaNuvem") ClienteAnthropic cliente, Clock relogio, @Value("${assistente.atendimento.prazo-total:300s}") Duration prazoTotal,
-			RecadosDaAgenda recados, MemoriaDoCanal memoria, Transcritor transcritor) {
+			RecadosDaAgenda recados, MemoriaDoCanal memoria, Transcritor transcritor, br.com.confirmia.assistente.atendimento.RecadoNoCanal recadoNoCanal) {
 		this.consultas = consultas;
 		this.ferramentas = ferramentas;
 		this.comandos = comandos;
@@ -139,6 +140,7 @@ public class AgendaPeloGrupo {
 		this.cliente = cliente;
 		this.relogio = relogio;
 		this.prazoTotal = prazoTotal;
+		this.recadoNoCanal = recadoNoCanal;
 		this.recados = recados;
 		this.memoria = memoria;
 		this.transcritor = transcritor;
@@ -520,7 +522,10 @@ public class AgendaPeloGrupo {
 		try {
 			CanalDoNumero canal = numeros.canal(numeroId);
 			Envio envio = canal == null || numeros.parado(numeroId) ? null
-					: locks.comLock(numeroId, grupoJid, () -> travas.comTrava(grupoJid, numeroId, TextosDoGrupo.FALHA, () -> enviarSemCitar(canal, grupoJid)));
+					: locks.comLock(numeroId, grupoJid, () -> travas.comTrava(grupoJid, numeroId, TextosDoGrupo.FALHA, () -> {
+						recadoNoCanal.falamos(numeroId, grupoJid);
+						return enviarSemCitar(canal, grupoJid);
+					}));
 			if (envio != null && envio.ok()) {
 				comandos.respostaEnviada(id, null);
 			}
@@ -530,14 +535,17 @@ public class AgendaPeloGrupo {
 		}
 	}
 
-	/** Uma mensagem solta ao canal (o relatório do recado e o aviso de tipo não aceito), sob o lock e a trava de envio. Verdadeiro se saiu. */
-	boolean dizer(long numeroId, String canalJid, String texto) {
+	/** Uma mensagem solta ao canal (o relatório do recado e o aviso de tipo não aceito), sob o lock e a trava de envio. Nulo se o número está fora. */
+	@Nullable
+	Envio dizer(long numeroId, String canalJid, String texto) {
 		CanalDoNumero canal = numeros.canal(numeroId);
 		if (canal == null || numeros.parado(numeroId)) {
-			return false;
+			return null;
 		}
-		Envio envio = locks.comLock(numeroId, canalJid, () -> travas.comTrava(canalJid, numeroId, texto, () -> enviarSolto(canal, canalJid, texto)));
-		return envio != null && envio.ok();
+		return locks.comLock(numeroId, canalJid, () -> travas.comTrava(canalJid, numeroId, texto, () -> {
+			recadoNoCanal.falamos(numeroId, canalJid);
+			return enviarSolto(canal, canalJid, texto);
+		}));
 	}
 
 	@SuppressWarnings("NullAway")
@@ -555,21 +563,17 @@ public class AgendaPeloGrupo {
 	/** Reserva a resposta (no máximo uma por comando), envia citando o comando e conclui. Nunca lança (a não ser o cancelamento). */
 	private void responder(Pedido p, long id, Desfecho d) {
 		try {
+			// O modelo perguntou outra coisa: um "sim" agora responde a ela, saia a pergunta ou não
+			if (d.pergunta() && d.proposta() == null) {
+				recados.descartar(p.numeroId(), p.canalJid());
+			}
 			if (!comandos.reservarResposta(id)) {
 				comandos.concluir(id, d.codigo(), d.voltas(), d.custoUsd(), relogio.instant());
 				return;
 			}
-			Envio envio = enviar(p, d.texto());
+			Envio envio = enviar(p, d.texto(), d.proposta());
 			if (envio != null && envio.ok()) {
 				comandos.respostaEnviada(id, d.pergunta() ? envio.waMsgId() : null);
-				var proposta = d.proposta();
-				if (proposta != null) {
-					recados.mostrada(p.numeroId(), p.canalJid(), proposta, envio.waMsgId(), p.privado() ? null : p.participante());
-				}
-				else if (d.pergunta()) {
-					// O modelo perguntou outra coisa: um "sim" agora responde a ela, não manda o recado de antes
-					recados.descartar(p.numeroId(), p.canalJid());
-				}
 				if (!p.texto().isEmpty()) {
 					memoria.lembrar(p.numeroId(), p.canalJid(), p.texto(), d.texto());
 				}
@@ -587,7 +591,7 @@ public class AgendaPeloGrupo {
 		comandos.concluir(id, d.codigo(), d.voltas(), d.custoUsd(), relogio.instant());
 	}
 
-	private @Nullable Envio enviar(Pedido p, String texto) {
+	private @Nullable Envio enviar(Pedido p, String texto, RecadosDaAgenda.@Nullable Proposta proposta) {
 		CanalDoNumero canal = numeros.canal(p.numeroId());
 		if (canal == null || numeros.parado(p.numeroId())) {
 			return null;
@@ -595,7 +599,24 @@ public class AgendaPeloGrupo {
 		// No áudio a citação não repete o transcrito (ele não é gravado em lugar nenhum)
 		var citacao = new Citacao(p.waMsgId(), p.participante(), p.audio() != null ? "🎤 Áudio" : p.texto());
 		return locks.comLock(p.numeroId(), p.canalJid(),
-				() -> travas.comTrava(p.canalJid(), p.numeroId(), texto, () -> enviarCitando(canal, p, texto, citacao)));
+				() -> travas.comTrava(p.canalJid(), p.numeroId(), texto, () -> {
+					recadoNoCanal.falamos(p.numeroId(), p.canalJid());
+					Envio envio = enviarCitando(canal, p, texto, citacao);
+					// Gravada ainda sob a trava: nenhuma outra mensagem nossa cabe entre a proposta sair e ela valer
+					if (envio.ok() && proposta != null) {
+						guardar(p, proposta, envio);
+					}
+					return envio;
+				}));
+	}
+
+	private void guardar(Pedido p, RecadosDaAgenda.Proposta proposta, Envio envio) {
+		try {
+			recados.mostrada(p.numeroId(), p.canalJid(), proposta, envio.waMsgId(), p.privado() ? null : p.participante());
+		}
+		catch (RuntimeException falha) {
+			log.error("Agenda: a proposta de recado do número {} não foi gravada ({})", p.numeroId(), falha.getClass().getSimpleName());
+		}
 	}
 
 	/** A resposta ao grupo não tem conversa: {@code conversa_id} nulo em {@code mensagem_enviada}, como o aviso de transferência. */

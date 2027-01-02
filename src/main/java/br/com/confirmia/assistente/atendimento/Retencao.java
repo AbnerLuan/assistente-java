@@ -137,6 +137,13 @@ public class Retencao {
 			// Spec AGD (DAGD.12): a proposta vencida perde o texto; o registro do recado (ids e estado) sai com o prazo dos pedidos
 			jdbc.sql("UPDATE agenda_recado SET estado = 'vencida', texto = NULL, pedida_por = NULL, concluido_em = ? WHERE estado = 'aberta' AND expira_em < ?")
 					.params(momento.atZone(relogio.getZone()).toOffsetDateTime(), momento.atZone(relogio.getZone()).toOffsetDateTime()).update();
+			// O envio que passou do prazo é encerrado aqui também (cliente suspenso ou laço parado): o texto sai e nada mais é enviado
+			var limiteDoEnvio = momento.atZone(relogio.getZone()).toOffsetDateTime().minus(RecadoNoCanal.PRAZO_DO_ENVIO);
+			jdbc.sql("UPDATE agenda_recado_item SET estado = CASE WHEN estado = 'enviando' THEN 'incerta' ELSE 'pulada' END, "
+					+ "motivo = CASE WHEN estado = 'pendente' THEN 'passou do prazo de envio' ELSE motivo END WHERE estado IN ('pendente', 'enviando') "
+					+ "AND recado_id IN (SELECT id FROM agenda_recado WHERE estado = 'enviando' AND confirmado_em <= ?)").params(limiteDoEnvio).update();
+			jdbc.sql("UPDATE agenda_recado SET estado = 'concluida', texto = NULL, concluido_em = ? WHERE estado = 'enviando' AND confirmado_em <= ?")
+					.params(momento.atZone(relogio.getZone()).toOffsetDateTime(), limiteDoEnvio).update();
 			jdbc.sql("DELETE FROM agenda_recado WHERE estado <> 'enviando' AND criado_em < ?")
 					.param(momento.minusDays(pedidosDias).atZone(relogio.getZone()).toOffsetDateTime()).update();
 			// Spec AG1 (D14): a agenda tem o prazo próprio e as contagens dela vão a log; o conjunto de chaves deste mapa é contrato

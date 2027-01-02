@@ -32,15 +32,17 @@ class AvisoAoGrupoDaAgenda {
 	private final NumerosDoAgendador numeros;
 	private final LocksDeConversa locks;
 	private final TravasDeEnvio travas;
+	private final br.com.confirmia.assistente.atendimento.RecadoNoCanal recadoNoCanal;
 	private final AvisosDaAgenda avisos;
 	private final AvisosAoDono dono;
 
 	AvisoAoGrupoDaAgenda(EnviosDaAgenda envios, ConfigDoAtendimento configs, NumerosDoAgendador numeros, LocksDeConversa locks, TravasDeEnvio travas,
-			AvisosDaAgenda avisos, AvisosAoDono dono) {
+			AvisosDaAgenda avisos, AvisosAoDono dono, br.com.confirmia.assistente.atendimento.RecadoNoCanal recadoNoCanal) {
 		this.envios = envios;
 		this.configs = configs;
 		this.numeros = numeros;
 		this.locks = locks;
+		this.recadoNoCanal = recadoNoCanal;
 		this.travas = travas;
 		this.avisos = avisos;
 		this.dono = dono;
@@ -117,7 +119,10 @@ class AvisoAoGrupoDaAgenda {
 			if (canal == null) {
 				return new Resultado("falhou", null);
 			}
-			Envio envio = locks.comLock(numeroId, grupo, () -> travas.comTrava(grupo, numeroId, texto, () -> enviarAoGrupo(canal, grupo, texto)));
+			Envio envio = locks.comLock(numeroId, grupo, () -> travas.comTrava(grupo, numeroId, texto, () -> {
+				recadoNoCanal.falamos(numeroId, grupo);
+				return enviarAoGrupo(canal, grupo, texto);
+			}));
 			return new Resultado(envio.ok() ? "enviada" : envio.incerto() ? "incerta" : "falhou", envio.ok() ? envio.waMsgId() : null);
 		}
 		catch (RuntimeException falha) {
