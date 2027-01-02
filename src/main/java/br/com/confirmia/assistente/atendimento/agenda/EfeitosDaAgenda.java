@@ -27,6 +27,7 @@ import br.com.confirmia.assistente.agenda.RecursoEscolhido;
 import br.com.confirmia.assistente.agenda.Situacao;
 import br.com.confirmia.assistente.agenda.Tipo;
 import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
+import br.com.confirmia.assistente.atendimento.ContatosIgnorados;
 import br.com.confirmia.assistente.atendimento.EstadoDaConversa;
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
@@ -57,11 +58,12 @@ public class EfeitosDaAgenda {
 	private final ConfigDoAtendimento configs;
 	private final LocksDeConversa locks;
 	private final JdbcClient jdbc;
+	private final ContatosIgnorados ignorados;
 	private final Clock relogio;
 
 	EfeitosDaAgenda(PortaoDaAgenda portao, EnviosDaAgenda envios, ConsultasDaAgenda consultas, AvisoAoGrupoDaAgenda grupo, MensagemAoContatoDaAgenda contato,
 			RegistroNaConversaDaAgenda registro, FreiosDaAgenda freios, EstadoDaConversa estado, ConfigDoAtendimento configs, LocksDeConversa locks,
-			JdbcClient jdbc, Clock relogio) {
+			JdbcClient jdbc, Clock relogio, ContatosIgnorados ignorados) {
 		this.portao = portao;
 		this.envios = envios;
 		this.consultas = consultas;
@@ -73,6 +75,7 @@ public class EfeitosDaAgenda {
 		this.configs = configs;
 		this.locks = locks;
 		this.jdbc = jdbc;
+		this.ignorados = ignorados;
 		this.relogio = relogio;
 	}
 
@@ -260,6 +263,10 @@ public class EfeitosDaAgenda {
 	 */
 	private boolean aoContato(long eventoId, Conversa conversa, long conversaId, String tipo, String texto, String servico, String horario, String nome,
 			boolean transferir) {
+		// Spec RT: número em teste não escreve sozinho a quem está fora da lista; o evento fica completo, para o varredor não o mandar depois
+		if (ignorados.restrito(conversa.numeroId(), conversa.jid())) {
+			return true;
+		}
 		ZoneId fuso = ZoneId.of(consultas.agenda().fuso());
 		Instant agora = relogio.instant();
 		// DG4.14: no vencimento a conversa passa para a equipe na hora (a equipe precisa saber); só a mensagem do número ao contato espera a janela

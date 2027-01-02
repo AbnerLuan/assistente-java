@@ -1,12 +1,16 @@
 package br.com.confirmia.assistente.atendimento;
 
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -27,6 +31,8 @@ import br.com.confirmia.assistente.base.whatsapp.Jids;
 @NoPerfilAtendimento
 @EnableConfigurationProperties(PropriedadesDaRespostaRestrita.class)
 public class ContatosIgnorados {
+
+	private static final Logger log = LoggerFactory.getLogger(ContatosIgnorados.class);
 
 	/** O limite de contatos ignorados por número conectado. */
 	public static final int LIMITE_POR_NUMERO = 200;
@@ -101,6 +107,7 @@ public class ContatosIgnorados {
 		this.relogio = relogio;
 		this.estado = estado;
 		this.restritos = restrita.porNumero();
+		restritos.forEach((numeroId, telefones) -> log.info("Atendimento: número {} em teste, responde só a {} telefone(s)", numeroId, telefones.size()));
 	}
 
 	// --- validação (sem banco) ---
@@ -187,15 +194,26 @@ public class ContatosIgnorados {
 		return "NOT " + comIgnorados(alias);
 	}
 
+	/**
+	 * O trecho de WHERE que tira os contatos fora da restrição (spec RT), para as listas escolhidas por SQL, que não passam por {@link #ignorado}. Sem número
+	 * restrito é verdadeiro. Os valores vêm da configuração, só com dígitos ({@link PropriedadesDaRespostaRestrita}).
+	 */
+	public String semRestritos(String alias) {
+		var trechos = new ArrayList<String>();
+		restritos.forEach((numeroId, telefones) -> trechos.add("(" + alias + ".numero_id <> " + numeroId + " OR " + chaveSql(alias + ".jid") + " IN ("
+				+ telefones.stream().map(t -> "'" + semNonoDigito(t) + "'").collect(Collectors.joining(", ")) + "))"));
+		return trechos.isEmpty() ? "true" : "(" + String.join(" AND ", trechos) + ")";
+	}
+
 	// --- consulta e escrita ---
 
 	/** A IA não responde a este contato (jid do webhook)? Está na lista do número ou o número está restrito a outros telefones (spec RT). */
 	public boolean ignorado(long numeroId, String jid) {
-		return foraDaRestricao(numeroId, jid) || naLista(numeroId, jid);
+		return restrito(numeroId, jid) || naLista(numeroId, jid);
 	}
 
 	/** O número só responde a alguns telefones e este contato não é um deles. Contato sem telefone (só LID) fica de fora. */
-	private boolean foraDaRestricao(long numeroId, String jid) {
+	public boolean restrito(long numeroId, String jid) {
 		Set<String> liberados = restritos.get(numeroId);
 		if (liberados == null) {
 			return false;
