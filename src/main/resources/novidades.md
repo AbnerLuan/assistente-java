@@ -1,5 +1,11 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2027-01-02 — Agenda pelo WhatsApp: conversa privada, áudio e recados
+- Para: clientes
+- Quem você marcar em "Pode comandar a agenda" consulta e altera a agenda conversando com o número do negócio, por texto ou áudio. O grupo da equipe também aceita áudio e, se você quiser, dispensa a palavra "agenda".
+- Dá para avisar os clientes de um dia, ou de um horário remarcado ou cancelado. O sistema mostra o texto e quem recebe, e só envia depois do seu "sim".
+- O que fazer: em Agenda, Configurar, aba IA e avisos, abra "A equipe pelo WhatsApp" e marque quem pode comandar. Ninguém ganha essa permissão sozinho.
+
 ## 2026-12-29 — Vídeos na Ajuda e mensagem ao passar para a equipe
 - Para: clientes
 - A Ajuda tem quatro vídeos curtos: conectar o WhatsApp, configurar a IA, assumir uma conversa e ler o Início, os Indicadores e os Relatórios.
