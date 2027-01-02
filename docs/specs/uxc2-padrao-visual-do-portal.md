@@ -10,6 +10,7 @@ Um padrão visual só em todas as telas do portal do cliente: fontes, escala, ca
 - `styles/dr/portal-tokens.css` redefine tokens (famílias, tipografia composta, escala, sombra, alturas no celular); `app/cliente/portal.css` traz as regras. Nenhum é escopado por `data-tema` (sessão, 2027-01-02).
 - O número em destaque (KPI) entra na escala com 28 px; `caption` sobe de 12 para 14 px (sessão, 2027-01-02).
 - "Coral" é o preenchimento, a borda e o texto de destaque coral. Links seguem coral-700, como a spec T decidiu e `temas.contraste.spec.ts` fixa; a barra de uso do Plano segue coral (spec W, D8). Os dois ficam como pergunta ao dono (sessão, 2027-01-02).
+- Na conversa em tela baixa (altura até 576 px, teclado aberto) o "Voltar" fica ao lado do nome, para o campo de resposta não ir para baixo da barra (CAX1.5) (sessão, 2027-01-02).
 - "Voltar" que navega entre telas é link com seta acima do título. "Voltar" que é passo de assistente ou que fecha um diálogo segue botão de contorno (sessão, 2027-01-02).
 - Botão destrutivo é de contorno vermelho; vermelho cheio só dentro de `app-dialogo-confirmacao` e `app-dialogo-cancelar` (sessão, 2027-01-02; o D12 da spec T continua definindo o vermelho cheio).
 - Largura: formulário até 720 px e leitura até 960 px no bloco, nunca na página; a coluna de 1.200 px da U18 continua (sessão, 2027-01-02).

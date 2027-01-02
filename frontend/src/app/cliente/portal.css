@@ -169,6 +169,13 @@
   flex-basis: 100%;
 }
 
+/* Tela baixa (celular com o teclado aberto): a linha própria empurraria o campo de resposta para baixo da barra; o link volta para o lado do nome (CAX1.5) */
+@media (max-height: 36rem) {
+  :root[data-portal] .conversa-chat__topo > .cliente-voltar {
+    flex-basis: auto;
+  }
+}
+
 /* Destrutivo só fica em vermelho cheio no diálogo de confirmação */
 :root[data-portal] .otz-botao--perigo:not(:disabled, app-dialogo-confirmacao .otz-botao, app-dialogo-cancelar .otz-botao) {
   border-color: var(--otz-color-text-danger);
