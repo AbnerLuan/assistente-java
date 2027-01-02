@@ -46,7 +46,7 @@ export const PADROES_ATENDIMENTO = {
   agrupamento_s: 8,
   carencia_s: 120,
   retorno_ia_min: 30,
-  max_respostas_hora: 30,
+  max_respostas_hora: 100,
   max_turnos_ia: 12,
   alerta_sem_resposta_min: 10,
   fuso: 'America/Sao_Paulo',

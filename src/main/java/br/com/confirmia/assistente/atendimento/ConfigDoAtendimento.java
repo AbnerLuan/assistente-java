@@ -29,6 +29,8 @@ public class ConfigDoAtendimento {
 
 	/** Padrão de número novo (spec 43): não fala em atendente, transferência nem IA. */
 	public static final String MENSAGEM_TRANSFERENCIA_PADRAO = "Vou verificar os detalhes com atenção e já te retorno.";
+	/** Padrão de número novo (spec RS): mensagens da IA por hora, somando as conversas do número. */
+	public static final int MAX_RESPOSTAS_HORA_PADRAO = 100;
 	static final String COMANDOS = "comandos";
 	static final long DIAS_DO_ACOMPANHADO = 7;
 
@@ -82,15 +84,16 @@ public class ConfigDoAtendimento {
 	}
 
 	public void garantirConfig(long numeroId) {
-		jdbc.sql("INSERT INTO atendimento_config (numero_id, atualizado_em, mensagem_transferencia) VALUES (?, ?, ?) "
-				+ "ON CONFLICT(numero_id) DO NOTHING").params(numeroId, Tempo.agora(relogio), MENSAGEM_TRANSFERENCIA_PADRAO).update();
+		jdbc.sql("INSERT INTO atendimento_config (numero_id, atualizado_em, mensagem_transferencia, max_respostas_hora) VALUES (?, ?, ?, ?) "
+				+ "ON CONFLICT(numero_id) DO NOTHING").params(numeroId, Tempo.agora(relogio), MENSAGEM_TRANSFERENCIA_PADRAO, MAX_RESPOSTAS_HORA_PADRAO)
+				.update();
 	}
 
 	/** Uma linha de configuração (modo desligado) para cada número que ainda não tem. */
 	public void garantirConfigs() {
-		jdbc.sql("INSERT INTO atendimento_config (numero_id, atualizado_em, mensagem_transferencia) "
-				+ "SELECT id, ?, ? FROM numero WHERE true ON CONFLICT(numero_id) DO NOTHING")
-				.params(Tempo.agora(relogio), MENSAGEM_TRANSFERENCIA_PADRAO).update();
+		jdbc.sql("INSERT INTO atendimento_config (numero_id, atualizado_em, mensagem_transferencia, max_respostas_hora) "
+				+ "SELECT id, ?, ?, ? FROM numero WHERE true ON CONFLICT(numero_id) DO NOTHING")
+				.params(Tempo.agora(relogio), MENSAGEM_TRANSFERENCIA_PADRAO, MAX_RESPOSTAS_HORA_PADRAO).update();
 	}
 
 	/** Lida a cada mensagem e a cada pedido: só escreve se a linha ainda não existe. */

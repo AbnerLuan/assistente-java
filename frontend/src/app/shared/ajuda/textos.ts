@@ -500,13 +500,14 @@ export const TEXTOS = {
   'atendimento.config.maxHora': {
     nivel: 'apoio',
     texto: () =>
-      'Somando as conversas deste número. Atingido, a conversa passa para a equipe, sem mensagem ao cliente. ' +
+      'Mensagens da IA por hora, somando as conversas deste número. Atingido, a conversa passa para a equipe, sem mensagem ao cliente. ' +
       `Padrão: ${P.max_respostas_hora}.`,
   },
   'atendimento.config.maxTurnos': {
     nivel: 'apoio',
     texto: () =>
-      'Respostas da IA na conversa sem a equipe escrever. Atingido, a próxima mensagem do cliente passa a ' +
+      'Respostas da IA na conversa em 24 horas, sem a equipe escrever. Até três mensagens seguidas contam como uma ' +
+      'resposta. Atingido, a próxima mensagem do cliente passa a ' +
       `conversa para a equipe, sem perguntar à IA. Padrão: ${P.max_turnos_ia}.`,
   },
   'atendimento.config.alerta': {

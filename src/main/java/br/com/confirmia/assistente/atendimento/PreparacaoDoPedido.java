@@ -1,6 +1,7 @@
 package br.com.confirmia.assistente.atendimento;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
@@ -23,6 +24,9 @@ public class PreparacaoDoPedido {
 
 	// O logger é o do Agendador: o nome sai nas linhas de log e não muda com o corte da classe
 	private static final Logger log = LoggerFactory.getLogger(Agendador.class);
+
+	/** O teto de respostas por conversa vale por 24 horas (spec RS, decisão do dono). */
+	private static final Duration JANELA_DOS_TURNOS = Duration.ofHours(24);
 
 	private final RepositorioDePedidos pedidos;
 	private final Clock relogio;
@@ -129,7 +133,7 @@ public class PreparacaoDoPedido {
 		}
 		Long ultima = montagem.ultimaDoCliente(conversaId);
 		// A IA já respondeu demais sem um atendente: transfere em vez de pedir de novo
-		if (transferencias.turnosDaIa(conversaId) >= cfg.maxTurnosIa()) {
+		if (transferencias.turnosDaIa(conversaId, Tempo.mais(momento, JANELA_DOS_TURNOS.negated())) >= cfg.maxTurnosIa()) {
 			log.info("Atendimento: conversa {} com {} ou mais respostas da IA seguidas: passa para o atendente", conversaId,
 					cfg.maxTurnosIa());
 			return new Automatica("muitos_turnos", ultima, false);

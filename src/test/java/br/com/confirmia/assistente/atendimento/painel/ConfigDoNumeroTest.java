@@ -53,6 +53,7 @@ class ConfigDoNumeroTest extends BaseDoPainelDoAtendimento {
 		jdbc.sql("DELETE FROM atendimento_config WHERE numero_id = ?").param(numB).update();
 		assertThat(get(url(numB)).status()).isEqualTo(200);
 		assertThat(contar("atendimento_config", "numero_id = ?", numB)).isEqualTo(1);
+		assertThat(get(url(numB)).json().get("max_respostas_hora").asInt()).as("CARS.4: o padrão de número novo").isEqualTo(100);
 	}
 
 	@Test
