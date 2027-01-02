@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento.Config;
+import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
 import br.com.confirmia.assistente.atendimento.EscolhaDoProvedor;
 import br.com.confirmia.assistente.atendimento.IaNaNuvem;
 import br.com.confirmia.assistente.atendimento.nicho.RegrasDoNicho;
@@ -82,8 +83,11 @@ public class ConfiguracoesDaIa {
 			new Ajuste("retorno_ia_min", "Tempo para a IA voltar (minutos)",
 					"Depois que uma pessoa assume a conversa, em quanto tempo sem resposta a IA volta a atender.",
 					"inteiro", 1, 1440, 30),
-			new Ajuste("max_respostas_hora", "Respostas por hora", "O máximo de respostas da IA por hora em cada número.", "inteiro", 1, 500, 30),
-			new Ajuste("max_turnos_ia", "Turnos por conversa", "Quantas vezes seguidas a IA responde numa conversa antes de passar para uma pessoa.", "inteiro",
+			new Ajuste("max_respostas_hora", "Mensagens por hora", "O máximo de mensagens da IA por hora em cada número, somando as conversas.", "inteiro", 1,
+					500,
+					ConfigDoAtendimento.MAX_RESPOSTAS_HORA_PADRAO),
+			new Ajuste("max_turnos_ia", "Respostas seguidas por conversa",
+					"Quantas vezes a IA responde numa conversa em 24 horas, sem a equipe escrever, antes de passar para uma pessoa.", "inteiro",
 					2, 50, 12));
 
 	private final CamadasDaIa camadas;

@@ -23,7 +23,7 @@ class Cadencia07Test extends BaseDosPortesFinais {
 	void ca12_32_automatica_descartada_na_trava_de_envio_volta_o_motivo_da_empresa() {
 		long c = transferirPelaEmpresa();
 		estado.mudarEstado(c, "ia", "painel");
-		config(numA, "max_turnos_ia", 2);
+		config(numA, "max_turnos_ia", 1);
 		vencer(1);
 		responderCom("um", "dois");
 		cliente("oi");

@@ -37,8 +37,8 @@ const ROTULOS_DOS_AJUSTES: Record<string, string> = {
   agrupamento_s: 'Juntar mensagens (s)',
   carencia_s: 'Espera depois da equipe (s)',
   retorno_ia_min: 'Tempo para a IA voltar (min)',
-  max_respostas_hora: 'Respostas por hora',
-  max_turnos_ia: 'Turnos por conversa',
+  max_respostas_hora: 'Mensagens por hora',
+  max_turnos_ia: 'Respostas seguidas por conversa',
 };
 
 // Spec I3: o bloco "IA (avançado)" da ficha do cliente, aberto pela equipe no "Ver como" (a ficha leva até aqui). Prévia do contexto completo, instruções e base editáveis (mesma rota e
