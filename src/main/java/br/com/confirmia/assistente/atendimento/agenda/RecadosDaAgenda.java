@@ -238,13 +238,19 @@ class RecadosDaAgenda {
 
 	// --- a proposta e a confirmação ---
 
-	void mostrada(long numeroId, String canalJid, Proposta p, @Nullable String waMsgId) {
+	void mostrada(long numeroId, String canalJid, Proposta p, @Nullable String waMsgId, @Nullable String pedidaPor) {
 		Instant agora = relogio.instant();
-		repositorio.gravar(numeroId, canalJid, p.tipo(), p.texto(), p.itens(), waMsgId, agora, agora.plus(VALIDADE));
+		repositorio.gravar(numeroId, canalJid, p.tipo(), p.texto(), p.itens(), waMsgId, pedidaPor, agora, agora.plus(VALIDADE));
 	}
 
 	void descartar(long numeroId, String canalJid) {
 		repositorio.descartar(numeroId, canalJid, relogio.instant());
+	}
+
+	private static boolean comPrefixo(String texto) {
+		return PREFIXO
+				.matcher(ACENTOS.matcher(Normalizer.normalize(texto, Normalizer.Form.NFD)).replaceAll("").toLowerCase(Locale.ROOT).replace("*", "").strip())
+				.find();
 	}
 
 	/** "sim", "não" ou nulo (outra coisa): só a mensagem inteira vale, sem acento, maiúscula, asterisco nem ponto final, com ou sem o "agenda" na frente. */
@@ -258,7 +264,8 @@ class RecadosDaAgenda {
 	/**
 	 * A resposta a uma confirmação ou recusa da proposta aberta do canal; vazio se o texto não é uma delas, não há proposta ou a mensagem cita outra coisa (segue para o modelo como mensagem comum).
 	 */
-	Optional<String> confirmar(AgendaDoNumero agenda, long numeroId, String canalJid, String texto, @Nullable String citadaId) {
+	Optional<String> confirmar(AgendaDoNumero agenda, long numeroId, String canalJid, String texto, @Nullable String citadaId, boolean privado,
+			@Nullable String participante) {
 		Boolean sim = lerConfirmacao(texto);
 		if (sim == null) {
 			return Optional.empty();
@@ -266,6 +273,10 @@ class RecadosDaAgenda {
 		Instant agora = relogio.instant();
 		var recado = repositorio.aberta(numeroId, canalJid, agora).orElse(null);
 		if (recado == null || citadaId != null && !citadaId.equals(recado.propostaWaMsgId())) {
+			return Optional.empty();
+		}
+		// No grupo, o "sim" solto só vale de quem pediu; outro participante confirma citando a proposta ou escrevendo "agenda sim" (DAGD.9)
+		if (sim && !privado && citadaId == null && !comPrefixo(texto) && (participante == null || !participante.equals(recado.pedidaPor()))) {
 			return Optional.empty();
 		}
 		if (!sim) {

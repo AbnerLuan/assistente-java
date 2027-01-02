@@ -152,6 +152,7 @@ class GoldenAtendimentoTest extends GoldenBase {
 		l.add(new Erro("GET " + ag + "/avisos", "404", "GET", ag + "/avisos", null));
 		l.add(new Erro("PUT " + ag + "/avisos", "404", "PUT", ag + "/avisos", "{}"));
 		l.add(new Erro("POST " + ag + "/avisos/telefones", "404", "POST", ag + "/avisos/telefones", "{\"telefone\":\"5500000000001\"}"));
+		l.add(new Erro("PUT " + ag + "/avisos/telefones/{id}", "404", "PUT", ag + "/avisos/telefones/1", "{\"opera\":true}"));
 		l.add(new Erro("DELETE " + ag + "/avisos/telefones/{id}", "404", "DELETE", ag + "/avisos/telefones/1", null));
 		// Spec AG3: o calendário. Com a chave desligada e a função agenda desligada, as 16 rotas respondem 404 antes de ler qualquer tabela da agenda (CAG3.16, CAG3.17)
 		l.add(new Erro("GET " + ag, "404", "GET", ag, null));

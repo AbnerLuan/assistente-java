@@ -64,6 +64,7 @@ public class AgendaPeloGrupo {
 	static final int LIMITE_POR_HORA = 60;
 	static final int MAXIMO_DO_COMANDO = 2000;
 	static final int MAX_TOKENS = 1024;
+	static final String JID_DO_PRIVADO = "agenda-privado";
 
 	static final String AUDIO_NAO_ENTENDIDO = "Não consegui entender o áudio. Pode escrever?";
 
@@ -190,7 +191,7 @@ public class AgendaPeloGrupo {
 			return;
 		}
 		// A confirmação é lida aqui, pelo servidor: o modelo não é chamado e não tem como confirmar (DAGD.9)
-		var confirmada = recados.confirmar(p.agenda(), p.numeroId(), p.canalJid(), p.texto(), p.citadaId());
+		var confirmada = recados.confirmar(p.agenda(), p.numeroId(), p.canalJid(), p.texto(), p.citadaId(), p.privado(), p.participante());
 		if (confirmada.isPresent()) {
 			responder(p, id, new Desfecho("executado", confirmada.get(), false, 0, 0));
 			return;
@@ -299,7 +300,8 @@ public class AgendaPeloGrupo {
 			JsonNode resposta = cliente.criar(JSON.valueToTree(corpo), cancelavel);
 			estado.voltas = volta;
 			estado.custo.add(custo(modelo, resposta));
-			uso.registrarSemConversa(modelo, TIPO_DE_USO, resposta.path("usage"), p.canalJid());
+			// No privado o jid é o telefone da pessoa: o custo é registrado sem ele
+			uso.registrarSemConversa(modelo, TIPO_DE_USO, resposta.path("usage"), p.privado() ? JID_DO_PRIVADO : p.canalJid());
 			JsonNode chamada = umaFerramenta(resposta);
 			if (chamada == null) {
 				return new Desfecho("fora_do_contrato", TextosDoGrupo.FALHA, false, volta, estado.custo.sum());
@@ -562,7 +564,7 @@ public class AgendaPeloGrupo {
 				comandos.respostaEnviada(id, d.pergunta() ? envio.waMsgId() : null);
 				var proposta = d.proposta();
 				if (proposta != null) {
-					recados.mostrada(p.numeroId(), p.canalJid(), proposta, envio.waMsgId());
+					recados.mostrada(p.numeroId(), p.canalJid(), proposta, envio.waMsgId(), p.privado() ? null : p.participante());
 				}
 				else if (d.pergunta()) {
 					// O modelo perguntou outra coisa: um "sim" agora responde a ela, não manda o recado de antes

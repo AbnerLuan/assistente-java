@@ -25,13 +25,14 @@ class RepositorioDeRecados {
 	record ItemNovo(long compromissoId, long conversaId, Instant inicio) {
 	}
 
-	record Recado(long id, long numeroId, String canalJid, String tipo, @Nullable String texto, @Nullable String propostaWaMsgId, Instant expiraEm) {
+	record Recado(long id, long numeroId, String canalJid, String tipo, @Nullable String texto, @Nullable String propostaWaMsgId, @Nullable String pedidaPor,
+			Instant expiraEm) {
 	}
 
 	record Item(long id, long compromissoId, long conversaId, Instant inicio, String estado, @Nullable String motivo) {
 	}
 
-	private static final String COLUNAS = "SELECT id, numero_id, canal_jid, tipo, texto, proposta_wa_msg_id, expira_em FROM agenda_recado ";
+	private static final String COLUNAS = "SELECT id, numero_id, canal_jid, tipo, texto, proposta_wa_msg_id, pedida_por, expira_em FROM agenda_recado ";
 
 	private final JdbcClient jdbc;
 	private final TransactionTemplate transacao;
@@ -48,17 +49,18 @@ class RepositorioDeRecados {
 	private List<Recado> recados(String onde, Object... parametros) {
 		return jdbc.sql(COLUNAS + onde).params(parametros)
 				.query((rs, i) -> new Recado(rs.getLong("id"), rs.getLong("numero_id"), rs.getString("canal_jid"), rs.getString("tipo"), rs.getString("texto"),
-						rs.getString("proposta_wa_msg_id"), rs.getObject("expira_em", OffsetDateTime.class).toInstant()))
+						rs.getString("proposta_wa_msg_id"), rs.getString("pedida_por"), rs.getObject("expira_em", OffsetDateTime.class).toInstant()))
 				.list();
 	}
 
 	/** Grava a proposta já mostrada no canal, descartando a que estivesse aberta. */
-	void gravar(long numeroId, String canalJid, String tipo, String texto, List<ItemNovo> itens, @Nullable String waMsgId, Instant agora, Instant expiraEm) {
+	void gravar(long numeroId, String canalJid, String tipo, String texto, List<ItemNovo> itens, @Nullable String waMsgId, @Nullable String pedidaPor,
+			Instant agora, Instant expiraEm) {
 		transacao.executeWithoutResult(s -> {
 			descartar(numeroId, canalJid, agora);
-			long id = jdbc.sql("INSERT INTO agenda_recado (numero_id, canal_jid, tipo, texto, proposta_wa_msg_id, criado_em, expira_em) "
-					+ "VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id")
-					.params(java.util.Arrays.asList(numeroId, canalJid, tipo, texto, waMsgId, ts(agora), ts(expiraEm))).query(Long.class).single();
+			long id = jdbc.sql("INSERT INTO agenda_recado (numero_id, canal_jid, tipo, texto, proposta_wa_msg_id, pedida_por, criado_em, expira_em) "
+					+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id")
+					.params(java.util.Arrays.asList(numeroId, canalJid, tipo, texto, waMsgId, pedidaPor, ts(agora), ts(expiraEm))).query(Long.class).single();
 			for (ItemNovo item : itens) {
 				jdbc.sql("INSERT INTO agenda_recado_item (recado_id, compromisso_id, conversa_id, inicio) VALUES (?, ?, ?, ?)")
 						.params(id, item.compromissoId(), item.conversaId(), ts(item.inicio())).update();
@@ -74,18 +76,19 @@ class RepositorioDeRecados {
 
 	/** Descarta a proposta aberta do canal (recusada ou substituída). */
 	void descartar(long numeroId, String canalJid, Instant agora) {
-		jdbc.sql("UPDATE agenda_recado SET estado = 'cancelada', texto = NULL, concluido_em = ? WHERE numero_id = ? AND canal_jid = ? AND estado = 'aberta'")
+		jdbc.sql(
+				"UPDATE agenda_recado SET estado = 'cancelada', texto = NULL, pedida_por = NULL, concluido_em = ? WHERE numero_id = ? AND canal_jid = ? AND estado = 'aberta'")
 				.params(ts(agora), numeroId, canalJid).update();
 	}
 
 	void vencer(Instant agora) {
-		jdbc.sql("UPDATE agenda_recado SET estado = 'vencida', texto = NULL, concluido_em = ? WHERE estado = 'aberta' AND expira_em <= ?")
+		jdbc.sql("UPDATE agenda_recado SET estado = 'vencida', texto = NULL, pedida_por = NULL, concluido_em = ? WHERE estado = 'aberta' AND expira_em <= ?")
 				.params(ts(agora), ts(agora)).update();
 	}
 
 	/** Passa a proposta para o envio: verdadeiro só para quem passou. */
 	boolean iniciarEnvio(long id) {
-		return jdbc.sql("UPDATE agenda_recado SET estado = 'enviando' WHERE id = ? AND estado = 'aberta'").param(id).update() > 0;
+		return jdbc.sql("UPDATE agenda_recado SET estado = 'enviando', pedida_por = NULL WHERE id = ? AND estado = 'aberta'").param(id).update() > 0;
 	}
 
 	List<Recado> enviando() {

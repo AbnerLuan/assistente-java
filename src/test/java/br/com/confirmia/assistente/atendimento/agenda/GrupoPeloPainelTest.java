@@ -129,6 +129,30 @@ class GrupoPeloPainelTest extends TesteDaEquipe {
 	}
 
 	@Test
+	void cagd14_quem_configura_da_o_poder_de_comandar_e_liga_o_grupo_sem_prefixo() {
+		JsonNode padrao = corpo(pedir("GET", responsavel, "/avisos", null));
+		assertThat(padrao.get("grupo_sem_prefixo").asBoolean()).isFalse();
+		var novo = pedir("POST", responsavel, "/avisos/telefones", "{\"telefone\":\"5542988880001\"}");
+		assertThat(corpo(novo).get("opera").asBoolean()).as("cadastrar para receber avisos não dá poder").isFalse();
+		long id = corpo(novo).get("id").asLong();
+		var dado = pedir("PUT", responsavel, "/avisos/telefones/" + id, "{\"opera\":true}");
+		assertThat(status(dado)).as(texto(dado)).isEqualTo(200);
+		assertThat(corpo(dado).get("opera").asBoolean()).isTrue();
+		assertThat(status(pedir("PUT", responsavel, "/avisos", "{\"grupo_sem_prefixo\":true}"))).isEqualTo(200);
+		JsonNode depois = corpo(pedir("GET", soVer, "/avisos", null));
+		assertThat(depois.get("grupo_sem_prefixo").asBoolean()).isTrue();
+		assertThat(depois.get("telefones").get(0).get("opera").asBoolean()).isTrue();
+
+		assertThat(status(pedir("PUT", soVer, "/avisos/telefones/" + id, "{\"opera\":false}"))).isEqualTo(403);
+		assertThat(status(pedir("PUT", recepcao, "/avisos/telefones/" + id, "{\"opera\":false}"))).isEqualTo(403);
+		assertThat(status(pedir("PUT", soVer, "/avisos", "{\"grupo_sem_prefixo\":false}"))).isEqualTo(403);
+		assertThat(status(pedir("PUT", responsavel, "/avisos/telefones/" + id, "{\"opera\":\"sim\"}"))).isEqualTo(422);
+		assertThat(status(pedir("PUT", responsavel, "/avisos/telefones/" + id, "{}"))).isEqualTo(422);
+		assertThat(status(pedir("PUT", responsavel, "/avisos", "{\"grupo_sem_prefixo\":1}"))).isEqualTo(422);
+		assertThat(status(pedir("PUT", responsavel, "/avisos/telefones/999999", "{\"opera\":true}"))).isEqualTo(404);
+	}
+
+	@Test
 	void smoke_o_grupo_salvo_volta_pela_rota_do_grupo_e_so_o_proprio_numero_da_agenda_responde() {
 		assertThat(corpo(pedir("GET", responsavel, "/numeros/201/grupo", null)).get("grupo_jid").isNull()).isTrue();
 		assertThat(status(pedir("PUT", responsavel, "/numeros/201/grupo", "{\"grupo_jid\":\"" + GRUPO + "\"}"))).isEqualTo(200);

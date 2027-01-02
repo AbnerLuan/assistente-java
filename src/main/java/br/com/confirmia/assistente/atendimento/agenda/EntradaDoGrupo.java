@@ -46,6 +46,7 @@ public class EntradaDoGrupo {
 	private static final Set<String> TIPOS_DE_TEXTO = Set.of("conversation", "extendedTextMessage");
 	private static final Pattern ACENTOS = Pattern.compile("\\p{M}+");
 	private static final String PALAVRA = "agenda";
+	private static final Pattern NONO_DE_CELULAR = Pattern.compile("^(55[0-9]{2})9([6-9][0-9]{7})$");
 	private static final JsonNode VAZIO = tools.jackson.databind.json.JsonMapper.builder().build().createObjectNode();
 
 	/** Os tipos que a pessoa manda e o agente não lê: ganham a resposta curta no privado (reação, edição e apagar ficam em silêncio). */
@@ -192,9 +193,18 @@ public class EntradaDoGrupo {
 		return true;
 	}
 
+	/**
+	 * O telefone é exatamente um dos que podem comandar. É autorização: a chave de {@link ContatosIgnorados} não serve, porque junta um fixo e um celular com os mesmos oito dígitos. A falta do nono
+	 * dígito só é aceita quando o número de oito dígitos é de celular (começa com 6 a 9).
+	 */
 	private boolean opera(long agendaId, String telefone) {
-		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM agenda_aviso_telefone WHERE agenda_id = ? AND opera AND " + ContatosIgnorados.chaveSql("telefone") + " = "
-				+ ContatosIgnorados.chaveSql("?::text") + ")").params(agendaId, telefone).query(Boolean.class).single();
+		String procurado = semNonoDigitoDeCelular(telefone);
+		return jdbc.sql("SELECT telefone FROM agenda_aviso_telefone WHERE agenda_id = ? AND opera").param(agendaId).query(String.class).list().stream()
+				.anyMatch(t -> semNonoDigitoDeCelular(t).equals(procurado));
+	}
+
+	static String semNonoDigitoDeCelular(String telefone) {
+		return NONO_DE_CELULAR.matcher(telefone).replaceFirst("$1$2");
 	}
 
 	private void doOperador(MensagemRecebida m, DoNumero numero, AgendaDoNumero agenda) {

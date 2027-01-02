@@ -135,7 +135,7 @@ public class Retencao {
 				log.info("Atendimento: {} resumo(s) de próximo passo expurgado(s)", proximosPassos);
 			}
 			// Spec AGD (DAGD.12): a proposta vencida perde o texto; o registro do recado (ids e estado) sai com o prazo dos pedidos
-			jdbc.sql("UPDATE agenda_recado SET estado = 'vencida', texto = NULL, concluido_em = ? WHERE estado = 'aberta' AND expira_em < ?")
+			jdbc.sql("UPDATE agenda_recado SET estado = 'vencida', texto = NULL, pedida_por = NULL, concluido_em = ? WHERE estado = 'aberta' AND expira_em < ?")
 					.params(momento.atZone(relogio.getZone()).toOffsetDateTime(), momento.atZone(relogio.getZone()).toOffsetDateTime()).update();
 			jdbc.sql("DELETE FROM agenda_recado WHERE estado <> 'enviando' AND criado_em < ?")
 					.param(momento.minusDays(pedidosDias).atZone(relogio.getZone()).toOffsetDateTime()).update();
@@ -275,6 +275,17 @@ public class Retencao {
 						.params(supressao.valorParaGravar(ContextoDoCliente.exigir().valor(), jid), numeroId, jid).update();
 				jdbc.sql("DELETE FROM contato_sem_retomada WHERE numero_id = ? AND jid = ?").params(numeroId, jid).update();
 			}
+			// Spec AGD: o telefone de quem comandou a agenda pelo privado sai dos registros dela, com ou sem conversa e com ou sem o nono dígito. O comando fica (sem o
+			// telefone): é ele que impede a mesma mensagem de rodar de novo. O recado do canal sai com os itens
+			jdbc.sql(
+					"UPDATE agenda_comando SET grupo_jid = ?, pergunta_wa_msg_id = NULL, concluido_em = coalesce(concluido_em, criado_em) WHERE numero_id = ? AND "
+							+ ContatosIgnorados.chaveSql("grupo_jid") + " = " + ContatosIgnorados.chaveSql("?::text"))
+					.params(JID_APAGADO, numeroId, jid).update();
+			jdbc.sql("DELETE FROM agenda_recado WHERE numero_id = ? AND " + ContatosIgnorados.chaveSql("canal_jid") + " = "
+					+ ContatosIgnorados.chaveSql("?::text"))
+					.params(numeroId, jid).update();
+			jdbc.sql("UPDATE agenda_recado SET pedida_por = NULL WHERE numero_id = ? AND " + ContatosIgnorados.chaveSql("pedida_por") + " = "
+					+ ContatosIgnorados.chaveSql("?::text")).params(numeroId, jid).update();
 			Long conversaId = jdbc.sql("SELECT id FROM conversa WHERE numero_id = ? AND jid = ?").params(numeroId, jid)
 					.query(Long.class).optional().orElse(null);
 			// Spec AG1 (D14, DA19): os compromissos da conversa e os sem conversa com o telefone do titular perdem nome, telefone e observação; horário e situação ficam (indicadores)

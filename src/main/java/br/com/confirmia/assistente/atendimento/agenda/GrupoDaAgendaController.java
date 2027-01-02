@@ -160,12 +160,21 @@ class GrupoDaAgendaController {
 
 	// --- avisos, hora do resumo e telefones do dono ---
 
+	private static Map<String, Object> telefoneSaida(AvisosDaAgenda.Telefone t) {
+		var m = new LinkedHashMap<String, Object>();
+		m.put("id", t.id());
+		m.put("telefone", t.telefone());
+		m.put("opera", t.opera());
+		return m;
+	}
+
 	private Map<String, Object> visao() {
 		AvisosDaAgenda.Visao v = avisos.ver();
 		var saida = new LinkedHashMap<String, Object>();
 		saida.put("avisos", v.avisos());
 		saida.put("resumo_hora", v.resumoHora());
-		saida.put("telefones", v.telefones().stream().map(t -> Map.<String, Object>of("id", t.id(), "telefone", t.telefone())).toList());
+		saida.put("telefones", v.telefones().stream().map(GrupoDaAgendaController::telefoneSaida).toList());
+		saida.put("grupo_sem_prefixo", v.grupoSemPrefixo());
 		return saida;
 	}
 
@@ -186,7 +195,7 @@ class GrupoDaAgendaController {
 		var erros = new Erros();
 		JsonNode corpo = Pydantic.objeto(erros, Pydantic.loc("body"), Pydantic.corpoJson(requisicao, erros));
 		erros.lancarSeHouver();
-		Pydantic.extraProibido(erros, Pydantic.loc("body"), corpo, java.util.Set.of("avisos", "resumo_hora"));
+		Pydantic.extraProibido(erros, Pydantic.loc("body"), corpo, java.util.Set.of("avisos", "resumo_hora", "grupo_sem_prefixo"));
 		Map<String, Boolean> ligados = null;
 		JsonNode no = corpo.get("avisos");
 		if (no != null) {
@@ -209,9 +218,22 @@ class GrupoDaAgendaController {
 		if (corpo.get("resumo_hora") != null) {
 			hora = Pydantic.texto(erros, Pydantic.loc("body", "resumo_hora"), corpo.get("resumo_hora"), true, 1, 5, null);
 		}
+		Boolean semPrefixo = null;
+		JsonNode marca = corpo.get("grupo_sem_prefixo");
+		if (marca != null) {
+			if (!marca.isBoolean()) {
+				erros.adicionar(Pydantic.loc("body", "grupo_sem_prefixo"), "Input should be a valid boolean");
+			}
+			else {
+				semPrefixo = marca.asBoolean();
+			}
+		}
 		erros.lancarSeHouver();
 		conferirJanelaDoResumo(hora);
 		avisos.salvar(ligados, hora);
+		if (semPrefixo != null) {
+			avisos.definirGrupoSemPrefixo(semPrefixo);
+		}
 		return visao();
 	}
 
@@ -254,7 +276,7 @@ class GrupoDaAgendaController {
 			var sessao = (br.com.confirmia.assistente.base.seguranca.Sessao) requisicao
 					.getAttribute(br.com.confirmia.assistente.base.seguranca.Sessao.ATRIBUTO);
 			var novo = telefones.adicionar(bruto, sessao == null || sessao.equipe() != null ? null : sessao.usuarioId());
-			return ResponseEntity.status(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON).body(Map.of("id", novo.id(), "telefone", novo.telefone()));
+			return ResponseEntity.status(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON).body(telefoneSaida(novo));
 		}
 		catch (ContatosIgnorados.Invalido invalido) {
 			throw new ErroHttp(422, invalido.mensagem());
@@ -272,6 +294,35 @@ class GrupoDaAgendaController {
 		catch (ErrosDeValidacao outra) {
 			throw new ErroHttp(422, "telefone inválido");
 		}
+	}
+
+	/** Dá ou tira o poder de comandar a agenda pelo privado (spec AGD, DAGD.2). */
+	@PutMapping(BASE + "/avisos/telefones/{id}")
+	@SoNoAtendimento
+	@ExigePermissao(funcao = "cliente_config", nivel = "editar")
+	@ComCorpoJson
+	Map<String, Object> permitirComando(@PathVariable("id") String idBruto, HttpServletRequest requisicao) {
+		exigirOPortao();
+		var erros = new Erros();
+		Long id = Pydantic.inteiroDoCaminho(erros, "id", idBruto, 1, Long.MAX_VALUE);
+		erros.lancarSeHouver();
+		JsonNode corpo = Pydantic.objeto(erros, Pydantic.loc("body"), Pydantic.corpoJson(requisicao, erros));
+		erros.lancarSeHouver();
+		Pydantic.extraProibido(erros, Pydantic.loc("body"), corpo, java.util.Set.of("opera"));
+		JsonNode no = corpo.get("opera");
+		if (no == null) {
+			erros.adicionar(Pydantic.loc("body", "opera"), "Field required");
+		}
+		else if (!no.isBoolean()) {
+			erros.adicionar(Pydantic.loc("body", "opera"), "Input should be a valid boolean");
+		}
+		erros.lancarSeHouver();
+		long telefoneId = java.util.Objects.requireNonNull(id);
+		if (!avisos.definirOpera(telefoneId, java.util.Objects.requireNonNull(no).asBoolean())) {
+			throw naoEncontrado();
+		}
+		return avisos.telefones().stream().filter(t -> t.id() == telefoneId).findFirst().map(GrupoDaAgendaController::telefoneSaida)
+				.orElseThrow(GrupoDaAgendaController::naoEncontrado);
 	}
 
 	@DeleteMapping(BASE + "/avisos/telefones/{id}")

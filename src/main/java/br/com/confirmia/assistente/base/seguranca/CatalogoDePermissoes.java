@@ -185,7 +185,7 @@ public final class CatalogoDePermissoes {
 						"POST /api/cliente/agenda/servicos", "PUT /api/cliente/agenda/servicos/{id}", "POST /api/cliente/agenda/servicos/sugestao",
 						"POST /api/cliente/agenda/ligar", "POST /api/cliente/agenda/desligar",
 						"PUT /api/cliente/agenda/numeros/{numero_id}/grupo", "PUT /api/cliente/agenda/avisos", "POST /api/cliente/agenda/avisos/telefones",
-						"DELETE /api/cliente/agenda/avisos/telefones/{id}"));
+						"PUT /api/cliente/agenda/avisos/telefones/{id}", "DELETE /api/cliente/agenda/avisos/telefones/{id}"));
 		// Spec AG3 (DAG3.1): o calendário da agenda. Ver = as leituras; editar = marcar, mover, cancelar, as mudanças de situação e os bloqueios. Configurar a agenda segue em cliente_config (AG2)
 		adicionar(funcoes, "agenda", "Agenda", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
