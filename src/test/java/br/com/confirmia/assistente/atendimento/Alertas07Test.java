@@ -124,7 +124,7 @@ class Alertas07Test extends BaseDosPortesFinais {
 	@Test
 	void ca12_18_silenciar_e_depois_ia_com_transferencia_pendente_sem_realerta_e_sem_nova_transferencia() {
 		comGrupo(10);
-		config(numA, "max_turnos_ia", 2);
+		config(numA, "max_turnos_ia", 1);
 		long c = transferirPelaEmpresa();
 		comando("#silenciar 5542999990001");
 		assertThat(fila()).isEmpty();
@@ -299,7 +299,7 @@ class Alertas07Test extends BaseDosPortesFinais {
 	@ValueSource(strings = {"painel", "comando", "timeout"})
 	void ca12_32_muitos_turnos_logo_apos_devolver_a_ia_nao_transfere_de_novo(String como) {
 		comGrupo(30);
-		ligar("ia_primeiro", "max_turnos_ia", 2, "retorno_ia_min", 5);
+		ligar("ia_primeiro", "max_turnos_ia", 1, "retorno_ia_min", 5);
 		responderCom("um", "dois");
 		mensagemECiclo("oi");
 		mensagemECiclo("e aí?");
@@ -326,8 +326,8 @@ class Alertas07Test extends BaseDosPortesFinais {
 	// port: test_qa_spec07_alertas.py::test_qa_muitos_turnos_conta_so_a_conversa
 	@Test
 	void ca12_32_muitos_turnos_conta_so_a_conversa() {
-		ligar("ia_primeiro", "max_turnos_ia", 2);
-		ligar(numB, "ia_primeiro", "max_turnos_ia", 2);
+		ligar("ia_primeiro", "max_turnos_ia", 1);
+		ligar(numB, "ia_primeiro", "max_turnos_ia", 1);
 		responderCom("a", "b", "c");
 		cicloEm("atend-a", numA, CLI2, "oi", "Maria");
 		cicloEm("atend-b", numB, CLI, "oi", "Maria");

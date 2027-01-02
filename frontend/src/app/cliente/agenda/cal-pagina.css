@@ -58,7 +58,7 @@
   max-width: 14rem;
 }
 
-.cal-filtros > .otz-campo {
+.cal-filtros .otz-campo {
   flex: 1 1 8rem;
   min-width: 0;
 }
@@ -93,6 +93,125 @@
   margin: var(--otz-space-none);
   font: var(--otz-typography-label);
   overflow-wrap: anywhere;
+}
+
+/* Spec AGM: "Mais" e "Filtros" só existem no celular; daí para cima os painéis se dissolvem na linha */
+.cal-mais,
+.cal-mais__itens,
+.cal-filtros__painel {
+  display: contents;
+}
+
+.cal-mais__botao,
+.cal-filtros .cal-filtros__botao,
+.cal-de-quem {
+  display: none;
+}
+
+@media (max-width: 639.98px) {
+  :host {
+    gap: var(--otz-space-xs);
+  }
+
+  .agenda-topo {
+    flex-wrap: nowrap;
+    gap: var(--otz-space-xs);
+  }
+
+  .agenda-topo .otz-botao:not(.otz-botao--icone) {
+    flex: 0 0 auto;
+    padding-right: var(--otz-space-sm);
+    padding-left: var(--otz-space-sm);
+  }
+
+  .cal-mais {
+    display: block;
+    position: relative;
+  }
+
+  .cal-mais__botao {
+    display: inline-flex;
+  }
+
+  .cal-mais__itens {
+    display: none;
+  }
+
+  .cal-mais__itens--aberto {
+    position: absolute;
+    top: 100%;
+    right: var(--otz-space-none);
+    z-index: var(--otz-z-index-dropdown, 10);
+    display: flex;
+    flex-direction: column;
+    gap: var(--otz-space-2xs);
+    width: max-content;
+    margin-top: var(--otz-space-2xs);
+    padding: var(--otz-space-xs);
+    border-width: var(--otz-border-width-thin);
+    border-style: solid;
+    border-color: var(--otz-color-border-subtle);
+    border-radius: var(--otz-radius-card);
+    background-color: var(--otz-color-bg-surface);
+    box-shadow: var(--otz-shadow-overlay);
+  }
+
+  .agenda-topo .cal-mais__itens .otz-botao:not(.otz-botao--icone) {
+    justify-content: flex-start;
+  }
+
+  .cal-navegacao {
+    flex-wrap: nowrap;
+    gap: var(--otz-space-xs);
+  }
+
+  .cal-navegacao__data {
+    flex: 1 1 0;
+    max-width: none;
+  }
+
+  .cal-filtros {
+    gap: var(--otz-space-xs);
+  }
+
+  .cal-filtros [data-visoes] {
+    flex: 1 1 0;
+  }
+
+  .cal-filtros .cal-filtros__botao {
+    display: inline-flex;
+    width: auto;
+    flex: 0 0 auto;
+    padding-right: var(--otz-space-sm);
+    padding-left: var(--otz-space-sm);
+  }
+
+  .cal-filtros .cal-filtros__botao--ativo {
+    background-color: var(--otz-color-bg-selected);
+  }
+
+  .cal-filtros__contagem {
+    font: var(--otz-typography-label);
+  }
+
+  .cal-filtros__painel {
+    display: none;
+  }
+
+  .cal-filtros__painel--aberto {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--otz-space-xs);
+    min-width: 0;
+  }
+
+  .cal-de-quem {
+    display: block;
+    margin: var(--otz-space-none);
+    font: var(--otz-typography-label);
+  }
 }
 
 /* Tela larga: as ações do topo têm o tamanho do texto, coladas à direita */

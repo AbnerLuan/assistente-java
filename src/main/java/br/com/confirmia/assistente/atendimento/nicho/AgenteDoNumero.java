@@ -59,7 +59,7 @@ public class AgenteDoNumero {
 		m.put("agrupamento_s", 8);
 		m.put("carencia_s", 120);
 		m.put("retorno_ia_min", 30);
-		m.put("max_respostas_hora", 30);
+		m.put("max_respostas_hora", ConfigDoAtendimento.MAX_RESPOSTAS_HORA_PADRAO);
 		m.put("max_turnos_ia", 12);
 		return java.util.Collections.unmodifiableMap(m);
 	}

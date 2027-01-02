@@ -1,5 +1,18 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2027-01-02 — Agenda melhor no celular
+- Para: clientes
+- No celular, os horários aparecem logo no alto da tela da Agenda. O botão Marcar continua à vista.
+- Bloquear, Lista de espera, Faltas e Configurar ficam no botão Mais. Quem atende, período e cancelados ficam no botão Filtros, que mostra quantos estão em uso.
+- O que fazer: nada. No computador a tela continua igual.
+
+## 2027-01-02 — A IA não para mais no meio de uma conversa normal
+- Para: clientes e equipe
+- O limite de respostas seguidas passa a contar respostas, e não cada mensagem: quando a IA manda duas ou três mensagens de uma vez, conta uma. A conta vale por 24 horas e zera quando a equipe responde.
+- Em número novo, a IA pode mandar até 100 mensagens por hora, somando as conversas (antes, 30). Os números que já existem ficam como estão.
+- Em clínicas de estética, dúvida de saúde antes do procedimento (gravidez, alergia, remédio) não para mais a conversa: a IA não opina, diz que a profissional avalia isso na avaliação e oferece horário. Problema depois do procedimento continua indo na hora para a equipe.
+- O que fazer: nada.
+
 ## 2026-12-29 — Vídeos na Ajuda e mensagem ao passar para a equipe
 - Para: clientes
 - A Ajuda tem quatro vídeos curtos: conectar o WhatsApp, configurar a IA, assumir uma conversa e ler o Início, os Indicadores e os Relatórios.

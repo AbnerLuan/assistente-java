@@ -94,8 +94,8 @@ A conversa passa para um atendente, com o cliente marcado como aguardando, quand
 | O sistema da empresa pede a transferência | Sim: a mensagem da empresa ou, se ela não mandar, a mensagem de transferência configurada no número |
 | A IA na nuvem passa a conversa | Sim, a mensagem de transferência do número. Em pergunta de saúde, a frase da IA dizendo que vai verificar e retornar |
 | O sistema da empresa falhou duas vezes seguidas na mesma conversa | Sim, a mensagem de transferência do número |
-| A IA já mandou respostas demais seguidas sem nenhuma mensagem do atendente (12, por padrão) | Sim, a mensagem de transferência do número |
-| O número atingiu o limite de respostas da IA por hora (30, por padrão, somando as conversas do número) | Não |
+| A IA já respondeu demais na conversa em 24 horas, sem nenhuma mensagem do atendente (12 respostas, por padrão; até três mensagens seguidas contam como uma) | Sim, a mensagem de transferência do número |
+| O número atingiu o limite de mensagens da IA por hora (100, por padrão em número novo, somando as conversas do número) | Não |
 | O cliente não tem telefone identificado no WhatsApp | Não |
 | Só com a IA na nuvem: a conversa atingiu o limite de custo do dia | Sim, a mensagem de transferência do número |
 

@@ -366,23 +366,31 @@ class AvisoEquipeTest extends BaseDoAtendimento {
 		assertThat(transferencias.falhasSeguidas(outra)).as("falhas de outra conversa não somam").isFalse();
 	}
 
+	private int turnos(long conversaId) {
+		return transferencias.turnosDaIa(conversaId, "2026-10-12T09:00:00");
+	}
+
 	// port: test_spec07_transferencia_alertas.py::test_ca07_6_mensagem_do_atendente_zera_a_contagem / test_qa_muitos_turnos_*
 	@Test
 	void ca12_17_turnos_da_ia_conta_as_assistant_depois_da_ultima_do_atendente_e_da_ultima_volta_a_ia() {
 		long c = semearConversa(numA, CLI, "Maria", "ia");
 		for (int i = 0; i < 4; i++) {
+			semearMensagem(c, "user", "p" + i, "2026-10-12T09:0" + i + ":00");
 			semearMensagem(c, "assistant", "r" + i, "2026-10-12T09:0" + i + ":00");
+			semearMensagem(c, "assistant", "continuação de r" + i, "2026-10-12T09:0" + i + ":01");
 		}
-		assertThat(transferencias.turnosDaIa(c)).isEqualTo(4);
+		assertThat(turnos(c)).as("duas mensagens seguidas são uma resposta (CARS.1)").isEqualTo(4);
+		assertThat(transferencias.turnosDaIa(c, "2026-10-12T09:02:00")).as("só as de dentro do prazo (CARS.2)").isEqualTo(2);
 		semearMensagem(c, "atendente", "oi", "2026-10-12T09:05:00");
-		assertThat(transferencias.turnosDaIa(c)).isZero();
+		assertThat(turnos(c)).isZero();
 		semearMensagem(c, "assistant", "a", "2026-10-12T09:06:00");
+		semearMensagem(c, "user", "e b?", "2026-10-12T09:06:40");
 		semearMensagem(c, "assistant", "b", "2026-10-12T09:07:00");
-		assertThat(transferencias.turnosDaIa(c)).isEqualTo(2);
+		assertThat(turnos(c)).isEqualTo(2);
 		semearEvento(c, "estado_alterado", "humano", "ia", "comando", "{}", "2026-10-12T09:06:30");
-		assertThat(transferencias.turnosDaIa(c)).as("só depois da última volta à IA (criado_em > volta)").isEqualTo(1);
+		assertThat(turnos(c)).as("só depois da última volta à IA (criado_em > volta)").isEqualTo(1);
 		long outra = semearConversa(numA, CLI2, "Pedro", "ia");
-		assertThat(transferencias.turnosDaIa(outra)).isZero();
+		assertThat(turnos(outra)).isZero();
 	}
 
 	@Test
