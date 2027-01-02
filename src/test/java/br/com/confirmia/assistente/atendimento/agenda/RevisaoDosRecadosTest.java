@@ -2,6 +2,7 @@ package br.com.confirmia.assistente.atendimento.agenda;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.sql.SQLException;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -12,6 +13,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import br.com.confirmia.assistente.agenda.AvisosDaAgenda;
 import br.com.confirmia.assistente.atendimento.EnvioNaConversa;
+import br.com.confirmia.assistente.atendimento.RecadoNoCanal;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /** Os achados da revisão do recado (spec AGD): prazo, horário já começado, um envio por pessoa, o "sim" solto, o ritmo e o relatório. */
 class RevisaoDosRecadosTest extends BaseDoAgente {
@@ -24,6 +27,8 @@ class RevisaoDosRecadosTest extends BaseDoAgente {
 	private AvisosAoDono avisosAoDono;
 	@Autowired
 	private EnvioNaConversa envioNaConversa;
+	@Autowired
+	private RecadoNoCanal recadoNoCanal;
 
 	private List<String> aoCliente(String jid) {
 		return aoTelefone(jid.substring(0, jid.indexOf('@')));
@@ -200,6 +205,45 @@ class RevisaoDosRecadosTest extends BaseDoAgente {
 		proporABiaERui("Aviso");
 		String proposta = citacao();
 		assertThat(avisosAoDono.enviarA(numA, new AvisosDaAgenda.Telefone(1, DONA_TEL, true), "A IA marcou um horário")).isTrue();
+		donaDiz("sim");
+		enviarRecados();
+		confirmarCitando(proposta);
+	}
+
+	private static void comoSuperusuarioExecuta(String sql) {
+		try (var c = PostgresDeTeste.compartilhado().comoSuperusuario().getConnection(); var s = c.createStatement()) {
+			s.execute(sql);
+		}
+		catch (SQLException erro) {
+			throw new IllegalStateException(erro);
+		}
+	}
+
+	@Test
+	void se_a_marca_nao_sai_a_mensagem_sai_e_o_sim_solto_fica_suspenso() {
+		long conversa = semearConversa(numA, DONA, "Dona", "humano");
+		proporABiaERui("Aviso");
+		String proposta = citacao();
+		comoSuperusuarioExecuta("ALTER TABLE agenda_recado ADD CONSTRAINT falha_do_teste CHECK (sim_solto) NOT VALID");
+		try {
+			envioNaConversa.enviarNaConversa(conversa, "Mensagem comum da equipe", id -> 0L, Duration.ofSeconds(5), null);
+		}
+		finally {
+			comoSuperusuarioExecuta("ALTER TABLE agenda_recado DROP CONSTRAINT falha_do_teste");
+		}
+		assertThat(aDona()).contains("Mensagem comum da equipe");
+		assertThat(jdbc.sql("SELECT sim_solto FROM agenda_recado").query(Boolean.class).single()).as("o UPDATE falhou de fato").isTrue();
+		donaDiz("sim");
+		enviarRecados();
+		confirmarCitando(proposta);
+	}
+
+	@Test
+	void depois_de_um_reinicio_a_proposta_aberta_exige_citacao() {
+		proporABiaERui("Aviso");
+		String proposta = citacao();
+		recadoNoCanal.afterSingletonsInstantiated();
+		assertThat(jdbc.sql("SELECT sim_solto FROM agenda_recado").query(Boolean.class).single()).isFalse();
 		donaDiz("sim");
 		enviarRecados();
 		confirmarCitando(proposta);

@@ -29,6 +29,7 @@ import br.com.confirmia.assistente.agenda.ErroDaAgenda;
 import br.com.confirmia.assistente.agenda.Periodo;
 import br.com.confirmia.assistente.agenda.Situacao;
 import br.com.confirmia.assistente.atendimento.ContatosIgnorados;
+import br.com.confirmia.assistente.atendimento.RecadoNoCanal;
 import br.com.confirmia.assistente.atendimento.memoria.FiltroDeSensiveis;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
@@ -40,7 +41,7 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 @NoPerfilAtendimento
 class RecadosDaAgenda {
 
-	static final Duration VALIDADE = Duration.ofMinutes(30);
+	static final Duration VALIDADE = RecadoNoCanal.VALIDADE_DA_PROPOSTA;
 	static final int MAXIMO_DE_PESSOAS = 30;
 	static final int MAXIMO_DO_TEXTO = 500;
 	static final String RECADO = "recado";
@@ -85,12 +86,14 @@ class RecadosDaAgenda {
 	private final FreiosDaAgenda freios;
 	private final JdbcClient jdbc;
 	private final ApplicationEventPublisher eventos;
+	private final RecadoNoCanal noCanal;
 	private final Clock relogio;
 	/** Os recados que esta instância confirmou e está enviando: um {@code enviando} fora daqui ficou de uma queda e nunca sai sozinho (DAGD.11). */
 	private final Set<Long> emEnvio = ConcurrentHashMap.newKeySet();
 
 	RecadosDaAgenda(RepositorioDeRecados repositorio, ConsultasDaAgenda consultas, ElegibilidadeDoContato contato, ContatosIgnorados ignorados,
-			FreiosDaAgenda freios, JdbcClient jdbc, ApplicationEventPublisher eventos, Clock relogio) {
+			FreiosDaAgenda freios, JdbcClient jdbc, ApplicationEventPublisher eventos, Clock relogio, RecadoNoCanal noCanal) {
+		this.noCanal = noCanal;
 		this.repositorio = repositorio;
 		this.consultas = consultas;
 		this.contato = contato;
@@ -273,6 +276,7 @@ class RecadosDaAgenda {
 	void mostrada(long numeroId, String canalJid, Proposta p, @Nullable String waMsgId, @Nullable String pedidaPor) {
 		Instant agora = relogio.instant();
 		repositorio.gravar(numeroId, canalJid, p.tipo(), p.texto(), p.itens(), waMsgId, pedidaPor, agora, agora.plus(VALIDADE));
+		noCanal.propostaGravada(numeroId, canalJid);
 	}
 
 	void descartar(long numeroId, String canalJid) {
@@ -321,7 +325,7 @@ class RecadosDaAgenda {
 			return Optional.empty();
 		}
 		// Depois da proposta o canal recebeu outra mensagem nossa: o "sim" solto pode ser a resposta a ela
-		if (sim && !explicito && !recado.simSolto()) {
+		if (sim && !explicito && (!recado.simSolto() || noCanal.incerto(numeroId, canalJid))) {
 			return Optional.of(pedirCitacao(privado));
 		}
 		if (!sim) {
