@@ -1,0 +1,271 @@
+/* Spec UXC2: o padrão visual do portal do cliente. Vale só com data-portal no <html> (o casco do cliente liga e desliga), então alcança os diálogos e não toca no painel adm.
+   Fica fora de @layer para vencer os estilos dos componentes; onde o componente deve continuar mandando, o seletor vai dentro de :where(). */
+
+/* ---------- Títulos (P1, P2) ---------- */
+:root[data-portal] .cliente-conteudo h1:not(.otz-sr-only) {
+  font: var(--otz-typography-page-title);
+}
+
+:root[data-portal] .cliente-conteudo h2:not(.otz-sr-only),
+:root[data-portal] .cliente-conteudo .otz-secao__titulo {
+  font: var(--otz-typography-section-title);
+}
+
+/* A Sora não tem itálico: sem o oblíquo sintético no título dos estados vazios */
+:root[data-portal] .cliente-conteudo .otz-estado__titulo {
+  font-style: normal;
+}
+
+/* ---------- Cartões (P3): borda fina, sem sombra, sem cartão dentro de cartão ---------- */
+:root[data-portal] :is(.cliente-linha, .conversas-linha, .agenda-item) {
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-border-subtle);
+  box-shadow: var(--otz-shadow-card);
+}
+
+:root[data-portal] .cliente-topo {
+  border-bottom: var(--otz-border-width-thin) solid var(--otz-color-border-subtle);
+}
+
+:root[data-portal] .otz-card :is(.agenda-item, li.cliente-linha) {
+  padding-inline: var(--otz-space-none);
+  border-width: var(--otz-border-width-thin) var(--otz-space-none) var(--otz-space-none);
+  border-radius: var(--otz-radius-none);
+}
+
+/* O bloco "Como funciona" dentro de um cartão não é outro cartão */
+:root[data-portal] .otz-card app-como-funciona > section {
+  border-style: none;
+}
+
+/* ---------- Campos (P4): a mesma caixa em todo o portal (a de cliente.css) ---------- */
+:root[data-portal] :is(input.otz-campo__controle, select.otz-campo__controle, textarea.otz-campo__controle) {
+  box-sizing: border-box;
+  padding: var(--otz-space-none) var(--otz-space-sm);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-border-control);
+  border-radius: var(--otz-radius-card);
+}
+
+:root[data-portal] :is(input.otz-campo__controle, select.otz-campo__controle) {
+  min-height: var(--otz-control-height-lg);
+}
+
+:root[data-portal] textarea.otz-campo__controle {
+  padding-block: var(--otz-space-xs);
+}
+
+:root[data-portal] :where(input.otz-campo__controle, select.otz-campo__controle) {
+  max-width: 26.25rem;
+}
+
+:root[data-portal] :is(input, select, textarea).otz-campo__controle:focus-visible {
+  border-color: var(--otz-color-text-default);
+  outline-width: var(--otz-focus-width);
+  outline-style: solid;
+  outline-color: var(--otz-color-focus-ring);
+  outline-offset: var(--otz-focus-offset);
+}
+
+:root[data-portal] .otz-campo--invalido :is(input, select, textarea).otz-campo__controle {
+  border-color: var(--otz-input-border-color-invalid);
+}
+
+:root[data-portal] input:is([type='checkbox'], [type='radio']) {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--otz-color-text-default);
+}
+
+/* ---------- Coral só na ação principal e no item atual do menu (P5) ---------- */
+:root[data-portal] :is(.otz-segmentado__opcao, .otz-botao)[aria-pressed='true'] {
+  border-color: var(--portal-ligado-fundo);
+  background-color: var(--portal-ligado-fundo);
+  color: var(--portal-ligado-texto);
+}
+
+:root[data-portal] .otz-botao--secundario:hover:not([aria-pressed='true']) {
+  background-color: var(--otz-color-bg-hover);
+}
+
+:root[data-portal] :is(.cliente-destaque__numero, .agenda-destaque__numero) {
+  color: var(--otz-color-text-default);
+}
+
+:root[data-portal] .cal-grade__titulo--hoje {
+  background-color: var(--otz-color-bg-subtle);
+}
+
+:root[data-portal] .cal-cartao--marcado {
+  background-color: var(--otz-color-bg-surface);
+}
+
+:root[data-portal] .cal-filtros .cal-filtros__botao--ativo {
+  border-color: var(--portal-ligado-fundo);
+  background-color: var(--otz-color-bg-subtle);
+  border-width: var(--otz-border-width-thick);
+}
+
+:root[data-portal] :is(.configurar-opcao:has(input:checked), .cliente-perfil--escolhido) {
+  border-color: var(--portal-ligado-fundo);
+  background-color: var(--otz-color-bg-subtle);
+}
+
+:root[data-portal] .cliente-cor--escolhida {
+  border-color: var(--portal-ligado-fundo);
+}
+
+:root[data-portal] :is(.cliente-etapas__item--feito .cliente-etapas__numero) {
+  border-color: var(--portal-ligado-fundo);
+  background-color: var(--otz-color-bg-subtle);
+}
+
+:root[data-portal] :is(.cliente-etapas__item--atual .cliente-etapas__numero, .agenda-etapas__item--atual .agenda-etapas__numero) {
+  border-color: var(--portal-ligado-fundo);
+  background-color: var(--portal-ligado-fundo);
+  color: var(--portal-ligado-texto);
+}
+
+:root[data-portal] .conversas-linha__ponto {
+  background-color: var(--otz-color-text-default);
+}
+
+:root[data-portal] .bolha-mensagem--atendente {
+  border-color: var(--otz-color-border-control);
+  background-color: var(--otz-color-bg-surface);
+}
+
+:root[data-portal] .relatorio-mapa__celula {
+  background: var(--otz-color-chart-1);
+}
+
+/* ---------- Voltar (P6): link com seta, acima do título ---------- */
+:root[data-portal] .cliente-voltar {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--otz-space-2xs);
+  width: fit-content;
+  min-height: 2.75rem;
+  padding: var(--otz-space-none);
+  border: none;
+  background: transparent;
+  color: var(--otz-color-text-link);
+  font: var(--otz-typography-body);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* "Acima do título": o link fica junto dele, não a uma seção de distância */
+:root[data-portal] main.cliente-conteudo > * > .cliente-voltar {
+  margin-bottom: calc(var(--otz-space-xs) - var(--otz-space-xl));
+}
+
+/* Na conversa o topo é uma linha que quebra: o link fica sozinho na primeira */
+:root[data-portal] .conversa-chat__topo > .cliente-voltar {
+  flex-basis: 100%;
+}
+
+/* Destrutivo só fica em vermelho cheio no diálogo de confirmação */
+:root[data-portal] .otz-botao--perigo:not(:disabled, app-dialogo-confirmacao .otz-botao, app-dialogo-cancelar .otz-botao) {
+  border-color: var(--otz-color-text-danger);
+  background-color: var(--otz-color-bg-surface);
+  color: var(--otz-color-text-danger);
+}
+
+:root[data-portal] .otz-botao--perigo:hover:not(:disabled, app-dialogo-confirmacao .otz-botao, app-dialogo-cancelar .otz-botao) {
+  background-color: var(--otz-color-feedback-error-bg);
+  color: var(--otz-color-feedback-error-text);
+}
+
+/* ---------- Espaços (P7): 8 px entre rótulo e campo, 16 entre campos, 32 entre seções ---------- */
+:root[data-portal] .otz-campo {
+  gap: var(--otz-space-xs);
+}
+
+:root[data-portal] :is(.agenda-linha, .agenda-campos, .relatorios-periodo__campos, .otz-filtros, .envios__grade, .ind-filtros) {
+  gap: var(--otz-space-md);
+}
+
+/* A escolha de horário não recebe o .agenda-linha de cliente.css (estilo isolado): sem isto, "Dia" e "Outro horário" ficam colados */
+:root[data-portal] app-escolha-de-horario .agenda-linha {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+/* A conversa (altura cheia) e o calendário (barra de controles, spec AGM) têm o seu próprio ritmo */
+:root[data-portal] main.cliente-conteudo > :where(:not(router-outlet, .cliente-rodape, .cliente-faixa, app-conversa-do-cliente, app-agenda)) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xl);
+  min-width: 0;
+}
+
+:root[data-portal] .envios__form {
+  gap: var(--otz-space-xl);
+}
+
+/* ---------- Largura (P8): limita o bloco, nunca a página (a U18 continua); o título fica no mesmo eixo ---------- */
+/* Formulário: 720 px */
+:root[data-portal]
+  :is(
+    app-configurar-do-cliente > :is(form, app-antes-de-conectar),
+    app-configurar-agenda > *,
+    app-conta-do-cliente .cliente-secao,
+    app-envio-novo-page > :is(.otz-mensagem, form, section),
+    app-espera-da-agenda :is([data-cartao='recuperados'], section[aria-labelledby='esp-incluir']),
+    app-equipe-do-cliente :is([data-convite-enviado], [data-senha-temporaria], [data-convidar]),
+    app-ia-avancada [data-bloco],
+    app-numeros-ignorados [data-ignorados],
+    app-aba-conexao > *,
+    app-relatorios-do-cliente [data-periodo]
+  ) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 45rem;
+}
+
+/* Leitura: 960 px */
+:root[data-portal]
+  :is(
+    app-plano-do-cliente > section,
+    app-ajuda-do-cliente > section,
+    app-esperando-do-cliente .cliente-lista,
+    app-equipe-do-cliente [data-lista],
+    app-relatorios-do-cliente .relatorios-lista,
+    app-conversa-do-cliente > *
+  ) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 60rem;
+}
+
+/* ---------- Toque (P9): 44 px no celular ---------- */
+@media (max-width: 44.999rem) {
+  /* A linha inteira do rótulo é o alvo do toque */
+  :where(:root[data-portal] label:has(> input[type='checkbox'], > input[type='radio'])) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--otz-space-xs);
+    min-height: 2.75rem;
+  }
+
+  /* Especificidade zero: quem já diz o próprio display ou altura continua mandando. Os links que são cartão ficam de fora: já são altos e não centralizam o texto */
+  :where(:root[data-portal] .cliente-conteudo a[href]:not(.cliente-linha, .conversas-linha, .relatorios-item)) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+
+  :where(:root[data-portal] .cliente-conteudo :is(button, summary, [role='tab']):not(.otz-botao, .otz-segmentado__opcao, .otz-chip-filtro, .cal-posicao *)) {
+    min-height: 2.75rem;
+  }
+
+  :root[data-portal] .otz-ajuda__botao {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}

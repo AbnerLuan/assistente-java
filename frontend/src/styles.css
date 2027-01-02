@@ -17,10 +17,14 @@
 @import './styles/temas/deu-retorno-escuro.css' layer(otz);
 @import './styles/temas/otimiza.css' layer(otz);
 @import './styles/temas/botoes.css' layer(otz);
+/* Portal do cliente (spec UXC2): tokens só com data-portal no <html>. */
+@import './styles/dr/portal-tokens.css' layer(otz);
 /* Portal do cliente (spec UXC1): tabela marcada vira lista no celular; só quem tem o atributo muda. */
 @import './app/cliente/tabela-em-lista.css' layer(otz);
 /* Link "Pular para o conteúdo" (spec Z): escondido até receber o foco do teclado. */
 @import './styles/pular-para-o-conteudo.css' layer(otz);
+/* Spec UXC2: as regras do portal, sem camada para vencer os estilos dos componentes. */
+@import './app/cliente/portal.css';
 
 /* Os helm marcam estado com data-state="checked|open|..."; estas variantes traduzem para o Tailwind. */
 @custom-variant data-open {
