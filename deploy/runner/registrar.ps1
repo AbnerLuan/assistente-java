@@ -1,7 +1,7 @@
 # Spec 18g: registra e sobe os 4 runners do PC. Precisa do gh autenticado (com permissão de admin no repo) e do Docker.
 # O token de registro (vale 1 h) passa só por variável de ambiente deste processo; nunca é impresso nem gravado.
 $ErrorActionPreference = 'Stop'
-$repo = 'AbnerLuan/assistente-java'
+$repo = 'AbnerLuan/deuretorno-app'
 Set-Location $PSScriptRoot
 try {
     $env:RUNNER_TOKEN = (gh api -X POST "repos/$repo/actions/runners/registration-token" --jq .token)
