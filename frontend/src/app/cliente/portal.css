@@ -143,7 +143,7 @@
 }
 
 /* ---------- Voltar (P6): link com seta, acima do título ---------- */
-:root[data-portal] .cliente-voltar {
+:root[data-portal] :is(.cliente-voltar, [data-voltar-portal]) {
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
@@ -160,7 +160,7 @@
 }
 
 /* "Acima do título": o link fica junto dele, não a uma seção de distância */
-:root[data-portal] main.cliente-conteudo > * > .cliente-voltar {
+:root[data-portal] main.cliente-conteudo > * > :is(.cliente-voltar, [data-voltar-portal]) {
   margin-bottom: calc(var(--otz-space-xs) - var(--otz-space-xl));
 }
 

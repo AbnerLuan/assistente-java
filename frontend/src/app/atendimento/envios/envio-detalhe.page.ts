@@ -60,7 +60,7 @@ type FiltroItens = 'todos' | 'falhou' | 'pulado' | 'enviado';
   styleUrl: './envios.page.css',
   template: `
     @if (listaNoCelular) {
-      <a class="cliente-voltar" [routerLink]="base"><i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar aos envios</a>
+      <a data-voltar-portal [routerLink]="base"><i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar aos envios</a>
     }
     <header class="otz-cabecalho-pagina">
       <div>
