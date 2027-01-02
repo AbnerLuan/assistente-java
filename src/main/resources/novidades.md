@@ -1,5 +1,11 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2027-01-02 — Painel com o mesmo visual em todas as telas
+- Para: clientes
+- As telas do painel passam a usar as mesmas letras, os mesmos cartões e os mesmos campos. A cor de destaque fica só na ação principal e no item aberto do menu.
+- O Voltar virou um link no alto da tela, e no celular tudo o que se toca ficou maior.
+- O que fazer: nada.
+
 ## 2027-01-02 — Telas do painel mais fáceis no celular
 - Para: clientes
 - No celular, Lista de espera, Envio em massa, Faltas, Números ignorados e Indicadores mostram cada linha como um item, sem precisar arrastar a tela. O botão Tirar da lista fica à vista.
