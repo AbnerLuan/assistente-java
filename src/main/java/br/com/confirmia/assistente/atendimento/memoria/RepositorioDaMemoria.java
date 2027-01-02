@@ -36,8 +36,10 @@ class RepositorioDaMemoria {
 	}
 
 	private final JdbcClient jdbc;
+	private final ContatosIgnorados ignorados;
 
-	RepositorioDaMemoria(JdbcClient jdbc) {
+	RepositorioDaMemoria(JdbcClient jdbc, ContatosIgnorados ignorados) {
+		this.ignorados = ignorados;
 		this.jdbc = jdbc;
 	}
 
@@ -148,7 +150,8 @@ class RepositorioDaMemoria {
 	List<Candidata> candidatas(String limiteDoSilencio, int maximo) {
 		return jdbc.sql("SELECT c.id, c.numero_id, c.apelido, c.criada_em FROM conversa c JOIN atendimento_conversa a ON a.conversa_id = c.id "
 				+ "JOIN memoria_numero mn ON mn.numero_id = c.numero_id AND mn.lembrar WHERE c.tipo_jid = 'individual' AND c.ultima_mensagem_em <= ? AND "
-				+ ContatosIgnorados.semIgnorados("c") + " AND EXISTS (SELECT 1 FROM mensagem m WHERE m.conversa_id = c.id AND m.papel = 'user' AND m.id > "
+				+ ContatosIgnorados.semIgnorados("c") + " AND " + ignorados.semRestritos("c")
+				+ " AND EXISTS (SELECT 1 FROM mensagem m WHERE m.conversa_id = c.id AND m.papel = 'user' AND m.id > "
 				+ "coalesce((SELECT k.extraido_ate_mensagem_id FROM memoria_contato k WHERE k.conversa_id = c.id), 0)) ORDER BY c.ultima_mensagem_em, c.id LIMIT ?")
 				.params(limiteDoSilencio, maximo)
 				.query((rs, i) -> new Candidata(rs.getLong("id"), rs.getLong("numero_id"), rs.getString("apelido"), rs.getString("criada_em"))).list();

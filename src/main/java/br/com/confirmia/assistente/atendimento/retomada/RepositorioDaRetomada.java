@@ -43,8 +43,10 @@ class RepositorioDaRetomada {
 
 	private final JdbcClient jdbc;
 	private final HashDaSupressao supressao;
+	private final ContatosIgnorados ignorados;
 
-	RepositorioDaRetomada(JdbcClient jdbc, HashDaSupressao supressao) {
+	RepositorioDaRetomada(JdbcClient jdbc, HashDaSupressao supressao, ContatosIgnorados ignorados) {
+		this.ignorados = ignorados;
 		this.jdbc = jdbc;
 		this.supressao = supressao;
 	}
@@ -171,7 +173,7 @@ class RepositorioDaRetomada {
 				+ "AND NOT EXISTS (SELECT 1 FROM bloqueio_contato b WHERE b.numero_id = c.numero_id AND " + ContatosIgnorados.chaveSql("b.jid") + " = "
 				+ ContatosIgnorados.chaveSql("c.jid") + ") "
 				// Spec G (G3, D7): contato da lista "a IA não responde" não entra em retomada
-				+ "AND " + ContatosIgnorados.semIgnorados("c") + " "
+				+ "AND " + ContatosIgnorados.semIgnorados("c") + " AND " + ignorados.semRestritos("c") + " "
 				// D2.7 (VP): com próximo passo pre_agendado ou marcado depois da última mensagem do contato, o objetivo já foi cumprido
 				+ "AND NOT EXISTS (SELECT 1 FROM proximo_passo p WHERE p.conversa_id = c.id AND p.situacao IN ('pre_agendado', 'marcado') "
 				+ "AND coalesce(p.criado_em >= (SELECT max(m.criado_em) FROM mensagem m WHERE m.conversa_id = c.id AND m.papel = 'user'), true)) "

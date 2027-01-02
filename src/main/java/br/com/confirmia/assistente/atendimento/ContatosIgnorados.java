@@ -1,10 +1,17 @@
 package br.com.confirmia.assistente.atendimento;
 
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -22,7 +29,10 @@ import br.com.confirmia.assistente.base.whatsapp.Jids;
  */
 @Component
 @NoPerfilAtendimento
+@EnableConfigurationProperties(PropriedadesDaRespostaRestrita.class)
 public class ContatosIgnorados {
+
+	private static final Logger log = LoggerFactory.getLogger(ContatosIgnorados.class);
 
 	/** O limite de contatos ignorados por número conectado. */
 	public static final int LIMITE_POR_NUMERO = 200;
@@ -37,6 +47,7 @@ public class ContatosIgnorados {
 	private static final Pattern SO_DIGITOS = Pattern.compile("[0-9]+");
 	private static final Pattern LID = Pattern.compile("[0-9]{1,30}@lid");
 	private static final Pattern SEPARADORES = Pattern.compile("[\\s().+-]");
+	private static final Pattern NONO_DIGITO = Pattern.compile("^(55[0-9]{2})9([0-9]{8})$");
 	private static final String DDI_BRASIL = "55";
 	private static final Pattern FORMA_GUARDADA = Pattern.compile("[0-9]{8,20}|[0-9]{1,30}@lid");
 
@@ -88,11 +99,15 @@ public class ContatosIgnorados {
 	private final JdbcClient jdbc;
 	private final Clock relogio;
 	private final EstadoDaConversa estado;
+	/** Spec RT: os números em teste e os únicos telefones a que cada um responde. */
+	private final Map<Long, Set<String>> restritos;
 
-	ContatosIgnorados(JdbcClient jdbc, Clock relogio, EstadoDaConversa estado) {
+	ContatosIgnorados(JdbcClient jdbc, Clock relogio, EstadoDaConversa estado, PropriedadesDaRespostaRestrita restrita) {
 		this.jdbc = jdbc;
 		this.relogio = relogio;
 		this.estado = estado;
+		this.restritos = restrita.porNumero();
+		restritos.forEach((numeroId, telefones) -> log.info("Atendimento: número {} em teste, responde só a {} telefone(s)", numeroId, telefones.size()));
 	}
 
 	// --- validação (sem banco) ---
@@ -179,18 +194,51 @@ public class ContatosIgnorados {
 		return "NOT " + comIgnorados(alias);
 	}
 
+	/**
+	 * O trecho de WHERE que tira os contatos fora da restrição (spec RT), para as listas escolhidas por SQL, que não passam por {@link #ignorado}. Sem número
+	 * restrito é verdadeiro. Os valores vêm da configuração, só com dígitos ({@link PropriedadesDaRespostaRestrita}).
+	 */
+	public String semRestritos(String alias) {
+		var trechos = new ArrayList<String>();
+		restritos.forEach((numeroId, telefones) -> trechos.add("(" + alias + ".numero_id <> " + numeroId + " OR " + chaveSql(alias + ".jid") + " IN ("
+				+ telefones.stream().map(t -> "'" + semNonoDigito(t) + "'").collect(Collectors.joining(", ")) + "))"));
+		return trechos.isEmpty() ? "true" : "(" + String.join(" AND ", trechos) + ")";
+	}
+
 	// --- consulta e escrita ---
 
-	/** O contato (jid do webhook) está na lista deste número? */
+	/** A IA não responde a este contato (jid do webhook)? Está na lista do número ou o número está restrito a outros telefones (spec RT). */
 	public boolean ignorado(long numeroId, String jid) {
+		return restrito(numeroId, jid) || naLista(numeroId, jid);
+	}
+
+	/** O número só responde a alguns telefones e este contato não é um deles. Contato sem telefone (só LID) fica de fora. */
+	public boolean restrito(long numeroId, String jid) {
+		Set<String> liberados = restritos.get(numeroId);
+		if (liberados == null) {
+			return false;
+		}
+		String telefone = Jids.telefoneDoJid(jid);
+		return telefone == null || liberados.stream().noneMatch(t -> semNonoDigito(t).equals(semNonoDigito(telefone)));
+	}
+
+	/** O mesmo que {@link #chaveSql}, para um telefone só com dígitos. */
+	private static String semNonoDigito(String telefone) {
+		return NONO_DIGITO.matcher(telefone).replaceFirst("$1$2");
+	}
+
+	private boolean naLista(long numeroId, String jid) {
 		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM contato_ignorado ig WHERE ig.numero_id = ? AND " + chaveSql("ig.contato") + " = " + chaveSql("?::text")
 				+ ")").params(numeroId, jid).query(Boolean.class).single();
 	}
 
-	/** A conversa (pelo id) é de um contato da lista do número dela? Conferido sob o lock antes de cada envio da IA. */
+	/** A IA não responde ao contato desta conversa (pelo id)? Conferido sob o lock antes de cada envio da IA. */
 	public boolean ignoradaDaConversa(long conversaId) {
-		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM conversa c WHERE c.id = ? AND " + comIgnorados("c") + ")").param(conversaId)
-				.query(Boolean.class).single();
+		record Contato(long numeroId, String jid) {
+		}
+		return jdbc.sql("SELECT numero_id, jid FROM conversa WHERE id = ?").param(conversaId)
+				.query((rs, i) -> new Contato(rs.getLong("numero_id"), rs.getString("jid"))).optional()
+				.map(c -> ignorado(c.numeroId(), c.jid())).orElse(false);
 	}
 
 	/** A lista do número; o apelido é o da marca ou, na falta, o da conversa do contato. */
@@ -300,7 +348,7 @@ public class ContatosIgnorados {
 				if (iaResponde) {
 					remover(numeroId, contato);
 				}
-				else if (!ignorado(numeroId, jid)) {
+				else if (!naLista(numeroId, jid)) {
 					incluir(numeroId, contato, mudaApelido ? apelido : "", por);
 				}
 			}
