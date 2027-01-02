@@ -536,12 +536,12 @@ describe('Spec 11: CA11.6 os padrões citados vêm das constantes', () => {
       .join(' | ');
   }
 
-  it('CA11.6 os textos de hoje citam os valores atuais (30 min, 2 min, 8, 30, 12, 10, 3 avisos, 2 falhas)', () => {
+  it('CA11.6 os textos de hoje citam os valores atuais (30 min, 2 min, 8, 100, 12, 10, 3 avisos, 2 falhas)', () => {
     expect(tudo('atendimento.config.paraEVolta')).toContain(`${PADROES_ATENDIMENTO.retorno_ia_min} min`);
     expect(tudo('atendimento.config.carencia')).toContain('(2 min)');
     expect(tudo('atendimento.modo.humano_primeiro')).toContain('2 min');
     expect(tudo('atendimento.config.agrupamento')).toContain('Padrão: 8.');
-    expect(tudo('atendimento.config.maxHora')).toContain('Padrão: 30.');
+    expect(tudo('atendimento.config.maxHora')).toContain('Padrão: 100.');
     expect(tudo('atendimento.config.maxTurnos')).toContain('Padrão: 12.');
     expect(tudo('atendimento.config.alerta')).toContain('Padrão: 10.');
     expect(tudo('atendimento.config.alerta')).toContain('3 avisos');

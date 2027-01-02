@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -48,7 +48,12 @@ export function desfechoDoAviso(saida: CancelarOut): string {
   selector: 'app-agenda',
   imports: [NaoEncontradaPage, GradeDoDia, GradeDaSemana, ListaDaAgenda, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:visibilitychange)': 'aoVoltar()', '(window:focus)': 'aoVoltar()' },
+  host: {
+    '(document:visibilitychange)': 'aoVoltar()',
+    '(window:focus)': 'aoVoltar()',
+    '(document:click)': 'fecharMaisSeFora($event.target)',
+    '(document:keydown.escape)': 'fecharMaisComFoco()',
+  },
   styleUrls: ['../cliente.css', './agenda.css', './cal-pagina.css'],
   template: `
     @if (naoEncontrada()) {
@@ -60,15 +65,33 @@ export function desfechoDoAviso(saida: CancelarOut): string {
           <div class="cliente-acoes" data-acoes-do-topo>
             @if (podeEditar()) {
               <button type="button" class="otz-botao cliente-alvo" data-marcar (click)="marcar()"><i class="pi pi-plus" aria-hidden="true"></i>Marcar</button>
-              <button type="button" class="otz-botao otz-botao--secundario cliente-alvo" data-bloquear (click)="bloquear()">
-                <i class="pi pi-lock" aria-hidden="true"></i>Bloquear
+            }
+            <!-- Spec AGM: abaixo de 640 px as ações secundárias ficam atrás de "Mais"; daí para cima o CSS some com o botão e elas voltam à linha -->
+            <div class="cal-mais" #caixaDoMais (focusout)="fecharMaisSeFora($event.relatedTarget)">
+              <button
+                #botaoMais
+                type="button"
+                class="otz-botao otz-botao--secundario cliente-alvo cal-mais__botao"
+                data-mais
+                aria-controls="cal-mais-itens"
+                [attr.aria-expanded]="maisAberto()"
+                (click)="alternarMais()"
+              >
+                <i class="pi pi-ellipsis-h" aria-hidden="true"></i>Mais
               </button>
-            }
-            <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/agenda/espera" data-espera>Lista de espera</a>
-            <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/agenda/faltas" data-faltas-link>Faltas</a>
-            @if (c.pode_configurar) {
-              <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/agenda/configurar" data-configurar>Configurar</a>
-            }
+              <div class="cal-mais__itens" id="cal-mais-itens" #itensDoMais [class.cal-mais__itens--aberto]="maisAberto()" (click)="maisAberto.set(false)">
+                @if (podeEditar()) {
+                  <button type="button" class="otz-botao otz-botao--secundario cliente-alvo" data-bloquear (click)="fecharMaisComFoco(); bloquear()">
+                    <i class="pi pi-lock" aria-hidden="true"></i>Bloquear
+                  </button>
+                }
+                <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/agenda/espera" data-espera>Lista de espera</a>
+                <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/agenda/faltas" data-faltas-link>Faltas</a>
+                @if (c.pode_configurar) {
+                  <a class="otz-botao otz-botao--secundario cliente-alvo" routerLink="/cliente/agenda/configurar" data-configurar>Configurar</a>
+                }
+              </div>
+            </div>
           </div>
         }
       </div>
@@ -126,7 +149,7 @@ export function desfechoDoAviso(saida: CancelarOut): string {
           </div>
         </div>
 
-        <div class="cal-filtros">
+        <div class="cal-filtros" (keydown.escape)="fecharFiltrosComFoco()">
           <div class="cal-visoes" role="group" aria-label="Visão do calendário" data-visoes>
             @for (v of visoes; track v.id) {
               <button
@@ -141,16 +164,47 @@ export function desfechoDoAviso(saida: CancelarOut): string {
               </button>
             }
           </div>
-          <div class="otz-campo">
-            <label class="otz-campo__rotulo" for="cal-quem">Quem atende</label>
-            <select class="otz-campo__controle" id="cal-quem" data-filtro-quem (change)="filtrarPor(valor($event))">
-              @if (visao() !== 'semana') {
-                <option value="" [selected]="recursoEfetivo() === null">Todos</option>
-              }
-              @for (r of c.recursos; track r.id) {
-                <option [value]="r.id" [selected]="recursoEfetivo() === r.id">{{ r.nome }}</option>
-              }
-            </select>
+          <button
+            #botaoFiltros
+            type="button"
+            class="otz-botao otz-botao--secundario cliente-alvo cal-filtros__botao"
+            data-filtros
+            aria-controls="cal-filtros-painel"
+            [class.cal-filtros__botao--ativo]="filtrosAtivos() > 0"
+            [attr.aria-expanded]="filtrosAbertos()"
+            (click)="filtrosAbertos.set(!filtrosAbertos())"
+          >
+            <i class="pi pi-filter" aria-hidden="true"></i>Filtros
+            @if (filtrosAtivos(); as n) {
+              <span class="cal-filtros__contagem" data-filtros-ativos aria-hidden="true">{{ n }}</span>
+              <span class="otz-sr-only">, {{ n }} {{ n === 1 ? 'ativo' : 'ativos' }}</span>
+            }
+          </button>
+          <div class="cal-filtros__painel" id="cal-filtros-painel" [class.cal-filtros__painel--aberto]="filtrosAbertos()">
+            <div class="otz-campo">
+              <label class="otz-campo__rotulo" for="cal-quem">Quem atende</label>
+              <select class="otz-campo__controle" id="cal-quem" data-filtro-quem (change)="filtrarPor(valor($event))">
+                @if (visao() !== 'semana') {
+                  <option value="" [selected]="recursoEfetivo() === null">Todos</option>
+                }
+                @for (r of c.recursos; track r.id) {
+                  <option [value]="r.id" [selected]="recursoEfetivo() === r.id">{{ r.nome }}</option>
+                }
+              </select>
+            </div>
+            @if (visao() === 'lista') {
+              <div class="otz-campo">
+                <label class="otz-campo__rotulo" for="cal-periodo">Período</label>
+                <select class="otz-campo__controle" id="cal-periodo" data-periodo (change)="mudarPeriodo(valor($event))">
+                  <option value="dia" [selected]="periodo() === 'dia'">Dia</option>
+                  <option value="semana" [selected]="periodo() === 'semana'">Semana</option>
+                </select>
+              </div>
+              <label class="agenda-opcao">
+                <input type="checkbox" data-cancelados [checked]="cancelados()" (change)="mudarCancelados($event)" />
+                <span>Mostrar cancelados</span>
+              </label>
+            }
           </div>
           @if (visao() === 'dia' && temEspacos()) {
             <div class="cal-visoes" role="group" aria-label="Colunas do dia" data-grupo>
@@ -158,23 +212,14 @@ export function desfechoDoAviso(saida: CancelarOut): string {
               <button type="button" class="otz-botao cliente-alvo" [class.otz-botao--secundario]="grupo() !== 'espacos'" [attr.aria-pressed]="grupo() === 'espacos'" data-grupo-opcao="espacos" (click)="grupo.set('espacos')">Salas e aparelhos</button>
             </div>
           }
-          @if (visao() === 'lista') {
-            <div class="otz-campo">
-              <label class="otz-campo__rotulo" for="cal-periodo">Período</label>
-              <select class="otz-campo__controle" id="cal-periodo" data-periodo (change)="mudarPeriodo(valor($event))">
-                <option value="dia" [selected]="periodo() === 'dia'">Dia</option>
-                <option value="semana" [selected]="periodo() === 'semana'">Semana</option>
-              </select>
-            </div>
-            <label class="agenda-opcao">
-              <input type="checkbox" data-cancelados [checked]="cancelados()" (change)="mudarCancelados($event)" />
-              <span>Mostrar cancelados</span>
-            </label>
-          }
         </div>
 
         <!-- Na Lista de um dia o título do dia já está na lista: o período fica só para quem usa leitor de tela -->
         <p class="cal-periodo" [class.otz-sr-only]="visao() === 'lista' && periodo() === 'dia'" aria-live="polite" data-periodo-atual>{{ tituloDoPeriodo() }}</p>
+        <!-- Spec AGM: no celular o seletor fica recolhido, e a Semana mostra só uma pessoa: diz de quem é -->
+        @if (visao() === 'semana' && nomeDeQuem(); as nome) {
+          <p class="cal-de-quem" data-de-quem>Agenda de {{ nome }}</p>
+        }
         @if (erroDoPeriodo(); as e) {
           <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="periodo">
             <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ e }}</span>
@@ -282,6 +327,14 @@ export class AgendaPage {
   protected readonly agora = signal<{ data: string; minutos: number } | null>(null);
   protected readonly grupo = signal<'profissionais' | 'espacos'>('profissionais');
   protected readonly inicioDaSemana = inicioDaSemana;
+  // Spec AGM: os dois painéis do celular
+  protected readonly maisAberto = signal(false);
+  protected readonly filtrosAbertos = signal(false);
+  private readonly caixaDoMais = viewChild<ElementRef<HTMLElement>>('caixaDoMais');
+  private readonly itensDoMais = viewChild<ElementRef<HTMLElement>>('itensDoMais');
+  private readonly botaoMais = viewChild<ElementRef<HTMLElement>>('botaoMais');
+  private readonly botaoFiltros = viewChild<ElementRef<HTMLElement>>('botaoFiltros');
+  private readonly injetor = inject(Injector);
 
   protected readonly estreita = typeof window.matchMedia === 'function' && window.matchMedia(LARGURA_DO_CELULAR).matches;
 
@@ -340,6 +393,14 @@ export class AgendaPage {
     const hoje = this.calendario()?.hoje ?? '';
     if (!i) return '';
     return i.de === i.ate ? rotuloDoDia(i.de, hoje) : `${rotuloDoDia(i.de, hoje)} a ${rotuloDoDia(i.ate, hoje)}`;
+  });
+  protected readonly nomeDeQuem = computed(() => this.calendario()?.recursos.find((r) => r.id === this.recursoEfetivo())?.nome ?? null);
+  // Filtro ativo: o que difere do padrão e vale na visão atual
+  protected readonly filtrosAtivos = computed(() => {
+    const p = Number(this.parametros().get('recurso'));
+    const quem = this.calendario()?.recursos.some((r) => r.id === p) ? 1 : 0;
+    if (this.visao() !== 'lista') return quem;
+    return quem + (this.periodo() === 'semana' ? 1 : 0) + (this.cancelados() ? 1 : 0);
   });
   protected readonly passoAnterior = computed(() => (this.intervalo()?.de === this.intervalo()?.ate ? 'Dia anterior' : 'Semana anterior'));
   protected readonly passoProximo = computed(() => (this.intervalo()?.de === this.intervalo()?.ate ? 'Próximo dia' : 'Próxima semana'));
@@ -447,6 +508,30 @@ export class AgendaPage {
 
   protected mudarCancelados(e: Event): void {
     this.mudarUrl({ cancelados: (e.target as HTMLInputElement).checked ? '1' : null });
+  }
+
+  // ---- painéis do celular ----
+  protected alternarMais(): void {
+    this.maisAberto.set(!this.maisAberto());
+    if (this.maisAberto()) afterNextRender(() => this.itensDoMais()?.nativeElement.querySelector<HTMLElement>('button, a')?.focus(), { injector: this.injetor });
+  }
+
+  protected fecharMaisSeFora(alvo: EventTarget | null): void {
+    // Sem alvo (o foco só se perdeu) o painel fica: tocar fora chega pelo clique no documento
+    if (alvo instanceof Node && !this.caixaDoMais()?.nativeElement.contains(alvo)) this.maisAberto.set(false);
+  }
+
+  // O foco volta ao "Mais" antes de o item sumir; em tela larga o painel nunca abre e o foco não se mexe
+  protected fecharMaisComFoco(): void {
+    if (!this.maisAberto()) return;
+    this.maisAberto.set(false);
+    this.botaoMais()?.nativeElement.focus();
+  }
+
+  protected fecharFiltrosComFoco(): void {
+    if (!this.filtrosAbertos()) return;
+    this.filtrosAbertos.set(false);
+    this.botaoFiltros()?.nativeElement.focus();
   }
 
   // ---- ações ----

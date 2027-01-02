@@ -137,7 +137,7 @@ class Transferencia07Test extends BaseDoAgendador {
 	void ca12_32_muitos_turnos_transfere_sem_pedido_com_mensagem_de_transferencia_e_aviso() {
 		comGrupo();
 		empresa.responder("responder", Map.of("mensagens", List.of("um", "dois", "três")));
-		ligar("ia_primeiro", "max_turnos_ia", 3);
+		ligar("ia_primeiro", "max_turnos_ia", 1);
 		cicloCom("oi", "Maria");
 		assertThat(enviadasAo(CLI)).containsExactly("um", "dois", "três");
 		cliente("e agora?");
@@ -159,14 +159,14 @@ class Transferencia07Test extends BaseDoAgendador {
 		assertThat(ultima.get("papel")).isEqualTo("assistant");
 		assertThat(ultima.get("conteudo")).isEqualTo(PADRAO);
 		assertThat(contar("mensagem_enviada", "wa_msg_id = ?", ultima.get("wa_msg_id"))).isEqualTo(1);
-		assertThat(log.tem("INFO", "Atendimento: conversa " + c + " com 3 ou mais respostas da IA seguidas: passa para o atendente")).isTrue();
+		assertThat(log.tem("INFO", "Atendimento: conversa " + c + " com 1 ou mais respostas da IA seguidas: passa para o atendente")).isTrue();
 	}
 
 	// port: test_spec07_transferencia_alertas.py::test_ca07_6_abaixo_do_limite_pede_normalmente
 	@Test
 	void ca12_32_abaixo_do_limite_de_turnos_pede_normalmente() {
 		empresa.responder("responder", Map.of("mensagens", List.of("um", "dois")));
-		ligar("ia_primeiro", "max_turnos_ia", 3);
+		ligar("ia_primeiro", "max_turnos_ia", 2);
 		cicloCom("oi");
 		cliente("e agora?");
 		vencer();
@@ -174,11 +174,22 @@ class Transferencia07Test extends BaseDoAgendador {
 		assertThat(estadoIa()).isTrue();
 	}
 
+	@Test
+	void cars2_o_teto_de_respostas_zera_depois_de_24_horas() {
+		ligar("ia_primeiro", "max_turnos_ia", 1);
+		cicloCom("oi");
+		relogio.avancar(Duration.ofHours(24).plusMinutes(1));
+		cliente("voltei no dia seguinte");
+		vencer();
+		assertThat(pedidosNovos()).as("fora do prazo a IA responde").isEqualTo(1);
+		assertThat(estadoIa()).isTrue();
+	}
+
 	// port: test_spec07_transferencia_alertas.py::test_ca07_6_mensagem_do_atendente_zera_a_contagem
 	@Test
 	void ca12_32_mensagem_do_atendente_zera_a_contagem_de_turnos() {
 		empresa.responder("responder", Map.of("mensagens", List.of("um", "dois", "três")));
-		ligar("ia_primeiro", "max_turnos_ia", 3, "retorno_ia_min", 1);
+		ligar("ia_primeiro", "max_turnos_ia", 1, "retorno_ia_min", 1);
 		cicloCom("oi");
 		atendente("oi, sou a Ana");
 		relogio.avancar(Duration.ofMinutes(2));
@@ -186,14 +197,14 @@ class Transferencia07Test extends BaseDoAgendador {
 		assertThat(estadoIa()).isTrue();
 		vencer();
 		assertThat(pedidosNovos()).isEqualTo(1);
-		assertThat(transferencias.turnosDaIa(convA())).isEqualTo(3);
+		assertThat(transferencias.turnosDaIa(convA(), agora().substring(0, 10))).as("três mensagens, uma resposta").isEqualTo(1);
 	}
 
 	// port: test_spec07_transferencia_alertas.py::test_ca07_6_devolver_a_ia_zera_a_contagem
 	@Test
 	void ca12_32_devolver_a_ia_zera_a_contagem_de_turnos() {
 		empresa.responder("responder", Map.of("mensagens", List.of("um", "dois", "três")));
-		ligar("ia_primeiro", "max_turnos_ia", 3);
+		ligar("ia_primeiro", "max_turnos_ia", 1);
 		cicloCom("oi");
 		cicloCom("e agora?");
 		long c = convA();
@@ -210,7 +221,7 @@ class Transferencia07Test extends BaseDoAgendador {
 	@Test
 	void ca12_32_atendente_durante_a_transferencia_automatica_descarta_sem_enviar_nem_transferir() {
 		empresa.responder("responder", Map.of("mensagens", List.of("um", "dois", "três")));
-		ligar("ia_primeiro", "max_turnos_ia", 3);
+		ligar("ia_primeiro", "max_turnos_ia", 1);
 		cicloCom("oi");
 		cliente("e agora?");
 		vencer();
@@ -371,7 +382,7 @@ class Transferencia07Test extends BaseDoAgendador {
 	@Test
 	void ca12_32_durante_o_post_da_automatica_a_marca_enviando_motivo_fica_e_some_na_transferencia() {
 		empresa.responder("responder", Map.of("mensagens", List.of("um", "dois", "três")));
-		ligar("ia_primeiro", "max_turnos_ia", 3);
+		ligar("ia_primeiro", "max_turnos_ia", 1);
 		cicloCom("oi");
 		cliente("e agora?");
 		vencer();
@@ -386,7 +397,7 @@ class Transferencia07Test extends BaseDoAgendador {
 	@Test
 	void ca12_32_automatica_com_o_estado_mudando_durante_o_envio_devolve_o_motivo_de_antes() {
 		empresa.responder("responder", Map.of("mensagens", List.of("um", "dois", "três")));
-		ligar("ia_primeiro", "max_turnos_ia", 3);
+		ligar("ia_primeiro", "max_turnos_ia", 1);
 		cicloCom("oi");
 		cliente("e agora?");
 		vencer();
@@ -404,7 +415,7 @@ class Transferencia07Test extends BaseDoAgendador {
 	@Test
 	void ca12_32_automatica_com_o_envio_falho_ainda_transfere_com_o_motivo_do_sistema() {
 		empresa.responder("responder", Map.of("mensagens", List.of("um", "dois", "três")));
-		ligar("ia_primeiro", "max_turnos_ia", 3);
+		ligar("ia_primeiro", "max_turnos_ia", 1);
 		cicloCom("oi");
 		cliente("e agora?");
 		vencer();

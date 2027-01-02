@@ -132,16 +132,18 @@ public class Transferencias {
 	}
 
 	/**
-	 * Mensagens da IA seguidas sem mensagem do atendente: as {@code assistant} depois da última {@code atendente} da conversa
-	 * (todas, se não houver) e depois da última volta à IA.
+	 * Respostas da IA desde {@code desde} (o agendador passa 24 horas atrás) sem mensagem do atendente: as rodadas de {@code assistant} depois da última {@code atendente} da
+	 * conversa (todas, se não houver) e depois da última volta à IA. Até 3 mensagens seguidas da IA são uma resposta só (spec RS).
 	 */
-	public int turnosDaIa(long conversaId) {
+	public int turnosDaIa(long conversaId, String desde) {
 		long ultima = jdbc.sql("SELECT coalesce(max(id), 0) FROM mensagem WHERE conversa_id = ? AND papel = 'atendente'")
 				.param(conversaId).query(Long.class).single();
 		String volta = ultimaVoltaAIa(conversaId);
-		String sql = "SELECT count(*) FROM mensagem WHERE conversa_id = ? AND papel = 'assistant' AND id > ?";
-		var comando = volta != null && !volta.isEmpty() ? jdbc.sql(sql + " AND criado_em > ?").params(conversaId, ultima, volta)
-				: jdbc.sql(sql).params(conversaId, ultima);
+		// A mensagem anterior é olhada na conversa inteira: o corte de desde no meio de uma resposta não a conta outra vez
+		String sql = "SELECT count(*) FROM mensagem m WHERE m.conversa_id = ? AND m.papel = 'assistant' AND m.id > ? AND m.criado_em >= ? "
+				+ "AND coalesce((SELECT a.papel FROM mensagem a WHERE a.conversa_id = m.conversa_id AND a.id < m.id ORDER BY a.id DESC LIMIT 1), '') <> 'assistant'";
+		var comando = volta != null && !volta.isEmpty() ? jdbc.sql(sql + " AND m.criado_em > ?").params(conversaId, ultima, desde, volta)
+				: jdbc.sql(sql).params(conversaId, ultima, desde);
 		return comando.query(Integer.class).single();
 	}
 
