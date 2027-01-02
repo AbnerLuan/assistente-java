@@ -92,9 +92,10 @@ class RepositorioDeRecados {
 	}
 
 	/** Passa a proposta para o envio: verdadeiro só para quem passou. */
-	boolean iniciarEnvio(long id, Instant agora) {
-		return jdbc.sql("UPDATE agenda_recado SET estado = 'enviando', pedida_por = NULL, confirmado_em = ? WHERE id = ? AND estado = 'aberta'")
-				.params(ts(agora), id).update() > 0;
+	boolean iniciarEnvio(long id, Instant agora, boolean soSeForAUltima) {
+		// A conferência do "sim" solto e a mudança de estado num só UPDATE: nenhuma mensagem nossa cabe entre elas
+		return jdbc.sql("UPDATE agenda_recado SET estado = 'enviando', pedida_por = NULL, confirmado_em = ? WHERE id = ? AND estado = 'aberta'"
+				+ (soSeForAUltima ? " AND sim_solto" : "")).params(ts(agora), id).update() > 0;
 	}
 
 	List<Recado> enviando() {

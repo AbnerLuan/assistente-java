@@ -8,6 +8,10 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import br.com.confirmia.assistente.agenda.AvisosDaAgenda;
+import br.com.confirmia.assistente.atendimento.EnvioNaConversa;
 
 /** Os achados da revisão do recado (spec AGD): prazo, horário já começado, um envio por pessoa, o "sim" solto, o ritmo e o relatório. */
 class RevisaoDosRecadosTest extends BaseDoAgente {
@@ -15,6 +19,11 @@ class RevisaoDosRecadosTest extends BaseDoAgente {
 	private static final String BIA = "5542966660001" + SUFIXO;
 	private static final String BIA_SEM_O_NONO = "554266660001" + SUFIXO;
 	private static final String RUI = "5542966660002" + SUFIXO;
+
+	@Autowired
+	private AvisosAoDono avisosAoDono;
+	@Autowired
+	private EnvioNaConversa envioNaConversa;
 
 	private List<String> aoCliente(String jid) {
 		return aoTelefone(jid.substring(0, jid.indexOf('@')));
@@ -162,6 +171,38 @@ class RevisaoDosRecadosTest extends BaseDoAgente {
 		assentar();
 		enviarRecados();
 		assertThat(aoCliente(BIA)).containsExactly("Aviso");
+	}
+
+	private void confirmarCitando(String proposta) {
+		assertThat(ultimaADona()).contains("citando a mensagem da proposta");
+		assertThat(aoCliente(BIA)).isEmpty();
+		postar("atend-a", msg(DONA).comContexto("sim", Map.of("stanzaId", proposta)));
+		assentar();
+		enviarRecados();
+		assertThat(aoCliente(BIA)).containsExactly("Aviso");
+	}
+
+	@Test
+	void mensagem_da_equipe_pelo_painel_retira_o_sim_solto() {
+		long conversa = semearConversa(numA, DONA, "Dona", "humano");
+		semearAg("DELETE FROM agenda_aviso_telefone", "INSERT INTO agenda_aviso_telefone (id, agenda_id, telefone, criado_em, opera) VALUES (1, 1, '" + DONA_TEL
+				+ "', now(), true)");
+		proporABiaERui("Aviso");
+		String proposta = citacao();
+		envioNaConversa.enviarNaConversa(conversa, "Oi, aqui é a equipe. Posso confirmar?", id -> 0L, Duration.ofSeconds(5), null);
+		donaDiz("sim");
+		enviarRecados();
+		confirmarCitando(proposta);
+	}
+
+	@Test
+	void aviso_da_agenda_ao_telefone_retira_o_sim_solto() {
+		proporABiaERui("Aviso");
+		String proposta = citacao();
+		assertThat(avisosAoDono.enviarA(numA, new AvisosDaAgenda.Telefone(1, DONA_TEL, true), "A IA marcou um horário")).isTrue();
+		donaDiz("sim");
+		enviarRecados();
+		confirmarCitando(proposta);
 	}
 
 	@Test

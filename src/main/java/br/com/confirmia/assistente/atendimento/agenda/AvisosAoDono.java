@@ -34,13 +34,11 @@ class AvisosAoDono {
 	private final NumerosDoAgendador numeros;
 	private final LocksDeConversa locks;
 	private final TravasDeEnvio travas;
-	private final br.com.confirmia.assistente.atendimento.RecadoNoCanal recadoNoCanal;
 	private final FreiosDaAgenda freios;
 	private final Clock relogio;
 	private final org.springframework.jdbc.core.simple.JdbcClient jdbc;
 
 	AvisosAoDono(AvisosDaAgenda avisos, ConsultasDaAgenda consultas, NumerosDoAgendador numeros, LocksDeConversa locks, TravasDeEnvio travas,
-			br.com.confirmia.assistente.atendimento.RecadoNoCanal recadoNoCanal,
 			FreiosDaAgenda freios,
 			Clock relogio, org.springframework.jdbc.core.simple.JdbcClient jdbc) {
 		this.jdbc = jdbc;
@@ -48,7 +46,6 @@ class AvisosAoDono {
 		this.consultas = consultas;
 		this.numeros = numeros;
 		this.locks = locks;
-		this.recadoNoCanal = recadoNoCanal;
 		this.travas = travas;
 		this.freios = freios;
 		this.relogio = relogio;
@@ -132,10 +129,7 @@ class AvisosAoDono {
 				return false;
 			}
 			String jid = telefone.telefone() + "@s.whatsapp.net";
-			Envio envio = locks.comLock(numeroId, jid, () -> travas.comTrava(jid, numeroId, texto, () -> {
-				recadoNoCanal.falamos(numeroId, jid);
-				return enviar(canal, jid, texto);
-			}));
+			Envio envio = locks.comLock(numeroId, jid, () -> travas.comTrava(jid, numeroId, texto, () -> enviar(canal, jid, texto)));
 			return envio.ok();
 		}
 		catch (java.util.concurrent.CancellationException parando) {

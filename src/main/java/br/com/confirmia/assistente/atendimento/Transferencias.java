@@ -42,8 +42,6 @@ public class Transferencias {
 
 	private static final Logger log = LoggerFactory.getLogger(Transferencias.class);
 
-	private final RecadoNoCanal recadoNoCanal;
-
 	/** Motivo gravado nas automáticas → o texto que a equipe lê no aviso e no painel. */
 	public static final Map<String, String> AUTOMATICAS = automaticas();
 	public static final String MOTIVO_PERGUNTA_DE_SAUDE = "pergunta_de_saude";
@@ -106,8 +104,7 @@ public class Transferencias {
 	private ProximosPassos proximosPassos;
 
 	Transferencias(JdbcClient jdbc, ConfigDoAtendimento configs, EstadoDaConversa estado, Canais canais,
-			RepositorioDeNumeros numeros, LocksDeConversa locks, TravasDeEnvio travas, RecadoNoCanal recadoNoCanal) {
-		this.recadoNoCanal = recadoNoCanal;
+			RepositorioDeNumeros numeros, LocksDeConversa locks, TravasDeEnvio travas) {
 		this.jdbc = jdbc;
 		this.configs = configs;
 		this.estado = estado;
@@ -400,10 +397,7 @@ public class Transferencias {
 			if (texto == null) {
 				return null;
 			}
-			return travas.comTrava(grupo, numero.id(), texto, () -> {
-				recadoNoCanal.falamos(numero.id(), grupo);
-				return canal.enviarTexto(grupo, texto, null);
-			});
+			return travas.comTrava(grupo, numero.id(), texto, () -> canal.enviarTexto(grupo, texto, null));
 		});
 		if (envio == null) {
 			return false;

@@ -296,6 +296,10 @@ class RecadosDaAgenda {
 		return SIM.contains(t) ? Boolean.TRUE : NAO.contains(t) ? Boolean.FALSE : null;
 	}
 
+	private static String pedirCitacao(boolean privado) {
+		return "Para eu enviar o recado, responda citando a mensagem da proposta ou escreva \"" + (privado ? "enviar recado" : "agenda sim") + "\".";
+	}
+
 	/**
 	 * A resposta a uma confirmação ou recusa da proposta aberta do canal; vazio se o texto não é uma delas, não há proposta ou a mensagem cita outra coisa (segue para o modelo como mensagem comum).
 	 */
@@ -318,8 +322,7 @@ class RecadosDaAgenda {
 		}
 		// Depois da proposta o canal recebeu outra mensagem nossa: o "sim" solto pode ser a resposta a ela
 		if (sim && !explicito && !recado.simSolto()) {
-			return Optional
-					.of("Para eu enviar o recado, responda citando a mensagem da proposta ou escreva \"" + (privado ? "enviar recado" : "agenda sim") + "\".");
+			return Optional.of(pedirCitacao(privado));
 		}
 		if (!sim) {
 			repositorio.descartar(numeroId, canalJid, agora);
@@ -340,11 +343,12 @@ class RecadosDaAgenda {
 		}
 		// Antes de mudar o estado: o laço nunca vê um "enviando" que não esteja na lista
 		boolean marcado = emEnvio.add(recado.id());
-		if (!repositorio.iniciarEnvio(recado.id(), agora)) {
+		if (!repositorio.iniciarEnvio(recado.id(), agora, !explicito)) {
 			if (marcado) {
 				emEnvio.remove(recado.id());
 			}
-			return Optional.empty();
+			// Saiu uma mensagem nossa entre a leitura e a mudança: continua aberta, e só a confirmação explícita vale
+			return !explicito && repositorio.aberta(numeroId, canalJid, agora).isPresent() ? Optional.of(pedirCitacao(privado)) : Optional.empty();
 		}
 		eventos.publishEvent(new RecadoConfirmado(recado.id()));
 		int pessoas = porPessoa(itens).size();

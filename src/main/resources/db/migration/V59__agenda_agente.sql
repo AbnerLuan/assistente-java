@@ -31,6 +31,8 @@ CREATE TABLE agenda_recado (
   FOREIGN KEY (tenant_id, numero_id) REFERENCES numero(tenant_id, id) ON DELETE CASCADE
 );
 CREATE INDEX ix_agenda_recado_canal ON agenda_recado(tenant_id, numero_id, canal_jid, estado);
+-- Lido a cada mensagem enviada: só as propostas em que o "sim" solto ainda vale (quase sempre nenhuma)
+CREATE INDEX ix_agenda_recado_sim_solto ON agenda_recado(tenant_id, numero_id) WHERE sim_solto AND estado = 'aberta';
 
 CREATE TABLE agenda_recado_item (
   tenant_id      bigint      NOT NULL DEFAULT app_cliente_atual() REFERENCES cliente(id),

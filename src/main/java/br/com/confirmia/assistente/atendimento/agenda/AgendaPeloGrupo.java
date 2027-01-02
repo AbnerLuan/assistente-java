@@ -118,7 +118,6 @@ public class AgendaPeloGrupo {
 	private final Clock relogio;
 	private final Duration prazoTotal;
 	private final RecadosDaAgenda recados;
-	private final br.com.confirmia.assistente.atendimento.RecadoNoCanal recadoNoCanal;
 	private final MemoriaDoCanal memoria;
 	private final Transcritor transcritor;
 
@@ -126,7 +125,7 @@ public class AgendaPeloGrupo {
 			EscolhaDoProvedor provedor,
 			NumerosDoAgendador numeros, LocksDeConversa locks, TravasDeEnvio travas, RegistroDeUso uso, TabelaDePrecos precos,
 			@Qualifier("clienteDaNuvem") ClienteAnthropic cliente, Clock relogio, @Value("${assistente.atendimento.prazo-total:300s}") Duration prazoTotal,
-			RecadosDaAgenda recados, MemoriaDoCanal memoria, Transcritor transcritor, br.com.confirmia.assistente.atendimento.RecadoNoCanal recadoNoCanal) {
+			RecadosDaAgenda recados, MemoriaDoCanal memoria, Transcritor transcritor) {
 		this.consultas = consultas;
 		this.ferramentas = ferramentas;
 		this.comandos = comandos;
@@ -140,7 +139,6 @@ public class AgendaPeloGrupo {
 		this.cliente = cliente;
 		this.relogio = relogio;
 		this.prazoTotal = prazoTotal;
-		this.recadoNoCanal = recadoNoCanal;
 		this.recados = recados;
 		this.memoria = memoria;
 		this.transcritor = transcritor;
@@ -523,7 +521,6 @@ public class AgendaPeloGrupo {
 			CanalDoNumero canal = numeros.canal(numeroId);
 			Envio envio = canal == null || numeros.parado(numeroId) ? null
 					: locks.comLock(numeroId, grupoJid, () -> travas.comTrava(grupoJid, numeroId, TextosDoGrupo.FALHA, () -> {
-						recadoNoCanal.falamos(numeroId, grupoJid);
 						return enviarSemCitar(canal, grupoJid);
 					}));
 			if (envio != null && envio.ok()) {
@@ -543,7 +540,6 @@ public class AgendaPeloGrupo {
 			return null;
 		}
 		return locks.comLock(numeroId, canalJid, () -> travas.comTrava(canalJid, numeroId, texto, () -> {
-			recadoNoCanal.falamos(numeroId, canalJid);
 			return enviarSolto(canal, canalJid, texto);
 		}));
 	}
@@ -600,7 +596,6 @@ public class AgendaPeloGrupo {
 		var citacao = new Citacao(p.waMsgId(), p.participante(), p.audio() != null ? "🎤 Áudio" : p.texto());
 		return locks.comLock(p.numeroId(), p.canalJid(),
 				() -> travas.comTrava(p.canalJid(), p.numeroId(), texto, () -> {
-					recadoNoCanal.falamos(p.numeroId(), p.canalJid());
 					Envio envio = enviarCitando(canal, p, texto, citacao);
 					// Gravada ainda sob a trava: nenhuma outra mensagem nossa cabe entre a proposta sair e ela valer
 					if (envio.ok() && proposta != null) {

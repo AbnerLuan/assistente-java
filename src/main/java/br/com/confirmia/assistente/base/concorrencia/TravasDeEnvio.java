@@ -5,9 +5,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Semaphore;
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
@@ -32,7 +36,27 @@ public class TravasDeEnvio {
 		EnvioEmCurso emCurso;
 	}
 
+	private static final Logger log = LoggerFactory.getLogger(TravasDeEnvio.class);
+
 	private final Map<String, Vaga> vagas = new HashMap<>();
+	private final List<BiConsumer<Long, String>> antesDeCadaEnvio = new CopyOnWriteArrayList<>();
+
+	/** Registra quem precisa saber de todo envio (número, jid de destino), já com a trava e antes do POST. */
+	public void antesDeCadaEnvio(BiConsumer<Long, String> observador) {
+		antesDeCadaEnvio.add(observador);
+	}
+
+	/** Uma falha de quem observa não segura a mensagem; vai só o tipo dela ao log. */
+	private void avisar(long numeroId, String jid) {
+		for (var observador : antesDeCadaEnvio) {
+			try {
+				observador.accept(numeroId, jid);
+			}
+			catch (RuntimeException falha) {
+				log.error("Envio: falha ao avisar antes do envio do número {} ({})", numeroId, falha.getClass().getSimpleName());
+			}
+		}
+	}
 
 	public <T> T comTrava(String jid, long numeroId, String texto, Supplier<T> acao) {
 		Vaga vaga;
@@ -54,6 +78,7 @@ public class TravasDeEnvio {
 				vaga.emCurso = new EnvioEmCurso(jid, numeroId, texto);
 			}
 			try {
+				avisar(numeroId, jid);
 				return acao.get();
 			}
 			finally {
