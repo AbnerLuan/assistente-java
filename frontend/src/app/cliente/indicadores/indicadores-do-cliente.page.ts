@@ -169,7 +169,7 @@ const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
       <section class="otz-card" aria-labelledby="ind-mapa" data-bloco="mapa">
         <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ind-mapa">Quando seus clientes chamam</h2></div>
         <p class="otz-campo__ajuda">Mensagens dos seus clientes por dia da semana e hora. Use para escolher o horário da equipe e dos anúncios.</p>
-        <app-mapa-calor [mapa]="d.mapa_hora" rotulo="Mensagens dos clientes por dia da semana e hora" />
+        <app-mapa-calor [mapa]="d.mapa_hora" rotulo="Mensagens dos clientes por dia da semana e hora" [rolagemAcessivel]="true" />
       </section>
 
       <section class="otz-card" aria-labelledby="ind-dias" data-bloco="por-dia">
@@ -177,25 +177,25 @@ const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
         <p class="otz-campo__ajuda" data-ajuda-dia>
           "Respondidas pela IA" conta as conversas do dia em que a IA respondeu, mesmo as que depois passaram para a equipe. "Resolvidas pela IA sozinha" (no topo) só conta as que não passaram.
         </p>
-        <div class="otz-tabela-rolagem">
-          <table class="otz-tabela otz-tabela--compacta" aria-label="Conversas por dia">
-            <thead>
-              <tr>
-                <th scope="col">Dia</th>
-                <th scope="col" class="otz-num">Conversas</th>
-                <th scope="col"><span class="otz-sr-only">Proporção</span></th>
-                <th scope="col" class="otz-num">Respondidas pela IA</th>
-                <th scope="col" class="otz-num">Respondidas pela equipe</th>
+        <div class="otz-tabela-rolagem" tabindex="0" role="region" aria-label="Tabela de conversas por dia">
+          <table role="table" data-lista-no-celular class="otz-tabela otz-tabela--compacta" aria-label="Conversas por dia">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">Dia</th>
+                <th role="columnheader" scope="col" class="otz-num">Conversas</th>
+                <th role="columnheader" scope="col"><span class="otz-sr-only">Proporção</span></th>
+                <th role="columnheader" scope="col" class="otz-num">Respondidas pela IA</th>
+                <th role="columnheader" scope="col" class="otz-num">Respondidas pela equipe</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               @for (dia of d.por_dia; track dia.dia) {
-                <tr data-dia [attr.data-dia]="dia.dia">
-                  <th scope="row">{{ curto(dia.dia) }}</th>
-                  <td class="otz-num">{{ inteiro(dia.conversas) }}</td>
-                  <td><app-barra-proporcional class="ind-barra" [valor]="dia.conversas" [maximo]="maiorDia()" /></td>
-                  <td class="otz-num">{{ inteiro(dia.respondidas_ia) }}</td>
-                  <td class="otz-num">{{ inteiro(dia.respondidas_equipe) }}</td>
+                <tr role="row" data-dia [attr.data-dia]="dia.dia">
+                  <th role="rowheader" scope="row">{{ curto(dia.dia) }}</th>
+                  <td role="cell" data-rotulo="Conversas" class="otz-num">{{ inteiro(dia.conversas) }}</td>
+                  <td role="cell"><app-barra-proporcional class="ind-barra" [valor]="dia.conversas" [maximo]="maiorDia()" /></td>
+                  <td role="cell" data-rotulo="Respondidas pela IA" class="otz-num">{{ inteiro(dia.respondidas_ia) }}</td>
+                  <td role="cell" data-rotulo="Respondidas pela equipe" class="otz-num">{{ inteiro(dia.respondidas_equipe) }}</td>
                 </tr>
               }
             </tbody>
@@ -207,20 +207,20 @@ const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
         <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ind-motivos">Por que a IA passou para a equipe</h2></div>
         @if (d.transferencias.por_motivo.length) {
           <div class="otz-tabela-rolagem">
-            <table class="otz-tabela otz-tabela--compacta" aria-label="Passadas para a equipe por motivo">
-              <thead>
-                <tr>
-                  <th scope="col">Motivo</th>
-                  <th scope="col" class="otz-num">Vezes</th>
-                  <th scope="col"><span class="otz-sr-only">Proporção</span></th>
+            <table role="table" data-lista-no-celular class="otz-tabela otz-tabela--compacta" aria-label="Passadas para a equipe por motivo">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col">Motivo</th>
+                  <th role="columnheader" scope="col" class="otz-num">Vezes</th>
+                  <th role="columnheader" scope="col"><span class="otz-sr-only">Proporção</span></th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 @for (m of d.transferencias.por_motivo; track m.motivo) {
-                  <tr data-motivo [attr.data-motivo]="m.motivo">
-                    <td>{{ m.texto }}</td>
-                    <td class="otz-num">{{ inteiro(m.total) }}</td>
-                    <td><app-barra-proporcional class="ind-barra" [valor]="m.total" [maximo]="maiorMotivo()" /></td>
+                  <tr role="row" data-motivo [attr.data-motivo]="m.motivo">
+                    <td role="cell">{{ m.texto }}</td>
+                    <td role="cell" data-rotulo="Vezes" class="otz-num">{{ inteiro(m.total) }}</td>
+                    <td role="cell"><app-barra-proporcional class="ind-barra" [valor]="m.total" [maximo]="maiorMotivo()" /></td>
                   </tr>
                 }
               </tbody>
@@ -232,7 +232,7 @@ const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
       </section>
 
       @if (temAgenda()) {
-        <app-indicadores-da-agenda [desde]="d.periodo.desde" [ate]="d.periodo.ate" />
+        <app-indicadores-da-agenda [desde]="d.periodo.desde" [ate]="d.periodo.ate" [portal]="true" />
       }
 
       @if (responsavel()) {
@@ -242,20 +242,20 @@ const PRESETS: { valor: PresetPeriodo; rotulo: string }[] = [
           @if (servico.atendentes(); as a) {
             @if (a.atendentes.length) {
               <div class="otz-tabela-rolagem">
-                <table class="otz-tabela otz-tabela--compacta" aria-label="Atendimento por membro da equipe">
-                  <thead>
-                    <tr>
-                      <th scope="col">Membro da equipe</th>
-                      <th scope="col" class="otz-num">Conversas</th>
-                      <th scope="col" class="otz-num">Tempo de resposta (metade das vezes)</th>
+                <table role="table" data-lista-no-celular class="otz-tabela otz-tabela--compacta" aria-label="Atendimento por membro da equipe">
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th role="columnheader" scope="col">Membro da equipe</th>
+                      <th role="columnheader" scope="col" class="otz-num">Conversas</th>
+                      <th role="columnheader" scope="col" class="otz-num">Tempo de resposta (metade das vezes)</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody role="rowgroup">
                     @for (p of a.atendentes; track p.nome) {
-                      <tr data-atendente>
-                        <td>{{ nomeDaPessoa(p.nome) }}</td>
-                        <td class="otz-num">{{ inteiro(p.conversas) }}</td>
-                        <td class="otz-num">{{ tempo(p.tempo_de_resposta_mediana_s) ?? '—' }}</td>
+                      <tr role="row" data-atendente>
+                        <td role="cell">{{ nomeDaPessoa(p.nome) }}</td>
+                        <td role="cell" data-rotulo="Conversas" class="otz-num">{{ inteiro(p.conversas) }}</td>
+                        <td role="cell" data-rotulo="Tempo de resposta (metade das vezes)" class="otz-num">{{ tempo(p.tempo_de_resposta_mediana_s) ?? '—' }}</td>
                       </tr>
                     }
                   </tbody>

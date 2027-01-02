@@ -17,7 +17,16 @@ const DEGRAUS = [0.25, 0.5, 0.75, 1];
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './mapa-calor.css',
   template: `
-    <div class="otz-tabela-rolagem">
+    @if (rolagemAcessivel()) {
+      <p class="mapa__dica" data-mapa-dica>Arraste para o lado para ver todas as horas.</p>
+    }
+    <div
+      class="otz-tabela-rolagem"
+      [attr.tabindex]="rolagemAcessivel() ? 0 : null"
+      [attr.role]="rolagemAcessivel() ? 'region' : null"
+      [attr.aria-label]="rolagemAcessivel() ? 'Mapa de horas: role para o lado. Os números estão na tabela abaixo.' : null"
+      [attr.data-mapa-rolagem]="rolagemAcessivel() ? '' : null"
+    >
       <div class="mapa" aria-hidden="true" data-mapa-visual>
         <span></span>
         @for (h of horas; track h) {
@@ -47,7 +56,12 @@ const DEGRAUS = [0.25, 0.5, 0.75, 1];
       <summary class="otz-acordeao__pergunta">
         <i class="pi pi-table" aria-hidden="true"></i>Ver os números em tabela
       </summary>
-      <div class="otz-tabela-rolagem">
+      <div
+        class="otz-tabela-rolagem"
+        [attr.tabindex]="rolagemAcessivel() ? 0 : null"
+        [attr.role]="rolagemAcessivel() ? 'region' : null"
+        [attr.aria-label]="rolagemAcessivel() ? 'Tabela de mensagens por hora' : null"
+      >
         <table class="otz-tabela otz-tabela--compacta" data-mapa>
           <caption class="otz-sr-only">{{ rotulo() }}</caption>
           <thead>
@@ -77,6 +91,8 @@ export class MapaCalor {
   // [dia da semana: 0 = segunda][hora 0..23]
   readonly mapa = input.required<number[][]>();
   readonly rotulo = input.required<string>();
+  // Portal do cliente (spec UXC1): rolagem com foco pelo teclado, nome e aviso no celular; a operação não muda
+  readonly rolagemAcessivel = input(false);
   protected readonly horas = HORAS;
   protected readonly degraus = DEGRAUS;
 

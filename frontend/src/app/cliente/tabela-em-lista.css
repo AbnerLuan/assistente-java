@@ -1,0 +1,48 @@
+/* Spec UXC1: no celular cada linha de table[data-lista-no-celular] vira um item de lista com rótulos (o data-rotulo de cada célula). Os papéis ARIA ficam no HTML,
+   porque mudar o display de tr e td tira a semântica de tabela; o cabeçalho some só da vista. O texto alternativo vazio do rótulo evita a leitura em dobro. */
+@media (max-width: 44.999rem) {
+  [data-lista-no-celular],
+  [data-lista-no-celular] tbody,
+  [data-lista-no-celular] tbody tr,
+  [data-lista-no-celular] tbody th,
+  [data-lista-no-celular] tbody td {
+    display: block;
+  }
+
+  [data-lista-no-celular] thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  [data-lista-no-celular] tbody tr {
+    padding: var(--otz-space-xs) var(--otz-space-none);
+    border-top: var(--otz-border-width-thin) solid var(--otz-color-border-subtle);
+  }
+
+  /* Com .otz-tabela no seletor, vence também o alinhamento à direita dos números (.otz-num) */
+  [data-lista-no-celular].otz-tabela tbody th,
+  [data-lista-no-celular].otz-tabela tbody td {
+    min-width: 0;
+    height: auto;
+    padding: var(--otz-space-2xs) var(--otz-space-none);
+    border: none;
+    background-color: transparent;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  [data-lista-no-celular] tbody td:empty {
+    display: none;
+  }
+
+  [data-lista-no-celular] tbody td[data-rotulo]::before {
+    /* Navegador sem texto alternativo no content (Safari antes do 17.4) fica com a primeira linha */
+    content: attr(data-rotulo) ': ';
+    content: attr(data-rotulo) ': ' / '';
+    font: var(--otz-typography-label);
+  }
+}

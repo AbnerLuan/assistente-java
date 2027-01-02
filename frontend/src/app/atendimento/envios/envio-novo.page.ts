@@ -209,18 +209,18 @@ export function textoDoErroEnvio(e: unknown, padrao: string): string {
               }
               @if (invalidos().length) {
                 <div class="otz-tabela-rolagem">
-                  <table class="otz-tabela otz-tabela--compacta" aria-label="Valores inválidos">
-                    <thead>
-                      <tr>
-                        <th scope="col">Valor</th>
-                        <th scope="col">Motivo</th>
+                  <table role="table" [attr.data-lista-no-celular]="listaNoCelular ? '' : null" class="otz-tabela otz-tabela--compacta" aria-label="Valores inválidos">
+                    <thead role="rowgroup">
+                      <tr role="row">
+                        <th role="columnheader" scope="col">Valor</th>
+                        <th role="columnheader" scope="col">Motivo</th>
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody role="rowgroup">
                       @for (i of invalidos(); track $index) {
-                        <tr data-invalido>
-                          <td class="envios__token"><code>{{ i.valor }}</code></td>
-                          <td>{{ motivoInvalido(i.motivo) }}</td>
+                        <tr role="row" data-invalido>
+                          <td role="cell" class="envios__token"><code>{{ i.valor }}</code></td>
+                          <td role="cell" data-rotulo="Motivo">{{ motivoInvalido(i.motivo) }}</td>
                         </tr>
                       }
                     </tbody>
@@ -340,6 +340,7 @@ export class EnvioNovoPage implements OnInit, ComAlteracoesPendentes {
   protected readonly numeros = inject(NumerosService);
   // Spec O, O5: o painel do cliente e a ficha têm a base própria; na ficha, os números são os do cliente (pelo acesso da equipe)
   private readonly contexto = inject(CONTEXTO_DOS_ENVIOS, { optional: true });
+  protected readonly listaNoCelular = this.contexto?.listaNoCelular ?? false;
   protected readonly base = this.contexto?.base ?? BASE_DOS_ENVIOS;
   private readonly servico = inject(EnviosService);
   private readonly router = inject(Router);

@@ -6,6 +6,13 @@
 - Dá para avisar os clientes de um dia, ou de um horário remarcado ou cancelado. O sistema mostra o texto e quem recebe, e só envia depois do seu "sim".
 - O que fazer: em Agenda, Configurar, aba IA e avisos, abra "A equipe pelo WhatsApp" e marque quem pode comandar. Ninguém ganha essa permissão sozinho.
 
+## 2027-01-02 — Telas do painel mais fáceis no celular
+- Para: clientes
+- No celular, Lista de espera, Envio em massa, Faltas, Números ignorados e Indicadores mostram cada linha como um item, sem precisar arrastar a tela. O botão Tirar da lista fica à vista.
+- Na conversa aberta no computador, o menu Mais opções não corta mais os textos.
+- Em Configurar a agenda, o botão Salvar só acende quando há alteração.
+- O que fazer: nada.
+
 ## 2027-01-02 — Agenda melhor no celular
 - Para: clientes
 - No celular, os horários aparecem logo no alto da tela da Agenda. O botão Marcar continua à vista.

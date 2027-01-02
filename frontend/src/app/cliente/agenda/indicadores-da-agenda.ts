@@ -70,18 +70,18 @@ export function percentual(valor: number | null | undefined): string | null {
         </div>
         @if (d.ocupacao.length) {
           <div class="otz-tabela-rolagem">
-            <table class="otz-tabela otz-tabela--compacta" aria-label="Ocupação por profissional">
-              <thead>
-                <tr>
-                  <th scope="col">Profissional</th>
-                  <th scope="col" class="otz-num">Ocupação</th>
+            <table role="table" [attr.data-lista-no-celular]="portal() ? '' : null" class="otz-tabela otz-tabela--compacta" aria-label="Ocupação por profissional">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col">Profissional</th>
+                  <th role="columnheader" scope="col" class="otz-num">Ocupação</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 @for (o of d.ocupacao; track o.recurso_id) {
-                  <tr data-ocupacao [attr.data-recurso]="o.recurso_id">
-                    <td>{{ o.nome }}</td>
-                    <td class="otz-num">{{ porcentagem(o.percentual) ?? '—' }}</td>
+                  <tr role="row" data-ocupacao [attr.data-recurso]="o.recurso_id">
+                    <td role="cell">{{ o.nome }}</td>
+                    <td role="cell" data-rotulo="Ocupação" class="otz-num">{{ porcentagem(o.percentual) ?? '—' }}</td>
                   </tr>
                 }
               </tbody>
@@ -97,6 +97,8 @@ export class IndicadoresDaAgendaSecao {
 
   readonly desde = input.required<string>();
   readonly ate = input.required<string>();
+  // Só nos Indicadores do cliente a tabela vira lista no celular; a ficha da equipe não muda
+  readonly portal = input(false);
   // Na ficha da equipe, o contexto leva o token do acesso (ver `AcessoNaFicha.httpContext`)
   readonly contexto = input<HttpContext | undefined>(undefined);
 

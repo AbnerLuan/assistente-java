@@ -134,7 +134,7 @@ export abstract class PassoDaAgenda {
             </button>
           }
         } @else {
-          <button type="submit" class="otz-botao cliente-alvo" data-salvar [disabled]="salvando()">
+          <button type="submit" class="otz-botao cliente-alvo" data-salvar [disabled]="!sujo() || salvando()">
             {{ salvando() ? 'Salvando…' : 'Salvar' }}
           </button>
           <button
