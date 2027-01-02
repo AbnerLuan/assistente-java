@@ -10,6 +10,8 @@ export interface ContextoDosEnvios {
   readonly conversas: string | null;
   // Spec U5, U26: na ficha o título da página é o da aba ("Envio em massa"); a lista não repete o h1
   readonly semTituloNaLista?: boolean;
+  // Spec UXC1: só o portal do cliente troca a tabela por lista no celular
+  readonly listaNoCelular?: boolean;
   // O contexto HTTP com o token do acesso vigente (só na ficha: muda quando a equipe passa a editar)
   httpContext?(): HttpContext;
   readonly podeEditar?: Signal<boolean>;

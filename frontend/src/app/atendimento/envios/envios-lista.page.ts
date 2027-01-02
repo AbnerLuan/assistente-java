@@ -97,30 +97,30 @@ const ILUSTRACOES = 'otz/ilustracoes';
           }
         </div>
         <div class="otz-tabela-rolagem">
-          <table class="otz-tabela" aria-labelledby="envios-titulo-lista">
-            <thead>
-              <tr>
-                <th scope="col">Envio</th>
-                <th scope="col">Número de origem</th>
-                <th scope="col">Progresso</th>
-                <th scope="col">Estado</th>
-                <th scope="col">Próximo envio</th>
+          <table role="table" [attr.data-lista-no-celular]="contexto?.listaNoCelular ? '' : null" class="otz-tabela" aria-labelledby="envios-titulo-lista">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">Envio</th>
+                <th role="columnheader" scope="col">Número de origem</th>
+                <th role="columnheader" scope="col">Progresso</th>
+                <th role="columnheader" scope="col">Estado</th>
+                <th role="columnheader" scope="col">Próximo envio</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               @for (l of visiveis(); track l.id) {
-                <tr [attr.data-lote]="l.id">
-                  <td class="envios__nome">
+                <tr role="row" [attr.data-lote]="l.id">
+                  <td role="cell" class="envios__nome">
                     <a class="envios__link" [routerLink]="[base, l.id]">{{ titulo(l) }}</a>
                   </td>
-                  <td class="envios__nome">{{ l.numero_apelido }}</td>
-                  <td data-progresso>{{ enviados(l) }} de {{ l.total }}</td>
-                  <td>
+                  <td role="cell" data-rotulo="Número de origem" class="envios__nome">{{ l.numero_apelido }}</td>
+                  <td role="cell" data-rotulo="Progresso" data-progresso>{{ enviados(l) }} de {{ l.total }}</td>
+                  <td role="cell" data-rotulo="Estado">
                     <span class="otz-tag otz-tag--pequena" [class]="tag(l)">
                       <i class="pi" [class]="icone(l)" aria-hidden="true"></i>{{ rotulo(l) }}
                     </span>
                   </td>
-                  <td>
+                  <td role="cell" data-rotulo="Próximo envio">
                     @if (l.estado === 'em_andamento' && l.proximo_envio_em) {
                       <time [attr.datetime]="l.proximo_envio_em">{{ l.proximo_envio_em | date: 'dd/MM HH:mm' }}</time>
                     } @else {

@@ -203,35 +203,35 @@ import { errosDoServidor } from './validacoes-da-agenda';
           <section class="otz-card" [attr.data-servico]="grupo.servico" aria-label="Lista de espera de {{ grupo.servico }}">
             <h2 class="otz-secao__titulo">{{ grupo.servico }}</h2>
             <div class="otz-tabela-rolagem">
-            <table class="otz-tabela">
-              <thead>
-                <tr>
-                  <th scope="col">Contato</th>
-                  <th scope="col">Quer</th>
-                  <th scope="col">Desde</th>
-                  <th scope="col">Situação</th>
-                  <th scope="col"><span class="otz-sr-only">Ações</span></th>
+            <table role="table" data-lista-no-celular class="otz-tabela">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col">Contato</th>
+                  <th role="columnheader" scope="col">Quer</th>
+                  <th role="columnheader" scope="col">Desde</th>
+                  <th role="columnheader" scope="col">Situação</th>
+                  <th role="columnheader" scope="col"><span class="otz-sr-only">Ações</span></th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 @for (e of grupo.entradas; track e.id) {
-                  <tr data-entrada [attr.data-situacao]="e.situacao">
-                    <th scope="row">{{ e.contato }}</th>
-                    <td>
+                  <tr role="row" data-entrada [attr.data-situacao]="e.situacao">
+                    <th role="rowheader" scope="row">{{ e.contato }}</th>
+                    <td role="cell" data-rotulo="Quer">
                       {{ e.preferencia || 'qualquer horário' }}
                       @if (e.recurso) {
                         <span class="otz-kpi__referencia" data-profissional> · com {{ e.recurso }}</span>
                       }
                     </td>
-                    <td>{{ desde(e) }}</td>
-                    <td data-situacao-texto>
+                    <td role="cell" data-rotulo="Desde">{{ desde(e) }}</td>
+                    <td role="cell" data-rotulo="Situação" data-situacao-texto>
                       @if (e.situacao === 'ofertada') {
                         Ofertado {{ hora(e.ofertado_inicio) }}, vale até {{ horaDe(e.ofertado_ate) }}
                       } @else {
                         Esperando
                       }
                     </td>
-                    <td>
+                    <td role="cell">
                       @if (podeEditar()) {
                         <button type="button" class="otz-botao otz-botao--secundario cliente-alvo" data-tirar (click)="tirar(e)">Tirar da lista</button>
                       }

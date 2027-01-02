@@ -202,7 +202,7 @@ export const routes: Routes = [
         // Spec O, O5: o envio em massa do cliente (só com a função liberada pela equipe: o servidor tira o item do menu e a rota dá 403), com as mesmas telas da operação
         path: 'envio-em-massa',
         data: { funcao: 'atendimento_envio_massa' },
-        providers: [{ provide: CONTEXTO_DOS_ENVIOS, useValue: { base: '/cliente/envio-em-massa', conversas: '/cliente/conversas' } }],
+        providers: [{ provide: CONTEXTO_DOS_ENVIOS, useValue: { base: '/cliente/envio-em-massa', conversas: '/cliente/conversas', listaNoCelular: true } }],
         children: [
           {
             path: '',
