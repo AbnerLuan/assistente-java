@@ -102,7 +102,7 @@ public class EntradaDoGrupo {
 
 	private void tratarSemProteger(MensagemRecebida m) {
 		boolean audio = AUDIO.equals(m.tipo());
-		if (m.deMim() || !audio && !TIPOS_DE_TEXTO.contains(m.tipo()) || m.waMsgId() == null || m.waMsgId().isEmpty() || ContextoDoCliente.suspenso()) {
+		if (m.deMim() || (!audio && !TIPOS_DE_TEXTO.contains(m.tipo())) || m.waMsgId() == null || m.waMsgId().isEmpty() || ContextoDoCliente.suspenso()) {
 			return;
 		}
 		DoNumero numero = doNumero(m.numeroId());

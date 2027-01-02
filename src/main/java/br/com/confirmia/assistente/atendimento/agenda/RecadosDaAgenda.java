@@ -272,7 +272,7 @@ class RecadosDaAgenda {
 		}
 		Instant agora = relogio.instant();
 		var recado = repositorio.aberta(numeroId, canalJid, agora).orElse(null);
-		if (recado == null || citadaId != null && !citadaId.equals(recado.propostaWaMsgId())) {
+		if (recado == null || (citadaId != null && !citadaId.equals(recado.propostaWaMsgId()))) {
 			return Optional.empty();
 		}
 		// No grupo, o "sim" solto só vale de quem pediu; outro participante confirma citando a proposta ou escrevendo "agenda sim" (DAGD.9)
