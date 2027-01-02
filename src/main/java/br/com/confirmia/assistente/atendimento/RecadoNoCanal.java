@@ -19,8 +19,8 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * O "sim" solto só confirma um recado da agenda quando a proposta é a nossa última mensagem no canal (spec AGD, DAGD.9). Todo envio passa pela trava de {@link TravasDeEnvio} (painel, IA, avisos,
- * realertas, envio em massa, o próprio agente), e é ali, antes do POST, que a marca sai do banco. Falha fechado sem segurar a mensagem de ninguém: se a marca não sai, o canal fica "incerto" em
- * memória; como a memória se perde num reinício, a subida tira a marca de todas as propostas abertas.
+ * realertas, envio em massa, o próprio agente), e é ali, antes do POST, que a marca sai. Falha fechado: só vale o "sim" solto nos canais que esta instância sabe que estão na proposta. Reinício ou
+ * erro ao tirar a marca esquecem o canal, sem segurar mensagem de ninguém, e a confirmação passa a exigir a citação. Sem proposta à espera, um envio não toca em nenhuma tabela da agenda.
  */
 @Component
 @NoPerfilAtendimento
@@ -28,7 +28,7 @@ public class RecadoNoCanal implements SmartInitializingSingleton {
 
 	/** Passado este tempo da confirmação, o que não saiu não sai mais. */
 	public static final Duration PRAZO_DO_ENVIO = Duration.ofMinutes(60);
-	/** Por quanto tempo uma proposta aceita confirmação; a dúvida sobre o canal não precisa durar mais. */
+	/** Por quanto tempo uma proposta aceita confirmação. */
 	public static final Duration VALIDADE_DA_PROPOSTA = Duration.ofMinutes(30);
 
 	private static final Logger log = LoggerFactory.getLogger(RecadoNoCanal.class);
@@ -39,8 +39,8 @@ public class RecadoNoCanal implements SmartInitializingSingleton {
 	private final JdbcClient jdbc;
 	private final PercursoDosClientes percurso;
 	private final Clock relogio;
-	/** Canal incerto até o instante: depois dele, nenhuma proposta que existia na falha ainda vale. */
-	private final Map<Canal, Instant> incertos = new ConcurrentHashMap<>();
+	/** Os canais cuja última mensagem nossa é uma proposta, até quando ela vale. */
+	private final Map<Canal, Instant> naProposta = new ConcurrentHashMap<>();
 
 	RecadoNoCanal(JdbcClient jdbc, TravasDeEnvio travas, PercursoDosClientes percurso, Clock relogio) {
 		this.jdbc = jdbc;
@@ -49,22 +49,24 @@ public class RecadoNoCanal implements SmartInitializingSingleton {
 		travas.antesDeCadaEnvio(this::falamos);
 	}
 
-	/** A subida: o que esta instância sabia se perdeu, então toda proposta aberta passa a exigir a citação. */
+	/** A subida: o que a instância anterior sabia se perdeu, e toda proposta aberta passa a exigir a citação, também no banco. */
 	@Override
 	public void afterSingletonsInstantiated() {
+		naProposta.clear();
 		percurso.paraCada(Alcance.TODOS, "agenda: propostas de recado na subida",
 				cliente -> jdbc.sql("UPDATE agenda_recado SET sim_solto = false WHERE sim_solto AND estado = 'aberta'").update());
 	}
 
-	/** Não se sabe se a proposta do canal ainda é a nossa última mensagem. */
-	public boolean incerto(long numeroId, String jid) {
-		Instant ate = incertos.get(canal(numeroId, jid));
-		return ate != null && relogio.instant().isBefore(ate);
+	/** A proposta do canal ainda é a nossa última mensagem? */
+	public boolean naProposta(long numeroId, String jid) {
+		return naProposta.containsKey(canal(numeroId, jid));
 	}
 
-	/** Uma proposta nova do canal foi gravada: ela é a última mensagem. */
+	/** Uma proposta do canal acabou de sair e foi gravada. */
 	public void propostaGravada(long numeroId, String jid) {
-		incertos.remove(canal(numeroId, jid));
+		Instant agora = relogio.instant();
+		naProposta.values().removeIf(ate -> !agora.isBefore(ate));
+		naProposta.put(canal(numeroId, jid), agora.plus(VALIDADE_DA_PROPOSTA));
 	}
 
 	/** A mesma forma comparável de {@link ContatosIgnorados#chaveSql}: sem o sufixo de pessoa e com o celular brasileiro sem o nono dígito. */
@@ -73,14 +75,15 @@ public class RecadoNoCanal implements SmartInitializingSingleton {
 	}
 
 	private void falamos(long numeroId, String jid) {
+		// Esquecido antes do banco: um erro no UPDATE deixa o canal sem o "sim" solto
+		if (naProposta.remove(canal(numeroId, jid)) == null) {
+			return;
+		}
 		try {
 			jdbc.sql("UPDATE agenda_recado SET sim_solto = false WHERE sim_solto AND estado = 'aberta' AND numero_id = ? AND "
 					+ ContatosIgnorados.chaveSql("canal_jid") + " = " + ContatosIgnorados.chaveSql("?::text")).params(numeroId, jid).update();
 		}
 		catch (RuntimeException falha) {
-			Instant agora = relogio.instant();
-			incertos.values().removeIf(ate -> !agora.isBefore(ate));
-			incertos.put(canal(numeroId, jid), agora.plus(VALIDADE_DA_PROPOSTA));
 			log.error("Agenda: não deu para marcar o envio no canal do número {} ({}); a confirmação solta fica suspensa nele", numeroId,
 					falha.getClass().getSimpleName());
 		}

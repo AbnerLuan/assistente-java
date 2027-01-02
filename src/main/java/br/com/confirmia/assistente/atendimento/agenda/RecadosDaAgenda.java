@@ -325,7 +325,7 @@ class RecadosDaAgenda {
 			return Optional.empty();
 		}
 		// Depois da proposta o canal recebeu outra mensagem nossa: o "sim" solto pode ser a resposta a ela
-		if (sim && !explicito && (!recado.simSolto() || noCanal.incerto(numeroId, canalJid))) {
+		if (sim && !explicito && (!recado.simSolto() || !noCanal.naProposta(numeroId, canalJid))) {
 			return Optional.of(pedirCitacao(privado));
 		}
 		if (!sim) {
