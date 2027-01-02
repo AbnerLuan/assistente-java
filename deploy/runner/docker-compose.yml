@@ -1,4 +1,4 @@
-# Spec 18g: 4 runners self-hosted do repo AbnerLuan/assistente-java. O token de registro vem só do ambiente
+# Spec 18g: 4 runners self-hosted do repo AbnerLuan/deuretorno-app. O token de registro vem só do ambiente
 # (RUNNER_TOKEN, definido por registrar.ps1) e nunca é gravado em arquivo.
 # Não efêmeros: a configuração fica num volume por runner e o restart (unless-stopped) não pede token novo.
 x-runner: &runner
@@ -6,7 +6,7 @@ x-runner: &runner
   image: assistente-java-runner:local
   restart: unless-stopped
   environment: &env
-    RUNNER_URL: https://github.com/AbnerLuan/assistente-java
+    RUNNER_URL: https://github.com/AbnerLuan/deuretorno-app
     RUNNER_TOKEN: ${RUNNER_TOKEN:-}
     RUNNER_LABELS: self-hosted,linux,pc-abner
   # GID do socket do Docker no host/VM (0 no Docker Desktop); os jobs de imagem usam o daemon do host
