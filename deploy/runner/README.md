@@ -8,7 +8,7 @@ Os minutos hospedados acabaram; os jobs rodam em 4 containers Linux no Docker De
   Para esquecer de vez: `docker compose down -v` e apague os runners em Settings > Actions > Runners.
 - Mandar o CI para o PC: `gh variable set RUNNER_LINUX --body '["self-hosted","linux","pc-abner"]'`
 - Voltar ao GitHub: `gh variable delete RUNNER_LINUX`
-- Ver: `gh api repos/AbnerLuan/assistente-java/actions/runners`
+- Ver: `gh api repos/AbnerLuan/deuretorno-app/actions/runners`
 
 Segurança: os containers montam `/var/run/docker.sock`, ou seja, quem controla um job controla o Docker do PC. Por isso o repo é
 privado e o CI não deve rodar PR de fork. Os runners não são efêmeros (o workspace é reaproveitado entre jobs).
