@@ -54,6 +54,7 @@ public class LacoDosRecados implements SmartLifecycle {
 	private static final Duration ESPERA_DO_LOCK = Duration.ofSeconds(5);
 	private static final Duration ENTRE_TENTATIVAS = Duration.ofSeconds(60);
 	private static final String FORA_DO_PRAZO = "passou do prazo de envio";
+	private static final List<String> SAIU = List.of("enviada", "enviando", "incerta");
 	private static final ExecutorService EXECUTOR = Executors.newVirtualThreadPerTaskExecutor();
 
 	/** A reserva não foi feita (o destinatário deixou de valer sob o lock, ou outro fio chegou antes): nada é enviado. */
@@ -187,6 +188,12 @@ public class LacoDosRecados implements SmartLifecycle {
 	private boolean enviarProximo(RepositorioDeRecados.Recado recado) {
 		for (var itens : recados.porPessoa(repositorio.itens(recado.id())).values()) {
 			if (itens.stream().noneMatch(i -> "pendente".equals(i.estado()))) {
+				continue;
+			}
+			// A pessoa que já tem envio (feito, saindo ou incerto) não recebe de novo: o que sobrou dela só é fechado
+			if (itens.stream().anyMatch(i -> SAIU.contains(i.estado()))) {
+				repositorio.concluirPessoa(itens.stream().filter(i -> "pendente".equals(i.estado())).map(RepositorioDeRecados.Item::id).toList(), "pulada",
+						"já recebeu este recado");
 				continue;
 			}
 			long conversaId = conversaDaPessoa(recado, itens);
@@ -346,11 +353,28 @@ public class LacoDosRecados implements SmartLifecycle {
 
 	/** "Avisei 6 de 7" e quem não recebeu. Só se tenta de novo o relatório que se sabe que não saiu, e só dentro do prazo. */
 	private void relatar(RepositorioDeRecados.Recado recado) {
+		// Uma falha aqui não deixa o relatório preso em "enviando": antes do envio, é certo que não saiu; durante ele, não se sabe
+		var tentou = new java.util.concurrent.atomic.AtomicBoolean();
+		try {
+			mandarRelatorio(recado, tentou);
+		}
+		catch (CancellationException parando) {
+			throw parando;
+		}
+		catch (RuntimeException falha) {
+			log.error("Agenda: falha no relatório do recado {} ({})", recado.id(), falha.getClass().getSimpleName());
+			tentativas.put(recado.id(), relogio.instant());
+			repositorio.relatorio(recado.id(), tentou.get() ? null : "pendente");
+		}
+	}
+
+	private void mandarRelatorio(RepositorioDeRecados.Recado recado, java.util.concurrent.atomic.AtomicBoolean tentou) {
 		var pessoas = recados.porPessoa(repositorio.itens(recado.id()));
 		var naoReceberam = new ArrayList<String>();
 		int enviadas = 0;
 		for (var itens : pessoas.values()) {
-			var primeiro = itens.getFirst();
+			// O item que saiu diz o que houve com a pessoa, mesmo que outro dela tenha ficado para trás
+			var primeiro = itens.stream().filter(i -> SAIU.contains(i.estado())).findFirst().orElse(itens.getFirst());
 			if ("enviada".equals(primeiro.estado())) {
 				enviadas++;
 				continue;
@@ -372,6 +396,7 @@ public class LacoDosRecados implements SmartLifecycle {
 		String texto = "Avisei " + enviadas + " de " + pessoas.size() + "."
 				+ (naoReceberam.isEmpty() ? "" : "\nNão receberam:\n" + String.join("\n", naoReceberam));
 		tentativas.put(recado.id(), relogio.instant());
+		tentou.set(true);
 		Envio saida = canal.dizer(recado.numeroId(), recado.canalJid(), texto);
 		if (saida != null && saida.ok()) {
 			repositorio.relatorio(recado.id(), "enviada");
@@ -381,6 +406,7 @@ public class LacoDosRecados implements SmartLifecycle {
 			repositorio.relatorio(recado.id(), "pendente");
 		}
 		else {
+			repositorio.relatorio(recado.id(), null);
 			log.error("Agenda: o relatório do recado {} ficou sem desfecho", recado.id());
 		}
 	}

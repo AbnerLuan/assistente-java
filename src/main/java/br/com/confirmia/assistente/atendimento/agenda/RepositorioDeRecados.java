@@ -26,13 +26,13 @@ class RepositorioDeRecados {
 	}
 
 	record Recado(long id, long numeroId, String canalJid, String tipo, @Nullable String texto, @Nullable String propostaWaMsgId, @Nullable String pedidaPor,
-			Instant expiraEm, boolean simSolto, @Nullable Instant confirmadoEm) {
+			Instant criadoEm, Instant expiraEm, boolean simSolto, @Nullable Instant confirmadoEm) {
 	}
 
 	record Item(long id, long compromissoId, long conversaId, Instant inicio, String estado, @Nullable String motivo) {
 	}
 
-	private static final String COLUNAS = "SELECT id, numero_id, canal_jid, tipo, texto, proposta_wa_msg_id, pedida_por, expira_em, sim_solto, confirmado_em FROM agenda_recado ";
+	private static final String COLUNAS = "SELECT id, numero_id, canal_jid, tipo, texto, proposta_wa_msg_id, pedida_por, criado_em, expira_em, sim_solto, confirmado_em FROM agenda_recado ";
 
 	private final JdbcClient jdbc;
 	private final TransactionTemplate transacao;
@@ -53,7 +53,8 @@ class RepositorioDeRecados {
 	private List<Recado> recados(String onde, Object... parametros) {
 		return jdbc.sql(COLUNAS + onde).params(parametros)
 				.query((rs, i) -> new Recado(rs.getLong("id"), rs.getLong("numero_id"), rs.getString("canal_jid"), rs.getString("tipo"), rs.getString("texto"),
-						rs.getString("proposta_wa_msg_id"), rs.getString("pedida_por"), rs.getObject("expira_em", OffsetDateTime.class).toInstant(),
+						rs.getString("proposta_wa_msg_id"), rs.getString("pedida_por"), rs.getObject("criado_em", OffsetDateTime.class).toInstant(),
+						rs.getObject("expira_em", OffsetDateTime.class).toInstant(),
 						rs.getBoolean("sim_solto"), instante(rs.getObject("confirmado_em", OffsetDateTime.class))))
 				.list();
 	}
@@ -136,9 +137,9 @@ class RepositorioDeRecados {
 				.params(ts(agora), id).update() > 0;
 	}
 
-	/** O desfecho do relatório: {@code enviada}, ou {@code pendente} quando se sabe que não saiu. */
-	void relatorio(long id, String estado) {
-		jdbc.sql("UPDATE agenda_recado SET relatorio = ? WHERE id = ?").params(estado, id).update();
+	/** O desfecho do relatório: {@code enviada}, {@code pendente} quando se sabe que não saiu, ou nulo quando não se sabe (não se tenta de novo). */
+	void relatorio(long id, @Nullable String estado) {
+		jdbc.sql("UPDATE agenda_recado SET relatorio = ? WHERE id = ?").param(1, estado, java.sql.Types.VARCHAR).param(2, id).update();
 	}
 
 	/** Os relatórios que não saíram, de recados confirmados depois de {@code desde}. */

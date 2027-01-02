@@ -8,6 +8,7 @@ import br.com.confirmia.assistente.atendimento.ContatosIgnorados;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.time.Duration;
 import java.util.concurrent.CancellationException;
 import java.util.regex.Pattern;
@@ -147,7 +148,25 @@ public class EntradaDoGrupo {
 		String participante = LeituraDoPayload.texto(m.key().get("participant"));
 		String citada = citaNossa ? textoCitado(contexto.path("quotedMessage")) : null;
 		agendaPeloGrupo.tratar(new AgendaPeloGrupo.Pedido(numero.id(), agenda, grupo, m.waMsgId(), participante, texto, citada, citadaId, false, semPrefixo,
-				audio ? audioDe(m) : null));
+				audio ? audioDe(m) : null, quandoFoiEnviada(m)));
+	}
+
+	/**
+	 * O instante mais antigo que se conhece da mensagem, em segundos: a chegada do webhook, gravada com o evento antes da fila da conversa (o reprocesso mantém a da primeira chegada), ou o
+	 * {@code messageTimestamp} do aparelho, se for anterior (mensagem atrasada ou escrita sem rede). Nulo se a chegada não foi gravada: na dúvida, quem confirma tem de citar a proposta.
+	 */
+	private @Nullable Instant quandoFoiEnviada(MensagemRecebida m) {
+		Instant chegada = jdbc.sql("SELECT recebido_em FROM webhook_evento WHERE numero_id = ? AND wa_msg_id = ?").params(m.numeroId(), m.waMsgId())
+				.query((rs, i) -> rs.getObject("recebido_em", OffsetDateTime.class).toInstant()).optional().orElse(null);
+		if (chegada == null) {
+			return null;
+		}
+		JsonNode doAparelho = m.data().get("messageTimestamp");
+		if (doAparelho == null || !doAparelho.isIntegralNumber()) {
+			return chegada;
+		}
+		Instant escrita = Instant.ofEpochSecond(doAparelho.asLong());
+		return escrita.isBefore(chegada) ? escrita : chegada;
 	}
 
 	private static AgendaPeloGrupo.Audio audioDe(MensagemRecebida m) {
@@ -230,7 +249,7 @@ public class EntradaDoGrupo {
 				? textoCitado(contexto.path("quotedMessage"))
 				: null;
 		agendaPeloGrupo.tratar(new AgendaPeloGrupo.Pedido(numero.id(), agenda, m.jid(), m.waMsgId(), null, texto, citada, citadaId, true, false,
-				audio ? audioDe(m) : null));
+				audio ? audioDe(m) : null, quandoFoiEnviada(m)));
 	}
 
 	private void avisarDoTipo(long numeroId, String jid) {

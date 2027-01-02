@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -308,7 +309,7 @@ class RecadosDaAgenda {
 	 * A resposta a uma confirmação ou recusa da proposta aberta do canal; vazio se o texto não é uma delas, não há proposta ou a mensagem cita outra coisa (segue para o modelo como mensagem comum).
 	 */
 	Optional<String> confirmar(AgendaDoNumero agenda, long numeroId, String canalJid, String texto, @Nullable String citadaId, boolean privado,
-			@Nullable String participante) {
+			@Nullable String participante, @Nullable Instant enviadaEm) {
 		boolean porExtenso = privado && "enviar recado".equals(normalizar(texto));
 		Boolean sim = porExtenso ? Boolean.TRUE : lerConfirmacao(texto);
 		if (sim == null) {
@@ -323,6 +324,10 @@ class RecadosDaAgenda {
 		boolean explicito = citadaId != null || porExtenso || (!privado && comPrefixo(texto));
 		if (sim && !privado && !explicito && (participante == null || !participante.equals(recado.pedidaPor()))) {
 			return Optional.empty();
+		}
+		// Sem citação, só vale o que foi escrito depois de a proposta sair: um "pode" que esperava na fila (ou num reprocesso) não viu o texto. Em segundos, e o mesmo segundo não vale
+		if (sim && citadaId == null && (enviadaEm == null || !enviadaEm.isAfter(recado.criadoEm().truncatedTo(ChronoUnit.SECONDS)))) {
+			return Optional.of(pedirCitacao(privado));
 		}
 		// Depois da proposta o canal recebeu outra mensagem nossa: o "sim" solto pode ser a resposta a ela
 		if (sim && !explicito && (!recado.simSolto() || !noCanal.naProposta(numeroId, canalJid))) {

@@ -82,10 +82,10 @@ public class AgendaPeloGrupo {
 	 * {@code citadaId} a mensagem citada, seja qual for. {@code semPrefixo}: grupo em que toda mensagem chega aqui (e a conversa que não é pedido fica sem resposta). O texto é vazio no áudio.
 	 */
 	record Pedido(long numeroId, AgendaDoNumero agenda, String canalJid, String waMsgId, @Nullable String participante, String texto, @Nullable String citada,
-			@Nullable String citadaId, boolean privado, boolean semPrefixo, @Nullable Audio audio) {
+			@Nullable String citadaId, boolean privado, boolean semPrefixo, @Nullable Audio audio, @Nullable Instant enviadaEm) {
 
 		Pedido comTexto(String transcrito) {
-			return new Pedido(numeroId, agenda, canalJid, waMsgId, participante, transcrito, citada, citadaId, privado, semPrefixo, audio);
+			return new Pedido(numeroId, agenda, canalJid, waMsgId, participante, transcrito, citada, citadaId, privado, semPrefixo, audio, enviadaEm);
 		}
 
 		@Override
@@ -191,7 +191,8 @@ public class AgendaPeloGrupo {
 			return;
 		}
 		// A confirmação é lida aqui, pelo servidor: o modelo não é chamado e não tem como confirmar (DAGD.9)
-		var confirmada = recados.confirmar(p.agenda(), p.numeroId(), p.canalJid(), p.texto(), p.citadaId(), p.privado(), p.participante());
+		var confirmada = recados.confirmar(p.agenda(), p.numeroId(), p.canalJid(), p.texto(), p.citadaId(), p.privado(), p.participante(),
+				p.enviadaEm());
 		if (confirmada.isPresent()) {
 			responder(p, id, new Desfecho("executado", confirmada.get(), false, 0, 0));
 			return;

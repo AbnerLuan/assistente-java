@@ -75,13 +75,22 @@ public class RecadoNoCanal implements SmartInitializingSingleton {
 	}
 
 	private void falamos(long numeroId, String jid) {
+		// Um {@code @lid} não diz de que telefone é: esquece as propostas do número inteiro
+		boolean semTelefone = jid.endsWith("@lid");
 		// Esquecido antes do banco: um erro no UPDATE deixa o canal sem o "sim" solto
-		if (naProposta.remove(canal(numeroId, jid)) == null) {
+		boolean havia = semTelefone ? naProposta.keySet().removeIf(c -> c.numeroId() == numeroId) : naProposta.remove(canal(numeroId, jid)) != null;
+		if (!havia) {
 			return;
 		}
 		try {
-			jdbc.sql("UPDATE agenda_recado SET sim_solto = false WHERE sim_solto AND estado = 'aberta' AND numero_id = ? AND "
-					+ ContatosIgnorados.chaveSql("canal_jid") + " = " + ContatosIgnorados.chaveSql("?::text")).params(numeroId, jid).update();
+			String doNumero = "UPDATE agenda_recado SET sim_solto = false WHERE sim_solto AND estado = 'aberta' AND numero_id = ?";
+			if (semTelefone) {
+				jdbc.sql(doNumero).param(numeroId).update();
+			}
+			else {
+				jdbc.sql(doNumero + " AND " + ContatosIgnorados.chaveSql("canal_jid") + " = " + ContatosIgnorados.chaveSql("?::text")).params(numeroId, jid)
+						.update();
+			}
 		}
 		catch (RuntimeException falha) {
 			log.error("Agenda: não deu para marcar o envio no canal do número {} ({}); a confirmação solta fica suspensa nele", numeroId,

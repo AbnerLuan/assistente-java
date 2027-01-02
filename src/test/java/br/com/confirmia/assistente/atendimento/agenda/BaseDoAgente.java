@@ -1,10 +1,12 @@
 package br.com.confirmia.assistente.atendimento.agenda;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.MvcResult;
 
 import br.com.confirmia.assistente.agentes.PonteDasFalsas;
 
@@ -25,6 +27,14 @@ abstract class BaseDoAgente extends BaseDoGrupoDaAgenda {
 	@BeforeEach
 	void cadastrarADona() {
 		semearAg("INSERT INTO agenda_aviso_telefone (id, agenda_id, telefone, criado_em, opera) VALUES (1, 1, '" + DONA_TEL + "', now(), true)");
+	}
+
+	/** Cada mensagem é escrita e chega dois segundos depois da anterior: uma confirmação sem citação só vale se for posterior à proposta. */
+	@Override
+	protected MvcResult postar(String instancia, Msg m) {
+		relogio.avancar(Duration.ofSeconds(2));
+		m.timestamp(relogio.instant().getEpochSecond());
+		return super.postar(instancia, m);
 	}
 
 	protected void donaDiz(String texto) {
