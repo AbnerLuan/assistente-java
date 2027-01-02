@@ -78,7 +78,7 @@ class AvisosDaAgendaNoBanco implements AvisosDaAgenda {
 		var linha = jdbc.sql("SELECT avisos_json::text AS avisos, resumo_hora FROM agenda ORDER BY criada_pelo_padrao DESC, id LIMIT 1")
 				.query((rs, i) -> new String[]{rs.getString("avisos"), rs.getString("resumo_hora")}).optional()
 				.orElseThrow(() -> new ErroDaAgenda("nao_encontrado"));
-		return new Visao(lerAvisos(linha[0]), linha[1], telefones());
+		return new Visao(lerAvisos(linha[0]), linha[1], telefones(), grupoSemPrefixo());
 	}
 
 	@Override
@@ -139,8 +139,25 @@ class AvisosDaAgendaNoBanco implements AvisosDaAgenda {
 
 	@Override
 	public List<Telefone> telefones() {
-		return jdbc.sql("SELECT id, telefone FROM agenda_aviso_telefone WHERE agenda_id = " + AGENDA_DO_CLIENTE + " ORDER BY id")
-				.query((rs, i) -> new Telefone(rs.getLong("id"), rs.getString("telefone"))).list();
+		return jdbc.sql("SELECT id, telefone, opera FROM agenda_aviso_telefone WHERE agenda_id = " + AGENDA_DO_CLIENTE + " ORDER BY id")
+				.query((rs, i) -> new Telefone(rs.getLong("id"), rs.getString("telefone"), rs.getBoolean("opera"))).list();
+	}
+
+	@Override
+	public boolean grupoSemPrefixo() {
+		return jdbc.sql("SELECT grupo_sem_prefixo FROM agenda ORDER BY criada_pelo_padrao DESC, id LIMIT 1").query(Boolean.class).optional().orElse(false);
+	}
+
+	@Override
+	public void definirGrupoSemPrefixo(boolean semPrefixo) {
+		portao.exigir();
+		jdbc.sql("UPDATE agenda SET grupo_sem_prefixo = ?, atualizado_em = ? WHERE id = " + AGENDA_DO_CLIENTE).params(semPrefixo, agora()).update();
+	}
+
+	@Override
+	public boolean definirOpera(long id, boolean opera) {
+		portao.exigir();
+		return jdbc.sql("UPDATE agenda_aviso_telefone SET opera = ? WHERE id = ? AND agenda_id = " + AGENDA_DO_CLIENTE).params(opera, id).update() > 0;
 	}
 
 	@Override
@@ -159,7 +176,7 @@ class AvisosDaAgendaNoBanco implements AvisosDaAgenda {
 			try {
 				long id = jdbc.sql("INSERT INTO agenda_aviso_telefone (agenda_id, telefone, criado_em, criado_por) VALUES (?, ?, ?, ?) RETURNING id")
 						.params(java.util.Arrays.asList(agendaId, telefone, agora(), usuarioId)).query(Long.class).single();
-				return new Telefone(id, telefone);
+				return new Telefone(id, telefone, false);
 			}
 			catch (DuplicateKeyException repetido) {
 				throw new ErroDaAgenda("telefone_repetido");
@@ -170,7 +187,7 @@ class AvisosDaAgendaNoBanco implements AvisosDaAgenda {
 	@Override
 	public Optional<Telefone> removerTelefone(long id) {
 		portao.exigir();
-		return jdbc.sql("DELETE FROM agenda_aviso_telefone WHERE id = ? AND agenda_id = " + AGENDA_DO_CLIENTE + " RETURNING id, telefone").param(id)
-				.query((rs, i) -> new Telefone(rs.getLong("id"), rs.getString("telefone"))).optional();
+		return jdbc.sql("DELETE FROM agenda_aviso_telefone WHERE id = ? AND agenda_id = " + AGENDA_DO_CLIENTE + " RETURNING id, telefone, opera")
+				.param(id).query((rs, i) -> new Telefone(rs.getLong("id"), rs.getString("telefone"), rs.getBoolean("opera"))).optional();
 	}
 }

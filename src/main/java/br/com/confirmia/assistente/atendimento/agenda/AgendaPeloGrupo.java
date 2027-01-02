@@ -31,6 +31,7 @@ import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
 import br.com.confirmia.assistente.atendimento.EscolhaDoProvedor;
 import br.com.confirmia.assistente.atendimento.IaNaNuvem;
 import br.com.confirmia.assistente.atendimento.NumerosDoAgendador;
+import br.com.confirmia.assistente.atendimento.ProcessadorDoModulo;
 import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
 import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
@@ -38,6 +39,7 @@ import br.com.confirmia.assistente.base.tempo.PrazoTotal;
 import br.com.confirmia.assistente.canal.CanalDoNumero;
 import br.com.confirmia.assistente.canal.CanalDoNumero.Citacao;
 import br.com.confirmia.assistente.canal.Envio;
+import br.com.confirmia.assistente.webhook.Transcritor;
 import br.com.confirmia.assistente.custos.RegistroDeUso;
 import br.com.confirmia.assistente.custos.TabelaDePrecos;
 import br.com.confirmia.assistente.ia.ClienteAnthropic;
@@ -63,12 +65,43 @@ public class AgendaPeloGrupo {
 	static final int MAXIMO_DO_COMANDO = 2000;
 	static final int MAX_TOKENS = 1024;
 
-	/** O pedido já aceito pela {@link EntradaDoGrupo}. {@code citada} é a nossa pergunta que o texto está respondendo (nulo no comando novo). */
-	record Pedido(long numeroId, AgendaDoNumero agenda, String grupoJid, String waMsgId, @Nullable String participante, String texto, @Nullable String citada) {
+	static final String AUDIO_NAO_ENTENDIDO = "Não consegui entender o áudio. Pode escrever?";
+
+	/** O áudio ainda não baixado: a chave da mensagem e a duração informada. */
+	record Audio(JsonNode chave, @Nullable Double segundos) {
+
+		@Override
+		public String toString() {
+			return "Audio[" + segundos + "]";
+		}
 	}
 
-	private record Desfecho(String codigo, String texto, boolean pergunta, int voltas, double custoUsd) {
+	/**
+	 * O pedido já aceito pela {@link EntradaDoGrupo}. {@code canalJid} é o grupo ou o privado de quem opera; {@code citada} é a nossa pergunta que o texto está respondendo (nulo no comando novo) e
+	 * {@code citadaId} a mensagem citada, seja qual for. {@code semPrefixo}: grupo em que toda mensagem chega aqui (e a conversa que não é pedido fica sem resposta). O texto é vazio no áudio.
+	 */
+	record Pedido(long numeroId, AgendaDoNumero agenda, String canalJid, String waMsgId, @Nullable String participante, String texto, @Nullable String citada,
+			@Nullable String citadaId, boolean privado, boolean semPrefixo, @Nullable Audio audio) {
+
+		Pedido comTexto(String transcrito) {
+			return new Pedido(numeroId, agenda, canalJid, waMsgId, participante, transcrito, citada, citadaId, privado, semPrefixo, audio);
+		}
+
+		@Override
+		public String toString() {
+			return "Pedido[número " + numeroId + "]";
+		}
 	}
+
+	private record Desfecho(String codigo, String texto, boolean pergunta, int voltas, double custoUsd, RecadosDaAgenda.@Nullable Proposta proposta) {
+
+		Desfecho(String codigo, String texto, boolean pergunta, int voltas, double custoUsd) {
+			this(codigo, texto, pergunta, voltas, custoUsd, null);
+		}
+	}
+
+	/** O desfecho da mensagem de grupo que não era um pedido: nada é enviado. */
+	private static final String IGNORADO = "ignorado";
 
 	private final ConsultasDaAgenda consultas;
 	private final FerramentasDoGrupo ferramentas;
@@ -83,11 +116,15 @@ public class AgendaPeloGrupo {
 	private final ClienteAnthropic cliente;
 	private final Clock relogio;
 	private final Duration prazoTotal;
+	private final RecadosDaAgenda recados;
+	private final MemoriaDoCanal memoria;
+	private final Transcritor transcritor;
 
 	AgendaPeloGrupo(ConsultasDaAgenda consultas, FerramentasDoGrupo ferramentas, RepositorioDeComandos comandos, ConfigDoAtendimento configs,
 			EscolhaDoProvedor provedor,
 			NumerosDoAgendador numeros, LocksDeConversa locks, TravasDeEnvio travas, RegistroDeUso uso, TabelaDePrecos precos,
-			@Qualifier("clienteDaNuvem") ClienteAnthropic cliente, Clock relogio, @Value("${assistente.atendimento.prazo-total:300s}") Duration prazoTotal) {
+			@Qualifier("clienteDaNuvem") ClienteAnthropic cliente, Clock relogio, @Value("${assistente.atendimento.prazo-total:300s}") Duration prazoTotal,
+			RecadosDaAgenda recados, MemoriaDoCanal memoria, Transcritor transcritor) {
 		this.consultas = consultas;
 		this.ferramentas = ferramentas;
 		this.comandos = comandos;
@@ -101,6 +138,9 @@ public class AgendaPeloGrupo {
 		this.cliente = cliente;
 		this.relogio = relogio;
 		this.prazoTotal = prazoTotal;
+		this.recados = recados;
+		this.memoria = memoria;
+		this.transcritor = transcritor;
 	}
 
 	// --- a entrada ---
@@ -108,7 +148,7 @@ public class AgendaPeloGrupo {
 	/** Trata o pedido. Nunca lança (a não ser o cancelamento): o que der errado vira a resposta fixa de falha, uma vez. Nada do texto vai a log. */
 	void tratar(Pedido p) {
 		Instant agora = relogio.instant();
-		OptionalLong aberto = comandos.abrir(p.numeroId(), p.grupoJid(), p.waMsgId(), agora);
+		OptionalLong aberto = comandos.abrir(p.numeroId(), p.canalJid(), p.waMsgId(), agora);
 		if (aberto.isEmpty()) {
 			log.info("Agenda pelo grupo: comando repetido (número {}): nada a refazer", p.numeroId());
 			return;
@@ -127,8 +167,8 @@ public class AgendaPeloGrupo {
 	}
 
 	private void seguir(Pedido p, long id, Instant agora) {
-		if (comandos.naUltimaHora(p.numeroId(), p.grupoJid(), agora) > LIMITE_POR_HORA) {
-			if (comandos.limiteJaAvisado(p.numeroId(), p.grupoJid(), agora)) {
+		if (comandos.naUltimaHora(p.numeroId(), p.canalJid(), agora) > LIMITE_POR_HORA) {
+			if (comandos.limiteJaAvisado(p.numeroId(), p.canalJid(), agora)) {
 				comandos.concluir(id, "limite", 0, 0, relogio.instant());
 				log.info("Agenda pelo grupo: comando {} acima do limite por hora: ignorado", id);
 				return;
@@ -136,12 +176,52 @@ public class AgendaPeloGrupo {
 			responder(p, id, new Desfecho("limite", TextosDoGrupo.LIMITE, false, 0, 0));
 			return;
 		}
+		if (p.audio() != null) {
+			String transcrito = transcrever(p, p.audio());
+			if (transcrito.isEmpty()) {
+				responder(p, id, new Desfecho("recusado", AUDIO_NAO_ENTENDIDO, false, 0, 0));
+				return;
+			}
+			p = p.comTexto(transcrito);
+		}
 		// Comando longo demais não vai ao modelo (custo e injeção): a equipe é pedida a escrever mais curto (decisão da AG7)
 		if (p.texto().codePointCount(0, p.texto().length()) > MAXIMO_DO_COMANDO) {
 			responder(p, id, new Desfecho("recusado", TextosDoGrupo.COMANDO_LONGO, false, 0, 0));
 			return;
 		}
-		responder(p, id, laco(p));
+		// A confirmação é lida aqui, pelo servidor: o modelo não é chamado e não tem como confirmar (DAGD.9)
+		var confirmada = recados.confirmar(p.agenda(), p.numeroId(), p.canalJid(), p.texto(), p.citadaId());
+		if (confirmada.isPresent()) {
+			responder(p, id, new Desfecho("executado", confirmada.get(), false, 0, 0));
+			return;
+		}
+		Desfecho desfecho = laco(p);
+		if (IGNORADO.equals(desfecho.codigo())) {
+			comandos.concluir(id, IGNORADO, desfecho.voltas(), desfecho.custoUsd(), relogio.instant());
+			return;
+		}
+		responder(p, id, desfecho);
+	}
+
+	/** O texto do áudio, ou vazio (longo demais, sem duração ou falha). O transcrito não é gravado nem vai a log. */
+	private String transcrever(Pedido p, Audio audio) {
+		Double segundos = audio.segundos();
+		CanalDoNumero canal = numeros.canal(p.numeroId());
+		if (segundos == null || segundos < 0 || segundos > ProcessadorDoModulo.LIMITE_AUDIO_SEGUNDOS || canal == null) {
+			return "";
+		}
+		try {
+			byte[] bytes = canal.baixarMidia(audio.chave());
+			String texto = bytes.length > 0 ? transcritor.transcrever(bytes) : null;
+			return texto == null ? "" : texto.strip();
+		}
+		catch (CancellationException parando) {
+			throw parando;
+		}
+		catch (Exception falha) {
+			log.warn("Agenda: falha ao baixar ou transcrever o áudio (número {}, {})", p.numeroId(), falha.getClass().getSimpleName());
+			return "";
+		}
 	}
 
 	// --- o laço ---
@@ -194,6 +274,7 @@ public class AgendaPeloGrupo {
 		var escritas = new ArrayList<String>();
 		var recusas = new ArrayList<String>();
 		String listagem = null;
+		RecadosDaAgenda.Aviso aviso = null;
 		int certas = 0;
 		int erradas = 0;
 		int escritasFeitas = 0;
@@ -218,14 +299,18 @@ public class AgendaPeloGrupo {
 			JsonNode resposta = cliente.criar(JSON.valueToTree(corpo), cancelavel);
 			estado.voltas = volta;
 			estado.custo.add(custo(modelo, resposta));
-			uso.registrarSemConversa(modelo, TIPO_DE_USO, resposta.path("usage"), p.grupoJid());
+			uso.registrarSemConversa(modelo, TIPO_DE_USO, resposta.path("usage"), p.canalJid());
 			JsonNode chamada = umaFerramenta(resposta);
 			if (chamada == null) {
 				return new Desfecho("fora_do_contrato", TextosDoGrupo.FALHA, false, volta, estado.custo.sum());
 			}
 			String nome = chamada.get("name").asString();
 			if (FerramentasDoGrupo.RESPONDER.equals(nome)) {
-				return fechar(chamada.get("input"), escritas, recusas, listagem, certas, erradas, volta, estado.custo.sum());
+				return fechar(p, chamada.get("input"), escritas, recusas, listagem, aviso, certas, erradas, volta, estado.custo.sum());
+			}
+			// Um recado novo substitui o que estava aberto, mesmo que a montagem dele falhe (um "sim" depois nunca manda o antigo)
+			if (FerramentasDoGrupo.RECADO.equals(nome)) {
+				recados.descartar(p.numeroId(), p.canalJid());
 			}
 			// Ação em lote ou não pedida exige a confirmação da equipe: uma escrita por pedido; a seguinte volta como confirmacao_necessaria, sem executar
 			boolean escrita = FerramentasDoGrupo.ESCRITAS.contains(nome);
@@ -233,6 +318,19 @@ public class AgendaPeloGrupo {
 					: ferramentas.executar(contexto, nome, chamada.get("input"));
 			if (escrita && !resultado.deuErro()) {
 				escritasFeitas++;
+				recados.descartar(p.numeroId(), p.canalJid());
+			}
+			if (resultado.aviso() != null) {
+				aviso = resultado.aviso();
+			}
+			var proposta = resultado.proposta();
+			if (proposta != null) {
+				// O recado termina o pedido: a mensagem é a do servidor e o modelo não a reescreve
+				var linhas = new ArrayList<String>(escritas);
+				linhas.addAll(recusas);
+				linhas.add(proposta.mensagem());
+				boolean ha = !proposta.itens().isEmpty();
+				return new Desfecho(ha ? "pergunta" : "recusado", String.join("\n", linhas), ha, volta, estado.custo.sum(), ha ? proposta : null);
 			}
 			if (resultado.deuErro()) {
 				erradas++;
@@ -263,15 +361,19 @@ public class AgendaPeloGrupo {
 	}
 
 	/** O {@code responder} conferido (texto de 1 a 600, pergunta booleana) e a resposta final: o que o servidor fez, mais o texto do modelo quando é pergunta ou quando nada foi feito. */
-	private Desfecho fechar(JsonNode entrada, List<String> escritas, List<String> recusas, @Nullable String listagem, int certas, int erradas, int volta,
-			double custo) {
+	private Desfecho fechar(Pedido p, JsonNode entrada, List<String> escritas, List<String> recusas, @Nullable String listagem,
+			RecadosDaAgenda.@Nullable Aviso aviso, int certas, int erradas, int volta, double custo) {
 		if (entrada == null || !entrada.isObject() || !entrada.path("texto").isString() || !entrada.path("pergunta").isBoolean()) {
 			return new Desfecho("fora_do_contrato", TextosDoGrupo.FALHA, false, volta, custo);
 		}
 		for (String campo : entrada.propertyNames()) {
-			if (!"texto".equals(campo) && !"pergunta".equals(campo)) {
+			if (!"texto".equals(campo) && !"pergunta".equals(campo) && !"ignorar".equals(campo)) {
 				return new Desfecho("fora_do_contrato", TextosDoGrupo.FALHA, false, volta, custo);
 			}
+		}
+		// Só no grupo sem prefixo e sem nada feito (DAGD.3); fora disso a marca não vale
+		if (p.semPrefixo() && entrada.path("ignorar").asBoolean(false) && certas == 0 && erradas == 0) {
+			return new Desfecho(IGNORADO, "", false, volta, custo);
 		}
 		String texto = entrada.get("texto").asString().strip();
 		int tamanho = texto.codePointCount(0, texto.length());
@@ -292,6 +394,15 @@ public class AgendaPeloGrupo {
 			resposta = String.join("\n", linhas) + (pergunta ? "\n" + texto : "");
 		}
 		String codigo = pergunta ? "pergunta" : certas == 0 && erradas > 0 ? "recusado" : "executado";
+		var oferta = aviso == null ? null : recados.oferta(p.agenda(), aviso).orElse(null);
+		if (oferta != null) {
+			// A oferta do servidor toma o lugar da pergunta do modelo: um "sim" só pode querer dizer uma coisa
+			var comOferta = new ArrayList<String>(escritas);
+			comOferta.addAll(recusas);
+			comOferta.add(oferta.mensagem());
+			boolean ha = !oferta.itens().isEmpty();
+			return new Desfecho(ha ? "pergunta" : "executado", String.join("\n", comOferta), ha, volta, custo, ha ? oferta : null);
+		}
 		return new Desfecho(codigo, resposta, pergunta, volta, custo);
 	}
 
@@ -339,6 +450,14 @@ public class AgendaPeloGrupo {
 
 	private String conteudoDoUsuario(Pedido p) {
 		var s = new StringBuilder(contexto(p.agenda())).append('\n');
+		s.append("<canal>").append(p.privado() ? "conversa privada" : p.semPrefixo() ? "grupo sem prefixo" : "grupo").append("</canal>\n");
+		var recentes = memoria.recentes(p.numeroId(), p.canalJid());
+		if (!recentes.isEmpty()) {
+			s.append("<conversa_recente>\n");
+			recentes.forEach(t -> s.append("<pedido>").append(escapar(t.pedido())).append("</pedido>\n<resposta>").append(escapar(t.resposta()))
+					.append("</resposta>\n"));
+			s.append("</conversa_recente>\n");
+		}
 		if (p.citada() != null) {
 			s.append("<pergunta_anterior>").append(escapar(p.citada())).append("</pergunta_anterior>\n");
 		}
@@ -409,6 +528,21 @@ public class AgendaPeloGrupo {
 		}
 	}
 
+	/** Uma mensagem solta ao canal (o relatório do recado e o aviso de tipo não aceito), sob o lock e a trava de envio. Verdadeiro se saiu. */
+	boolean dizer(long numeroId, String canalJid, String texto) {
+		CanalDoNumero canal = numeros.canal(numeroId);
+		if (canal == null || numeros.parado(numeroId)) {
+			return false;
+		}
+		Envio envio = locks.comLock(numeroId, canalJid, () -> travas.comTrava(canalJid, numeroId, texto, () -> enviarSolto(canal, canalJid, texto)));
+		return envio != null && envio.ok();
+	}
+
+	@SuppressWarnings("NullAway")
+	private static Envio enviarSolto(CanalDoNumero canal, String jid, String texto) {
+		return canal.enviarTexto(jid, texto, null);
+	}
+
 	@SuppressWarnings("NullAway")
 	private static Envio enviarSemCitar(CanalDoNumero canal, String grupoJid) {
 		return canal.enviarTexto(grupoJid, TextosDoGrupo.FALHA, null);
@@ -426,6 +560,17 @@ public class AgendaPeloGrupo {
 			Envio envio = enviar(p, d.texto());
 			if (envio != null && envio.ok()) {
 				comandos.respostaEnviada(id, d.pergunta() ? envio.waMsgId() : null);
+				var proposta = d.proposta();
+				if (proposta != null) {
+					recados.mostrada(p.numeroId(), p.canalJid(), proposta, envio.waMsgId());
+				}
+				else if (d.pergunta()) {
+					// O modelo perguntou outra coisa: um "sim" agora responde a ela, não manda o recado de antes
+					recados.descartar(p.numeroId(), p.canalJid());
+				}
+				if (!p.texto().isEmpty()) {
+					memoria.lembrar(p.numeroId(), p.canalJid(), p.texto(), d.texto());
+				}
 			}
 			else {
 				log.error("Agenda pelo grupo: a resposta do comando {} não saiu", id);
@@ -445,14 +590,15 @@ public class AgendaPeloGrupo {
 		if (canal == null || numeros.parado(p.numeroId())) {
 			return null;
 		}
-		var citacao = new Citacao(p.waMsgId(), p.participante(), p.texto());
-		return locks.comLock(p.numeroId(), p.grupoJid(),
-				() -> travas.comTrava(p.grupoJid(), p.numeroId(), texto, () -> enviarCitando(canal, p, texto, citacao)));
+		// No áudio a citação não repete o transcrito (ele não é gravado em lugar nenhum)
+		var citacao = new Citacao(p.waMsgId(), p.participante(), p.audio() != null ? "🎤 Áudio" : p.texto());
+		return locks.comLock(p.numeroId(), p.canalJid(),
+				() -> travas.comTrava(p.canalJid(), p.numeroId(), texto, () -> enviarCitando(canal, p, texto, citacao)));
 	}
 
 	/** A resposta ao grupo não tem conversa: {@code conversa_id} nulo em {@code mensagem_enviada}, como o aviso de transferência. */
 	@SuppressWarnings("NullAway") // o contrato do canal aceita conversa nula (grupo interno sem linha em conversa)
 	private static Envio enviarCitando(CanalDoNumero canal, Pedido p, String texto, Citacao citacao) {
-		return canal.enviarTexto(p.grupoJid(), texto, null, citacao);
+		return canal.enviarTexto(p.canalJid(), texto, null, citacao);
 	}
 }

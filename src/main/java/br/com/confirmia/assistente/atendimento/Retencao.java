@@ -134,6 +134,11 @@ public class Retencao {
 			if (proximosPassos > 0) {
 				log.info("Atendimento: {} resumo(s) de próximo passo expurgado(s)", proximosPassos);
 			}
+			// Spec AGD (DAGD.12): a proposta vencida perde o texto; o registro do recado (ids e estado) sai com o prazo dos pedidos
+			jdbc.sql("UPDATE agenda_recado SET estado = 'vencida', texto = NULL, concluido_em = ? WHERE estado = 'aberta' AND expira_em < ?")
+					.params(momento.atZone(relogio.getZone()).toOffsetDateTime(), momento.atZone(relogio.getZone()).toOffsetDateTime()).update();
+			jdbc.sql("DELETE FROM agenda_recado WHERE estado <> 'enviando' AND criado_em < ?")
+					.param(momento.minusDays(pedidosDias).atZone(relogio.getZone()).toOffsetDateTime()).update();
 			// Spec AG1 (D14): a agenda tem o prazo próprio e as contagens dela vão a log; o conjunto de chaves deste mapa é contrato
 			agenda.expurgar(momento.atZone(relogio.getZone()).toInstant());
 			var contagens = new LinkedHashMap<String, Long>();

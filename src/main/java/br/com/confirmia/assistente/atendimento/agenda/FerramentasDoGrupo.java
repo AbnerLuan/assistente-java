@@ -70,9 +70,11 @@ class FerramentasDoGrupo {
 	static final String APROVAR = "agenda_aprovar";
 	static final String BLOQUEAR = "agenda_bloquear";
 	static final String SITUACAO = "agenda_situacao";
+	static final String RECADO = "agenda_recado";
 	static final String RESPONDER = "responder";
 	/** A ordem é fixa (o prefixo do cache do modelo). {@code responder} fecha a lista. */
-	static final List<String> NOMES = List.of(DO_DIA, CONTATOS, HORARIOS, MARCAR, REMARCAR, CANCELAR, APROVAR, BLOQUEAR, SITUACAO, LISTA_DE_ESPERA, RESPONDER);
+	static final List<String> NOMES = List.of(DO_DIA, CONTATOS, HORARIOS, MARCAR, REMARCAR, CANCELAR, APROVAR, BLOQUEAR, SITUACAO, LISTA_DE_ESPERA, RECADO,
+			RESPONDER);
 
 	/** As que escrevem na agenda: uma por pedido (o lote pede a confirmação da equipe). */
 	static final Set<String> ESCRITAS = Set.of(MARCAR, REMARCAR, CANCELAR, APROVAR, BLOQUEAR, SITUACAO, LISTA_DE_ESPERA);
@@ -83,8 +85,13 @@ class FerramentasDoGrupo {
 			"conversa_invalida", "limite_de_futuros", "ja_na_lista", "lista_de_espera_desligada");
 	private static final Pattern ACENTOS = Pattern.compile("\\p{M}+");
 
-	/** O que a ferramenta devolve: o JSON para o modelo, se é erro de uso e a linha do que foi feito (para a resposta ao grupo). */
-	record Resultado(Map<String, Object> conteudo, boolean erroDeUso, @Nullable String linha, Linha tipoDaLinha) {
+	/** O que a ferramenta devolve: o JSON para o modelo, se é erro de uso, a linha do que foi feito (para a resposta ao grupo), a proposta de recado montada e o aviso que cabe oferecer. */
+	record Resultado(Map<String, Object> conteudo, boolean erroDeUso, @Nullable String linha, Linha tipoDaLinha, RecadosDaAgenda.@Nullable Proposta proposta,
+			RecadosDaAgenda.@Nullable Aviso aviso) {
+
+		Resultado(Map<String, Object> conteudo, boolean erroDeUso, @Nullable String linha, Linha tipoDaLinha) {
+			this(conteudo, erroDeUso, linha, tipoDaLinha, null, null);
+		}
 
 		enum Linha {
 			NENHUMA, ESCRITA, LISTAGEM, RECUSA
@@ -120,9 +127,10 @@ class FerramentasDoGrupo {
 	private final JdbcClient jdbc;
 	private final Clock relogio;
 	private final ListaDeEspera espera;
+	private final RecadosDaAgenda recados;
 
 	FerramentasDoGrupo(PortaoDaAgenda portao, ConsultasDaAgenda consultas, OperacoesDaAgenda operacoes, MotorDeHorarios motor, JdbcClient jdbc, Clock relogio,
-			ListaDeEspera espera) {
+			ListaDeEspera espera, RecadosDaAgenda recados) {
 		this.portao = portao;
 		this.consultas = consultas;
 		this.operacoes = operacoes;
@@ -130,6 +138,7 @@ class FerramentasDoGrupo {
 		this.jdbc = jdbc;
 		this.relogio = relogio;
 		this.espera = espera;
+		this.recados = recados;
 	}
 
 	// --- as definições (o que vai em "tools") ---
@@ -202,12 +211,25 @@ class FerramentasDoGrupo {
 		lista.put("dias", campo("array", "Opcional: dias aceitos (seg, ter, qua, qui, sex, sab, dom)."));
 		lista.put("periodos", campo("array", "Opcional: períodos aceitos (manha, tarde, noite)."));
 		lista.put("sair", campo("boolean", "true para tirar a pessoa da lista deste serviço."));
+		var recado = new LinkedHashMap<String, Object>();
+		var doRecado = campo("string", "O texto que os clientes vão receber (1 a 500 caracteres); {nome} vira o primeiro nome. Nunca assunto de saúde.");
+		doRecado.put("minLength", 1);
+		doRecado.put("maxLength", RecadosDaAgenda.MAXIMO_DO_TEXTO);
+		recado.put("texto", doRecado);
+		recado.put("data", campo("string", "Dia AAAA-MM-DD dos compromissos avisados."));
+		recado.put("periodo", periodo);
+		recado.put("recurso_id", campo("integer", "Opcional: só quem é atendido por este profissional, sala ou aparelho."));
+		var quais = campo("array", "Opcional: só estes compromissos do dia (ids de agenda_do_dia).");
+		quais.put("items", Map.of("type", "integer"));
+		recado.put("compromisso_ids", quais);
 		var responder = new LinkedHashMap<String, Object>();
 		var texto = campo("string", "A resposta ao grupo, curta (1 a 600 caracteres).");
 		texto.put("minLength", 1);
 		texto.put("maxLength", 600);
 		responder.put("texto", texto);
 		responder.put("pergunta", campo("boolean", "true se você está perguntando algo à equipe antes de agir."));
+		responder.put("ignorar",
+				campo("boolean", "true só quando a mensagem do grupo não é um pedido para a agenda: nada é enviado. Nos demais casos não informe."));
 		return List.of(
 				definicao(DO_DIA, "Os compromissos não cancelados de um dia, com id, hora, nome, serviço, quem atende e situação.", doDia, List.of("data")),
 				definicao(CONTATOS, "Procura até 5 conversas do número por nome ou telefone (para ligar um compromisso a uma pessoa).", contatos,
@@ -226,6 +248,9 @@ class FerramentasDoGrupo {
 				definicao(LISTA_DE_ESPERA, "Põe uma conversa na lista de espera de um serviço (ou a tira, com sair), para ser avisada se um horário abrir.",
 						lista,
 						List.of("conversa_id", "servico_id")),
+				definicao(RECADO,
+						"Prepara um recado aos clientes com compromisso num dia. O sistema mostra o texto e quem recebe e só envia depois que a pessoa confirmar; você não envia nem confirma.",
+						recado, List.of("texto", "data")),
 				definicao(RESPONDER,
 						"Termina o pedido. Sem escrita nenhuma, escreva a resposta; depois de uma escrita, o sistema mostra o que foi feito. Com pergunta = true, a equipe responde citando a sua mensagem.",
 						responder, List.of("texto", "pergunta")));
@@ -250,6 +275,7 @@ class FerramentasDoGrupo {
 				case BLOQUEAR -> bloquear(c, entrada);
 				case SITUACAO -> situacao(c, entrada);
 				case LISTA_DE_ESPERA -> listaDeEspera(c, entrada);
+				case RECADO -> recado(c, entrada);
 				default -> Resultado.erro("ferramenta_indisponivel");
 			};
 		}
@@ -445,15 +471,7 @@ class FerramentasDoGrupo {
 		if (recursoDesconhecido(recurso)) {
 			return Resultado.erro("nao_encontrado");
 		}
-		Periodo periodo = null;
-		if (entrada.get("periodo") != null && !entrada.get("periodo").isNull()) {
-			periodo = switch (LeituraDaEntrada.texto(entrada, "periodo")) {
-				case "manha" -> Periodo.MANHA;
-				case "tarde" -> Periodo.TARDE;
-				case "noite" -> Periodo.NOITE;
-				default -> throw new ArgumentoInvalido();
-			};
-		}
+		Periodo periodo = periodoOpcional(entrada);
 		ZoneId fuso = ZoneId.of(c.agenda().fuso());
 		Instant agora = relogio.instant();
 		Instant de = agora;
@@ -538,7 +556,7 @@ class FerramentasDoGrupo {
 		}
 		CompromissoVisto antes = doCompromisso(c, id);
 		Compromisso depois = operacoes.remarcar(id, novo, recurso(recurso), false, Autor.grupo());
-		return escreveu("🔁 Remarcado:", depois, antes.servicoNome(), fuso);
+		return comAviso(escreveu("🔁 Remarcado:", depois, antes.servicoNome(), fuso), RecadosDaAgenda.REMARCADO, depois.id());
 	}
 
 	private Resultado cancelar(Contexto c, JsonNode entrada) {
@@ -546,7 +564,7 @@ class FerramentasDoGrupo {
 		ZoneId fuso = ZoneId.of(c.agenda().fuso());
 		CompromissoVisto antes = doCompromisso(c, LeituraDaEntrada.inteiro(entrada, "compromisso_id"));
 		Compromisso depois = operacoes.cancelar(antes.compromisso().id(), Autor.grupo());
-		return escreveu("❌ Cancelado:", depois, antes.servicoNome(), fuso);
+		return comAviso(escreveu("❌ Cancelado:", depois, antes.servicoNome(), fuso), RecadosDaAgenda.CANCELADO, depois.id());
 	}
 
 	private Resultado aprovar(Contexto c, JsonNode entrada) {
@@ -577,6 +595,61 @@ class FerramentasDoGrupo {
 		saida.put("compromisso_id", depois.id());
 		saida.put("texto", consultas.textoDoCompromisso(depois));
 		return Resultado.comLinha(saida, linhaDe(marca, depois, servico, fuso), Resultado.Linha.ESCRITA);
+	}
+
+	private static Resultado comAviso(Resultado r, String tipo, long compromissoId) {
+		return new Resultado(r.conteudo(), r.erroDeUso(), r.linha(), r.tipoDaLinha(), null, new RecadosDaAgenda.Aviso(tipo, compromissoId));
+	}
+
+	// --- agenda_recado ---
+
+	private Resultado recado(Contexto c, JsonNode entrada) {
+		LeituraDaEntrada.soCampos(entrada, Set.of("texto", "data", "periodo", "recurso_id", "compromisso_ids"));
+		String texto = LeituraDaEntrada.texto(entrada, "texto").strip();
+		LocalDate data = LeituraDaEntrada.data(entrada, "data");
+		Long recurso = LeituraDaEntrada.inteiroOpcional(entrada, "recurso_id");
+		if (recursoDesconhecido(recurso)) {
+			return Resultado.erro("nao_encontrado");
+		}
+		Periodo periodo = periodoOpcional(entrada);
+		Set<Long> ids = null;
+		JsonNode lista = entrada.get("compromisso_ids");
+		if (lista != null && !lista.isNull()) {
+			if (!lista.isArray() || lista.isEmpty() || lista.size() > MAXIMO_DO_DIA) {
+				throw new ArgumentoInvalido();
+			}
+			ids = new java.util.LinkedHashSet<>();
+			for (JsonNode item : lista) {
+				if (!item.isIntegralNumber() || item.asLong() < 1) {
+					throw new ArgumentoInvalido();
+				}
+				ids.add(item.asLong());
+			}
+		}
+		String problema = RecadosDaAgenda.problemaDoTexto(texto);
+		if ("recado_sensivel".equals(problema)) {
+			return Resultado.comLinha(new LinkedHashMap<>(Map.of("erro", problema)),
+					"Não envio recado com assunto de saúde ou dado sensível. Reescreva sem isso.", Resultado.Linha.RECUSA);
+		}
+		if (problema != null) {
+			return Resultado.erro(problema);
+		}
+		var proposta = recados.recado(c.agenda(), texto, data, periodo, recurso, ids);
+		var saida = new LinkedHashMap<String, Object>();
+		saida.put("ok", true);
+		return new Resultado(saida, false, null, Resultado.Linha.NENHUMA, proposta, null);
+	}
+
+	private static @Nullable Periodo periodoOpcional(JsonNode entrada) {
+		if (entrada.get("periodo") == null || entrada.get("periodo").isNull()) {
+			return null;
+		}
+		return switch (LeituraDaEntrada.texto(entrada, "periodo")) {
+			case "manha" -> Periodo.MANHA;
+			case "tarde" -> Periodo.TARDE;
+			case "noite" -> Periodo.NOITE;
+			default -> throw new ArgumentoInvalido();
+		};
 	}
 
 	// --- agenda_lista_de_espera ---

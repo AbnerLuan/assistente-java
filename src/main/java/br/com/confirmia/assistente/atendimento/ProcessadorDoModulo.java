@@ -41,7 +41,7 @@ import tools.jackson.databind.JsonNode;
 public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoColaborador.EntradasDoModulo {
 
 	private static final Logger log = LoggerFactory.getLogger(ProcessadorDoModulo.class);
-	static final int LIMITE_AUDIO_SEGUNDOS = 120;
+	public static final int LIMITE_AUDIO_SEGUNDOS = 120;
 	static final Set<String> TIPOS_DE_TEXTO = Set.of("conversation", "extendedTextMessage");
 	/**
 	 * Gravadas com o marcador [mídia] e a legenda, se houver, sem baixar nada. Qualquer outro tipo (protocolMessage de apagar/editar,
@@ -92,6 +92,10 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 		if (jid.endsWith("@g.us")) {
 			// O módulo ignora grupos (nem pendente vira), salvo o comando da equipe no grupo interno do número (AG7): uma conferência só, sem ler o texto além do prefixo
 			grupos.tratar(m);
+			return;
+		}
+		// O privado de quem comanda a agenda (AGD) nunca vira conversa de cliente
+		if (grupos.tratarPrivado(m)) {
 			return;
 		}
 		String tipo = m.tipo();
