@@ -203,6 +203,10 @@
   flex-wrap: wrap;
 }
 
+:root[data-portal] app-escolha-de-horario .agenda-linha > .otz-campo {
+  flex: 1 1 12rem;
+}
+
 /* A conversa (altura cheia) e o calendário (barra de controles, spec AGM) têm o seu próprio ritmo */
 :root[data-portal] main.cliente-conteudo > :where(:not(router-outlet, .cliente-rodape, .cliente-faixa, app-conversa-do-cliente, app-agenda)) {
   display: flex;
