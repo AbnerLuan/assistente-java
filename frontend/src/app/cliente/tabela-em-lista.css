@@ -40,6 +40,8 @@
   }
 
   [data-lista-no-celular] tbody td[data-rotulo]::before {
+    /* Navegador sem texto alternativo no content (Safari antes do 17.4) fica com a primeira linha */
+    content: attr(data-rotulo) ': ';
     content: attr(data-rotulo) ': ' / '';
     font: var(--otz-typography-label);
   }
