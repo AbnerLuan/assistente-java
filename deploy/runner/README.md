@@ -10,8 +10,8 @@ Os minutos hospedados acabaram; os jobs rodam em 4 containers Linux no Docker De
 - Voltar ao GitHub: `gh variable delete RUNNER_LINUX`
 - Ver: `gh api repos/AbnerLuan/assistente-java/actions/runners`
 
-Segurança: os containers montam `/var/run/docker.sock`, ou seja, quem controla um job controla o Docker do PC. Por isso o repo é
-privado e o CI não deve rodar PR de fork. Os runners não são efêmeros (o workspace é reaproveitado entre jobs).
+Segurança: os containers montam `/var/run/docker.sock`, ou seja, quem controla um job controla o Docker do PC. Por isso só
+ligue os runners com o repo privado (o `registrar.ps1` recusa repo público; o `docker compose up -d` direto não confere) e o CI não deve rodar PR de fork. Os runners não são efêmeros (o workspace é reaproveitado entre jobs).
 
 Testcontainers (spec F1a): os testes do PostgreSQL sobem um container pelo daemon do host (`docker.sock`). Dentro do container do runner a porta
 publicada do container irmão não está em `localhost` (e a imagem do runner não tem `ip route` para o Testcontainers achar o gateway), então o
