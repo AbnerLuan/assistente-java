@@ -373,7 +373,7 @@ const INTERVALO_DA_LISTA_MS = 15_000;
           <label class="otz-campo">
             <span class="otz-campo__rotulo">Apelido do número</span>
             <input
-              class="otz-entrada cliente-alvo"
+              class="otz-campo__controle cliente-alvo"
               type="text"
               maxlength="60"
               placeholder="Recepção, Dra. Ana"

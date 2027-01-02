@@ -184,40 +184,40 @@ type FiltroItens = 'todos' | 'falhou' | 'pulado' | 'enviado';
           }
         </div>
         <div class="otz-tabela-rolagem">
-          <table class="otz-tabela otz-tabela--compacta" aria-labelledby="det-titulo-itens">
-            <thead>
-              <tr>
-                <th scope="col">Telefone</th>
-                <th scope="col">Estado</th>
-                <th scope="col">Motivo</th>
-                <th scope="col">Enviado em</th>
-                <th scope="col">Conversa</th>
+          <table role="table" [attr.data-lista-no-celular]="listaNoCelular ? '' : null" class="otz-tabela otz-tabela--compacta" aria-labelledby="det-titulo-itens">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">Telefone</th>
+                <th role="columnheader" scope="col">Estado</th>
+                <th role="columnheader" scope="col">Motivo</th>
+                <th role="columnheader" scope="col">Enviado em</th>
+                <th role="columnheader" scope="col">Conversa</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               @for (i of itensVisiveis(); track i.ordem) {
-                <tr [attr.data-item]="i.ordem">
-                  <td class="envios__token"><code>{{ telefone(i) }}</code></td>
-                  <td>
+                <tr role="row" [attr.data-item]="i.ordem">
+                  <td role="cell" class="envios__token"><code>{{ telefone(i) }}</code></td>
+                  <td role="cell" data-rotulo="Estado">
                     <span class="otz-tag otz-tag--pequena" [class]="tagItem(i)">
                       <i class="pi" [class]="iconeItem(i)" aria-hidden="true"></i>{{ rotuloItem(i) }}
                     </span>
                   </td>
-                  <td>{{ motivoItem(i) }}</td>
-                  <td>
+                  <td role="cell" data-rotulo="Motivo">{{ motivoItem(i) }}</td>
+                  <td role="cell" data-rotulo="Enviado em">
                     @if (i.enviado_em) {
                       <time [attr.datetime]="i.enviado_em">{{ i.enviado_em | date: 'dd/MM HH:mm:ss' }}</time>
                     }
                   </td>
-                  <td>
+                  <td role="cell" data-rotulo="Conversa">
                     @if (podeVerConversa() && i.conversa_id; as conversa) {
                       <a [routerLink]="[baseDasConversas, conversa]" data-ver-conversa>Ver conversa</a>
                     }
                   </td>
                 </tr>
               } @empty {
-                <tr>
-                  <td colspan="5" data-sem-itens>Nenhum destinatário neste filtro.</td>
+                <tr role="row">
+                  <td role="cell" colspan="5" data-sem-itens>Nenhum destinatário neste filtro.</td>
                 </tr>
               }
             </tbody>
@@ -237,6 +237,7 @@ export class EnvioDetalhePage {
   // Spec O, O5: o painel do cliente e a ficha têm a base e as permissões próprias
   private readonly contexto = inject(CONTEXTO_DOS_ENVIOS, { optional: true });
   protected readonly base = this.contexto?.base ?? BASE_DOS_ENVIOS;
+  protected readonly listaNoCelular = this.contexto?.listaNoCelular ?? false;
   protected readonly baseDasConversas = this.contexto ? this.contexto.conversas : BASE_DAS_CONVERSAS;
   private readonly destroyRef = inject(DestroyRef);
 

@@ -56,3 +56,16 @@
 .mapa__nome-dia {
   text-transform: capitalize;
 }
+
+.mapa__dica {
+  display: none;
+  margin: var(--otz-space-none);
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+@media (max-width: 44.999rem) {
+  .mapa__dica {
+    display: block;
+  }
+}

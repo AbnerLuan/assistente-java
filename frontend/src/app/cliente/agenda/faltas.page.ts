@@ -87,25 +87,25 @@ export function percentual(taxa: number): string {
         <section class="otz-card" aria-labelledby="fal-servicos">
           <h2 class="otz-secao__titulo" id="fal-servicos">Por serviço</h2>
           @if (r.por_servico.length) {
-            <div class="otz-tabela-rolagem">
-            <table class="otz-tabela" data-por-servico>
-              <thead>
-                <tr>
-                  <th scope="col">Serviço</th>
-                  <th scope="col">Total</th>
-                  <th scope="col">Faltas</th>
-                  <th scope="col">Taxa</th>
-                  <th scope="col">Sem registro</th>
+            <div class="otz-tabela-rolagem" tabindex="0" role="region" aria-label="Tabela de faltas por serviço">
+            <table role="table" data-lista-no-celular class="otz-tabela" data-por-servico>
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col">Serviço</th>
+                  <th role="columnheader" scope="col">Total</th>
+                  <th role="columnheader" scope="col">Faltas</th>
+                  <th role="columnheader" scope="col">Taxa</th>
+                  <th role="columnheader" scope="col">Sem registro</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 @for (s of r.por_servico; track s.servico_id ?? 'sem-servico') {
-                  <tr data-servico-linha>
-                    <th scope="row">{{ s.nome }}</th>
-                    <td>{{ s.total }}</td>
-                    <td>{{ s.faltas }}</td>
-                    <td>{{ taxa(s) }}</td>
-                    <td>{{ s.sem_registro }}</td>
+                  <tr role="row" data-servico-linha>
+                    <th role="rowheader" scope="row">{{ s.nome }}</th>
+                    <td role="cell" data-rotulo="Total">{{ s.total }}</td>
+                    <td role="cell" data-rotulo="Faltas">{{ s.faltas }}</td>
+                    <td role="cell" data-rotulo="Taxa">{{ taxa(s) }}</td>
+                    <td role="cell" data-rotulo="Sem registro">{{ s.sem_registro }}</td>
                   </tr>
                 }
               </tbody>

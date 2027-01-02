@@ -133,7 +133,6 @@ function erroDaEquipe(e: unknown, padrao: string): string {
             type="button"
             class="otz-botao cliente-alvo"
             data-abrir-convite
-            aria-controls="equipe-convidar"
             (click)="abrirConvite()"
           >
             Convidar pessoa

@@ -79,6 +79,13 @@
   border-radius: var(--otz-space-none);
 }
 
+/* Períodos das faltas: quatro rótulos, e "Personalizado" é mais largo que um quarto; cada botão tem a largura do seu texto */
+.cal-visoes.agenda-periodos .otz-botao:not(.otz-botao--icone) {
+  flex: 1 0 auto;
+  padding-right: var(--otz-space-xs);
+  padding-left: var(--otz-space-xs);
+}
+
 .cal-visoes .otz-botao:first-child {
   border-top-left-radius: var(--otz-radius-control);
   border-bottom-left-radius: var(--otz-radius-control);

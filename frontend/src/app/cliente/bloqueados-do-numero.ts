@@ -110,29 +110,34 @@ export const TEXTO_PEDIU_PARA_NAO_SER_ATENDIDO =
               </p>
             </div>
           } @else {
-            <div class="otz-tabela-rolagem">
-              <table class="otz-tabela otz-tabela--compacta" aria-labelledby="titulo-bloqueios">
-                <thead>
-                  <tr>
-                    <th scope="col">Contato</th>
-                    <th scope="col">Motivo</th>
-                    <th scope="col" class="otz-num">Desde</th>
-                    <th scope="col"><span class="otz-sr-only">Ações</span></th>
+            <div
+              class="otz-tabela-rolagem"
+              [attr.tabindex]="equipe() ? null : 0"
+              [attr.role]="equipe() ? null : 'region'"
+              [attr.aria-label]="equipe() ? null : 'Tabela de quem pediu para não ser atendido'"
+            >
+              <table role="table" [attr.data-lista-no-celular]="!equipe() ? '' : null" class="otz-tabela otz-tabela--compacta" aria-labelledby="titulo-bloqueios">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th role="columnheader" scope="col">Contato</th>
+                    <th role="columnheader" scope="col">Motivo</th>
+                    <th role="columnheader" scope="col" class="otz-num">Desde</th>
+                    <th role="columnheader" scope="col"><span class="otz-sr-only">Ações</span></th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   @for (b of bloqueios(); track b.jid) {
-                    <tr data-bloqueado>
-                      <td class="aba__jid"><span [title]="b.jid">{{ contato(b.jid) }}</span></td>
-                      <td class="aba__motivo">
+                    <tr role="row" data-bloqueado>
+                      <td role="cell" class="aba__jid"><span [title]="b.jid">{{ contato(b.jid) }}</span></td>
+                      <td role="cell" data-rotulo="Motivo" class="aba__motivo">
                         @if (b.motivo) {
                           {{ b.motivo }}
                         } @else {
                           <em>Sem motivo</em>
                         }
                       </td>
-                      <td class="otz-num aba__data">{{ b.criado_em | date: 'dd/MM/yyyy' }}</td>
-                      <td class="aba__acoes">
+                      <td role="cell" data-rotulo="Desde" class="otz-num aba__data">{{ b.criado_em | date: 'dd/MM/yyyy' }}</td>
+                      <td role="cell" class="aba__acoes">
                         @if (podeBloquear()) {
                           <button
                             class="otz-botao otz-botao--secundario"
