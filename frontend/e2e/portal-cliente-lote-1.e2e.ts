@@ -48,16 +48,35 @@ const rolando = (page: Page) =>
       .map((e) => ({ foco: e.tabIndex === 0, nome: e.getAttribute('aria-label') ?? e.getAttribute('aria-labelledby'), dentro: (e.querySelector('table, [data-mapa-visual]')?.getAttribute('aria-label') ?? e.firstElementChild?.className ?? '') })),
   );
 
-for (const [largura, altura] of TELAS) {
-  test(`CAUXC1.1 menu "Mais opções" cabe na tela em ${largura}x${altura}`, async ({ page }) => {
+// 720, 768 e 1100: os botões do topo quebram de linha; o menu tem de caber na área do conteúdo (ao lado do menu lateral) nas duas posições do botão
+for (const [largura, altura] of [
+  [390, 844],
+  [720, 900],
+  [768, 900],
+  [1100, 900],
+  [1440, 900],
+] as const) {
+  test(`CAUXC1.1 menu "Mais opções" cabe na área do conteúdo em ${largura}x${altura}`, async ({ page }) => {
     await abrir(page, '/cliente/conversas/1', largura, altura);
     await page.locator('[data-mais-opcoes]').click();
     const menu = page.locator('[data-mais-opcoes-menu]');
     await expect(menu).toBeVisible();
     await capturar(page, `conversa-mais-opcoes-${largura}x${altura}`);
     const r = (await menu.boundingBox())!;
-    expect(r.x).toBeGreaterThanOrEqual(0);
-    expect(r.x + r.width).toBeLessThanOrEqual(largura);
+    const area = (await page.locator('main.cliente-conteudo').boundingBox())!;
+    const botao = (await page.locator('[data-mais-opcoes]').boundingBox())!;
+    console.log(`${largura}: conteúdo ${Math.round(area.x)}-${Math.round(area.x + area.width)}, botão ${Math.round(botao.x)}-${Math.round(botao.x + botao.width)} y=${Math.round(botao.y)}, menu ${Math.round(r.x)}-${Math.round(r.x + r.width)}`);
+    expect(r.x).toBeGreaterThanOrEqual(area.x);
+    expect(r.x + r.width).toBeLessThanOrEqual(area.x + area.width);
+    // Continua ligado ao botão: encostado embaixo dele e com a mesma borda direita
+    expect(Math.abs(r.x + r.width - (botao.x + botao.width))).toBeLessThan(2);
+    expect(r.y - (botao.y + botao.height)).toBeLessThan(16);
+    // Nada por cima do começo nem do fim do menu
+    for (const [x, y] of [
+      [r.x + 12, r.y + 12],
+      [r.x + r.width - 12, r.y + r.height - 12],
+    ])
+      expect(await page.evaluate(([px, py]) => !!document.elementFromPoint(px, py)?.closest('[data-mais-opcoes-menu]'), [x, y] as const)).toBe(true);
   });
 }
 
@@ -70,6 +89,12 @@ const LISTAS = [
   { nome: 'indicadores', caminho: '/cliente/indicadores', tabela: '[data-bloco="por-dia"] table, [data-bloco="motivos"] table, [data-bloco="agenda"] table, [data-bloco="por-atendente"] table', acao: null },
 ] as const;
 
+const ROLAGENS: Record<string, { seletor: string; nome: string }[]> = {
+  faltas: [{ seletor: '.otz-tabela-rolagem:has([data-por-servico])', nome: 'Tabela de faltas por serviço' }],
+  ignorados: [{ seletor: '[data-bloqueados] .otz-tabela-rolagem', nome: 'Tabela de quem pediu para não ser atendido' }],
+  indicadores: [{ seletor: '[data-bloco="por-dia"] .otz-tabela-rolagem', nome: 'Tabela de conversas por dia' }],
+};
+
 for (const tela of LISTAS) {
   for (const [largura, altura] of TELAS) {
     test(`CAUXC1.2/.3 ${tela.nome} em ${largura}x${altura}`, async ({ page }) => {
@@ -79,7 +104,14 @@ for (const tela of LISTAS) {
       await capturar(page, `${tela.nome}-${largura}x${altura}`);
       await tabelas.first().scrollIntoViewIfNeeded();
       await capturar(page, `${tela.nome}-${largura}x${altura}-tabela`);
-      console.log(`${tela.nome} ${largura}: rolando ${JSON.stringify(await rolando(page))}`);
+      // Toda rolagem que de fato rola recebe foco e tem nome
+      expect((await rolando(page)).filter((e) => !e.foco || !e.nome)).toEqual([]);
+      for (const { seletor, nome } of ROLAGENS[tela.nome] ?? []) {
+        const rolagem = page.locator(seletor);
+        await expect(rolagem).toHaveAttribute('tabindex', '0');
+        await expect(rolagem).toHaveAttribute('role', 'region');
+        await expect(rolagem).toHaveAttribute('aria-label', nome);
+      }
       const displays = await tabelas.evaluateAll((ts) => ts.map((t) => getComputedStyle(t.querySelector('tbody tr')!).display));
       if (largura > 700) {
         expect(displays.every((d) => d === 'table-row')).toBe(true);

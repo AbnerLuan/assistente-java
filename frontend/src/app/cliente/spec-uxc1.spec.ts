@@ -6,13 +6,16 @@ import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CONTEXTO_DOS_ENVIOS } from '../atendimento/envios/contexto-dos-envios';
+import { EnvioNovoPage } from '../atendimento/envios/envio-novo.page';
 import { EnviosListaPage } from '../atendimento/envios/envios-lista.page';
 import { MapaCalor } from '../atendimento/indicadores/mapa-calor';
+import { abrir as abrirConfiguracao, configuracaoLigada, digitar, enviar, responder, servico, URL_CONFIG } from '../test/ag2';
 import { BASE, calendario, estabilizar, preparar } from '../test/ag3';
 import { usuario } from '../test/spec40';
 import { EuService } from '../core/eu.service';
 import { EsperaDaAgendaPage } from './agenda/espera.page';
 import { FaltasDaAgendaPage } from './agenda/faltas.page';
+import { IndicadoresDaAgendaSecao } from './agenda/indicadores-da-agenda';
 import { AcoesDoPasso } from './agenda/passo-base';
 import { BloqueadosDoNumero } from './bloqueados-do-numero';
 import { EquipePage } from './equipe.page';
@@ -93,6 +96,47 @@ describe('UXC1: tabelas do portal prontas para virar lista no celular', () => {
       fixture.destroy();
     });
 
+    it(`CAUXC1.3 e .9 novo envio, "Valores inválidos" ${portal ? 'no portal vira lista' : 'na operação continua tabela'}`, async () => {
+      const contexto = { provide: CONTEXTO_DOS_ENVIOS, useValue: { base: '/cliente/envio-em-massa', conversas: '/cliente/conversas', listaNoCelular: true } };
+      TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), ...(portal ? [contexto] : [])] });
+      const http = TestBed.inject(HttpTestingController);
+      const { fixture, el } = await montar(EnvioNovoPage);
+      await estabilizar(fixture, 2);
+      http.expectOne('/api/numeros').flush([{ id: 1, instancia: 'atend-1', apelido: 'Recepção', telefone: null, status: 'conectado', status_em: null, principal: true, ativo: true, destino_padrao: null, conversas: 0 }]);
+      await estabilizar(fixture, 2);
+      for (const [seletor, valor, evento] of [['#novo-numero', '1', 'change'], ['#novo-texto', 'Olá', 'input'], ['#novo-colado', '123', 'input']]) {
+        const campo = el.querySelector<HTMLInputElement>(seletor)!;
+        campo.value = valor;
+        campo.dispatchEvent(new Event(evento));
+        await estabilizar(fixture, 1);
+      }
+      el.querySelector<HTMLButtonElement>('[data-conferir]')!.click();
+      await estabilizar(fixture, 1);
+      http.expectOne('/api/atendimento/envios/previa').flush({ validos: [], invalidos: [{ valor: '123', motivo: 'formato' }], duplicados: [], do_bot: [], duracao_estimada_s: 0 });
+      await estabilizar(fixture, 2);
+      const tabela = el.querySelector('[data-invalido]')!.closest('table')!;
+      expect(tabela.hasAttribute('data-lista-no-celular')).toBe(portal);
+      expect(papeis(tabela)).toEqual(COM_PAPEIS);
+      expect(rotulos(tabela)).toEqual([null, 'Motivo']);
+      fixture.destroy();
+    });
+
+    it(`CAUXC1.3 e .9 ocupação da agenda ${portal ? 'no portal vira lista' : 'na ficha da equipe continua tabela'}`, async () => {
+      const { http } = preparar();
+      const { fixture, el } = await montar(IndicadoresDaAgendaSecao, { desde: '2026-12-01', ate: '2026-12-07', ...(portal ? { portal } : {}) });
+      await estabilizar(fixture, 2);
+      const origem = { ia: 0, painel: 0, grupo: 0, total: 0 };
+      http.expectOne((r) => r.url === '/api/cliente/indicadores/agenda').flush({
+        periodo: { desde: '2026-12-01', ate: '2026-12-07', dias: 7 }, marcados: origem, fora_do_horario: { total: 0, percentual: null, feriado: 0, fim_de_semana: 0, noite: 0 },
+        remarcados: origem, cancelados: origem, expirados: 0, confirmacao: { pedidas: 0, confirmadas: 0, taxa: null }, faltas: { atendidos: 0, faltas: 0, taxa: null, sem_registro: 0 },
+        recuperados_pela_espera: 0, ocupacao: [{ recurso_id: 1, nome: 'Ana', minutos_de_expediente: 100, minutos_ocupados: 50, percentual: 50 }],
+      });
+      await estabilizar(fixture, 2);
+      const tabela = el.querySelector('table')!;
+      expect(tabela.hasAttribute('data-lista-no-celular')).toBe(portal);
+      expect(rotulos(tabela)).toEqual([null, 'Ocupação']);
+    });
+
     it(`CAUXC1.8 e .9 mapa de horas ${portal ? 'no portal tem foco, nome e aviso' : 'na operação não muda'}`, async () => {
       preparar();
       const { el } = await montar(MapaCalor, { mapa: [[1]], rotulo: 'Mensagens', rolagemAcessivel: portal });
@@ -113,6 +157,29 @@ describe('UXC1: Salvar da agenda e aria-controls da equipe', () => {
     fixture.componentRef.setInput('sujo', true);
     fixture.detectChanges();
     expect(salvar().disabled).toBe(false);
+  });
+
+  it('CAUXC1.6 no passo real (serviços): a mudança ativa o Salvar; voltar ao valor ou salvar desativa', async () => {
+    const tela = await abrirConfiguracao(configuracaoLigada({ servicos: [servico()] }));
+    const salvar = () => tela.el.querySelector<HTMLButtonElement>('[data-salvar]')!;
+    const nome = () => Array.from(tela.el.querySelectorAll('input')).find((i) => i.value.startsWith('Limpeza'))!;
+    const escrever = async (valor: string) => {
+      digitar(tela, nome(), valor);
+      await estabilizar(tela.fixture, 2);
+    };
+    expect(salvar().disabled).toBe(true);
+    const campo = nome();
+    digitar(tela, campo, 'Limpeza profunda');
+    await estabilizar(tela.fixture, 2);
+    expect(salvar().disabled).toBe(false);
+    digitar(tela, campo, 'Limpeza de pele');
+    await estabilizar(tela.fixture, 2);
+    expect(salvar().disabled).toBe(true);
+    await escrever('Limpeza profunda');
+    await enviar(tela);
+    await responder(tela, 'PUT', '/api/cliente/agenda/servicos/10', servico({ nome: 'Limpeza profunda' }));
+    await responder(tela, 'GET', URL_CONFIG, configuracaoLigada({ servicos: [servico({ nome: 'Limpeza profunda' })] }));
+    expect(salvar().disabled).toBe(true);
   });
 
   it('CAUXC1.6 na ativação guiada, Continuar segue ativo sem mudança', async () => {
